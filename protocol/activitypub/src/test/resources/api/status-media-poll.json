@@ -1,0 +1,92 @@
+{
+  "id": "111222333444555777",
+  "uri": "https://wired.example/users/ada/statuses/111222333444555777",
+  "url": "https://wired.example/@ada/111222333444555777",
+  "created_at": "2026-11-21T18:00:00.000Z",
+  "edited_at": "2026-11-21T18:05:00.000Z",
+  "account": {
+    "id": "109301234567890123",
+    "username": "ada",
+    "acct": "ada",
+    "display_name": "Ada",
+    "locked": false,
+    "bot": false,
+    "created_at": "2022-11-03T00:00:00.000Z",
+    "note": "",
+    "url": "https://wired.example/@ada",
+    "avatar": "https://wired.example/avatars/ada.png",
+    "avatar_static": "https://wired.example/avatars/ada_static.png",
+    "header": "https://wired.example/headers/ada.png",
+    "followers_count": 1204,
+    "following_count": 311,
+    "statuses_count": 5679,
+    "emojis": [],
+    "fields": []
+  },
+  "content": "<p>Lunch photos, and a vote.</p>",
+  "spoiler_text": "food, lunch",
+  "sensitive": true,
+  "visibility": "unlisted",
+  "media_attachments": [
+    {
+      "id": "222000000000000001",
+      "type": "image",
+      "url": "https://wired.example/system/media/original/lunch1.jpg",
+      "preview_url": "https://wired.example/system/media/small/lunch1.jpg",
+      "remote_url": null,
+      "description": "A bowl of ramen with a soft egg.",
+      "blurhash": "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
+      "meta": {
+        "original": {
+          "width": 1600,
+          "height": 1200,
+          "size": "1600x1200",
+          "aspect": 1.3333333333333333
+        },
+        "small": {
+          "width": 400,
+          "height": 300,
+          "size": "400x300",
+          "aspect": 1.3333333333333333
+        }
+      }
+    },
+    {
+      "id": "222000000000000002",
+      "type": "image",
+      "url": "https://wired.example/system/media/original/lunch2.jpg",
+      "preview_url": "https://wired.example/system/media/small/lunch2.jpg",
+      "remote_url": "https://remote.example/media/lunch2.jpg",
+      "description": null,
+      "blurhash": null
+    }
+  ],
+  "poll": {
+    "id": "333000000000000001",
+    "expires_at": "2026-11-28T18:00:00.000Z",
+    "expired": false,
+    "multiple": true,
+    "votes_count": 12,
+    "voters_count": 9,
+    "voted": true,
+    "own_votes": [0, 2],
+    "options": [
+      {"title": "Ramen", "votes_count": 7},
+      {"title": "Pho", "votes_count": null},
+      {"title": "Udon", "votes_count": 5}
+    ],
+    "emojis": []
+  },
+  "mentions": [],
+  "tags": [],
+  "emojis": [],
+  "in_reply_to_id": null,
+  "in_reply_to_account_id": null,
+  "replies_count": 0,
+  "reblogs_count": 1,
+  "favourites_count": 4,
+  "favourited": false,
+  "reblogged": false,
+  "bookmarked": true,
+  "reblog": null
+}
