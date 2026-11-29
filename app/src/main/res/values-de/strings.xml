@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="account_add">konto hinzufügen</string>
-    <string name="account_sign_out">abmelden</string>
-    <string name="compose_title">verfassen</string>
+    <string name="account_add">Konto hinzufügen</string>
+    <string name="account_sign_out">Abmelden</string>
+    <string name="compose_title">Verfassen</string>
     <string name="home_title">verkabelter Droide</string>
-    <string name="media_title">medien</string>
-    <string name="messages_title">nachrichten</string>
-    <string name="notifications_title">benachrichtigungen</string>
-    <string name="placeholder_body">noch nicht verkabelt</string>
-    <string name="profile_title">profil</string>
-    <string name="search_title">das fediverse durchsuchen</string>
-    <string name="settings_title">einstellungen</string>
-    <string name="sign_in_title">anmelden</string>
-    <string name="tab_home">start</string>
-    <string name="tab_me">ich</string>
-    <string name="tab_messages">dms</string>
-    <string name="tab_notifications">meldungen</string>
-    <string name="tab_search">suche</string>
-    <string name="thread_title">thread</string>
+    <string name="media_title">Medien</string>
+    <string name="messages_title">Nachrichten</string>
+    <string name="notifications_title">Benachrichtigungen</string>
+    <string name="placeholder_body">noch nicht angeschlossen</string>
+    <string name="profile_title">Profil</string>
+    <string name="search_title">im Fediverse suchen</string>
+    <string name="settings_title">Einstellungen</string>
+    <string name="sign_in_title">Anmelden</string>
+    <string name="tab_home">Startseite</string>
+    <string name="tab_me">mich</string>
+    <string name="tab_messages">Direktnachrichten (DM)</string>
+    <string name="tab_notifications">Benachrichtigungen</string>
+    <string name="tab_search">suchen</string>
+    <string name="thread_title">Thema</string>
 </resources>

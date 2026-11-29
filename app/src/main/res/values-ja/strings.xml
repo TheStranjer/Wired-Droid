@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="account_add">アカウント追加</string>
+    <string name="account_add">アカウントを追加</string>
     <string name="account_sign_out">サインアウト</string>
-    <string name="compose_title">作成</string>
+    <string name="compose_title">作成する</string>
     <string name="home_title">有線ドロイド</string>
     <string name="media_title">メディア</string>
     <string name="messages_title">メッセージ</string>
     <string name="notifications_title">通知</string>
-    <string name="placeholder_body">未接続</string>
+    <string name="placeholder_body">まだ接続されていません</string>
     <string name="profile_title">プロフィール</string>
-    <string name="search_title">フェディバースを検索</string>
+    <string name="search_title">フェディバースを検索する</string>
     <string name="settings_title">設定</string>
     <string name="sign_in_title">サインイン</string>
     <string name="tab_home">ホーム</string>
-    <string name="tab_me">自分</string>
-    <string name="tab_messages">DM</string>
-    <string name="tab_notifications">お知らせ</string>
+    <string name="tab_me">私</string>
+    <string name="tab_messages">ダイレクトメッセージ（DM）</string>
+    <string name="tab_notifications">通知</string>
     <string name="tab_search">検索</string>
     <string name="thread_title">スレッド</string>
 </resources>
