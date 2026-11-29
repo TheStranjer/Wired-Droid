@@ -1,30 +1,156 @@
 package zone.thewired.droid.protocol.activitypub.session
 
+import io.ktor.client.request.forms.formData
+import io.ktor.http.Headers
+import io.ktor.http.HttpHeaders
+import io.ktor.http.content.PartData
+import io.ktor.http.encodeURLPathPart
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.MediaAttachment
 import zone.thewired.droid.core.model.Poll
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.model.Visibility
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.protocol.has
 import zone.thewired.droid.core.protocol.session.MediaUpload
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.PostDraft
 import zone.thewired.droid.core.protocol.session.PublishingApi
+import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.session.map
 import zone.thewired.droid.protocol.activitypub.api.ApiClient
+import zone.thewired.droid.protocol.activitypub.api.ApiJson
+import zone.thewired.droid.protocol.activitypub.api.entity.MediaEntity
+import zone.thewired.droid.protocol.activitypub.api.entity.PollEntity
+import zone.thewired.droid.protocol.activitypub.api.entity.StatusEntity
+import zone.thewired.droid.protocol.activitypub.api.unreadableAnswer
+import zone.thewired.droid.protocol.activitypub.mapping.toMedia
+import zone.thewired.droid.protocol.activitypub.mapping.toPoll
+import zone.thewired.droid.protocol.activitypub.mapping.toPost
+import java.util.UUID
 
-/** Writing posts, uploading media and voting through the Mastodon client API; not built yet. */
+/** The path posts are created at. */
+private const val STATUSES_PATH = "/api/v1/statuses"
+
+/** The path of the current media upload endpoint. */
+private const val MEDIA_PATH = "/api/v2/media"
+
+/** The path of the older media upload endpoint, for servers without the current one. */
+private const val LEGACY_MEDIA_PATH = "/api/v1/media"
+
+/** The header that makes a repeated post request create the post only once. */
+private const val IDEMPOTENCY_HEADER = "Idempotency-Key"
+
+/** The status an unreadable upload answer is reported with; uploads answer 200 or 202. */
+private const val UPLOAD_STATUS = 200
+
+/** Writing posts, uploading media and voting through the Mastodon client API. */
 internal class ActivityPubPublishing(
     /** The client every call goes through. */
     val api: ApiClient,
     /** The account the calls are made for. */
     val account: AccountKey,
+    /** What the account's server can do; decides whether a local-only post may be sent. */
+    val capabilities: Capabilities,
 ) : PublishingApi {
-    override suspend fun publish(draft: PostDraft): Outcome<Post> = UNSUPPORTED
+    override suspend fun publish(draft: PostDraft): Outcome<Post> {
+        if (draft.visibility == Visibility.LocalOnly && !capabilities.has(Capability.LocalOnlyPosts)) {
+            return Outcome.Failure(SessionError.Unsupported(capability = Capability.LocalOnlyPosts))
+        }
+        val headers = mapOf(IDEMPOTENCY_HEADER to UUID.randomUUID().toString())
+        return api
+            .postJson<StatusEntity>(path = STATUSES_PATH, body = draft.toJson(), headers = headers)
+            .map { it.body.toPost(localHost = account.server.host) }
+    }
 
-    override suspend fun delete(postId: String): Outcome<Unit> = UNSUPPORTED
+    override suspend fun delete(postId: String): Outcome<Unit> =
+        api.delete<Unit>(path = "$STATUSES_PATH/${postId.encodeURLPathPart()}").map { }
 
-    override suspend fun upload(media: MediaUpload): Outcome<MediaAttachment> = UNSUPPORTED
+    override suspend fun upload(media: MediaUpload): Outcome<MediaAttachment> {
+        val current = api.postMultipart(path = MEDIA_PATH, parts = media.toParts())
+        val isMissing = current is Outcome.Failure && current.error == SessionError.NotFound
+        val answer = if (isMissing) api.postMultipart(path = LEGACY_MEDIA_PATH, parts = media.toParts()) else current
+        return when (answer) {
+            is Outcome.Failure -> answer
+            is Outcome.Success -> answer.value.body.toAttachment()
+        }
+    }
 
     override suspend fun vote(
         pollId: String,
         choices: List<Int>,
-    ): Outcome<Poll> = UNSUPPORTED
+    ): Outcome<Poll> {
+        val form = mapOf("choices[]" to choices.map { it.toString() })
+        val path = "/api/v1/polls/${pollId.encodeURLPathPart()}/votes"
+        return api.post<PollEntity>(path = path, form = form).map { it.body.toPoll() }
+    }
 }
+
+/** The JSON body that creates the post this draft describes. */
+private fun PostDraft.toJson(): JsonObject =
+    buildJsonObject {
+        put(key = "status", value = text)
+        put(key = "visibility", value = visibility.toWire())
+        if (spoilerText.isNotBlank()) put(key = "spoiler_text", value = spoilerText)
+        if (isSensitive) put(key = "sensitive", value = true)
+        if (mediaIds.isNotEmpty()) {
+            put(key = "media_ids", element = buildJsonArray { mediaIds.forEach { add(JsonPrimitive(it)) } })
+        }
+        replyToId?.let { put(key = "in_reply_to_id", value = it) }
+        poll?.let { draft ->
+            put(
+                key = "poll",
+                element =
+                    buildJsonObject {
+                        putJsonArray(key = "options") { draft.options.forEach { add(JsonPrimitive(it)) } }
+                        put(key = "expires_in", value = draft.expiresInSeconds)
+                        put(key = "multiple", value = draft.isMultipleChoice)
+                    },
+            )
+        }
+    }
+
+/** The name the Mastodon client API gives this visibility. */
+private fun Visibility.toWire(): String =
+    when (this) {
+        Visibility.Public -> "public"
+        Visibility.Unlisted -> "unlisted"
+        Visibility.FollowersOnly -> "private"
+        Visibility.Direct -> "direct"
+        Visibility.LocalOnly -> "local"
+    }
+
+/** The multipart form that uploads this file: the `file` part and the `description` part. */
+private fun MediaUpload.toParts(): List<PartData> =
+    formData {
+        append(
+            key = "file",
+            value = bytes,
+            headers =
+                Headers.build {
+                    append(name = HttpHeaders.ContentType, value = mimeType)
+                    append(
+                        name = HttpHeaders.ContentDisposition,
+                        value = """filename="${fileName.replace(oldChar = '"', newChar = '_')}"""",
+                    )
+                },
+        )
+        append(key = "description", value = description)
+    }
+
+/** The attachment the upload answer [element] describes, or a failure when it is not one. */
+private fun JsonElement.toAttachment(): Outcome<MediaAttachment> =
+    try {
+        Outcome.Success(ApiJson.decodeFromJsonElement(MediaEntity.serializer(), this).toMedia())
+    } catch (ignored: SerializationException) {
+        Outcome.Failure(unreadableAnswer(status = UPLOAD_STATUS))
+    }
