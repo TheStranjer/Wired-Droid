@@ -1,0 +1,130 @@
+package zone.thewired.droid.core.designsystem.component
+
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+private const val COVER_TEXT = "sensitive · tap to show"
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class MediaThumbnailScreenshotTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    @Test
+    fun `draws covered and plain thumbnails in every theme`() {
+        compose.setContent {
+            EveryTheme {
+                Row {
+                    MediaThumbnail(
+                        previewUrl = null,
+                        description = "a cat",
+                        isSensitive = true,
+                        onClick = {},
+                        modifier = Modifier.size(96.dp),
+                    )
+                    MediaThumbnail(
+                        previewUrl = null,
+                        description = "a cat",
+                        isSensitive = false,
+                        onClick = {},
+                        modifier = Modifier.size(96.dp),
+                    )
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `reveals a sensitive thumbnail on the first tap and clicks on the second`() {
+        var clicks = 0
+        compose.setContent {
+            WiredTheme {
+                MediaThumbnail(
+                    previewUrl = null,
+                    description = "a cat",
+                    isSensitive = true,
+                    onClick = { clicks++ },
+                    modifier = Modifier.size(96.dp),
+                )
+            }
+        }
+        compose.onNodeWithText(COVER_TEXT).assertIsDisplayed()
+
+        compose.onNode(hasClickAction()).performClick()
+        compose.onNodeWithText(COVER_TEXT).assertDoesNotExist()
+        assertEquals(0, clicks)
+
+        compose.onNode(hasClickAction()).performClick()
+        assertEquals(1, clicks)
+    }
+
+    @Test
+    fun `does not announce the description while covered`() {
+        compose.setContent {
+            WiredTheme {
+                MediaThumbnail(
+                    previewUrl = null,
+                    description = "a cat",
+                    isSensitive = true,
+                    onClick = {},
+                    modifier = Modifier.size(96.dp),
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("a cat").assertDoesNotExist()
+    }
+
+    @Test
+    fun `clicks straight away when not sensitive`() {
+        var clicks = 0
+        compose.setContent {
+            WiredTheme {
+                MediaThumbnail(
+                    previewUrl = null,
+                    description = "a cat",
+                    isSensitive = false,
+                    onClick = { clicks++ },
+                    modifier = Modifier.size(96.dp),
+                )
+            }
+        }
+        compose.onNodeWithText(COVER_TEXT).assertDoesNotExist()
+        compose.onNodeWithContentDescription("a cat").performClick()
+        assertEquals(1, clicks)
+    }
+
+    @Test
+    fun `falls back to a placeholder description`() {
+        compose.setContent {
+            WiredTheme {
+                MediaThumbnail(
+                    previewUrl = null,
+                    description = null,
+                    isSensitive = false,
+                    onClick = {},
+                    modifier = Modifier.size(96.dp),
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("no description").assertIsDisplayed()
+    }
+}

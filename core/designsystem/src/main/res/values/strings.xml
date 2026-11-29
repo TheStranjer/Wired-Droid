@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  English source text. Prism translates this file into the other locales
+  (decision 10); never edit a values-xx/strings.xml by hand.
+-->
+<resources>
+    <string name="time_now">now</string>
+    <string name="time_seconds">%1$ds</string>
+    <string name="time_minutes">%1$dm</string>
+    <string name="time_hours">%1$dh</string>
+    <string name="time_days">%1$dd</string>
+    <string name="media_sensitive">sensitive · tap to show</string>
+    <string name="media_no_description">no description</string>
+</resources>
