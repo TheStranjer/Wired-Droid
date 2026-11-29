@@ -9,6 +9,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import zone.thewired.droid.core.data.TestDoubles.FakeAdapter
+import zone.thewired.droid.core.data.TestDoubles.RecordingTokenStore
 import zone.thewired.droid.core.data.TestDoubles.account
 import zone.thewired.droid.core.datastore.DataStoreAppSettingsRepository
 import zone.thewired.droid.core.protocol.ProtocolRegistry

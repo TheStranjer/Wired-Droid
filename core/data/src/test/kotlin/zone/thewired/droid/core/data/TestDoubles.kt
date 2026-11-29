@@ -1,14 +1,29 @@
 package zone.thewired.droid.core.data
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import zone.thewired.droid.core.datastore.TokenStore
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.ProtocolId
 import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.protocol.Detection
+import zone.thewired.droid.core.protocol.ProtocolAdapter
 import zone.thewired.droid.core.protocol.ServerLimits
+import zone.thewired.droid.core.protocol.UnsupportedReason
+import zone.thewired.droid.core.protocol.session.AccountSession
+import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.signin.SignInFlow
+import zone.thewired.droid.core.protocol.signin.SignInStart
+import zone.thewired.droid.core.protocol.signin.SignInState
+import zone.thewired.droid.core.protocol.signin.SignedIn
+import zone.thewired.droid.core.testing.FakeAccountSession
 
-/** Shared sample values of this module's tests; the fakes live in their own files. */
+/** Shared fakes and sample values of this module's tests. */
 internal object TestDoubles {
     /** An account on `example.social` with the server id [id] and distinctive capabilities and limits. */
     fun account(
@@ -31,4 +46,86 @@ internal object TestDoubles {
                     maxPollExpirationSeconds = 604_800,
                 ),
         )
+
+    /** A token store that keeps tokens in memory and records what was saved and deleted. */
+    class RecordingTokenStore : TokenStore {
+        val tokens = mutableMapOf<AccountKey, String>()
+        val saved = mutableListOf<AccountKey>()
+        val deleted = mutableListOf<AccountKey>()
+
+        override suspend fun save(
+            account: AccountKey,
+            token: String,
+        ) {
+            saved += account
+            tokens[account] = token
+        }
+
+        override suspend fun load(account: AccountKey): String? = tokens[account]
+
+        override suspend fun delete(account: AccountKey) {
+            deleted += account
+            tokens.remove(account)
+        }
+    }
+
+    /** An account list held in memory; the active account is always the first. */
+    class MemoryAccountRepository : AccountRepository {
+        private val list = MutableStateFlow<List<StoredAccount>>(emptyList())
+
+        override val accounts: Flow<List<StoredAccount>> = list
+
+        override val activeAccount: Flow<StoredAccount?> = list.map { it.firstOrNull() }
+
+        override suspend fun add(
+            account: StoredAccount,
+            token: String,
+        ) {
+            list.value = list.value + account
+        }
+
+        override suspend fun remove(key: AccountKey) {
+            list.value = list.value.filterNot { it.key == key }
+        }
+
+        override suspend fun setActive(key: AccountKey) = Unit
+    }
+
+    /** An adapter for the protocol [name] that opens fake sessions and counts them. */
+    class FakeAdapter(
+        name: String = "proto",
+    ) : ProtocolAdapter {
+        var opened = 0
+        var lastCapabilities: Capabilities? = null
+        var lastToken: String? = null
+
+        override val id = ProtocolId(name)
+
+        override val signIn: SignInFlow =
+            object : SignInFlow {
+                override suspend fun start(
+                    server: ServerAddress,
+                    redirectUri: String,
+                ): Outcome<SignInStart> = Outcome.Failure(SessionError.Unauthorized)
+
+                override suspend fun finish(
+                    state: SignInState,
+                    callbackUri: String,
+                ): Outcome<SignedIn> = Outcome.Failure(SessionError.Unauthorized)
+            }
+
+        override suspend fun detect(server: ServerAddress): Detection =
+            Detection.Unsupported(id, UnsupportedReason.Unreachable(server.host))
+
+        override fun openSession(
+            account: AccountKey,
+            token: String,
+            capabilities: Capabilities,
+        ): AccountSession {
+            opened += 1
+            lastCapabilities = capabilities
+            lastToken = token
+            return FakeAccountSession(account, capabilities)
+        }
+    }
 }

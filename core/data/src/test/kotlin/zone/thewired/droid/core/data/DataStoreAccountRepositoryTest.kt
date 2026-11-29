@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
+import zone.thewired.droid.core.data.TestDoubles.RecordingTokenStore
 import zone.thewired.droid.core.data.TestDoubles.account
 import zone.thewired.droid.core.datastore.DataStoreAppSettingsRepository
 import zone.thewired.droid.core.protocol.Capabilities

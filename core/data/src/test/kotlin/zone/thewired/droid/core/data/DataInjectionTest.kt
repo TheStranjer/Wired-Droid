@@ -14,6 +14,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import zone.thewired.droid.core.data.TestDoubles.FakeAdapter
 import zone.thewired.droid.core.data.TestDoubles.account
 import zone.thewired.droid.core.protocol.ProtocolRegistry
 import javax.inject.Inject

@@ -17,6 +17,8 @@ import zone.thewired.droid.protocol.activitypub.api.entity.StatusEntity
 import zone.thewired.droid.protocol.activitypub.mapping.SAMPLE_HOST
 import zone.thewired.droid.protocol.activitypub.mapping.toPost
 import zone.thewired.droid.protocol.activitypub.mapping.toThread
+import zone.thewired.droid.protocol.activitypub.session.MockServer.MockAnswer
+import zone.thewired.droid.protocol.activitypub.session.MockServer.MockApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
