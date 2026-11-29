@@ -1,0 +1,46 @@
+package zone.thewired.droid.core.ui.post
+
+import zone.thewired.droid.core.model.Author
+import zone.thewired.droid.core.ui.richtext.RichLink
+
+/** Something the reader asked for on a post card; the screen decides what to do about it. */
+public sealed interface PostAction {
+    /** Open the post's thread. */
+    public data object OpenThread : PostAction
+
+    /** Open the profile of an author. */
+    public data class OpenAuthor(
+        /** The author whose avatar was tapped. */
+        val author: Author,
+    ) : PostAction
+
+    /** Start a reply to the post. */
+    public data object Reply : PostAction
+
+    /** Boost the post, or take the boost back. */
+    public data object ToggleBoost : PostAction
+
+    /** Favourite the post, or take the favourite back. */
+    public data object ToggleFavourite : PostAction
+
+    /** Bookmark the post, or remove the bookmark. */
+    public data object ToggleBookmark : PostAction
+
+    /** Open the media viewer. */
+    public data class OpenMedia(
+        /** The position of the tapped attachment in the post's media. */
+        val index: Int,
+    ) : PostAction
+
+    /** Open a link in the post's text. */
+    public data class OpenLink(
+        /** What was tapped. */
+        val link: RichLink,
+    ) : PostAction
+
+    /** Cast a vote in the post's poll. */
+    public data class Vote(
+        /** The positions of the chosen options, in ascending order. */
+        val choices: List<Int>,
+    ) : PostAction
+}

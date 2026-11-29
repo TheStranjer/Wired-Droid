@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  English source text. Prism translates this file into the other locales
+  (decision 10); never edit a values-xx/strings.xml by hand.
+-->
+<resources>
+    <string name="post_boosted_by">%1$s boosted</string>
+    <string name="post_show_more">show</string>
+    <string name="post_show_less">hide</string>
+    <string name="post_media_hidden">media hidden: %1$d</string>
+    <string name="post_reply">reply</string>
+    <string name="post_boost">boost</string>
+    <string name="post_favourite">fav</string>
+    <string name="post_bookmark">save</string>
+    <string name="poll_vote">vote</string>
+    <string name="poll_closed">poll closed</string>
+    <string name="poll_percent">%1$d%%</string>
+</resources>

@@ -1,0 +1,238 @@
+package zone.thewired.droid.core.ui.post
+
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.model.Visibility
+import zone.thewired.droid.core.ui.richtext.RichLink
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class PostCardTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val actions = mutableListOf<PostAction>()
+
+    private fun show(
+        post: Post = PostFixtures.post(),
+        areAvatarsShown: Boolean = true,
+        isMediaShown: Boolean = true,
+    ) {
+        compose.setContent {
+            WiredTheme {
+                PostCard(
+                    post = post,
+                    now = PostFixtures.now,
+                    onAction = { actions += it },
+                    areAvatarsShown = areAvatarsShown,
+                    isMediaShown = isMediaShown,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `shows the author, the handle, the age and the body`() {
+        show()
+
+        compose.onNodeWithText("Lain", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("@lain@wired.test", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("5m", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Plain body", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows the handle when the author has no display name`() {
+        show(PostFixtures.post().copy(author = PostFixtures.nameless))
+
+        compose.onAllNodesWithText("@bot@wired.test", useUnmergedTree = true).assertCountEquals(2)
+    }
+
+    @Test
+    fun `each action button sends its action`() {
+        show()
+
+        compose.onNodeWithContentDescription("reply 2").performClick()
+        compose.onNodeWithContentDescription("boost 3").performClick()
+        compose.onNodeWithContentDescription("fav 4").performClick()
+        compose.onNodeWithContentDescription("save").performClick()
+
+        assertEquals(
+            listOf(PostAction.Reply, PostAction.ToggleBoost, PostAction.ToggleFavourite, PostAction.ToggleBookmark),
+            actions,
+        )
+    }
+
+    @Test
+    fun `marks the buttons the reader already used`() {
+        show(PostFixtures.post().copy(isBoosted = true, isFavourited = true, isBookmarked = true))
+
+        compose.onNodeWithContentDescription("boost 3").assertIsSelected()
+        compose.onNodeWithContentDescription("fav 4").assertIsSelected()
+        compose.onNodeWithContentDescription("save").assertIsSelected()
+    }
+
+    @Test
+    fun `clicking the card opens the thread`() {
+        show()
+
+        compose.onNodeWithText("Plain body", useUnmergedTree = true).performClick()
+
+        assertEquals(listOf<PostAction>(PostAction.OpenThread), actions)
+    }
+
+    @Test
+    fun `clicking the avatar opens the author`() {
+        show()
+
+        compose.onNodeWithContentDescription("Lain").performClick()
+
+        assertEquals(listOf<PostAction>(PostAction.OpenAuthor(PostFixtures.lain)), actions)
+    }
+
+    @Test
+    fun `hides the avatar when avatars are off`() {
+        show(areAvatarsShown = false)
+
+        compose.onNodeWithContentDescription("Lain").assertDoesNotExist()
+        compose.onNodeWithText("Lain", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `clicking a link in the body opens it`() {
+        show(PostFixtures.post().copy(content = """<p>See <a href="https://x.example/p">this page</a></p>"""))
+
+        compose.onNodeWithText("See", substring = true, useUnmergedTree = true).performFirstLinkClick()
+
+        assertEquals(listOf<PostAction>(PostAction.OpenLink(RichLink.Url("https://x.example/p"))), actions)
+    }
+
+    @Test
+    fun `says who boosted the post`() {
+        show(PostFixtures.boosted(PostFixtures.lain))
+
+        compose.onNodeWithText("↻ Lain boosted", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `names the booster by handle when the display name is blank`() {
+        show(PostFixtures.boosted())
+
+        compose.onNodeWithText("↻ @bot@wired.test boosted", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `hides a post behind its content warning until the reader shows it`() {
+        show(
+            PostFixtures.post().copy(
+                spoilerText = "spoilers",
+                media = PostFixtures.media(1),
+                poll = PostFixtures.poll(),
+            ),
+        )
+
+        compose.onNodeWithText("spoilers", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Plain body", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("pic 0").assertDoesNotExist()
+        compose.onNodeWithText("alpha").assertDoesNotExist()
+
+        compose.onNodeWithContentDescription("show").performClick()
+
+        compose.onNodeWithText("Plain body", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("pic 0").assertIsDisplayed()
+        compose.onNodeWithText("alpha").assertIsDisplayed()
+
+        compose.onNodeWithContentDescription("hide").performClick()
+
+        compose.onNodeWithText("Plain body", useUnmergedTree = true).assertDoesNotExist()
+        assertEquals(emptyList(), actions)
+    }
+
+    @Test
+    fun `shows no content warning for a blank one`() {
+        show(PostFixtures.post().copy(spoilerText = "  "))
+
+        compose.onNodeWithContentDescription("show").assertDoesNotExist()
+        compose.onNodeWithText("Plain body", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows at most four thumbnails and opens the one clicked`() {
+        show(PostFixtures.post().copy(media = PostFixtures.media(5)))
+
+        compose.onNodeWithContentDescription("pic 4").assertDoesNotExist()
+        compose.onNodeWithContentDescription("pic 1").performClick()
+
+        assertEquals(listOf<PostAction>(PostAction.OpenMedia(1)), actions)
+    }
+
+    @Test
+    fun `covers sensitive media`() {
+        show(PostFixtures.post().copy(isSensitive = true, media = PostFixtures.media(2)))
+
+        compose.onAllNodesWithText("sensitive · tap to show").assertCountEquals(2)
+    }
+
+    @Test
+    fun `offers one button instead of hidden media`() {
+        show(PostFixtures.post().copy(media = PostFixtures.media(3)), isMediaShown = false)
+
+        compose.onNodeWithContentDescription("pic 0").assertDoesNotExist()
+        compose.onNodeWithContentDescription("media hidden: 3").performClick()
+
+        assertEquals(listOf<PostAction>(PostAction.OpenMedia(0)), actions)
+    }
+
+    @Test
+    fun `shows no media button for a post without media`() {
+        show(isMediaShown = false)
+
+        compose.onAllNodesWithText("media hidden", substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun `disables boosting for a direct post`() {
+        show(PostFixtures.post().copy(visibility = Visibility.Direct))
+        compose.onNodeWithContentDescription("boost 3").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `disables boosting for a followers only post`() {
+        show(PostFixtures.post().copy(visibility = Visibility.FollowersOnly))
+        compose.onNodeWithContentDescription("boost 3").assertIsNotEnabled().performClick()
+
+        assertEquals(emptyList(), actions)
+    }
+
+    @Test
+    fun `allows boosting every other visibility`() {
+        show(PostFixtures.post().copy(visibility = Visibility.Unlisted))
+
+        compose.onNodeWithContentDescription("boost 3").assertIsEnabled()
+    }
+
+    @Test
+    fun `shows the reactions with their counts`() {
+        show(PostFixtures.post().copy(reactions = PostFixtures.reactions()))
+
+        compose.onNodeWithText("🔥 3", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("👍 1", useUnmergedTree = true).assertIsDisplayed()
+    }
+}

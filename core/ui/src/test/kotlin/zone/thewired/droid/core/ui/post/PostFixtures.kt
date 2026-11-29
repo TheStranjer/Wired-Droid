@@ -1,0 +1,106 @@
+package zone.thewired.droid.core.ui.post
+
+import zone.thewired.droid.core.model.Author
+import zone.thewired.droid.core.model.Boost
+import zone.thewired.droid.core.model.Handle
+import zone.thewired.droid.core.model.MediaAttachment
+import zone.thewired.droid.core.model.MediaType
+import zone.thewired.droid.core.model.Poll
+import zone.thewired.droid.core.model.PollOption
+import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.model.Reaction
+import zone.thewired.droid.core.model.Visibility
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
+
+/** Posts, polls and media for the post card tests. */
+object PostFixtures {
+    /** The moment the cards are drawn at. */
+    val now: Instant = Instant.fromEpochSeconds(1_700_000_000L)
+
+    /** A named author with no avatar, so no image is loaded. */
+    val lain: Author =
+        Author(
+            id = "1",
+            handle = Handle(user = "lain", host = "wired.test"),
+            displayName = "Lain",
+            avatarUrl = null,
+            emojis = emptyList(),
+            isBot = false,
+            isLocked = false,
+        )
+
+    /** An author who has not set a display name. */
+    val nameless: Author = lain.copy(id = "2", handle = Handle(user = "bot", host = "wired.test"), displayName = "")
+
+    /** A plain public post by [lain], five minutes old, with 2 replies, 3 boosts and 4 favourites. */
+    fun post(): Post =
+        Post(
+            id = "p1",
+            url = null,
+            author = lain,
+            createdAt = now - 5.minutes,
+            editedAt = null,
+            content = "<p>Plain body</p>",
+            spoilerText = "",
+            isSensitive = false,
+            visibility = Visibility.Public,
+            media = emptyList(),
+            poll = null,
+            mentions = emptyList(),
+            tags = emptyList(),
+            emojis = emptyList(),
+            replyToId = null,
+            repliesCount = 2,
+            boostsCount = 3,
+            favouritesCount = 4,
+            isFavourited = false,
+            isBoosted = false,
+            isBookmarked = false,
+            reactions = emptyList(),
+            boost = null,
+        )
+
+    /** [post] boosted by [booster]. */
+    fun boosted(booster: Author = nameless): Post =
+        post().copy(boost = Boost(id = "b1", by = booster, createdAt = now - 1.minutes))
+
+    /** [count] image attachments described "pic 0", "pic 1" and so on. */
+    fun media(count: Int): List<MediaAttachment> =
+        List(count) { index ->
+            MediaAttachment(
+                id = "m$index",
+                type = MediaType.Image,
+                url = "https://wired.test/m$index.png",
+                previewUrl = null,
+                description = "pic $index",
+                blurhash = null,
+                width = null,
+                height = null,
+            )
+        }
+
+    /** A poll with the options alpha, beta and gamma and nothing voted yet. */
+    fun poll(
+        isMultipleChoice: Boolean = false,
+        counts: List<Int?> = listOf(null, null, null),
+    ): Poll =
+        Poll(
+            id = "poll1",
+            options = listOf("alpha", "beta", "gamma").mapIndexed { i, title -> PollOption(title, counts[i]) },
+            expiresAt = null,
+            isExpired = false,
+            isMultipleChoice = isMultipleChoice,
+            votesCount = counts.sumOf { it ?: 0 },
+            votersCount = null,
+            ownVotes = emptyList(),
+            hasVoted = false,
+        )
+
+    /** A reaction by someone else, and one by the signed-in account. */
+    fun reactions(): List<Reaction> =
+        listOf(
+            Reaction(emoji = "🔥", url = null, count = 3, isMine = false),
+            Reaction(emoji = "👍", url = null, count = 1, isMine = true),
+        )
+}
