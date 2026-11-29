@@ -1,36 +1,77 @@
 package zone.thewired.droid.protocol.activitypub.session
 
+import io.ktor.http.encodeURLPathPart
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.protocol.has
 import zone.thewired.droid.core.protocol.session.InteractionApi
 import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.session.map
 import zone.thewired.droid.protocol.activitypub.api.ApiClient
+import zone.thewired.droid.protocol.activitypub.api.Response
+import zone.thewired.droid.protocol.activitypub.api.entity.StatusEntity
+import zone.thewired.droid.protocol.activitypub.mapping.toPost
 
-/** Favouriting, boosting, bookmarking and reacting through the Mastodon client API; not built yet. */
+/** The path of one status, which the action names are appended to. */
+private const val STATUS_PATH = "/api/v1/statuses/"
+
+/** The path of one status's emoji reactions, for servers that have them. */
+private const val REACTIONS_PATH = "/api/v1/pleroma/statuses/"
+
+/** Favouriting, boosting, bookmarking and reacting through the Mastodon client API. */
 internal class ActivityPubInteractions(
     /** The client every call goes through. */
     val api: ApiClient,
     /** The account the calls are made for. */
     val account: AccountKey,
+    /** What the account's server can do; reactions need [Capability.EmojiReactions]. */
+    val capabilities: Capabilities,
 ) : InteractionApi {
     override suspend fun setFavourite(
         postId: String,
         favourite: Boolean,
-    ): Outcome<Post> = UNSUPPORTED
+    ): Outcome<Post> = action(postId = postId, name = if (favourite) "favourite" else "unfavourite")
 
     override suspend fun setBoost(
         postId: String,
         boost: Boolean,
-    ): Outcome<Post> = UNSUPPORTED
+    ): Outcome<Post> =
+        action(postId = postId, name = if (boost) "reblog" else "unreblog")
+            .map { it.copy(boost = null) }
 
     override suspend fun setBookmark(
         postId: String,
         bookmark: Boolean,
-    ): Outcome<Post> = UNSUPPORTED
+    ): Outcome<Post> = action(postId = postId, name = if (bookmark) "bookmark" else "unbookmark")
 
     override suspend fun setReaction(
         postId: String,
         emoji: String,
         react: Boolean,
-    ): Outcome<Post> = UNSUPPORTED
+    ): Outcome<Post> {
+        if (!capabilities.has(Capability.EmojiReactions)) {
+            return Outcome.Failure(SessionError.Unsupported(capability = Capability.EmojiReactions))
+        }
+        val path = "$REACTIONS_PATH$postId/reactions/${emoji.trim(':').encodeURLPathPart()}"
+        val outcome =
+            if (react) {
+                api.put<StatusEntity>(path)
+            } else {
+                api.delete<StatusEntity>(path)
+            }
+        return outcome.toPostOutcome()
+    }
+
+    /** Posts the action [name] on the status [postId] and maps the status the server answers. */
+    private suspend fun action(
+        postId: String,
+        name: String,
+    ): Outcome<Post> = api.post<StatusEntity>("$STATUS_PATH$postId/$name").toPostOutcome()
+
+    /** This outcome with the answered status mapped to a post on the account's server. */
+    private fun Outcome<Response<StatusEntity>>.toPostOutcome(): Outcome<Post> =
+        map { it.body.toPost(localHost = account.server.host) }
 }
