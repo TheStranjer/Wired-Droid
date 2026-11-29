@@ -33,6 +33,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -159,6 +160,18 @@ class ApiClientTest {
             assertEquals("""{"status":"hello"}""", sent.text)
             assertEquals(ContentType.Application.Json, sent.contentType.withoutParameters())
             assertEquals(HttpMethod.Post, requests.single().method)
+            assertNull(requests.single().headers["Idempotency-Key"])
+        }
+
+    @Test
+    fun `postJson sends the extra headers`() =
+        runTest {
+            val headers = mapOf("Idempotency-Key" to "abc", "X-Other" to "1")
+            val outcome = answering(body = """{"id":"9"}""").postJson<Item>(PATH, buildJsonObject { }, headers)
+            assertIs<Outcome.Success<*>>(outcome)
+            assertEquals("abc", requests.single().headers["Idempotency-Key"])
+            assertEquals("1", requests.single().headers["X-Other"])
+            assertEquals("Bearer $TOKEN", requests.single().headers[HttpHeaders.Authorization])
         }
 
     @Test

@@ -6,6 +6,7 @@ import io.ktor.client.request.accept
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.forms.FormDataContent
 import io.ktor.client.request.forms.MultiPartFormDataContent
+import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
@@ -73,12 +74,14 @@ internal class ApiClient(
             setBody(FormDataContent(formData(form)))
         }
 
-    /** Posts [body] to [path] as JSON and decodes the answer as a [T]. */
+    /** Posts [body] to [path] as JSON, with the extra request [headers], and decodes the answer as a [T]. */
     suspend inline fun <reified T : Any> postJson(
         path: String,
         body: JsonElement,
+        headers: Map<String, String> = emptyMap(),
     ): Outcome<Response<T>> =
         execute(method = HttpMethod.Post, path = path, decode = { decodeBody<T>(it) }) {
+            headers.forEach { (name, value) -> header(key = name, value = value) }
             setBody(TextContent(text = body.toString(), contentType = ContentType.Application.Json))
         }
 

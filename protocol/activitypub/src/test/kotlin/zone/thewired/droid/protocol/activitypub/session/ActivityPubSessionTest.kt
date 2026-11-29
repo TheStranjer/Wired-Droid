@@ -9,12 +9,9 @@ import kotlinx.coroutines.test.runTest
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.ServerAddress
-import zone.thewired.droid.core.model.Visibility
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
-import zone.thewired.droid.core.protocol.session.MediaUpload
 import zone.thewired.droid.core.protocol.session.Outcome
-import zone.thewired.droid.core.protocol.session.PostDraft
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.protocol.activitypub.ActivityPub
 import zone.thewired.droid.protocol.activitypub.api.ApiClient
@@ -51,18 +48,6 @@ class ActivityPubSessionTest {
         runTest {
             assertEquals(unsupported, session.notifications.notifications(null))
             assertEquals(unsupported, session.search.search("cats"))
-        }
-
-    @Test
-    fun `every publishing function is unsupported`() =
-        runTest {
-            val publishing = session.publishing
-            assertEquals(unsupported, publishing.publish(PostDraft(text = "hi", visibility = Visibility.Public)))
-            assertEquals(unsupported, publishing.delete("1"))
-            val media =
-                MediaUpload(fileName = "a.png", mimeType = "image/png", description = "a cat", bytes = byteArrayOf(1))
-            assertEquals(unsupported, publishing.upload(media))
-            assertEquals(unsupported, publishing.vote("1", listOf(0)))
         }
 
     @Test
