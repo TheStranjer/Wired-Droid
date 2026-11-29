@@ -175,6 +175,20 @@ class ApiClientTest {
         }
 
     @Test
+    fun `patchJson sends the json with the patch method`() =
+        runTest {
+            val body = buildJsonObject { put("theme", "lain") }
+            val outcome = answering(body = """{"id":"9"}""").patchJson<Item>(PATH, body)
+            assertEquals(Outcome.Success(Response(Item("9"), null, null)), outcome)
+            val request = requests.single()
+            assertEquals(HttpMethod.Patch, request.method)
+            val sent = assertIs<TextContent>(request.body)
+            assertEquals("""{"theme":"lain"}""", sent.text)
+            assertEquals(ContentType.Application.Json, sent.contentType.withoutParameters())
+            assertEquals("Bearer $TOKEN", request.headers[HttpHeaders.Authorization])
+        }
+
+    @Test
     fun `delete maps any body to unit`() =
         runTest {
             val withBody = answering(body = "{}").delete<Unit>(PATH)

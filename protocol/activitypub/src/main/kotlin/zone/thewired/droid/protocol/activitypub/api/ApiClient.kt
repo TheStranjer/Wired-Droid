@@ -85,6 +85,15 @@ internal class ApiClient(
             setBody(TextContent(text = body.toString(), contentType = ContentType.Application.Json))
         }
 
+    /** Patches [path] with [body] as JSON and decodes the answer as a [T]. */
+    suspend inline fun <reified T : Any> patchJson(
+        path: String,
+        body: JsonElement,
+    ): Outcome<Response<T>> =
+        execute(method = HttpMethod.Patch, path = path, decode = { decodeBody<T>(it) }) {
+            setBody(TextContent(text = body.toString(), contentType = ContentType.Application.Json))
+        }
+
     /** Puts an empty body to [path] and decodes the answer as a [T]. */
     suspend inline fun <reified T : Any> put(path: String): Outcome<Response<T>> =
         execute(method = HttpMethod.Put, path = path, decode = { decodeBody<T>(it) })

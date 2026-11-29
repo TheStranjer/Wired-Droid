@@ -23,7 +23,6 @@ import kotlin.test.assertTrue
 class ActivityPubSessionTest {
     private val account = AccountKey(ActivityPub.ID, ServerAddress("example.social"), "1")
     private val capabilities = Capabilities(setOf(Capability.Polls))
-    private val unsupported = Outcome.Failure(SessionError.Unsupported(capability = null))
 
     /** A session whose server answers every request with an error, so a stub that called it would show. */
     private val session: ActivityPubSession =
@@ -62,10 +61,11 @@ class ActivityPubSessionTest {
         }
 
     @Test
-    fun `settings functions are unsupported and the stream is empty`() =
+    fun `settings functions need the settings store and the stream is empty`() =
         runTest {
-            assertEquals(unsupported, session.settingsStore.read("wired"))
-            assertEquals(unsupported, session.settingsStore.write("wired", "{}"))
+            val missing = Outcome.Failure(SessionError.Unsupported(capability = Capability.SettingsStore))
+            assertEquals(missing, session.settingsStore.read("wired"))
+            assertEquals(missing, session.settingsStore.write("wired", "{}"))
             assertTrue(
                 session.streaming
                     .events()
