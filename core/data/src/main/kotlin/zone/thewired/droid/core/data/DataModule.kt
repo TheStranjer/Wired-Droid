@@ -1,0 +1,50 @@
+package zone.thewired.droid.core.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.preferencesDataStoreFile
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import zone.thewired.droid.core.datastore.AppSettingsRepository
+import zone.thewired.droid.core.datastore.TokenStore
+import zone.thewired.droid.core.protocol.ProtocolRegistry
+import javax.inject.Singleton
+
+/** Provides the account repository and the session provider. */
+@Module
+@InstallIn(SingletonComponent::class)
+internal object DataModule {
+    /** The name of the file, inside the app's DataStore directory, that holds the accounts. */
+    private const val ACCOUNTS_FILE = "accounts"
+
+    /** The DataStore file that holds the account list. */
+    @Provides
+    @Singleton
+    @AccountPreferences
+    fun accountPreferences(
+        @ApplicationContext context: Context,
+    ): DataStore<Preferences> = PreferenceDataStoreFactory.create { context.preferencesDataStoreFile(ACCOUNTS_FILE) }
+
+    /** The repository every feature lists and changes the accounts through. */
+    @Provides
+    @Singleton
+    fun accountRepository(
+        @AccountPreferences dataStore: DataStore<Preferences>,
+        tokens: TokenStore,
+        settings: AppSettingsRepository,
+    ): AccountRepository = DataStoreAccountRepository(dataStore, tokens, settings)
+
+    /** The provider every feature gets account sessions from. */
+    @Provides
+    @Singleton
+    fun sessionProvider(
+        registry: ProtocolRegistry,
+        tokens: TokenStore,
+        accounts: AccountRepository,
+    ): SessionProvider = DefaultSessionProvider(registry, tokens, accounts)
+}
