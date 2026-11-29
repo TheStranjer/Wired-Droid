@@ -2,6 +2,7 @@ package zone.thewired.droid.core.testing.session
 
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.PushApi
+import zone.thewired.droid.core.protocol.session.PushNotice
 import zone.thewired.droid.core.protocol.session.PushSubscription
 import zone.thewired.droid.core.testing.session.FakeDefaults.UNSUPPORTED
 
@@ -16,6 +17,9 @@ public class FakePushApi : PushApi {
     /** The answer to [unsubscribe]. */
     public var unsubscribe: suspend () -> Outcome<Unit> = { UNSUPPORTED }
 
+    /** The answer to [decode]. */
+    public var decode: (String) -> PushNotice? = { null }
+
     override suspend fun subscribe(subscription: PushSubscription): Outcome<Unit> {
         calls += "subscribe ${subscription.endpoint}"
         return subscribe.invoke(subscription)
@@ -24,5 +28,10 @@ public class FakePushApi : PushApi {
     override suspend fun unsubscribe(): Outcome<Unit> {
         calls += "unsubscribe"
         return unsubscribe.invoke()
+    }
+
+    override fun decode(payload: String): PushNotice? {
+        calls += "decode $payload"
+        return decode.invoke(payload)
     }
 }

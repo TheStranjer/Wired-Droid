@@ -9,4 +9,7 @@ public interface PushApi {
 
     /** Removes the device's registration. */
     public suspend fun unsubscribe(): Outcome<Unit>
+
+    /** Reads a decrypted push [payload] into a notice; null when the payload is not this protocol's. */
+    public fun decode(payload: String): PushNotice?
 }
