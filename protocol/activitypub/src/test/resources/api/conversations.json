@@ -1,0 +1,31 @@
+[
+  {
+    "id": "301",
+    "unread": true,
+    "accounts": [
+      {"id": "109301234567890456", "username": "bob", "acct": "bob@social.example", "display_name": "Bob", "url": "https://social.example/@bob"},
+      {"id": "109777888999000111", "username": "grace", "acct": "grace@social.example", "display_name": "Grace", "url": "https://social.example/@grace"}
+    ],
+    "last_status": {
+      "id": "111333444555666777",
+      "uri": "https://social.example/users/bob/statuses/111333444555666777",
+      "url": "https://social.example/@bob/111333444555666777",
+      "created_at": "2026-11-26T08:00:00.000Z",
+      "account": {"id": "109301234567890456", "username": "bob", "acct": "bob@social.example", "display_name": "Bob", "url": "https://social.example/@bob"},
+      "content": "<p>Lunch on Friday?</p>",
+      "visibility": "direct",
+      "mentions": [
+        {"id": "109301234567890123", "username": "ada", "acct": "ada", "url": "https://wired.example/@ada"},
+        {"id": "109777888999000111", "username": "grace", "acct": "grace@social.example", "url": "https://social.example/@grace"}
+      ]
+    }
+  },
+  {
+    "id": "302",
+    "unread": false,
+    "accounts": [
+      {"id": "109777888999000111", "username": "grace", "acct": "grace@social.example", "display_name": "Grace", "url": "https://social.example/@grace"}
+    ],
+    "last_status": null
+  }
+]
