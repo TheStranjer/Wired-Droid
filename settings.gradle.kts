@@ -36,6 +36,7 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 rootProject.name = "wired-droid"
 
 include(":app")
+include(":core:logging")
 include(":core:model")
 include(":core:protocol")
 include(":core:richtext")
