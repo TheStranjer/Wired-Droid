@@ -9,6 +9,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
+import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
@@ -196,6 +197,15 @@ class ActivityPubAdapterTest {
             assertTrue(start.authorizeUrl.startsWith("https://x.test/oauth/authorize?"))
             assertEquals(adapter.id, start.state.protocol)
         }
+
+    @Test
+    fun `it opens a session for the account with the given capabilities`() {
+        val account = AccountKey(ActivityPub.ID, ServerAddress("x.test"), "7")
+        val capabilities = Capabilities(setOf(Capability.Polls))
+        val session = ActivityPubAdapter(mockHttpClient(emptyMap())).openSession(account, "token", capabilities)
+        assertEquals(account, session.account)
+        assertEquals(capabilities, session.capabilities)
+    }
 
     private fun mockPostClient(body: String): HttpClient =
         HttpClient(

@@ -8,9 +8,11 @@ import dagger.multibindings.IntoSet
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import zone.thewired.droid.BuildConfig
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.ProtocolAdapter
 import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.protocol.activitypub.ActivityPubAdapter
+import java.util.Optional
 import javax.inject.Singleton
 
 /**
@@ -36,10 +38,21 @@ object ProtocolModule {
             }
         }
 
-    /** The fediverse, through the Mastodon client API. */
+    /**
+     * The fediverse, through the Mastodon client API. It logs to the app's [LogSink]
+     * when one is provided and discards its log lines otherwise.
+     */
     @Provides
     @IntoSet
-    fun activityPub(http: HttpClient): ProtocolAdapter = ActivityPubAdapter(http)
+    fun activityPub(
+        http: HttpClient,
+        logSink: Optional<@JvmSuppressWildcards LogSink>,
+    ): ProtocolAdapter =
+        if (logSink.isPresent) {
+            ActivityPubAdapter(http = http, log = logSink.get())
+        } else {
+            ActivityPubAdapter(http = http)
+        }
 
     /** Every registered protocol. */
     @Provides

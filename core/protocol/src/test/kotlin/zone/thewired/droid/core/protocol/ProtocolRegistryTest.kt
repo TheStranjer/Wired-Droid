@@ -1,8 +1,10 @@
 package zone.thewired.droid.core.protocol
 
 import kotlinx.coroutines.test.runTest
+import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.ProtocolId
 import zone.thewired.droid.core.model.ServerAddress
+import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.signin.SignInFlow
@@ -36,6 +38,12 @@ class ProtocolRegistryTest {
 
         override suspend fun detect(server: ServerAddress): Detection =
             Detection.Unsupported(id, UnsupportedReason.Unreachable(server.host))
+
+        override fun openSession(
+            account: AccountKey,
+            token: String,
+            capabilities: Capabilities,
+        ): AccountSession = error("The registry never opens sessions")
     }
 
     private val alpha = FakeAdapter("alpha")
