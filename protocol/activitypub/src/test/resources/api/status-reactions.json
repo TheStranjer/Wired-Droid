@@ -1,0 +1,28 @@
+{
+  "id": "111222333444555777",
+  "uri": "https://wired.example/users/ada/statuses/111222333444555777",
+  "url": "https://wired.example/@ada/111222333444555777",
+  "created_at": "2026-11-21T10:00:00.000Z",
+  "account": {
+    "id": "109301234567890123",
+    "username": "ada",
+    "acct": "ada"
+  },
+  "content": "<p>shipped it</p>",
+  "visibility": "public",
+  "emojis": [],
+  "pleroma": {
+    "local": true,
+    "conversation_id": 4242,
+    "content": {"text/plain": "shipped it"},
+    "emoji_reactions": [
+      {"name": "🔥", "count": 3, "me": true},
+      {
+        "name": "blobcat",
+        "count": 1,
+        "me": false,
+        "url": "https://wired.example/emoji/blobcat.png"
+      }
+    ]
+  }
+}

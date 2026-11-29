@@ -54,4 +54,6 @@ internal data class StatusEntity(
     @SerialName("bookmarked") val isBookmarked: Boolean = false,
     /** The boosted status when this one is a boost wrapper, if any. */
     val reblog: StatusEntity? = null,
+    /** The Pleroma-dialect extension block; absent on Mastodon. */
+    val pleroma: PleromaStatusEntity? = null,
 )
