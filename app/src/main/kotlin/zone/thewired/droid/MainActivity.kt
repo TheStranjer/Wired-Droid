@@ -4,19 +4,30 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.navigation.WiredDroidApp
+import zone.thewired.droid.shell.ShellViewModel
 
 /** The only activity: draws edge to edge and hands everything to Compose. */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    private val viewModel: ShellViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            WiredTheme {
-                WiredDroidApp()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            WiredTheme(state.themeName) {
+                WiredDroidApp(
+                    state = state,
+                    onSwitchAccount = viewModel::switchTo,
+                    onSignOut = viewModel::signOut,
+                )
             }
         }
     }

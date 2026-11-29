@@ -1,0 +1,16 @@
+package zone.thewired.droid.shell
+
+import zone.thewired.droid.core.data.StoredAccount
+import zone.thewired.droid.core.designsystem.theme.ThemeName
+
+/** Everything the app's chrome needs to draw itself. */
+data class ShellUiState(
+    /** The colour theme the app wears. */
+    val themeName: ThemeName,
+    /** Every signed-in account, in the order they were added. */
+    val accounts: List<StoredAccount>,
+    /** The account the app acts as, or null when nobody is signed in. */
+    val active: StoredAccount?,
+    /** Whether the accounts and settings have not been read yet. */
+    val isLoading: Boolean,
+)

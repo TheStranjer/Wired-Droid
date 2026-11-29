@@ -1,6 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_body">No hay nada que leer aún. A continuación, inicia sesión.</string>
+    <string name="account_add">añadir cuenta</string>
+    <string name="account_sign_out">cerrar sesión</string>
+    <string name="compose_title">redactar</string>
     <string name="home_title">droide cableado</string>
-    <string name="home_version">versión %1$s</string>
+    <string name="media_title">multimedia</string>
+    <string name="messages_title">mensajes</string>
+    <string name="notifications_title">notificaciones</string>
+    <string name="placeholder_body">aún sin cablear</string>
+    <string name="profile_title">perfil</string>
+    <string name="search_title">buscar en el fediverso</string>
+    <string name="settings_title">ajustes</string>
+    <string name="sign_in_title">iniciar sesión</string>
+    <string name="tab_home">inicio</string>
+    <string name="tab_me">yo</string>
+    <string name="tab_messages">mds</string>
+    <string name="tab_notifications">avisos</string>
+    <string name="tab_search">buscar</string>
+    <string name="thread_title">hilo</string>
 </resources>

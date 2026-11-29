@@ -1,0 +1,173 @@
+package zone.thewired.droid.shell
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.navigation3.runtime.NavKey
+import zone.thewired.droid.R
+import zone.thewired.droid.core.data.StoredAccount
+import zone.thewired.droid.core.designsystem.component.Avatar
+import zone.thewired.droid.core.designsystem.component.BracketButton
+import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.navigation.DirectMessages
+import zone.thewired.droid.navigation.Home
+import zone.thewired.droid.navigation.Navigator
+import zone.thewired.droid.navigation.Notifications
+import zone.thewired.droid.navigation.Profile
+import zone.thewired.droid.navigation.Search
+import zone.thewired.droid.navigation.SignIn
+
+/** The size of the active account's avatar in the top bar. */
+private val TOP_BAR_AVATAR = 24.dp
+
+/** The height every touch target has at least. */
+private val TARGET_HEIGHT = 48.dp
+
+/** One button of the bottom bar: its label and the destination it opens. */
+private data class ShellTab(
+    /** The button's label. */
+    @StringRes val label: Int,
+    /** Where the button leads; the tab is current when this is the screen shown. */
+    val target: NavKey,
+)
+
+/**
+ * The app's frame: a top bar with the active account and a bottom bar of tabs
+ * around [content]. [currentKey] is the screen shown; the tab that leads to it
+ * is marked. The bars are absent without an active account and on [SignIn].
+ */
+@Composable
+fun ShellScaffold(
+    state: ShellUiState,
+    navigator: Navigator,
+    currentKey: NavKey,
+    actions: AccountActions,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val account = state.active.takeIf { currentKey != SignIn }
+    Scaffold(
+        modifier = modifier,
+        containerColor = WiredTheme.colors.background,
+        contentColor = WiredTheme.colors.foreground,
+        topBar = {
+            account?.let { ShellTopBar(account = it, state = state, navigator = navigator, actions = actions) }
+        },
+        bottomBar = {
+            account?.let { ShellBottomBar(account = it, navigator = navigator, currentKey = currentKey) }
+        },
+    ) { padding ->
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) { content() }
+    }
+}
+
+/** The top bar: the active account's avatar and handle, which open the account switcher when tapped. */
+@Composable
+private fun ShellTopBar(
+    account: StoredAccount,
+    state: ShellUiState,
+    navigator: Navigator,
+    actions: AccountActions,
+    modifier: Modifier = Modifier,
+) {
+    var isOpen by remember { mutableStateOf(false) }
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .background(WiredTheme.colors.barBackground)
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                ),
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .clickable(role = Role.Button) { isOpen = true }
+                    .defaultMinSize(minHeight = TARGET_HEIGHT)
+                    .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Avatar(url = account.avatarUrl, contentDescription = null, size = TOP_BAR_AVATAR)
+            Text(
+                text = account.handle.toString(),
+                color = WiredTheme.colors.barForeground,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
+        AccountSwitcher(
+            state = state,
+            navigator = navigator,
+            actions = actions,
+            isOpen = isOpen,
+            onDismiss = { isOpen = false },
+        )
+    }
+}
+
+/** The bottom bar: five tabs under a thin line, the one that leads to [currentKey] marked. */
+@Composable
+private fun ShellBottomBar(
+    account: StoredAccount,
+    navigator: Navigator,
+    currentKey: NavKey,
+    modifier: Modifier = Modifier,
+) {
+    val storageKey = account.key.storageKey
+    val tabs =
+        listOf(
+            ShellTab(label = R.string.tab_home, target = Home(storageKey)),
+            ShellTab(label = R.string.tab_notifications, target = Notifications(storageKey)),
+            ShellTab(label = R.string.tab_search, target = Search(storageKey)),
+            ShellTab(label = R.string.tab_messages, target = DirectMessages(storageKey)),
+            ShellTab(label = R.string.tab_me, target = Profile(account = storageKey, accountId = account.key.userId)),
+        )
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .background(WiredTheme.colors.barBackground)
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                ),
+    ) {
+        HorizontalDivider(thickness = 1.dp, color = WiredTheme.colors.borderIdle)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            tabs.forEach { tab ->
+                BracketButton(
+                    label = stringResource(tab.label),
+                    onClick = { navigator.switchTab(tab.target) },
+                    isActive = currentKey == tab.target,
+                )
+            }
+        }
+    }
+}

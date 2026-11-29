@@ -1,0 +1,148 @@
+package zone.thewired.droid.shell
+
+import android.app.Application
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.TestDoubles.account
+import zone.thewired.droid.TestDoubles.shellState
+import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.navigation.WiredDroidApp
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@RunWith(AndroidJUnit4::class)
+@Config(application = Application::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ShellScreenshotTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val state = mutableStateOf(shellState(accounts = emptyList()))
+    private val switched = mutableListOf<AccountKey>()
+    private val signedOut = mutableListOf<AccountKey>()
+
+    private fun show(initial: ShellUiState) {
+        state.value = initial
+        compose.setContent {
+            WiredTheme(state.value.themeName) {
+                WiredDroidApp(
+                    state = state.value,
+                    onSwitchAccount = { switched += it },
+                    onSignOut = { signedOut += it },
+                )
+            }
+        }
+    }
+
+    private fun openSwitcher() {
+        compose.onNodeWithText("@user1@example.social").performClick()
+    }
+
+    @Test
+    fun `shows the home placeholder between the bars for one account`() {
+        show(shellState(listOf(account("1"))))
+        compose.onNodeWithText("> wired droid").assertIsDisplayed()
+        compose.onNodeWithText("not wired up yet").assertIsDisplayed()
+        compose.onNodeWithText("@user1@example.social").assertIsDisplayed()
+        listOf("[home]", "[notifs]", "[search]", "[dms]", "[me]").forEach {
+            compose.onNodeWithText(it).assertIsDisplayed()
+        }
+        compose.onRoot().captureRoboImage()
+    }
+
+    @OptIn(ExperimentalRoborazziApi::class)
+    @Test
+    fun `opens the account switcher with every account`() {
+        show(shellState(listOf(account("1"), account("2"))))
+        openSwitcher()
+        compose.onNodeWithText("> @user1@example.social").assertIsDisplayed()
+        compose.onNodeWithText("@user2@example.social", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("add account").assertIsDisplayed()
+        compose.onNodeWithText("sign out").assertIsDisplayed()
+        compose.onNodeWithText("settings").assertIsDisplayed()
+        captureScreenRoboImage()
+    }
+
+    @Test
+    fun `switches to the account that was tapped`() {
+        val second = account("2")
+        show(shellState(listOf(account("1"), second)))
+        openSwitcher()
+        compose.onNodeWithText("@user2@example.social", substring = true).performClick()
+        assertEquals(listOf(second.key), switched)
+        compose.onNodeWithText("add account").assertDoesNotExist()
+    }
+
+    @Test
+    fun `signs the active account out`() {
+        val first = account("1")
+        show(shellState(listOf(first, account("2"))))
+        openSwitcher()
+        compose.onNodeWithText("sign out").performClick()
+        assertEquals(listOf(first.key), signedOut)
+    }
+
+    @Test
+    fun `opens sign in from the switcher without bars`() {
+        show(shellState(listOf(account("1"))))
+        openSwitcher()
+        compose.onNodeWithText("add account").performClick()
+        compose.onNodeWithText("> sign in").assertIsDisplayed()
+        compose.onNodeWithText("[home]").assertDoesNotExist()
+    }
+
+    @Test
+    fun `opens the settings from the switcher`() {
+        show(shellState(listOf(account("1"))))
+        openSwitcher()
+        compose.onNodeWithText("settings").performClick()
+        compose.onNodeWithText("> settings").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows the sign in placeholder without bars when signed out`() {
+        show(shellState(accounts = emptyList()))
+        compose.onNodeWithText("> sign in").assertIsDisplayed()
+        compose.onNodeWithText("[home]").assertDoesNotExist()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `shows only the background while loading`() {
+        show(shellState(accounts = emptyList()).copy(isLoading = true))
+        compose.onNodeWithText("> sign in").assertDoesNotExist()
+        compose.onNodeWithText("[home]").assertDoesNotExist()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `starts over at the new account's home when the active account changes`() {
+        val second = account("2")
+        show(shellState(listOf(account("1"), second)))
+        compose.onNodeWithText("[notifs]").performClick()
+        compose.onNodeWithText("> notifications").assertIsDisplayed()
+        compose.runOnIdle { state.value = state.value.copy(active = second) }
+        compose.onNodeWithText("> wired droid").assertIsDisplayed()
+        compose.onNodeWithText("@user2@example.social").assertIsDisplayed()
+    }
+
+    @Test
+    fun `goes back to sign in when the last account is signed out`() {
+        show(shellState(listOf(account("1"))))
+        compose.runOnIdle { state.value = state.value.copy(accounts = emptyList(), active = null) }
+        compose.onNodeWithText("> sign in").assertIsDisplayed()
+    }
+}
