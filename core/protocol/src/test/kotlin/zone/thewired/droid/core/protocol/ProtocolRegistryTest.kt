@@ -3,6 +3,12 @@ package zone.thewired.droid.core.protocol
 import kotlinx.coroutines.test.runTest
 import zone.thewired.droid.core.model.ProtocolId
 import zone.thewired.droid.core.model.ServerAddress
+import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.signin.SignInFlow
+import zone.thewired.droid.core.protocol.signin.SignInStart
+import zone.thewired.droid.core.protocol.signin.SignInState
+import zone.thewired.droid.core.protocol.signin.SignedIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -14,6 +20,19 @@ class ProtocolRegistryTest {
         name: String,
     ) : ProtocolAdapter {
         override val id = ProtocolId(name)
+
+        override val signIn: SignInFlow =
+            object : SignInFlow {
+                override suspend fun start(
+                    server: ServerAddress,
+                    redirectUri: String,
+                ): Outcome<SignInStart> = Outcome.Failure(SessionError.Unauthorized)
+
+                override suspend fun finish(
+                    state: SignInState,
+                    callbackUri: String,
+                ): Outcome<SignedIn> = Outcome.Failure(SessionError.Unauthorized)
+            }
 
         override suspend fun detect(server: ServerAddress): Detection =
             Detection.Unsupported(id, UnsupportedReason.Unreachable(server.host))

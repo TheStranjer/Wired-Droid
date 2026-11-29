@@ -1,0 +1,174 @@
+package zone.thewired.droid.protocol.activitypub.oauth
+
+import io.ktor.client.HttpClient
+import io.ktor.client.request.accept
+import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.get
+import io.ktor.http.ContentType
+import io.ktor.http.URLBuilder
+import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.core.model.ServerAddress
+import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.session.map
+import zone.thewired.droid.core.protocol.signin.SignInFlow
+import zone.thewired.droid.core.protocol.signin.SignInStart
+import zone.thewired.droid.core.protocol.signin.SignInState
+import zone.thewired.droid.core.protocol.signin.SignedIn
+import zone.thewired.droid.protocol.activitypub.ActivityPub
+import zone.thewired.droid.protocol.activitypub.api.entity.AccountEntity
+import zone.thewired.droid.protocol.activitypub.api.entity.AppRegistrationEntity
+import zone.thewired.droid.protocol.activitypub.api.entity.TokenEntity
+import zone.thewired.droid.protocol.activitypub.mapping.toAuthor
+import java.security.SecureRandom
+
+/**
+ * OAuth 2 sign-in with PKCE against the Mastodon client API (decision 7).
+ *
+ * [start] registers this app with the server and builds the address to open in the browser;
+ * [finish] trades the code the browser returned for a token and reads the account it belongs to.
+ * The client secret and the token never appear in an error or a log.
+ */
+internal class OAuthSignInFlow(
+    private val http: HttpClient,
+    private val random: SecureRandom = SecureRandom(),
+) : SignInFlow {
+    override suspend fun start(
+        server: ServerAddress,
+        redirectUri: String,
+    ): Outcome<SignInStart> {
+        val registration =
+            mapOf(
+                "client_name" to CLIENT_NAME,
+                "redirect_uris" to redirectUri,
+                "scopes" to SCOPES,
+                "website" to WEBSITE,
+            )
+        return postForm(http = http, url = "${server.origin}$APPS_PATH", values = registration)
+            .decoded<AppRegistrationEntity>()
+            .map { app -> begin(server, redirectUri, app) }
+    }
+
+    override suspend fun finish(
+        state: SignInState,
+        callbackUri: String,
+    ): Outcome<SignedIn> {
+        val code =
+            authorizationCode(
+                callbackUri = callbackUri,
+                redirectUri = state.redirectUri,
+                expectedState = state.values[KEY_STATE],
+            ) ?: return Outcome.Failure(SessionError.Unauthorized)
+        return requestToken(state, code).andThen { token -> verify(state, token) }
+    }
+
+    /** The start of a sign-in on [server] with the credentials the server just gave this app. */
+    private fun begin(
+        server: ServerAddress,
+        redirectUri: String,
+        app: AppRegistrationEntity,
+    ): SignInStart {
+        val verifier = random.newCodeVerifier()
+        val state = random.newState()
+        val authorizeUrl =
+            authorizeUrl(
+                server = server,
+                parameters =
+                    mapOf(
+                        "response_type" to RESPONSE_TYPE_CODE,
+                        KEY_CLIENT_ID to app.clientId,
+                        PARAM_REDIRECT_URI to redirectUri,
+                        PARAM_SCOPE to SCOPES,
+                        KEY_STATE to state,
+                        "code_challenge" to codeChallengeOf(verifier),
+                        "code_challenge_method" to "S256",
+                    ),
+            )
+        val values =
+            mapOf(
+                KEY_CLIENT_ID to app.clientId,
+                KEY_CLIENT_SECRET to app.clientSecret,
+                KEY_CODE_VERIFIER to verifier,
+                KEY_STATE to state,
+            )
+        return SignInStart(
+            authorizeUrl = authorizeUrl,
+            state = SignInState(protocol = ActivityPub.ID, server = server, redirectUri = redirectUri, values = values),
+        )
+    }
+
+    /** Trades [code] for an access token. */
+    private suspend fun requestToken(
+        state: SignInState,
+        code: String,
+    ): Outcome<String> {
+        val values = state.values
+        val grant =
+            mapOf(
+                "grant_type" to "authorization_code",
+                PARAM_CODE to code,
+                KEY_CLIENT_ID to values[KEY_CLIENT_ID].orEmpty(),
+                KEY_CLIENT_SECRET to values[KEY_CLIENT_SECRET].orEmpty(),
+                PARAM_REDIRECT_URI to state.redirectUri,
+                KEY_CODE_VERIFIER to values[KEY_CODE_VERIFIER].orEmpty(),
+                PARAM_SCOPE to SCOPES,
+            )
+        return postForm(http = http, url = "${state.server.origin}$TOKEN_PATH", values = grant)
+            .decoded<TokenEntity>()
+            .map { it.accessToken }
+    }
+
+    /** Reads the account [token] belongs to and completes the sign-in. */
+    private suspend fun verify(
+        state: SignInState,
+        token: String,
+    ): Outcome<SignedIn> =
+        callApi {
+            http.get("${state.server.origin}$VERIFY_PATH") {
+                bearerAuth(token)
+                accept(ContentType.Application.Json)
+            }
+        }.decoded<AccountEntity>().andThen { entity -> signedIn(state.server, entity, token) }
+
+    /** The signed-in account for [entity], or a failure when the server's account id is not usable as a key. */
+    private fun signedIn(
+        server: ServerAddress,
+        entity: AccountEntity,
+        token: String,
+    ): Outcome<SignedIn> =
+        try {
+            val account = AccountKey(protocol = ActivityPub.ID, server = server, userId = entity.id)
+            val author = entity.toAuthor(localHost = server.host)
+            Outcome.Success(SignedIn(account = account, author = author, token = token))
+        } catch (ignored: IllegalArgumentException) {
+            Outcome.Failure(SessionError.Server(status = STATUS_OK, message = UNREADABLE_ANSWER))
+        }
+
+    /** The address on [server] where the user authorizes this app, with every parameter encoded. */
+    private fun authorizeUrl(
+        server: ServerAddress,
+        parameters: Map<String, String>,
+    ): String {
+        val builder = URLBuilder(urlString = "${server.origin}$AUTHORIZE_PATH")
+        parameters.forEach { (name, value) -> builder.parameters.append(name = name, value = value) }
+        return builder.buildString()
+    }
+
+    private companion object {
+        const val CLIENT_NAME = "Wired Droid"
+        const val WEBSITE = "https://github.com/TheStranjer/Wired-Droid"
+        const val SCOPES = "read write follow push"
+        const val APPS_PATH = "/api/v1/apps"
+        const val AUTHORIZE_PATH = "/oauth/authorize"
+        const val TOKEN_PATH = "/oauth/token"
+        const val VERIFY_PATH = "/api/v1/accounts/verify_credentials"
+        const val KEY_CLIENT_ID = "client_id"
+        const val KEY_CLIENT_SECRET = "client_secret"
+        const val KEY_CODE_VERIFIER = "code_verifier"
+        const val KEY_STATE = "state"
+        const val PARAM_REDIRECT_URI = "redirect_uri"
+        const val PARAM_SCOPE = "scope"
+        const val PARAM_CODE = "code"
+        const val RESPONSE_TYPE_CODE = PARAM_CODE
+    }
+}

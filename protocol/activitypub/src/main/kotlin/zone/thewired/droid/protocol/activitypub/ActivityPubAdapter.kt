@@ -7,10 +7,12 @@ import zone.thewired.droid.core.protocol.Detection
 import zone.thewired.droid.core.protocol.ProtocolAdapter
 import zone.thewired.droid.core.protocol.ServerSoftware
 import zone.thewired.droid.core.protocol.UnsupportedReason
+import zone.thewired.droid.core.protocol.signin.SignInFlow
 import zone.thewired.droid.protocol.activitypub.instance.InstanceClient
 import zone.thewired.droid.protocol.activitypub.nodeinfo.NodeInfoClient
 import zone.thewired.droid.protocol.activitypub.nodeinfo.NodeInfoDocument
 import zone.thewired.droid.protocol.activitypub.nodeinfo.NodeInfoResult
+import zone.thewired.droid.protocol.activitypub.oauth.OAuthSignInFlow
 
 /**
  * The fediverse, reached through the Mastodon client API that Wired,
@@ -24,6 +26,8 @@ public class ActivityPubAdapter(
     private val instance = InstanceClient(http)
 
     override val id: ProtocolId = ActivityPub.ID
+
+    override val signIn: SignInFlow = OAuthSignInFlow(http)
 
     override suspend fun detect(server: ServerAddress): Detection =
         when (val result = nodeInfo.fetch(server)) {
