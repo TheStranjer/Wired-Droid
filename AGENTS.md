@@ -89,6 +89,7 @@ core/protocol/          pure Kotlin: ProtocolAdapter, ProtocolRegistry, Capabili
 core/richtext/          pure Kotlin: parses post HTML into a safe RichNode tree (the one sanitizer)
 core/datastore/         Android: DataStore-backed storage; the encrypted token store
 core/designsystem/      Android: the Wired themes, fonts and shared Compose components
+core/ui/                Android: Compose components that know about content (rich text, posts)
 core/testing/           pure Kotlin: test helpers (fixtures, mock HTTP); used only by tests
 protocol/activitypub/   pure Kotlin: the fediverse through the Mastodon client API
 feature/<name>/         Android: one vertical slice per screen or flow (added by tickets)
