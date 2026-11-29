@@ -1,0 +1,185 @@
+package zone.thewired.droid.protocol.activitypub.session
+
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.test.runTest
+import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.protocol.session.Cursor
+import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.Page
+import zone.thewired.droid.core.protocol.session.PostThread
+import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.session.TimelineKind
+import zone.thewired.droid.core.testing.Fixtures
+import zone.thewired.droid.protocol.activitypub.api.ApiJson
+import zone.thewired.droid.protocol.activitypub.api.entity.ContextEntity
+import zone.thewired.droid.protocol.activitypub.api.entity.StatusEntity
+import zone.thewired.droid.protocol.activitypub.mapping.SAMPLE_HOST
+import zone.thewired.droid.protocol.activitypub.mapping.toPost
+import zone.thewired.droid.protocol.activitypub.mapping.toThread
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+
+class ActivityPubTimelinesTest {
+    private val home = Fixtures.read("api/timeline-home.json")
+    private val link =
+        """<https://example.social/api/v1/timelines/home?max_id=100>; rel="next", """ +
+            """<https://example.social/api/v1/timelines/home?min_id=200>; rel="prev""""
+    private val expectedPosts =
+        ApiJson.decodeFromString<List<StatusEntity>>(home).map { it.toPost(SAMPLE_HOST) }
+
+    private fun timelines(
+        path: String,
+        answer: MockAnswer = MockAnswer(body = home),
+    ): Pair<MockApi, ActivityPubTimelines> {
+        val mock = MockApi(mapOf(path to answer))
+        return mock to ActivityPubTimelines(api = mock.client, account = mock.account)
+    }
+
+    private suspend fun page(
+        kind: TimelineKind,
+        path: String,
+        cursor: Cursor? = null,
+    ): Pair<MockApi, Outcome<Page<Post>>> {
+        val (mock, timelines) = timelines(path)
+        return mock to timelines.timeline(kind, cursor)
+    }
+
+    @Test
+    fun `home reads the home timeline with a page size and maps the posts and cursors`() =
+        runTest {
+            val (mock, timelines) = timelines("/api/v1/timelines/home", MockAnswer(body = home, link = link))
+            val outcome = timelines.timeline(TimelineKind.Home, cursor = null)
+            val request = mock.requests.single()
+            assertEquals(HttpMethod.Get, request.method)
+            assertEquals(setOf("limit"), mock.parameters().names())
+            assertEquals("20", mock.parameters()["limit"])
+            assertEquals(
+                Outcome.Success(
+                    Page(items = expectedPosts, next = Cursor("max_id=100"), previous = Cursor("min_id=200")),
+                ),
+                outcome,
+            )
+        }
+
+    @Test
+    fun `a boost in the timeline carries its boost and the boosted post`() =
+        runTest {
+            val (_, outcome) = page(TimelineKind.Home, "/api/v1/timelines/home")
+            val posts = assertIs<Outcome.Success<Page<Post>>>(outcome).value.items
+            assertEquals(3, posts.size)
+            assertNull(posts[0].boost)
+            assertEquals("111000000000000028", posts[2].id)
+            val boost = assertNotNull(posts[2].boost)
+            assertEquals("111000000000000031", boost.id)
+            assertEquals("ada", boost.by.handle.user)
+        }
+
+    @Test
+    fun `local adds the local flag`() =
+        runTest {
+            val (mock, outcome) = page(TimelineKind.Local, "/api/v1/timelines/public")
+            assertIs<Outcome.Success<Page<Post>>>(outcome)
+            val parameters = mock.parameters()
+            assertEquals("true", parameters["local"])
+            assertEquals("20", parameters["limit"])
+        }
+
+    @Test
+    fun `federated reads the public timeline without the local flag`() =
+        runTest {
+            val (mock, outcome) = page(TimelineKind.Federated, "/api/v1/timelines/public")
+            assertIs<Outcome.Success<Page<Post>>>(outcome)
+            val parameters = mock.parameters()
+            assertNull(parameters["local"])
+            assertEquals("20", parameters["limit"])
+        }
+
+    @Test
+    fun `bookmarks reads the bookmarks`() =
+        runTest {
+            val (mock, outcome) = page(TimelineKind.Bookmarks, "/api/v1/bookmarks")
+            assertIs<Outcome.Success<Page<Post>>>(outcome)
+            assertEquals("/api/v1/bookmarks", mock.path())
+            assertEquals("20", mock.parameters()["limit"])
+        }
+
+    @Test
+    fun `a hashtag name is url encoded in the path`() =
+        runTest {
+            val (mock, outcome) = page(TimelineKind.Hashtag("café lovers"), "/api/v1/timelines/tag/caf%C3%A9%20lovers")
+            assertIs<Outcome.Success<Page<Post>>>(outcome)
+            assertEquals("/api/v1/timelines/tag/caf%C3%A9%20lovers", mock.path())
+        }
+
+    @Test
+    fun `a cursor is added to the query`() =
+        runTest {
+            val (mock, outcome) = page(TimelineKind.Home, "/api/v1/timelines/home", Cursor("max_id=100"))
+            assertIs<Outcome.Success<Page<Post>>>(outcome)
+            val parameters = mock.parameters()
+            assertEquals("100", parameters["max_id"])
+            assertEquals("20", parameters["limit"])
+        }
+
+    @Test
+    fun `a failing timeline is passed through`() =
+        runTest {
+            val failing =
+                MockAnswer(body = """{"error":"Down for maintenance"}""", status = HttpStatusCode.InternalServerError)
+            val (_, timelines) = timelines("/api/v1/timelines/home", failing)
+            assertEquals(
+                Outcome.Failure(SessionError.Server(status = 500, message = "Down for maintenance")),
+                timelines.timeline(TimelineKind.Home, cursor = null),
+            )
+        }
+
+    @Test
+    fun `thread reads the focus then its context and maps both`() =
+        runTest {
+            val focusPath = "/api/v1/statuses/111222333444555666"
+            val mock =
+                MockApi(
+                    mapOf(
+                        focusPath to MockAnswer(body = Fixtures.read("api/status-plain.json")),
+                        "$focusPath/context" to MockAnswer(body = Fixtures.read("api/context.json")),
+                    ),
+                )
+            val outcome = ActivityPubTimelines(api = mock.client, account = mock.account).thread("111222333444555666")
+            val focusEntity = ApiJson.decodeFromString<StatusEntity>(Fixtures.read("api/status-plain.json"))
+            val contextEntity = ApiJson.decodeFromString<ContextEntity>(Fixtures.read("api/context.json"))
+            val expected: PostThread = contextEntity.toThread(focusEntity.toPost(SAMPLE_HOST), SAMPLE_HOST)
+            assertEquals(Outcome.Success(expected), outcome)
+            assertEquals(listOf(focusPath, "$focusPath/context"), mock.requests.map { it.url.encodedPath })
+            assertEquals(2, expected.ancestors.size)
+            assertEquals(1, expected.descendants.size)
+        }
+
+    @Test
+    fun `thread fails with the focus failure and never asks for the context`() =
+        runTest {
+            val mock = MockApi(mapOf("/api/v1/statuses/1" to MockAnswer(body = "", status = HttpStatusCode.NotFound)))
+            val outcome = ActivityPubTimelines(api = mock.client, account = mock.account).thread("1")
+            assertEquals(Outcome.Failure(SessionError.NotFound), outcome)
+            assertEquals(1, mock.requests.size)
+        }
+
+    @Test
+    fun `thread fails when only the context fails`() =
+        runTest {
+            val mock =
+                MockApi(
+                    mapOf(
+                        "/api/v1/statuses/1" to MockAnswer(body = Fixtures.read("api/status-plain.json")),
+                        "/api/v1/statuses/1/context" to
+                            MockAnswer(body = "", status = HttpStatusCode.InternalServerError),
+                    ),
+                )
+            val outcome = ActivityPubTimelines(api = mock.client, account = mock.account).thread("1")
+            assertEquals(Outcome.Failure(SessionError.Server(status = 500, message = "Internal Server Error")), outcome)
+            assertEquals(2, mock.requests.size)
+        }
+}
