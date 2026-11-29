@@ -4,7 +4,6 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
@@ -18,7 +17,6 @@ import zone.thewired.droid.protocol.activitypub.api.ApiClient
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
-import kotlin.test.assertTrue
 
 class ActivityPubSessionTest {
     private val account = AccountKey(ActivityPub.ID, ServerAddress("example.social"), "1")
@@ -62,15 +60,9 @@ class ActivityPubSessionTest {
         }
 
     @Test
-    fun `settings functions are unsupported and the stream is empty`() =
+    fun `settings functions are unsupported`() =
         runTest {
             assertEquals(unsupported, session.settingsStore.read("wired"))
             assertEquals(unsupported, session.settingsStore.write("wired", "{}"))
-            assertTrue(
-                session.streaming
-                    .events()
-                    .toList()
-                    .isEmpty(),
-            )
         }
 }

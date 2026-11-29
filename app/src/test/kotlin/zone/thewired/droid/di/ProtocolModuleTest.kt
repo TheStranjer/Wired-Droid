@@ -1,5 +1,7 @@
 package zone.thewired.droid.di
 
+import io.ktor.client.plugins.pluginOrNull
+import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.request.get
 import kotlinx.coroutines.test.runTest
 import zone.thewired.droid.core.logging.LogSink
@@ -12,6 +14,7 @@ import java.util.Optional
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 
 class ProtocolModuleTest {
     @Test
@@ -19,6 +22,13 @@ class ProtocolModuleTest {
         val http = ProtocolModule.httpClient()
         val registry = ProtocolModule.registry(setOf(ProtocolModule.activityPub(http, Optional.empty())))
         assertEquals(setOf(ActivityPub.ID), registry.ids)
+        http.close()
+    }
+
+    @Test
+    fun `installs the websockets plugin for live streams`() {
+        val http = ProtocolModule.httpClient()
+        assertNotNull(http.pluginOrNull(WebSockets))
         http.close()
     }
 
