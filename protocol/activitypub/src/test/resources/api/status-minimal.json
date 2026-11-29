@@ -1,0 +1,10 @@
+{
+  "id": "555",
+  "created_at": "2026-11-23T12:00:00.000Z",
+  "sensitive": null,
+  "account": {
+    "id": "7",
+    "username": "min",
+    "acct": "min@small.example"
+  }
+}
