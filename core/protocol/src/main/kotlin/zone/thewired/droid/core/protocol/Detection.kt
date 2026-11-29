@@ -14,6 +14,8 @@ public sealed interface Detection {
         val software: ServerSoftware,
         /** What the server can do. */
         val capabilities: Capabilities,
+        /** What the server limits: characters, attachments and poll shape. */
+        val limits: ServerLimits,
     ) : Detection
 
     /** The server cannot be used with [protocol], for [reason]. */

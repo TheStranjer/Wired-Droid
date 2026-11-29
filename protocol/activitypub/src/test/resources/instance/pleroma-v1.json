@@ -1,0 +1,13 @@
+{
+  "uri": "pleroma.test",
+  "title": "Pleroma Test",
+  "version": "2.7.2 (compatible; Pleroma 2.10.2)",
+  "max_toot_chars": 5000,
+  "max_media_attachments": 20,
+  "poll_limits": {
+    "max_options": 20,
+    "max_option_chars": 200,
+    "min_expiration": 0,
+    "max_expiration": 31536000
+  }
+}

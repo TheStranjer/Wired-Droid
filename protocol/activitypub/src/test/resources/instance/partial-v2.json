@@ -1,0 +1,9 @@
+{
+  "domain": "partial.test",
+  "version": "4.2.0",
+  "configuration": {
+    "statuses": {
+      "max_characters": 2000
+    }
+  }
+}

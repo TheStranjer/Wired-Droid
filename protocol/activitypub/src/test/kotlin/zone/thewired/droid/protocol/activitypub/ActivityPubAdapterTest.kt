@@ -8,6 +8,7 @@ import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.Detection
+import zone.thewired.droid.core.protocol.ServerLimits
 import zone.thewired.droid.core.protocol.ServerSoftware
 import zone.thewired.droid.core.protocol.UnsupportedReason
 import zone.thewired.droid.core.protocol.has
@@ -19,15 +20,24 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class ActivityPubAdapterTest {
-    /** Serves the recorded fixture [name] for the server [host]. */
+    /**
+     * Serves the recorded fixture [name] for the server [host], plus the instance fixture [instance]
+     * at [instancePath].
+     */
     private fun recorded(
         name: String,
         host: String,
+        instance: String = "instance/mastodon-v2.json",
+        instancePath: String = "/api/v2/instance",
     ): HttpClient {
         val links = Fixtures.read("nodeinfo/$name.links.json")
         val document = Fixtures.read("nodeinfo/$name.nodeinfo.json")
         val hrefs = Regex(""""href":\s*"([^"]+)"""").findAll(links).map { it.groupValues[1] }
-        return mockHttpClient(mapOf("https://$host/.well-known/nodeinfo" to links) + hrefs.associateWith { document })
+        return mockHttpClient(
+            mapOf("https://$host/.well-known/nodeinfo" to links) +
+                hrefs.associateWith { document } +
+                mapOf("https://$host$instancePath" to Fixtures.read(instance)),
+        )
     }
 
     private suspend fun detect(
@@ -62,16 +72,38 @@ class ActivityPubAdapterTest {
                 ),
                 detection.capabilities,
             )
+            assertEquals(MASTODON_V2_LIMITS, detection.limits)
         }
 
     @Test
     fun `pleroma and akkoma speak the same dialect`() =
         runTest {
-            val pleroma = assertIs<Detection.Supported>(detect(recorded("pleroma", "pleroma.test"), "pleroma.test"))
-            val akkoma = assertIs<Detection.Supported>(detect(recorded("akkoma", "akkoma.test"), "akkoma.test"))
+            val pleromaHttp =
+                recorded(name = "pleroma", host = "pleroma.test", instance = PLEROMA_V1, instancePath = V1_PATH)
+            val akkomaHttp =
+                recorded(name = "akkoma", host = "akkoma.test", instance = PLEROMA_V1, instancePath = V1_PATH)
+            val pleroma = assertIs<Detection.Supported>(detect(pleromaHttp, "pleroma.test"))
+            val akkoma = assertIs<Detection.Supported>(detect(akkomaHttp, "akkoma.test"))
             assertTrue(pleroma.capabilities.has(Capability.ChatMessages))
             assertEquals(pleroma.capabilities, akkoma.capabilities)
+            assertEquals(pleroma.limits, akkoma.limits)
+            assertEquals(5000, pleroma.limits.maxCharacters)
             assertEquals("akkoma", akkoma.software.name)
+        }
+
+    @Test
+    fun `a supported server without an instance document gets the default limits`() =
+        runTest {
+            val http =
+                mockHttpClient(
+                    mapOf(
+                        "https://odd.test/.well-known/nodeinfo" to LINKS_TO_ODD,
+                        "https://odd.test/nodeinfo/2.0" to
+                            """{"version":"2.0","software":{"name":"Mastodon","version":"4.3.0"}}""",
+                    ),
+                )
+            val detection = assertIs<Detection.Supported>(detect(http, "odd.test"))
+            assertEquals(ServerLimits.DEFAULT, detection.limits)
         }
 
     @Test
@@ -152,6 +184,17 @@ class ActivityPubAdapterTest {
         assertIs<UnsupportedReason.Unreachable>(assertIs<Detection.Unsupported>(detection).reason)
 
     private companion object {
+        const val PLEROMA_V1 = "instance/pleroma-v1.json"
+        const val V1_PATH = "/api/v1/instance"
+        val MASTODON_V2_LIMITS =
+            ServerLimits(
+                maxCharacters = 1000,
+                maxMediaAttachments = 6,
+                maxPollOptions = 8,
+                maxPollOptionCharacters = 80,
+                minPollExpirationSeconds = 600,
+                maxPollExpirationSeconds = 604_800,
+            )
         const val LINKS_TO_1_0_ONLY =
             """{"links":[{"rel":"http://nodeinfo.diaspora.software/ns/schema/1.0","href":"https://old.test/1"}]}"""
         const val LINKS_TO_ODD =
