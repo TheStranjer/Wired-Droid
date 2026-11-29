@@ -18,6 +18,23 @@ jobs:
           # diff coverage compares against master
           fetch-depth: 0
       - uses: jdx/mise-action@v2
+      - id: sdk
+        name: Read the SDK packages the build uses
+        run: |
+          major=$(sed -nE 's/^sdk-compile = "([0-9]+)"$/\1/p' gradle/libs.versions.toml)
+          minor=$(sed -nE 's/^sdk-compile-minor = "([0-9]+)"$/\1/p' gradle/libs.versions.toml)
+          tools=$(sed -nE 's/^sdk-build-tools = "([0-9.]+)"$/\1/p' gradle/libs.versions.toml)
+          echo "platform=android-${major}.${minor}" >> "$GITHUB_OUTPUT"
+          echo "build-tools=${tools}" >> "$GITHUB_OUTPUT"
+      - name: Cache Android SDK packages and Robolectric runtimes
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/platforms/${{ steps.sdk.outputs.platform }}
+            ${{ env.ANDROID_HOME }}/build-tools/${{ steps.sdk.outputs.build-tools }}
+            ~/.m2/repository/org/robolectric
+          key: android-sdk-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: android-sdk-${{ runner.os }}-
       - uses: gradle/actions/setup-gradle@v4
       # The whole gate lives in the script; to add a check, add it there.
       - run: scripts/ci.sh

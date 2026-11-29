@@ -5,6 +5,7 @@ sdk-compile = "37"
 sdk-compile-minor = "2"
 sdk-target = "37"
 sdk-min = "29"
+sdk-build-tools = "36.0.0"
 
 agp = "9.5.3"
 kotlin = "2.4.21"

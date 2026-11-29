@@ -39,6 +39,8 @@ The first protocol, `activitypub`, is the fediverse as a client sees it: the Mas
 | Dependencies | dependency-analysis-gradle-plugin | no unused or mis-scoped dependency |
 | Release build | R8 | the minified app still builds |
 
+CI caches Gradle's caches (setup-gradle), the SDK platform and build-tools named in the version catalog, and Robolectric's Android runtime jars; a catalog change starts a fresh cache.
+
 The architecture tests (`architecture/`, Konsist) check: pure modules never import Android; core never imports or names a protocol; features never import a protocol module; protocol modules never import each other; colour literals only in `core/designsystem`; no literal user-facing text; packages match directories; test classes end in `Test`.
 
 Every compiler warning is an error. Suppression annotations, baselines and coverage exclusions for hand-written code are not allowed.
