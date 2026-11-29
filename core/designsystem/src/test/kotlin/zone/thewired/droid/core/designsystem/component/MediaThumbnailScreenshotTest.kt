@@ -1,7 +1,13 @@
 package zone.thewired.droid.core.designsystem.component
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
@@ -126,5 +132,31 @@ class MediaThumbnailScreenshotTest {
             }
         }
         compose.onNodeWithContentDescription("no description").assertIsDisplayed()
+    }
+
+    @Test
+    fun `stays the same when its caller recomposes with the same inputs`() {
+        var tick by mutableIntStateOf(0)
+        var description by mutableStateOf("a cat")
+        compose.setContent {
+            WiredTheme {
+                Column {
+                    Text(text = "tick $tick")
+                    MediaThumbnail(
+                        previewUrl = null,
+                        description = description,
+                        isSensitive = false,
+                        onClick = {},
+                        modifier = Modifier.size(96.dp),
+                    )
+                }
+            }
+        }
+        tick++
+        compose.onNodeWithText("tick 1").assertIsDisplayed()
+        compose.onNodeWithContentDescription("a cat").assertIsDisplayed()
+
+        description = "a dog"
+        compose.onNodeWithContentDescription("a dog").assertIsDisplayed()
     }
 }

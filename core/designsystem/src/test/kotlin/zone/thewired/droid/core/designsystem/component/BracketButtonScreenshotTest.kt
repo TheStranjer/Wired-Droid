@@ -1,11 +1,16 @@
 package zone.thewired.droid.core.designsystem.component
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -13,6 +18,7 @@ import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -96,5 +102,32 @@ class BracketButtonScreenshotTest {
         }
         compose.onNodeWithContentDescription("like 1").performClick()
         compose.onNodeWithContentDescription("like 2").assertHasClickAction()
+    }
+
+    @Test
+    fun `stays the same when its caller recomposes with the same inputs`() {
+        var tick by mutableIntStateOf(0)
+        var isActive by mutableStateOf(false)
+        compose.setContent {
+            WiredTheme {
+                Column {
+                    Text(text = "tick $tick")
+                    BracketButton(
+                        label = "like",
+                        onClick = {},
+                        modifier = Modifier,
+                        count = 2,
+                        isActive = isActive,
+                        enabled = true,
+                    )
+                }
+            }
+        }
+        tick++
+        compose.onNodeWithText("tick 1").assertIsDisplayed()
+        compose.onNodeWithContentDescription("like 2").assertIsNotSelected()
+
+        isActive = true
+        compose.onNodeWithContentDescription("like 2").assertIsSelected()
     }
 }

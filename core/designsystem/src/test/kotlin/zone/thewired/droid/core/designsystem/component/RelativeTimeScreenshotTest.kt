@@ -1,6 +1,13 @@
 package zone.thewired.droid.core.designsystem.component
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -78,5 +85,26 @@ class RelativeTimeScreenshotTest {
     fun `shows the ISO date after a week`() {
         show(20.days)
         compose.onNodeWithText("2026-11-09").assertIsDisplayed()
+    }
+
+    @Test
+    fun `follows the clock its caller ticks`() {
+        val then = now - 5.minutes
+        var tick by mutableIntStateOf(0)
+        var clock by mutableStateOf(now)
+        compose.setContent {
+            WiredTheme {
+                Column {
+                    Text(text = "tick $tick")
+                    RelativeTime(then = then, now = clock, modifier = Modifier)
+                }
+            }
+        }
+        tick++
+        compose.onNodeWithText("tick 1").assertIsDisplayed()
+        compose.onNodeWithText("5m").assertIsDisplayed()
+
+        clock += 1.hours
+        compose.onNodeWithText("1h").assertIsDisplayed()
     }
 }

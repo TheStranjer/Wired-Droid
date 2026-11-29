@@ -1,11 +1,19 @@
 package zone.thewired.droid.core.designsystem.component
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -57,5 +65,25 @@ class AvatarScreenshotTest {
             WiredTheme { Avatar(url = "https://example.invalid/a.png", contentDescription = "alice") }
         }
         compose.onNodeWithContentDescription("alice").assertIsDisplayed()
+    }
+
+    @Test
+    fun `stays the same when its caller recomposes with the same inputs`() {
+        var tick by mutableIntStateOf(0)
+        var size by mutableStateOf(40.dp)
+        compose.setContent {
+            WiredTheme {
+                Column {
+                    Text(text = "tick $tick")
+                    Avatar(url = null, contentDescription = "alice", modifier = Modifier, size = size)
+                }
+            }
+        }
+        tick++
+        compose.onNodeWithText("tick 1").assertIsDisplayed()
+        compose.onNodeWithContentDescription("alice").assertWidthIsEqualTo(40.dp)
+
+        size = 64.dp
+        compose.onNodeWithContentDescription("alice").assertWidthIsEqualTo(64.dp)
     }
 }
