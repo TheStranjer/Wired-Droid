@@ -1,0 +1,22 @@
+package zone.thewired.droid.core.data
+
+import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.core.model.Handle
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.ServerLimits
+
+/** A signed-in account as the app remembers it; its token is kept apart, in the token store. */
+public data class StoredAccount(
+    /** Identifies the account across protocols and servers. */
+    val key: AccountKey,
+    /** The account's handle, `@user@host`. */
+    val handle: Handle,
+    /** The name shown for the account. */
+    val displayName: String,
+    /** Where the account's avatar is, or null when it has none. */
+    val avatarUrl: String?,
+    /** What the account's server can do. */
+    val capabilities: Capabilities,
+    /** The limits the account's server puts on what the composer may send. */
+    val limits: ServerLimits,
+)

@@ -1,0 +1,87 @@
+package zone.thewired.droid.core.data
+
+import kotlinx.serialization.Serializable
+import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.core.model.Handle
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.protocol.ServerLimits
+
+/** The stored form of a [StoredAccount], which the core types cannot be serialized as directly. */
+@Serializable
+internal data class StoredAccountDto(
+    /** The account key's `storageKey`. */
+    val key: String,
+    /** The handle, written `@user@host`. */
+    val handle: String,
+    /** The name shown for the account. */
+    val displayName: String,
+    /** Where the avatar is, or null. */
+    val avatarUrl: String? = null,
+    /** The names of the server's capabilities. */
+    val capabilities: List<String> = emptyList(),
+    /** The server's limits. */
+    val limits: ServerLimitsDto,
+)
+
+/** The stored form of a [ServerLimits], field by field. */
+@Serializable
+internal data class ServerLimitsDto(
+    /** The most characters a post may hold. */
+    val maxCharacters: Int,
+    /** The most media attachments a post may carry. */
+    val maxMediaAttachments: Int,
+    /** The most choices a poll may offer. */
+    val maxPollOptions: Int,
+    /** The most characters one poll choice may hold. */
+    val maxPollOptionCharacters: Int,
+    /** The shortest time a poll may stay open, in seconds. */
+    val minPollExpirationSeconds: Int,
+    /** The longest time a poll may stay open, in seconds. */
+    val maxPollExpirationSeconds: Int,
+)
+
+/** This account in its stored form. */
+internal fun StoredAccount.toDto(): StoredAccountDto =
+    StoredAccountDto(
+        key = key.storageKey,
+        handle = handle.toString(),
+        displayName = displayName,
+        avatarUrl = avatarUrl,
+        capabilities = capabilities.features.map { it.name },
+        limits =
+            ServerLimitsDto(
+                maxCharacters = limits.maxCharacters,
+                maxMediaAttachments = limits.maxMediaAttachments,
+                maxPollOptions = limits.maxPollOptions,
+                maxPollOptionCharacters = limits.maxPollOptionCharacters,
+                minPollExpirationSeconds = limits.minPollExpirationSeconds,
+                maxPollExpirationSeconds = limits.maxPollExpirationSeconds,
+            ),
+    )
+
+/**
+ * The account this stored form describes, or null when its key or handle cannot be read.
+ * Capability names this version does not know are dropped.
+ */
+internal fun StoredAccountDto.toAccount(): StoredAccount? {
+    val accountKey = AccountKey.parse(key) ?: return null
+    val accountHandle = Handle.parse(handle) ?: return null
+    val known = Capability.entries.associateBy { it.name }
+    return StoredAccount(
+        key = accountKey,
+        handle = accountHandle,
+        displayName = displayName,
+        avatarUrl = avatarUrl,
+        capabilities = Capabilities(capabilities.mapNotNull { known[it] }.toSet()),
+        limits =
+            ServerLimits(
+                maxCharacters = limits.maxCharacters,
+                maxMediaAttachments = limits.maxMediaAttachments,
+                maxPollOptions = limits.maxPollOptions,
+                maxPollOptionCharacters = limits.maxPollOptionCharacters,
+                minPollExpirationSeconds = limits.minPollExpirationSeconds,
+                maxPollExpirationSeconds = limits.maxPollExpirationSeconds,
+            ),
+    )
+}
