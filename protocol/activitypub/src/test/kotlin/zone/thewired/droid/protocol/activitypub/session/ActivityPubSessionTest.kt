@@ -16,7 +16,6 @@ import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.MediaUpload
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.PostDraft
-import zone.thewired.droid.core.protocol.session.PushSubscription
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.protocol.activitypub.ActivityPub
@@ -108,10 +107,8 @@ class ActivityPubSessionTest {
         }
 
     @Test
-    fun `push and settings functions are unsupported and the stream is empty`() =
+    fun `settings functions are unsupported and the stream is empty`() =
         runTest {
-            assertEquals(unsupported, session.push.subscribe(PushSubscription("https://push.test", "key", "auth")))
-            assertEquals(unsupported, session.push.unsubscribe())
             assertEquals(unsupported, session.settingsStore.read("wired"))
             assertEquals(unsupported, session.settingsStore.write("wired", "{}"))
             assertTrue(

@@ -11,12 +11,14 @@ import zone.thewired.droid.core.protocol.session.MediaUpload
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.PostDraft
+import zone.thewired.droid.core.protocol.session.PushNotice
 import zone.thewired.droid.core.protocol.session.PushSubscription
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class FakeAccountSessionTest {
@@ -118,12 +120,24 @@ class FakeAccountSessionTest {
 
             assertEquals(unsupported, session.push.subscribe(subscription))
             assertEquals(unsupported, session.push.unsubscribe())
+            assertNull(session.push.decode("{}"))
             assertEquals(unsupported, session.settingsStore.read("droid"))
             assertEquals(unsupported, session.settingsStore.write("droid", "{}"))
 
-            assertEquals(listOf("subscribe https://push.example/1", "unsubscribe"), session.push.calls)
+            assertEquals(
+                listOf("subscribe https://push.example/1", "unsubscribe", "decode {}"),
+                session.push.calls,
+            )
             assertEquals(listOf("read droid", "write droid {}"), session.settingsStore.calls)
         }
+
+    @Test
+    fun `push decoding can be set by a test`() {
+        val notice = PushNotice(notificationId = "5", type = "mention", title = "t", body = "b")
+        session.push.decode = { notice }
+
+        assertEquals(notice, session.push.decode("anything"))
+    }
 
     @Test
     fun `events are empty by default and the call is recorded`() =
