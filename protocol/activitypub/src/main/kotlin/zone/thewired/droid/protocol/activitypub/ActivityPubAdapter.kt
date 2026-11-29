@@ -1,0 +1,46 @@
+package zone.thewired.droid.protocol.activitypub
+
+import io.ktor.client.HttpClient
+import zone.thewired.droid.core.model.ProtocolId
+import zone.thewired.droid.core.model.ServerAddress
+import zone.thewired.droid.core.protocol.Detection
+import zone.thewired.droid.core.protocol.ProtocolAdapter
+import zone.thewired.droid.core.protocol.ServerSoftware
+import zone.thewired.droid.core.protocol.UnsupportedReason
+import zone.thewired.droid.protocol.activitypub.nodeinfo.NodeInfoClient
+import zone.thewired.droid.protocol.activitypub.nodeinfo.NodeInfoDocument
+import zone.thewired.droid.protocol.activitypub.nodeinfo.NodeInfoResult
+
+/**
+ * The fediverse, reached through the Mastodon client API that Wired,
+ * Mastodon, Pleroma and Akkoma serve (decision 3). The app never speaks
+ * server-to-server ActivityPub itself; the server federates.
+ */
+public class ActivityPubAdapter(
+    http: HttpClient,
+) : ProtocolAdapter {
+    private val nodeInfo = NodeInfoClient(http)
+
+    override val id: ProtocolId = ActivityPub.ID
+
+    override suspend fun detect(server: ServerAddress): Detection =
+        when (val result = nodeInfo.fetch(server)) {
+            is NodeInfoResult.Found -> detectionFor(result.document)
+            is NodeInfoResult.Failed -> Detection.Unsupported(id, UnsupportedReason.Unreachable(result.detail))
+        }
+
+    private fun detectionFor(document: NodeInfoDocument): Detection {
+        val software = ServerSoftware(name = document.software.name.lowercase(), version = document.software.version)
+        val family =
+            BackendFamily.identify(software.name)
+                ?: return Detection.Unsupported(id, UnsupportedReason.UnknownSoftware(software))
+        val version = SoftwareVersion.parse(software.version)
+        if (version != null && version < family.minimumVersion) {
+            return Detection.Unsupported(
+                id,
+                UnsupportedReason.SoftwareTooOld(software, family.minimumVersion.toString()),
+            )
+        }
+        return Detection.Supported(id, software, CapabilityMap.capabilitiesOf(family, version, document.features))
+    }
+}

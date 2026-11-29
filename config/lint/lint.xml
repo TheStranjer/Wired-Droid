@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Android Lint runs with every check on and every warning an error
+  (build-logic: configureStrict). This file only turns off checks that look
+  up the network for newer versions: their answer changes from day to day,
+  which would make the gate flaky. Dependency upgrades are deliberate tickets.
+  Never add an entry here to make a failure go away.
+-->
+<lint>
+    <issue id="NewerVersionAvailable" severity="ignore" />
+    <issue id="GradleDependency" severity="ignore" />
+    <issue id="AndroidGradlePluginVersion" severity="ignore" />
+
+    <!--
+      Third-party bytecode only: ktor-utils' IntelliJ debugger detector
+      references java.lang.management, which Android lacks. It only runs
+      under a JVM debugger, never on a device. Scoped to that one jar.
+    -->
+    <issue id="InvalidPackage">
+        <ignore regexp="ktor-utils-jvm" />
+    </issue>
+</lint>

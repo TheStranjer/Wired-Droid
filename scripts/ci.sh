@@ -1,0 +1,157 @@
+#!/usr/bin/env bash
+# scripts/ci.sh — the whole gate in one command: Gradle wrapper validation,
+# file-length limits, ktlint, detekt (every rule, with type resolution),
+# unit, architecture and screenshot tests with coverage (screenshots are
+# re-recorded into src/test/screenshots/), the coverage
+# thresholds, diff coverage (every changed production line must run in a
+# test), Android Lint (every check, warnings as errors), the dependency
+# analysis and the minified release build.
+# .github/workflows/ci.yml runs this same script, so a clean run here is a
+# green pipeline there.
+#
+# Every check runs even after another has failed, so one pass reports
+# everything that is broken. The output is terse, so an agent can read all of
+# it: a passing check prints nothing; a failing one prints its own output with
+# Gradle's boilerplate, colour codes and the repository path stripped. A fully
+# green run prints nothing at all.
+#
+# The exit status is explicit: 0 when every check passed, 1 otherwise.
+#
+# Usage:
+#
+#   scripts/ci.sh    # run the whole gate
+
+set -uo pipefail
+
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(dirname -- "$script_dir")"
+cd "$repo_root" || exit 1
+
+# Make the pinned toolchain (mise.toml: the JDK and ktlint) findable from
+# non-login shells, which never source the profile that activates mise.
+if command -v mise >/dev/null 2>&1; then
+  eval "$(mise env --shell bash)"
+fi
+for tool in java ktlint python3 git; do
+  command -v "$tool" >/dev/null 2>&1 || {
+    printf '%s not found on PATH; install the toolchain pinned in mise.toml\n' "$tool" >&2
+    exit 1
+  }
+done
+if [[ -z "${ANDROID_HOME:-}" && -d "$HOME/Android/Sdk" ]]; then
+  export ANDROID_HOME="$HOME/Android/Sdk"
+fi
+[[ -n "${ANDROID_HOME:-}" ]] || {
+  printf 'ANDROID_HOME is not set and ~/Android/Sdk does not exist\n' >&2
+  exit 1
+}
+
+export NO_COLOR=1
+log_dir="$(mktemp -d)"
+trap 'rm -rf -- "$log_dir"' EXIT
+failed_checks=()
+
+# clean LOG — LOG without colour codes, the repository path, Gradle's advice
+# block (* Try: ... to the end of that block) or blank lines.
+clean() {
+  sed -E \
+    -e 's/\x1b\[[0-9;?]*[[:alpha:]]//g' \
+    -e "s|${repo_root}/||g" \
+    -e 's|file://||g' \
+    -e '/^\* Try:/,/^$/d' \
+    -e '/^> Run with --/d' \
+    -e '/^> Get more help at/d' \
+    -e '/^BUILD FAILED in/d' \
+    -e '/^[[:space:]]*$/d' \
+    "$1"
+}
+
+# step LABEL COMMAND... — run the command with its output captured; on
+# failure print its cleaned output and remember the label.
+step() {
+  local label="$1" log
+  shift
+  log="$log_dir/${label//[^[:alnum:]]/-}.log"
+  if "$@" >"$log" 2>&1; then
+    return 0
+  fi
+  failed_checks+=("$label")
+  printf '== %s: FAILED\n' "$label"
+  clean "$log"
+  return 1
+}
+
+# gradle TASK... — the wrapper, quiet, carrying on past failures so one run
+# reports every broken module.
+gradle() {
+  ./gradlew --quiet --continue --console=plain "$@"
+}
+
+# check_wrapper — the committed gradle-wrapper.jar is Gradle's own, byte for
+# byte (the checksum Gradle publishes for the version the wrapper downloads).
+check_wrapper() {
+  local version expected actual
+  version="$(sed -nE 's|^distributionUrl=.*gradle-([0-9.]+)-bin\.zip$|\1|p' gradle/wrapper/gradle-wrapper.properties)"
+  expected="$(curl -fsSL "https://services.gradle.org/distributions/gradle-${version}-wrapper.jar.sha256")" || {
+    printf 'could not fetch the wrapper checksum for Gradle %s\n' "$version"
+    return 1
+  }
+  actual="$(sha256sum gradle/wrapper/gradle-wrapper.jar | cut -d' ' -f1)"
+  [[ "$expected" == "$actual" ]] && return 0
+  printf 'gradle/wrapper/gradle-wrapper.jar does not match Gradle %s (expected %s, got %s)\n' \
+    "$version" "$expected" "$actual"
+  return 1
+}
+
+# check_file_lengths — no tracked or new file over its limit: production
+# Kotlin 400 lines, test Kotlin 600, any other text file 1000. Binary files
+# and recorded test fixtures (src/test/resources) are skipped. The fix is to
+# split the file along a real seam, never to raise a limit.
+check_file_lengths() {
+  local path n limit
+  local -a offenders=()
+  while IFS= read -r -d '' path; do
+    [[ -f "$path" ]] || continue
+    [[ "$path" == */src/test/resources/* ]] && continue
+    grep -Iq . -- "$path" || continue
+    case "$path" in
+      */src/test/*.kt) limit=600 ;;
+      *.kt | *.kts) limit=400 ;;
+      *) limit=1000 ;;
+    esac
+    n=$(wc -l <"$path")
+    ((n > limit)) && offenders+=("$path: $n lines (limit $limit)")
+  done < <(git ls-files -z --cached --others --exclude-standard)
+  ((${#offenders[@]} == 0)) && return 0
+  printf '%s\n' "${offenders[@]}"
+  return 1
+}
+
+# check_ktlint — ktlint over every Kotlin file; the fix is `ktlint --format`.
+check_ktlint() {
+  ktlint --relative '**/*.kt' '**/*.kts' '!**/build/**' 2>&1 | grep -v 'WARN com.pinterest' | grep -v '^$'
+  return "${PIPESTATUS[0]}"
+}
+
+step 'Gradle wrapper' check_wrapper
+step 'file lengths' check_file_lengths
+step 'ktlint' check_ktlint
+step 'detekt' gradle detektMain detektTest detektDebugUnitTest
+# Screenshot tests run in record mode: they must render, and any image that
+# changed becomes part of the diff, where a person reviews it.
+if step 'tests, screenshots and coverage' gradle test recordRoborazziDebug koverXmlReport koverVerify; then
+  step 'diff coverage' python3 -I scripts/diff-coverage.py master
+else
+  failed_checks+=('diff coverage (skipped: tests failed)')
+fi
+step 'Android Lint' gradle :app:lintDebug
+step 'dependency analysis' gradle buildHealth
+step 'release build' gradle :app:assembleRelease
+
+if ((${#failed_checks[@]} == 0)); then
+  exit 0
+fi
+printf 'FAILED:'
+printf ' [%s]' "${failed_checks[@]}"
+printf '\n'
+exit 1

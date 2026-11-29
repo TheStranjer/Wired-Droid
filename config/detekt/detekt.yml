@@ -1,0 +1,68 @@
+# detekt runs with allRules: every rule, including the opt-in ones, is on
+# (build-logic: configureQuality). This file only sets the thresholds the
+# project agreed on (AGENTS.md "Size limits") and switches off rules that
+# contradict ktlint, each other or Jetpack Compose's conventions; each such
+# entry says why. Never add an entry here to make a failure go away.
+
+config:
+  validation: true
+
+complexity:
+  CyclomaticComplexMethod:
+    allowedComplexity: 10
+  LongMethod:
+    allowedLines: 60
+  LongParameterList:
+    allowedFunctionParameters: 5
+    allowedConstructorParameters: 7
+    ignoreDefaultParameters: true
+    ignoreDataClasses: true
+  NestedBlockDepth:
+    allowedDepth: 3
+  LargeClass:
+    allowedLines: 400
+
+style:
+  ReturnCount:
+    # Early `?: return` and `if (...) return` guards are the idiom; count only the rest.
+    excludeGuardClauses: true
+  MagicNumber:
+    # Named constants and enum/data-class arguments carry their own names.
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreNamedArgument: true
+    ignoreEnums: true
+  RedundantVisibilityModifier:
+    # Explicit API mode (decision 2) requires the `public` this rule calls redundant.
+    active: false
+
+naming:
+  FunctionNaming:
+    # Composables are nouns in PascalCase (Compose API guidelines); tests are sentences in backticks.
+    ignoreAnnotated: ['Composable']
+    excludes: ['**/test/**']
+  FunctionNameMaxLength:
+    # Test names are sentences.
+    excludes: ['**/test/**']
+  FunctionNameMinLength:
+    excludes: ['**/test/**']
+
+comments:
+  DocumentationOverPrivateProperty:
+    # AGENTS.md asks for KDoc on every declaration, private ones included.
+    active: false
+  DocumentationOverPrivateFunction:
+    active: false
+
+potential-bugs:
+  UnnamedParameterUse:
+    # Assertions and fixtures read better positionally; production code keeps the rule.
+    excludes: ['**/test/**']
+  MissingUseCall:
+    # Test clients and engines live for one test and are collected with it.
+    excludes: ['**/test/**']
+
+Compose:
+  CompositionLocalAllowlist:
+    # The theme's palette is the one CompositionLocal (decision 9), like MaterialTheme's.
+    allowedCompositionLocals: ['LocalWiredColors']

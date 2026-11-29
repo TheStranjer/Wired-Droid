@@ -1,0 +1,104 @@
+# Architecture
+
+The numbered decisions behind Wired Droid. Code, tests and `AGENTS.md` cite them by number ("decision 5"). A decision changes only by editing it here, in the same change that changes the code; numbers are never reused.
+
+Decisions marked **(planned)** describe the design that tickets will build; nothing implements them yet.
+
+## 1. A native Android app in Kotlin and Jetpack Compose
+
+Android only, written in Kotlin with Jetpack Compose and Material 3 components, one Activity. `minSdk` 29 (Android 10); `targetSdk` and `compileSdk` follow the newest stable platform (the exact levels live in `gradle/libs.versions.toml`). No Kotlin Multiplatform yet, but decision 2 keeps the door open: the pure modules would move to KMP with build changes alone.
+
+## 2. Modules, layers and pure Kotlin
+
+The build is split into Gradle modules (see the layout in `AGENTS.md`). Dependencies only flow downward: `app` → `feature/*` → `core/*`, and `app` → `protocol/*` → `core/protocol` → `core/model`. Modules that hold models and protocol logic (`core/model`, `core/protocol`, `core/testing`, `protocol/*`) are pure Kotlin/JVM with no Android dependency, so they test fast and could later be shared with other platforms. Library modules use Kotlin's explicit API mode.
+
+All build configuration lives in convention plugins in `build-logic/` (`wired.android.application`, `wired.android.library`, `wired.kotlin.library`, `wired.compose`, `wired.hilt`, `wired.serialization`). A module's build file only names its plugins, its namespace and its dependencies, so no module can opt out of a check.
+
+## 3. Protocols are adapters
+
+Wired Droid will speak more than one protocol, but adds them one at a time. Each protocol is one module under `protocol/` that implements `ProtocolAdapter` (`core/protocol`): an id (`ProtocolId`) and, for now, `detect(server)`, which reports whether a server speaks the protocol and with what capabilities. `:app` registers every adapter into a Hilt multibinding (`di/ProtocolModule.kt`), and everything else reaches protocols through `ProtocolRegistry`.
+
+Core never names a protocol or a server brand, and features never import a protocol module; the architecture tests enforce both. `docs/ADDING_A_PROTOCOL.md` is the ordered playbook for a new protocol.
+
+The first protocol, `activitypub`, is the fediverse as a client sees it: the Mastodon client API (`/api/v1`, `/api/v2`, OAuth, the streaming WebSocket) plus the Pleroma extensions where a server has them. The app never speaks server-to-server ActivityPub; the server federates. Matrix, later, will likewise be its Client-Server API (through matrix-rust-sdk, never a hand-written E2EE stack).
+
+## 4. One gate, enforced by tools
+
+`scripts/ci.sh` is the only definition of "done", locally and in CI (`.github/workflows/ci.yml` calls it). It runs, and keeps running past failures:
+
+| Check | Tool | Enforces |
+|---|---|---|
+| Wrapper validation | checksum from services.gradle.org | the committed `gradle-wrapper.jar` is Gradle's own |
+| File lengths | `ci.sh` | 400 lines per production Kotlin file, 600 per test, 1000 otherwise |
+| Formatting | ktlint (pinned in `mise.toml`) | `ktlint_official` style, 120 columns |
+| Static analysis | detekt 2, `allRules`, type resolution, Compose rules | `config/detekt/detekt.yml` |
+| Tests | JUnit 4, Robolectric, Roborazzi, Konsist | behaviour, screenshots, architecture |
+| Coverage | Kover | 95% lines and 75% bytecode branches overall |
+| Diff coverage | `scripts/diff-coverage.py` | every changed production line runs in a test |
+| Android Lint | every check, warnings as errors, no baseline | `config/lint/lint.xml` silences only network-dependent checks and one third-party false positive |
+| Dependencies | dependency-analysis-gradle-plugin | no unused or mis-scoped dependency |
+| Release build | R8 | the minified app still builds |
+
+The architecture tests (`architecture/`, Konsist) check: pure modules never import Android; core never imports or names a protocol; features never import a protocol module; protocol modules never import each other; colour literals only in `core/designsystem`; no literal user-facing text; packages match directories; test classes end in `Test`.
+
+Every compiler warning is an error. Suppression annotations, baselines and coverage exclusions for hand-written code are not allowed.
+
+## 5. Capabilities, not brands
+
+Each account carries one `Capabilities` value: the set of `Capability` features its server has (emoji reactions, quotes, editing, chat messages, polls, streaming, grouped notifications, local-only posts, the settings store, ...). Screens and commands check capabilities, never a server's software name. Only the protocol module reads the software name: in `protocol/activitypub`, `BackendFamily` identifies Wired, Pleroma, Akkoma and Mastodon (and its forks) from NodeInfo, and `CapabilityMap` turns what the server advertises (Pleroma-dialect `metadata.features`) or its version (Mastodon) into capabilities. A capability whose endpoint later answers 404/501 is dropped with `Capabilities.without`. This mirrors WiredFE's decision 5.
+
+## 6. Supported servers and minimum versions
+
+Supported: Wired (1.0.0 and later), Pleroma (2.6+), Akkoma (3.10+) and Mastodon (4.2+, including Hometown and glitch-soc). Wired is first-class and will have features the others lack; the others are fully supported within their capabilities. Anything else (Misskey, GoToSocial, ...) is reported as unsupported at sign-in. Versions are read from the start of NodeInfo's `software.version` (`1.0.0 (compatible; Pleroma 2.10.2)` is 1.0.0, `5.0.0-rc.2` is 5.0.0); a version that cannot be read counts as current. The minimums live in `BackendFamily`.
+
+## 7. Accounts and sign-in (planned)
+
+Multi-account and multi-server from the first release; the active account is always visible. Sign-in is OAuth 2 in a Custom Tab with a `zone.thewired.droid` redirect scheme; the app registers itself with each server once and caches the client credentials per origin. Tokens are encrypted with an Android Keystore key (Tink) and kept in DataStore, never in plain preferences or logs.
+
+## 8. Navigation
+
+One Activity, Navigation 3: a back stack of `@Serializable` `NavKey` destinations, shown by `NavDisplay`. The system back gesture pops it. Destinations live in `app/navigation/` until feature modules own them.
+
+## 9. Look and feel
+
+Three dark themes from WiredFE's tokens: `wired` (near-black, grey-white, lime; the default), `lain` (rose and hot pink) and `bnet` (black, pale grey, gold). Colours exist only in `core/designsystem/theme` (`Palettes`, `WiredColors`) and reach code through `WiredTheme.colors` and the Material 3 colour scheme built from them. There is no light theme and no dynamic colour. Every text colour clears 4.5:1 against both backgrounds; a test keeps it so.
+
+The hacker style belongs to the chrome: titles, labels, handles, timestamps, counts and buttons use JetBrains Mono (bundled, OFL) and the accent colour, and headings may be drawn as prompts (`PromptHeader`, `> timeline`). Content people read (posts, bios, body text) uses the proportional system face. Effects are opt-in and never flash; system font scaling, TalkBack, 48dp touch targets and edge-to-edge insets always work.
+
+The launcher icon is an adaptive icon: a foreground layer and a monochrome layer for themed icons over the `wired` background colour. The 512px store icon is in `branding/`.
+
+## 10. Text and translations
+
+All user-facing text lives in `values/strings.xml` resources; English is the source. Prism (`.github/workflows/prism.yml`) translates changed strings into `es`, `ru`, `ja`, `zh-Hans` and `de` after they land on `master`, writing `values-es/`, `values-b+zh+Hans/` and so on. Nobody hand-edits those files; a hand translation goes in `.prism/exceptions.json`. Strings use positional placeholders and `<plurals>`, and never contain markup. The per-app language setting of Android 13+ works through the generated locale config.
+
+## 11. Networking and data
+
+One Ktor `HttpClient` (OkHttp engine) per process, provided by Hilt; kotlinx.serialization for JSON, decoding leniently (`ignoreUnknownKeys`) because servers add fields. Network and parse failures come back as result values (`Detection.Unsupported`, sealed results), never as exceptions crossing a module boundary. **(planned)** Room caches timelines (with Paging 3), DataStore holds settings, and the streaming API feeds live updates.
+
+## 12. Dependency injection
+
+Hilt, with KSP (never kapt). Pure modules stay free of Hilt: they expose plain constructors, and `:app` (or a feature module) provides them.
+
+## 13. Direct messages (planned)
+
+Two capabilities, shown side by side where a server has both: Mastodon-style conversations (direct-visibility posts, everywhere) and Pleroma Chats (one-to-one messages, `ChatMessages`, on Wired, Pleroma and Akkoma).
+
+## 14. Push (planned)
+
+Push arrives through UnifiedPush: Wired's (and Mastodon's) Web Push subscription delivers straight to the UnifiedPush endpoint, with no relay server. The core app contains no Firebase; a Play Store flavour may later add an FCM distributor. OEM battery savers (MIUI especially) must be documented in the app's help.
+
+## 15. Diagnostics (planned)
+
+No crash reporter or analytics. The app keeps an in-memory log buffer with tokens and secrets redacted, and Settings → Diagnostics shares it through the Android share sheet, headed by the app version, device, Android version and each account's server software and version.
+
+## 16. Settings sync (planned)
+
+Like WiredFE (its decision 17), settings sync through the Pleroma settings store (`/api/v1/pleroma/settings/wired-droid`, capability `SettingsStore`) on a primary account. Shared preferences such as the theme are also read from WiredFE's own key, so a theme chosen on the web follows to the phone.
+
+## 17. Testing without devices
+
+The gate never needs a phone or an emulator: Android code is tested on the JVM with Robolectric, screens are rendered with Roborazzi into reference images, and HTTP is answered by `mockHttpClient` with fixtures recorded from real servers (`src/test/resources`). Time and dispatchers are injected so tests never wait. Checking the app on a device is a human step.
+
+## 18. Identity, distribution and signing
+
+Application id `zone.thewired.droid` (debug builds add `.debug`, so both install side by side); app name "Wired Droid"; MIT licence. Releases are APKs signed with a key kept outside the repository and published on GitHub Releases (installable with Obtainium); F-Droid and the Play Store may follow, and nothing in the app may rule either out.

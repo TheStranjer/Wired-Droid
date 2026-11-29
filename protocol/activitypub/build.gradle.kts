@@ -1,0 +1,15 @@
+plugins {
+    alias(libs.plugins.wired.kotlin.library)
+    alias(libs.plugins.wired.serialization)
+}
+
+dependencies {
+    api(projects.core.protocol)
+    api(libs.ktor.client.core)
+    implementation(libs.ktor.http)
+    implementation(libs.kotlinx.serialization.json)
+
+    testImplementation(projects.core.testing)
+    testImplementation(libs.ktor.client.mock)
+    testImplementation(libs.kotlinx.coroutines.test)
+}

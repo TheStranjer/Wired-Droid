@@ -1,0 +1,160 @@
+package zone.thewired.droid.protocol.activitypub
+
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
+import zone.thewired.droid.core.model.ServerAddress
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.protocol.Detection
+import zone.thewired.droid.core.protocol.ServerSoftware
+import zone.thewired.droid.core.protocol.UnsupportedReason
+import zone.thewired.droid.core.protocol.has
+import zone.thewired.droid.core.testing.Fixtures
+import zone.thewired.droid.core.testing.mockHttpClient
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+class ActivityPubAdapterTest {
+    /** Serves the recorded fixture [name] for the server [host]. */
+    private fun recorded(
+        name: String,
+        host: String,
+    ): HttpClient {
+        val links = Fixtures.read("nodeinfo/$name.links.json")
+        val document = Fixtures.read("nodeinfo/$name.nodeinfo.json")
+        val hrefs = Regex(""""href":\s*"([^"]+)"""").findAll(links).map { it.groupValues[1] }
+        return mockHttpClient(mapOf("https://$host/.well-known/nodeinfo" to links) + hrefs.associateWith { document })
+    }
+
+    private suspend fun detect(
+        http: HttpClient,
+        host: String,
+    ): Detection = ActivityPubAdapter(http).detect(ServerAddress(host))
+
+    @Test
+    fun `its id is activitypub`() {
+        assertEquals("activitypub", ActivityPubAdapter(mockHttpClient(emptyMap())).id.value)
+    }
+
+    @Test
+    fun `wired is supported with everything it advertises`() =
+        runTest {
+            val detection = assertIs<Detection.Supported>(detect(recorded("wired1", "wired1.test"), "wired1.test"))
+            assertEquals(ServerSoftware("wired", "1.0.0 (compatible; Pleroma 2.10.2)"), detection.software)
+            assertEquals(
+                Capabilities(
+                    setOf(
+                        Capability.EmojiReactions,
+                        Capability.CustomEmojiReactions,
+                        Capability.QuotePosting,
+                        Capability.Editing,
+                        Capability.ChatMessages,
+                        Capability.Polls,
+                        Capability.Streaming,
+                        Capability.GroupedNotifications,
+                        Capability.LocalOnlyPosts,
+                        Capability.SettingsStore,
+                    ),
+                ),
+                detection.capabilities,
+            )
+        }
+
+    @Test
+    fun `pleroma and akkoma speak the same dialect`() =
+        runTest {
+            val pleroma = assertIs<Detection.Supported>(detect(recorded("pleroma", "pleroma.test"), "pleroma.test"))
+            val akkoma = assertIs<Detection.Supported>(detect(recorded("akkoma", "akkoma.test"), "akkoma.test"))
+            assertTrue(pleroma.capabilities.has(Capability.ChatMessages))
+            assertEquals(pleroma.capabilities, akkoma.capabilities)
+            assertEquals("akkoma", akkoma.software.name)
+        }
+
+    @Test
+    fun `a current mastodon gets its capabilities from its version`() =
+        runTest {
+            val detection =
+                assertIs<Detection.Supported>(detect(recorded("mastodon", "mastodon.test"), "mastodon.test"))
+            assertTrue(detection.capabilities.has(Capability.QuotePosting))
+            assertTrue(detection.capabilities.has(Capability.GroupedNotifications))
+            assertTrue(!detection.capabilities.has(Capability.ChatMessages))
+        }
+
+    @Test
+    fun `a mastodon older than the minimum is refused`() =
+        runTest {
+            val detection = detect(recorded("mastodon-old", "mastodon-old.test"), "mastodon-old.test")
+            val reason = assertIs<UnsupportedReason.SoftwareTooOld>(assertIs<Detection.Unsupported>(detection).reason)
+            assertEquals("4.2.0", reason.minimumVersion)
+            assertEquals("4.1.0", reason.software.version)
+        }
+
+    @Test
+    fun `software outside the supported families is refused`() =
+        runTest {
+            val detection = assertIs<Detection.Unsupported>(detect(recorded("misskey", "misskey.test"), "misskey.test"))
+            assertEquals("misskey", assertIs<UnsupportedReason.UnknownSoftware>(detection.reason).software.name)
+        }
+
+    @Test
+    fun `a version string that cannot be read counts as current`() =
+        runTest {
+            val http =
+                mockHttpClient(
+                    mapOf(
+                        "https://odd.test/.well-known/nodeinfo" to LINKS_TO_ODD,
+                        "https://odd.test/nodeinfo/2.0" to
+                            """{"version":"2.0","software":{"name":"Mastodon","version":"nightly"}}""",
+                    ),
+                )
+            val detection = assertIs<Detection.Supported>(detect(http, "odd.test"))
+            assertTrue(detection.capabilities.has(Capability.QuotePosting))
+        }
+
+    @Test
+    fun `a missing discovery document makes the server unreachable`() =
+        runTest {
+            val reason = unreachable(detect(mockHttpClient(emptyMap()), "gone.test"))
+            assertEquals("HTTP 404 from https://gone.test/.well-known/nodeinfo", reason.detail)
+        }
+
+    @Test
+    fun `a discovery document without a 2_x link makes the server unreachable`() =
+        runTest {
+            val http =
+                mockHttpClient(
+                    mapOf(
+                        "https://old.test/.well-known/nodeinfo" to LINKS_TO_1_0_ONLY,
+                    ),
+                )
+            assertEquals("no NodeInfo 2.x link at https://old.test", unreachable(detect(http, "old.test")).detail)
+        }
+
+    @Test
+    fun `unreadable json makes the server unreachable`() =
+        runTest {
+            val http = mockHttpClient(mapOf("https://junk.test/.well-known/nodeinfo" to "<html>"))
+            assertTrue(unreachable(detect(http, "junk.test")).detail.startsWith("unreadable NodeInfo"))
+        }
+
+    @Test
+    fun `a network failure makes the server unreachable`() =
+        runTest {
+            val http = HttpClient(MockEngine { throw IOException("connection refused") })
+            assertEquals("network error: connection refused", unreachable(detect(http, "down.test")).detail)
+        }
+
+    private fun unreachable(detection: Detection): UnsupportedReason.Unreachable =
+        assertIs<UnsupportedReason.Unreachable>(assertIs<Detection.Unsupported>(detection).reason)
+
+    private companion object {
+        const val LINKS_TO_1_0_ONLY =
+            """{"links":[{"rel":"http://nodeinfo.diaspora.software/ns/schema/1.0","href":"https://old.test/1"}]}"""
+        const val LINKS_TO_ODD =
+            """{"links":[{"rel":"http://nodeinfo.diaspora.software/ns/schema/2.0","href":"https://odd.test/nodeinfo/2.0"}]}"""
+    }
+}

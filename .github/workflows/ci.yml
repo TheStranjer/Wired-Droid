@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # diff coverage compares against master
+          fetch-depth: 0
+      - uses: jdx/mise-action@v2
+      - uses: gradle/actions/setup-gradle@v4
+      # The whole gate lives in the script; to add a check, add it there.
+      - run: scripts/ci.sh

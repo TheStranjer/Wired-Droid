@@ -1,0 +1,29 @@
+{
+    "version": "2.0",
+    "software": {
+        "name": "mastodon",
+        "version": "4.1.0"
+    },
+    "protocols": [
+        "activitypub"
+    ],
+    "services": {
+        "outbound": [],
+        "inbound": []
+    },
+    "usage": {
+        "users": {
+            "total": 5,
+            "activeMonth": 6,
+            "activeHalfyear": 6
+        },
+        "localPosts": 142
+    },
+    "openRegistrations": true,
+    "metadata": {
+        "nodeName": "Mastodon",
+        "nodeDescription": "",
+        "optInServerDirectory": false,
+        "optInServerRecommendation": false
+    }
+}

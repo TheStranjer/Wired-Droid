@@ -1,0 +1,36 @@
+package zone.thewired.droid.di
+
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.IntoSet
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp
+import zone.thewired.droid.core.protocol.ProtocolAdapter
+import zone.thewired.droid.core.protocol.ProtocolRegistry
+import zone.thewired.droid.protocol.activitypub.ActivityPubAdapter
+import javax.inject.Singleton
+
+/**
+ * Registers every protocol the app is built with (decision 3). Adding a
+ * protocol adds one `@IntoSet` provider here; nothing else in core changes.
+ */
+@Module
+@InstallIn(SingletonComponent::class)
+object ProtocolModule {
+    /** The one HTTP client every protocol shares. */
+    @Provides
+    @Singleton
+    fun httpClient(): HttpClient = HttpClient(OkHttp)
+
+    /** The fediverse, through the Mastodon client API. */
+    @Provides
+    @IntoSet
+    fun activityPub(http: HttpClient): ProtocolAdapter = ActivityPubAdapter(http)
+
+    /** Every registered protocol. */
+    @Provides
+    @Singleton
+    fun registry(adapters: Set<@JvmSuppressWildcards ProtocolAdapter>): ProtocolRegistry = ProtocolRegistry(adapters)
+}

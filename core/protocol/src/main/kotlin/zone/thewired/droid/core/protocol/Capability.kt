@@ -1,0 +1,40 @@
+package zone.thewired.droid.core.protocol
+
+/**
+ * A feature the UI can switch on for an account (decision 5).
+ *
+ * Capabilities describe what a server can do, never which software it runs:
+ * screens check `capabilities.has(Capability.Polls)`, not a brand name. Each
+ * protocol module decides which capabilities its servers have.
+ */
+public enum class Capability {
+    /** Reacting to a post with a Unicode emoji. */
+    EmojiReactions,
+
+    /** Reacting to a post with a server's custom emoji. */
+    CustomEmojiReactions,
+
+    /** Quoting another post. */
+    QuotePosting,
+
+    /** Editing a post after it is published. */
+    Editing,
+
+    /** One-to-one chat messages outside the post timeline. */
+    ChatMessages,
+
+    /** Polls attached to posts. */
+    Polls,
+
+    /** Live updates over a streaming connection. */
+    Streaming,
+
+    /** Notifications grouped by the server. */
+    GroupedNotifications,
+
+    /** Posts visible only on the author's own server. */
+    LocalOnlyPosts,
+
+    /** A per-app settings store on the server, used to sync settings across devices. */
+    SettingsStore,
+}

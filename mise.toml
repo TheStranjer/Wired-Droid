@@ -1,0 +1,4 @@
+# The pinned toolchain. `mise install` provides it; scripts/ci.sh activates it.
+[tools]
+java = "temurin-21"
+ktlint = "1.8.0"

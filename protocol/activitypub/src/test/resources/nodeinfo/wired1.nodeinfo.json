@@ -1,0 +1,143 @@
+{
+    "version": "2.1",
+    "software": {
+        "name": "wired",
+        "version": "1.0.0 (compatible; Pleroma 2.10.2)",
+        "repository": "https://github.com/TheStranjer/wired-be",
+        "homepage": "https://github.com/TheStranjer/wired-be"
+    },
+    "protocols": [
+        "activitypub"
+    ],
+    "services": {
+        "inbound": [],
+        "outbound": []
+    },
+    "openRegistrations": false,
+    "usage": {
+        "users": {
+            "total": 19,
+            "activeMonth": 13,
+            "activeHalfyear": 13
+        },
+        "localPosts": 144
+    },
+    "metadata": {
+        "nodeName": "Wired1",
+        "nodeDescription": "A Wired instance, compatible with Pleroma clients",
+        "private": false,
+        "suggestions": {
+            "enabled": false
+        },
+        "staffAccounts": [
+            "https://wired1.test/users/fanout1",
+            "https://wired1.test/users/fanout2",
+            "https://wired1.test/users/fanout3",
+            "https://wired1.test/users/kestrel",
+            "https://wired1.test/users/locky",
+            "https://wired1.test/users/mira",
+            "https://wired1.test/users/mover",
+            "https://wired1.test/users/mover2",
+            "https://wired1.test/users/r4mv",
+            "https://wired1.test/users/r4sus",
+            "https://wired1.test/users/r4w1",
+            "https://wired1.test/users/r6a",
+            "https://wired1.test/users/r6c",
+            "https://wired1.test/users/r7d",
+            "https://wired1.test/users/sysop",
+            "https://wired1.test/users/tomo",
+            "https://wired1.test/users/wadmin",
+            "https://wired1.test/users/walt"
+        ],
+        "federation": {
+            "enabled": true,
+            "mrf_policies": [
+                "HashtagPolicy"
+            ],
+            "quarantined_instances": [],
+            "exclusions": false,
+            "mrf_hashtag": {
+                "federated_timeline_removal": [],
+                "reject": [],
+                "sensitive": [
+                    "nsfw"
+                ]
+            }
+        },
+        "pollLimits": {
+            "max_options": 20,
+            "max_option_chars": 200,
+            "min_expiration": 0,
+            "max_expiration": 31536000
+        },
+        "postFormats": [
+            "text/plain",
+            "text/html",
+            "text/markdown"
+        ],
+        "uploadLimits": {
+            "general": 16000000,
+            "avatar": 2000000,
+            "banner": 4000000,
+            "background": 4000000
+        },
+        "fieldsLimits": {
+            "maxFields": 10,
+            "maxRemoteFields": 20,
+            "nameLength": 512,
+            "valueLength": 2048
+        },
+        "accountActivationRequired": false,
+        "invitesEnabled": false,
+        "mailerEnabled": false,
+        "features": [
+            "pleroma_api",
+            "mastodon_api",
+            "mastodon_api_grouped_notifications",
+            "mastodon_api_streaming",
+            "polls",
+            "v2_suggestions",
+            "pleroma_explicit_addressing",
+            "shareable_emoji_packs",
+            "multifetch",
+            "pleroma:api/v1/notifications:include_types_filter",
+            "editing",
+            "quote_posting",
+            "blockers_visible",
+            "chat",
+            "shout",
+            "relay",
+            "pleroma_emoji_reactions",
+            "pleroma_custom_emoji_reactions",
+            "pleroma_chat_messages",
+            "pleroma:pin_chats",
+            "exposable_reactions",
+            "profile_directory",
+            "pleroma:group_actors",
+            "pleroma:bookmark_folders",
+            "pleroma:block_expiration",
+            "wired:protocols"
+        ],
+        "restrict_unauthenticated": {
+            "activities": {
+                "local": false,
+                "remote": false
+            },
+            "profiles": {
+                "local": false,
+                "remote": false
+            },
+            "timelines": {
+                "federated": false,
+                "local": false
+            }
+        },
+        "skipThreadContainment": true,
+        "markup": {
+            "allow_inline_images": true,
+            "allow_headings": true,
+            "allow_tables": false,
+            "allow_fonts": false
+        }
+    }
+}

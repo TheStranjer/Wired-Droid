@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  English source text. Prism translates this file into the other locales
+  (decision 10); never edit a values-xx/strings.xml by hand.
+-->
+<resources>
+    <string name="app_name" translatable="false">Wired Droid</string>
+    <string name="home_title">wired droid</string>
+    <string name="home_body">Nothing to read yet. Signing in comes next.</string>
+    <string name="home_version">version %1$s</string>
+</resources>

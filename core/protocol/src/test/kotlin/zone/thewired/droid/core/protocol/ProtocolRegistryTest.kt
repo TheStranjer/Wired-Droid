@@ -1,0 +1,45 @@
+package zone.thewired.droid.core.protocol
+
+import kotlinx.coroutines.test.runTest
+import zone.thewired.droid.core.model.ProtocolId
+import zone.thewired.droid.core.model.ServerAddress
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+
+class ProtocolRegistryTest {
+    private class FakeAdapter(
+        name: String,
+    ) : ProtocolAdapter {
+        override val id = ProtocolId(name)
+
+        override suspend fun detect(server: ServerAddress): Detection =
+            Detection.Unsupported(id, UnsupportedReason.Unreachable(server.host))
+    }
+
+    private val alpha = FakeAdapter("alpha")
+    private val beta = FakeAdapter("beta")
+    private val server = ServerAddress("example.social")
+
+    @Test
+    fun `looks adapters up by id`() {
+        val registry = ProtocolRegistry(setOf(alpha, beta))
+        assertSame(beta, registry.adapter(ProtocolId("beta")))
+        assertNull(registry.adapter(ProtocolId("gamma")))
+        assertEquals(setOf(alpha.id, beta.id), registry.ids)
+    }
+
+    @Test
+    fun `refuses two adapters with one id`() {
+        assertFailsWith<IllegalArgumentException> { ProtocolRegistry(setOf(alpha, FakeAdapter("alpha"))) }
+    }
+
+    @Test
+    fun `detect asks every adapter in registration order`() =
+        runTest {
+            val results = ProtocolRegistry(setOf(alpha, beta)).detect(server)
+            assertEquals(listOf(alpha.id, beta.id), results.map { it.protocol })
+        }
+}
