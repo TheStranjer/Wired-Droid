@@ -1,0 +1,127 @@
+package zone.thewired.droid.core.ui.post
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import zone.thewired.droid.core.designsystem.component.BracketButton
+import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.richtext.RichTextParser
+import zone.thewired.droid.core.ui.R
+import zone.thewired.droid.core.ui.richtext.RichContent
+import zone.thewired.droid.core.ui.richtext.RichText
+import kotlin.time.Instant
+
+/** The space around a card's content. */
+private val CARD_PADDING = 12.dp
+
+/** The gap between the parts of a card. */
+private val CARD_GAP = 8.dp
+
+/** The width of the divider under a card. */
+private val DIVIDER_THICKNESS = 1.dp
+
+/**
+ * One post as a card: who boosted it, who wrote it and when, the text behind
+ * its content warning, the media, the poll, the action buttons and the
+ * reactions. The whole card is tappable ([PostAction.OpenThread]); every other
+ * tap is reported through [onAction] and the screen decides what happens.
+ *
+ * [now] is a parameter so the caller decides when ages tick. Set
+ * [areAvatarsShown] or [isMediaShown] to false to honour the reader's
+ * data-saving settings.
+ */
+@Composable
+public fun PostCard(
+    post: Post,
+    now: Instant,
+    onAction: (PostAction) -> Unit,
+    modifier: Modifier = Modifier,
+    areAvatarsShown: Boolean = true,
+    isMediaShown: Boolean = true,
+) {
+    var isRevealed by rememberSaveable(post.id) { mutableStateOf(false) }
+    val hasWarning = post.spoilerText.isNotBlank()
+    Column(modifier = modifier.fillMaxWidth().clickable { onAction(PostAction.OpenThread) }) {
+        Column(
+            modifier = Modifier.padding(CARD_PADDING),
+            verticalArrangement = Arrangement.spacedBy(CARD_GAP),
+        ) {
+            post.boost?.let { BoostLine(booster = it.by) }
+            PostHeader(post = post, now = now, areAvatarsShown = areAvatarsShown, onAction = onAction)
+            if (hasWarning) {
+                ContentWarning(
+                    text = post.spoilerText,
+                    isRevealed = isRevealed,
+                    onToggle = { isRevealed = !isRevealed },
+                )
+            }
+            if (!hasWarning || isRevealed) {
+                PostBody(post = post, isMediaShown = isMediaShown, onAction = onAction)
+            }
+            PostActions(post = post, onAction = onAction)
+            PostReactions(post = post)
+        }
+        HorizontalDivider(thickness = DIVIDER_THICKNESS, color = WiredTheme.colors.borderIdle)
+    }
+}
+
+/** The content warning [text] and the button that shows or hides what it covers. */
+@Composable
+private fun ContentWarning(
+    text: String,
+    isRevealed: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        Text(
+            text = text,
+            color = WiredTheme.colors.foreground,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        BracketButton(
+            label = stringResource(if (isRevealed) R.string.post_show_less else R.string.post_show_more),
+            onClick = onToggle,
+        )
+    }
+}
+
+/** What a content warning hides: the text, the media and the poll of [post]. */
+@Composable
+private fun PostBody(
+    post: Post,
+    isMediaShown: Boolean,
+    onAction: (PostAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val content =
+        remember(post.content, post.emojis) {
+            RichContent(RichTextParser.parse(post.content, post.emojis.associate { it.shortcode to it.url }))
+        }
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
+        RichText(content = content, onLinkClick = { onAction(PostAction.OpenLink(it)) })
+        if (post.media.isNotEmpty()) {
+            if (isMediaShown) {
+                PostMedia(post = post, onAction = onAction)
+            } else {
+                HiddenMedia(post = post, onAction = onAction)
+            }
+        }
+        post.poll?.let { PollBlock(poll = it, onAction = onAction) }
+    }
+}

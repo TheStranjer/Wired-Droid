@@ -9,6 +9,7 @@ android {
 
 dependencies {
     implementation(projects.core.designsystem)
+    api(projects.core.model)
     api(projects.core.richtext)
     api(libs.compose.runtime)
     api(libs.compose.ui)

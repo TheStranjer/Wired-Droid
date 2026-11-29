@@ -1,0 +1,95 @@
+package zone.thewired.droid.core.ui.post
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import zone.thewired.droid.core.designsystem.component.Avatar
+import zone.thewired.droid.core.designsystem.component.RelativeTime
+import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.Author
+import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.ui.R
+import kotlin.time.Instant
+
+/** The gap between the avatar, the names and the time. */
+private val HEADER_GAP = 8.dp
+
+/** The glyph that marks a boost. */
+private const val BOOST_GLYPH = "↻"
+
+/** What to call [this] author: the display name, or the handle when there is none. */
+internal fun Author.shownName(): String = displayName.ifBlank { handle.toString() }
+
+/** The line above a boosted post that says who boosted it. */
+@Composable
+internal fun BoostLine(
+    booster: Author,
+    modifier: Modifier = Modifier,
+) {
+    val label = stringResource(R.string.post_boosted_by, booster.shownName())
+    Text(
+        text = "$BOOST_GLYPH $label",
+        modifier = modifier,
+        color = WiredTheme.colors.dim,
+        style = MaterialTheme.typography.labelMedium,
+    )
+}
+
+/**
+ * The author's avatar (when [areAvatarsShown]), name and handle, and the age
+ * of [post]. Tapping the avatar sends [PostAction.OpenAuthor].
+ */
+@Composable
+internal fun PostHeader(
+    post: Post,
+    now: Instant,
+    areAvatarsShown: Boolean,
+    onAction: (PostAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val author = post.author
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(HEADER_GAP),
+    ) {
+        if (areAvatarsShown) {
+            Avatar(
+                url = author.avatarUrl,
+                contentDescription = author.shownName(),
+                modifier =
+                    Modifier
+                        .minimumInteractiveComponentSize()
+                        .clickable(role = Role.Button) { onAction(PostAction.OpenAuthor(author)) },
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = author.shownName(),
+                color = WiredTheme.colors.foreground,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = author.handle.toString(),
+                color = WiredTheme.colors.dim,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
+        RelativeTime(then = post.createdAt, now = now)
+    }
+}

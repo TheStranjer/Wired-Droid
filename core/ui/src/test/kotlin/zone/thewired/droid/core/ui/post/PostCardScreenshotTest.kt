@@ -1,0 +1,96 @@
+package zone.thewired.droid.core.ui.post
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.core.designsystem.theme.ThemeName
+import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.Post
+import kotlin.test.Test
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class PostCardScreenshotTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private fun show(
+        post: Post,
+        isMediaShown: Boolean = true,
+    ) {
+        compose.setContent {
+            WiredTheme(ThemeName.Wired) {
+                Box(Modifier.background(WiredTheme.colors.background)) {
+                    PostCard(post = post, now = PostFixtures.now, onAction = {}, isMediaShown = isMediaShown)
+                }
+            }
+        }
+    }
+
+    private fun capture(
+        post: Post,
+        isMediaShown: Boolean = true,
+    ) {
+        show(post = post, isMediaShown = isMediaShown)
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `draws a plain post`() = capture(PostFixtures.post())
+
+    @Test
+    fun `draws a boosted post`() = capture(PostFixtures.boosted())
+
+    @Test
+    fun `draws a collapsed content warning`() = capture(PostFixtures.post().copy(spoilerText = "spoilers ahead"))
+
+    @Test
+    fun `draws an expanded content warning`() {
+        show(PostFixtures.post().copy(spoilerText = "spoilers ahead"))
+        compose.onNodeWithContentDescription("show").performClick()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `draws one image`() = capture(PostFixtures.post().copy(media = PostFixtures.media(1)))
+
+    @Test
+    fun `draws two images`() = capture(PostFixtures.post().copy(media = PostFixtures.media(2)))
+
+    @Test
+    fun `draws four images`() = capture(PostFixtures.post().copy(media = PostFixtures.media(4)))
+
+    @Test
+    fun `draws hidden media`() = capture(PostFixtures.post().copy(media = PostFixtures.media(3)), isMediaShown = false)
+
+    @Test
+    fun `draws an open single choice poll`() = capture(PostFixtures.post().copy(poll = PostFixtures.poll()))
+
+    @Test
+    fun `draws an open multiple choice poll`() =
+        capture(PostFixtures.post().copy(poll = PostFixtures.poll(isMultipleChoice = true)))
+
+    @Test
+    fun `draws a voted poll with counts`() =
+        capture(
+            PostFixtures.post().copy(
+                poll = PostFixtures.poll(counts = listOf(6, 3, 1)).copy(hasVoted = true, ownVotes = listOf(1)),
+            ),
+        )
+
+    @Test
+    fun `draws a closed poll`() =
+        capture(PostFixtures.post().copy(poll = PostFixtures.poll(counts = listOf(2, 2, 0)).copy(isExpired = true)))
+
+    @Test
+    fun `draws reactions`() = capture(PostFixtures.post().copy(reactions = PostFixtures.reactions()))
+}
