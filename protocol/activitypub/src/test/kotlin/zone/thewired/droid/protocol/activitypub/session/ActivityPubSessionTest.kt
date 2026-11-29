@@ -44,14 +44,21 @@ class ActivityPubSessionTest {
     }
 
     @Test
-    fun `every direct message function is unsupported`() =
+    fun `chat functions are refused without the chat capability`() =
         runTest {
             val messages = session.directMessages
-            assertEquals(unsupported, messages.conversations(null))
-            assertEquals(unsupported, messages.chats(null))
-            assertEquals(unsupported, messages.chatMessages("1", null))
-            assertEquals(unsupported, messages.sendChatMessage("1", "hi"))
-            assertEquals(unsupported, messages.openChat("1"))
+            val refused = Outcome.Failure(SessionError.Unsupported(capability = Capability.ChatMessages))
+            assertEquals(refused, messages.chats(null))
+            assertEquals(refused, messages.chatMessages("1", null))
+            assertEquals(refused, messages.sendChatMessage("1", "hi"))
+            assertEquals(refused, messages.openChat("1"))
+        }
+
+    @Test
+    fun `conversations go to the server`() =
+        runTest {
+            val failure = Outcome.Failure(SessionError.Server(status = 502, message = "Bad Gateway"))
+            assertEquals(failure, session.directMessages.conversations(null))
         }
 
     @Test

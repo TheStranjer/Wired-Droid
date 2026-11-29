@@ -25,7 +25,7 @@ internal class ActivityPubSession(
     override val search = ActivityPubSearch(api = api, account = account)
     override val publishing = ActivityPubPublishing(api = api, account = account, capabilities = capabilities)
     override val interactions = ActivityPubInteractions(api = api, account = account, capabilities = capabilities)
-    override val directMessages = ActivityPubDirectMessages(api = api, account = account)
+    override val directMessages = ActivityPubDirectMessages(api = api, account = account, capabilities = capabilities)
     override val streaming = ActivityPubStreaming(api = api, account = account, http = http, token = token)
     override val push = ActivityPubPush(api = api, account = account)
     override val settingsStore = ActivityPubSettingsStore(api = api, account = account)
