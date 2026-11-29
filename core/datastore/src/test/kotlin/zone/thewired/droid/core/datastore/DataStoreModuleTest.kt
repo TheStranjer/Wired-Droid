@@ -1,0 +1,26 @@
+package zone.thewired.droid.core.datastore
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.test.runTest
+import org.junit.runner.RunWith
+import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.core.model.ProtocolId
+import zone.thewired.droid.core.model.ServerAddress
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@RunWith(AndroidJUnit4::class)
+class DataStoreModuleTest {
+    @Test
+    fun `provides a store that round-trips a token`() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val dataStore = DataStoreModule.tokenPreferences(context)
+            val store = DataStoreModule.tokenStore(dataStore, DataStoreModule.tokenCipher(context))
+            val account = AccountKey(ProtocolId("proto"), ServerAddress("example.social"), "1")
+            store.save(account, "token-a")
+            assertEquals("token-a", store.load(account))
+        }
+}

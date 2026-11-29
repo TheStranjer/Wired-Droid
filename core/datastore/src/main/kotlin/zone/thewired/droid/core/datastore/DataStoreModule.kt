@@ -1,0 +1,44 @@
+package zone.thewired.droid.core.datastore
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.preferencesDataStoreFile
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+/** Provides the encrypted token store and what it is built from. */
+@Module
+@InstallIn(SingletonComponent::class)
+internal object DataStoreModule {
+    /** The name of the file, inside the app's DataStore directory, that holds the tokens. */
+    private const val TOKENS_FILE = "tokens"
+
+    /** The DataStore file that holds the encrypted tokens. */
+    @Provides
+    @Singleton
+    @TokenPreferences
+    fun tokenPreferences(
+        @ApplicationContext context: Context,
+    ): DataStore<Preferences> = PreferenceDataStoreFactory.create { context.preferencesDataStoreFile(TOKENS_FILE) }
+
+    /** The cipher backed by the Android Keystore. */
+    @Provides
+    @Singleton
+    fun tokenCipher(
+        @ApplicationContext context: Context,
+    ): TokenCipher = TinkTokenCipher(context)
+
+    /** The store every feature reads and writes tokens through. */
+    @Provides
+    @Singleton
+    fun tokenStore(
+        @TokenPreferences dataStore: DataStore<Preferences>,
+        cipher: TokenCipher,
+    ): TokenStore = EncryptedTokenStore(dataStore, cipher)
+}
