@@ -11,7 +11,7 @@ dependencies {
     api(projects.core.model)
 
     implementation(libs.androidx.datastore.preferences)
-    implementation(libs.kotlinx.coroutines.core)
+    api(libs.kotlinx.coroutines.core)
     implementation(libs.tink.android)
 
     testImplementation(libs.androidx.test.core)

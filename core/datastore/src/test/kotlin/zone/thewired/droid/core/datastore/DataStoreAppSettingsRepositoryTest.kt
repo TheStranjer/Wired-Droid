@@ -1,0 +1,62 @@
+package zone.thewired.droid.core.datastore
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class DataStoreAppSettingsRepositoryTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private fun TestScope.openRepository() =
+        DataStoreAppSettingsRepository(
+            PreferenceDataStoreFactory.create(scope = backgroundScope) { File(folder.root, "settings.preferences_pb") },
+        )
+
+    @Test
+    fun `an empty store reads as the defaults`() =
+        runTest {
+            assertEquals(AppSettings(), openRepository().settings.first())
+        }
+
+    @Test
+    fun `each field is updated and read back`() =
+        runTest {
+            val repository = openRepository()
+            repository.update { it.copy(themeId = "lain") }
+            assertEquals(AppSettings(themeId = "lain"), repository.settings.first())
+            repository.update { it.copy(areAvatarsShown = false) }
+            assertEquals(AppSettings(themeId = "lain", areAvatarsShown = false), repository.settings.first())
+            repository.update { it.copy(isMediaShown = false) }
+            assertEquals(
+                AppSettings(themeId = "lain", areAvatarsShown = false, isMediaShown = false),
+                repository.settings.first(),
+            )
+        }
+
+    @Test
+    fun `the active account is set and then cleared`() =
+        runTest {
+            val repository = openRepository()
+            repository.update { it.copy(activeAccount = "proto:example.social:1") }
+            assertEquals("proto:example.social:1", repository.settings.first().activeAccount)
+            repository.update { it.copy(activeAccount = null) }
+            assertNull(repository.settings.first().activeAccount)
+        }
+
+    @Test
+    fun `two updates in a row compose`() =
+        runTest {
+            val repository = openRepository()
+            repository.update { it.copy(themeId = "bnet") }
+            repository.update { it.copy(activeAccount = "a") }
+            assertEquals(AppSettings(themeId = "bnet", activeAccount = "a"), repository.settings.first())
+        }
+}

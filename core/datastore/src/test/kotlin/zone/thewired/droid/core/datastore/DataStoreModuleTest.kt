@@ -3,6 +3,7 @@ package zone.thewired.droid.core.datastore
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import zone.thewired.droid.core.model.AccountKey
@@ -22,5 +23,16 @@ class DataStoreModuleTest {
             val account = AccountKey(ProtocolId("proto"), ServerAddress("example.social"), "1")
             store.save(account, "token-a")
             assertEquals("token-a", store.load(account))
+        }
+
+    @Test
+    fun `provides a repository that round-trips the settings`() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val dataStore = DataStoreModule.settingsPreferences(context)
+            val repository = DataStoreModule.appSettingsRepository(dataStore)
+            assertEquals(AppSettings(), repository.settings.first())
+            repository.update { it.copy(themeId = "lain") }
+            assertEquals("lain", repository.settings.first().themeId)
         }
 }

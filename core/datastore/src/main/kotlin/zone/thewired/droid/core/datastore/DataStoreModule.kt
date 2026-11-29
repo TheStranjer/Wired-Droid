@@ -19,6 +19,9 @@ internal object DataStoreModule {
     /** The name of the file, inside the app's DataStore directory, that holds the tokens. */
     private const val TOKENS_FILE = "tokens"
 
+    /** The name of the file, inside the app's DataStore directory, that holds the app settings. */
+    private const val SETTINGS_FILE = "settings"
+
     /** The DataStore file that holds the encrypted tokens. */
     @Provides
     @Singleton
@@ -26,6 +29,21 @@ internal object DataStoreModule {
     fun tokenPreferences(
         @ApplicationContext context: Context,
     ): DataStore<Preferences> = PreferenceDataStoreFactory.create { context.preferencesDataStoreFile(TOKENS_FILE) }
+
+    /** The DataStore file that holds the app settings. */
+    @Provides
+    @Singleton
+    @SettingsPreferences
+    fun settingsPreferences(
+        @ApplicationContext context: Context,
+    ): DataStore<Preferences> = PreferenceDataStoreFactory.create { context.preferencesDataStoreFile(SETTINGS_FILE) }
+
+    /** The repository every feature reads and changes the app settings through. */
+    @Provides
+    @Singleton
+    fun appSettingsRepository(
+        @SettingsPreferences dataStore: DataStore<Preferences>,
+    ): AppSettingsRepository = DataStoreAppSettingsRepository(dataStore)
 
     /** The cipher backed by the Android Keystore. */
     @Provides
