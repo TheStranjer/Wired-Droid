@@ -1,0 +1,23 @@
+package zone.thewired.droid.core.protocol.session
+
+import zone.thewired.droid.core.model.Visibility
+
+/**
+ * A post the user is about to publish.
+ */
+public data class PostDraft(
+    /** The text, as the user typed it. */
+    val text: String,
+    /** Who may see the post. */
+    val visibility: Visibility,
+    /** The content warning text; empty when there is none. */
+    val spoilerText: String = "",
+    /** Whether the media should be hidden until the reader asks. */
+    val isSensitive: Boolean = false,
+    /** The ids of media already uploaded with [PublishingApi.upload]. */
+    val mediaIds: List<String> = emptyList(),
+    /** The poll to attach, or null when there is none. */
+    val poll: PollDraft? = null,
+    /** The id of the post this one replies to, or null when it is not a reply. */
+    val replyToId: String? = null,
+)

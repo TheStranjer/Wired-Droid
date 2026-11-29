@@ -1,0 +1,35 @@
+package zone.thewired.droid.core.testing.session
+
+import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.protocol.session.Cursor
+import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.Page
+import zone.thewired.droid.core.protocol.session.PostThread
+import zone.thewired.droid.core.protocol.session.TimelineApi
+import zone.thewired.droid.core.protocol.session.TimelineKind
+import zone.thewired.droid.core.testing.session.FakeDefaults.UNSUPPORTED
+
+/** A [TimelineApi] whose answers a test sets and whose calls it can read back. */
+public class FakeTimelineApi : TimelineApi {
+    /** Every call so far, e.g. `timeline Home null`. */
+    public val calls: MutableList<String> = mutableListOf()
+
+    /** The answer to [timeline]. */
+    public var timeline: suspend (TimelineKind, Cursor?) -> Outcome<Page<Post>> = { _, _ -> UNSUPPORTED }
+
+    /** The answer to [thread]. */
+    public var thread: suspend (String) -> Outcome<PostThread> = { UNSUPPORTED }
+
+    override suspend fun timeline(
+        kind: TimelineKind,
+        cursor: Cursor?,
+    ): Outcome<Page<Post>> {
+        calls += "timeline $kind ${FakeDefaults.label(cursor)}"
+        return timeline.invoke(kind, cursor)
+    }
+
+    override suspend fun thread(postId: String): Outcome<PostThread> {
+        calls += "thread $postId"
+        return thread.invoke(postId)
+    }
+}

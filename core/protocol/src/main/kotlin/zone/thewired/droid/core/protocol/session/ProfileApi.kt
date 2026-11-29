@@ -1,0 +1,28 @@
+package zone.thewired.droid.core.protocol.session
+
+import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.model.Profile
+import zone.thewired.droid.core.model.Relationship
+
+/**
+ * Reading accounts and following them.
+ */
+public interface ProfileApi {
+    /** The profile of the account [accountId]. */
+    public suspend fun profile(accountId: String): Outcome<Profile>
+
+    /** One page of the posts written by the account [accountId], starting at [cursor] or at the newest. */
+    public suspend fun posts(
+        accountId: String,
+        cursor: Cursor?,
+    ): Outcome<Page<Post>>
+
+    /** How the signed-in account relates to the account [accountId]. */
+    public suspend fun relationship(accountId: String): Outcome<Relationship>
+
+    /** Follows the account [accountId] when [follow] is true, unfollows it otherwise. */
+    public suspend fun setFollowing(
+        accountId: String,
+        follow: Boolean,
+    ): Outcome<Relationship>
+}
