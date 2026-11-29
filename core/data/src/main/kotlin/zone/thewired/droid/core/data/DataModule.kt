@@ -10,7 +10,11 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import zone.thewired.droid.core.data.signin.DataStorePendingSignInStore
+import zone.thewired.droid.core.data.signin.PendingSignInPreferences
+import zone.thewired.droid.core.data.signin.PendingSignInStore
 import zone.thewired.droid.core.datastore.AppSettingsRepository
+import zone.thewired.droid.core.datastore.TokenCipher
 import zone.thewired.droid.core.datastore.TokenStore
 import zone.thewired.droid.core.protocol.ProtocolRegistry
 import javax.inject.Singleton
@@ -21,6 +25,9 @@ import javax.inject.Singleton
 internal object DataModule {
     /** The name of the file, inside the app's DataStore directory, that holds the accounts. */
     private const val ACCOUNTS_FILE = "accounts"
+
+    /** The name of the file, inside the app's DataStore directory, that holds the pending sign-in. */
+    private const val PENDING_SIGN_IN_FILE = "pending-sign-in"
 
     /** The DataStore file that holds the account list. */
     @Provides
@@ -38,6 +45,23 @@ internal object DataModule {
         tokens: TokenStore,
         settings: AppSettingsRepository,
     ): AccountRepository = DataStoreAccountRepository(dataStore, tokens, settings)
+
+    /** The DataStore file that holds the sign-in waiting for the browser. */
+    @Provides
+    @Singleton
+    @PendingSignInPreferences
+    fun pendingSignInPreferences(
+        @ApplicationContext context: Context,
+    ): DataStore<Preferences> =
+        PreferenceDataStoreFactory.create { context.preferencesDataStoreFile(PENDING_SIGN_IN_FILE) }
+
+    /** The store that keeps the sign-in, encrypted, while the user is in the browser. */
+    @Provides
+    @Singleton
+    fun pendingSignInStore(
+        @PendingSignInPreferences dataStore: DataStore<Preferences>,
+        cipher: TokenCipher,
+    ): PendingSignInStore = DataStorePendingSignInStore(dataStore, cipher)
 
     /** The provider every feature gets account sessions from. */
     @Provides

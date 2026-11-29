@@ -48,16 +48,8 @@ internal fun StoredAccount.toDto(): StoredAccountDto =
         handle = handle.toString(),
         displayName = displayName,
         avatarUrl = avatarUrl,
-        capabilities = capabilities.features.map { it.name },
-        limits =
-            ServerLimitsDto(
-                maxCharacters = limits.maxCharacters,
-                maxMediaAttachments = limits.maxMediaAttachments,
-                maxPollOptions = limits.maxPollOptions,
-                maxPollOptionCharacters = limits.maxPollOptionCharacters,
-                minPollExpirationSeconds = limits.minPollExpirationSeconds,
-                maxPollExpirationSeconds = limits.maxPollExpirationSeconds,
-            ),
+        capabilities = capabilities.toNames(),
+        limits = limits.toDto(),
     )
 
 /**
@@ -67,21 +59,43 @@ internal fun StoredAccount.toDto(): StoredAccountDto =
 internal fun StoredAccountDto.toAccount(): StoredAccount? {
     val accountKey = AccountKey.parse(key) ?: return null
     val accountHandle = Handle.parse(handle) ?: return null
-    val known = Capability.entries.associateBy { it.name }
     return StoredAccount(
         key = accountKey,
         handle = accountHandle,
         displayName = displayName,
         avatarUrl = avatarUrl,
-        capabilities = Capabilities(capabilities.mapNotNull { known[it] }.toSet()),
-        limits =
-            ServerLimits(
-                maxCharacters = limits.maxCharacters,
-                maxMediaAttachments = limits.maxMediaAttachments,
-                maxPollOptions = limits.maxPollOptions,
-                maxPollOptionCharacters = limits.maxPollOptionCharacters,
-                minPollExpirationSeconds = limits.minPollExpirationSeconds,
-                maxPollExpirationSeconds = limits.maxPollExpirationSeconds,
-            ),
+        capabilities = capabilities.toCapabilities(),
+        limits = limits.toLimits(),
     )
+}
+
+/** These limits in their stored form. */
+internal fun ServerLimits.toDto(): ServerLimitsDto =
+    ServerLimitsDto(
+        maxCharacters = maxCharacters,
+        maxMediaAttachments = maxMediaAttachments,
+        maxPollOptions = maxPollOptions,
+        maxPollOptionCharacters = maxPollOptionCharacters,
+        minPollExpirationSeconds = minPollExpirationSeconds,
+        maxPollExpirationSeconds = maxPollExpirationSeconds,
+    )
+
+/** The limits this stored form describes. */
+internal fun ServerLimitsDto.toLimits(): ServerLimits =
+    ServerLimits(
+        maxCharacters = maxCharacters,
+        maxMediaAttachments = maxMediaAttachments,
+        maxPollOptions = maxPollOptions,
+        maxPollOptionCharacters = maxPollOptionCharacters,
+        minPollExpirationSeconds = minPollExpirationSeconds,
+        maxPollExpirationSeconds = maxPollExpirationSeconds,
+    )
+
+/** The names of these capabilities' features, as they are stored. */
+internal fun Capabilities.toNames(): List<String> = features.map { it.name }
+
+/** The capabilities these stored names describe; names this version does not know are dropped. */
+internal fun List<String>.toCapabilities(): Capabilities {
+    val known = Capability.entries.associateBy { it.name }
+    return Capabilities(mapNotNull { known[it] }.toSet())
 }
