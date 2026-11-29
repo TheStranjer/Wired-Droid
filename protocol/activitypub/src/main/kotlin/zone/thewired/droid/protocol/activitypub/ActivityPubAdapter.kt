@@ -7,6 +7,7 @@ import zone.thewired.droid.core.protocol.Detection
 import zone.thewired.droid.core.protocol.ProtocolAdapter
 import zone.thewired.droid.core.protocol.ServerSoftware
 import zone.thewired.droid.core.protocol.UnsupportedReason
+import zone.thewired.droid.protocol.activitypub.instance.InstanceClient
 import zone.thewired.droid.protocol.activitypub.nodeinfo.NodeInfoClient
 import zone.thewired.droid.protocol.activitypub.nodeinfo.NodeInfoDocument
 import zone.thewired.droid.protocol.activitypub.nodeinfo.NodeInfoResult
@@ -20,16 +21,20 @@ public class ActivityPubAdapter(
     http: HttpClient,
 ) : ProtocolAdapter {
     private val nodeInfo = NodeInfoClient(http)
+    private val instance = InstanceClient(http)
 
     override val id: ProtocolId = ActivityPub.ID
 
     override suspend fun detect(server: ServerAddress): Detection =
         when (val result = nodeInfo.fetch(server)) {
-            is NodeInfoResult.Found -> detectionFor(result.document)
+            is NodeInfoResult.Found -> detectionFor(server, result.document)
             is NodeInfoResult.Failed -> Detection.Unsupported(id, UnsupportedReason.Unreachable(result.detail))
         }
 
-    private fun detectionFor(document: NodeInfoDocument): Detection {
+    private suspend fun detectionFor(
+        server: ServerAddress,
+        document: NodeInfoDocument,
+    ): Detection {
         val software = ServerSoftware(name = document.software.name.lowercase(), version = document.software.version)
         val family =
             BackendFamily.identify(software.name)
@@ -41,6 +46,11 @@ public class ActivityPubAdapter(
                 UnsupportedReason.SoftwareTooOld(software, family.minimumVersion.toString()),
             )
         }
-        return Detection.Supported(id, software, CapabilityMap.capabilitiesOf(family, version, document.features))
+        return Detection.Supported(
+            protocol = id,
+            software = software,
+            capabilities = CapabilityMap.capabilitiesOf(family, version, document.features),
+            limits = instance.limits(server),
+        )
     }
 }
