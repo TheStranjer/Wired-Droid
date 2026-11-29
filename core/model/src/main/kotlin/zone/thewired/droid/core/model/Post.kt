@@ -1,0 +1,63 @@
+package zone.thewired.droid.core.model
+
+import kotlin.time.Instant
+
+/**
+ * A post, as every screen sees it, whichever server it came from.
+ */
+public data class Post(
+    /** The server's id for the post. */
+    val id: String,
+    /** The URL of the post's web page, or null when there is none. */
+    val url: String?,
+    /** The account that wrote the post. */
+    val author: Author,
+    /** When the post was written. */
+    val createdAt: Instant,
+    /** When the post was last edited, or null when it never was. */
+    val editedAt: Instant?,
+    /**
+     * The post's HTML exactly as the server sent it.
+     *
+     * It is hostile and must only be shown through the rich-text renderer.
+     */
+    val content: String,
+    /** The content warning text; empty when there is none. */
+    val spoilerText: String,
+    /** Whether the media should be hidden until the reader asks. */
+    val isSensitive: Boolean,
+    /** Who may see the post. */
+    val visibility: Visibility,
+    /** The attached files. */
+    val media: List<MediaAttachment>,
+    /** The attached poll, or null when there is none. */
+    val poll: Poll?,
+    /** The handles of the accounts the post mentions. */
+    val mentions: List<Handle>,
+    /** The hashtags, without the leading `#`. */
+    val tags: List<String>,
+    /** The custom emoji used in [content]. */
+    val emojis: List<CustomEmoji>,
+    /** The id of the post this one replies to, or null when it is not a reply. */
+    val replyToId: String?,
+    /** The number of replies. */
+    val repliesCount: Int,
+    /** The number of boosts. */
+    val boostsCount: Int,
+    /** The number of favourites. */
+    val favouritesCount: Int,
+    /** Whether the signed-in account favourited the post. */
+    val isFavourited: Boolean,
+    /** Whether the signed-in account boosted the post. */
+    val isBoosted: Boolean,
+    /** Whether the signed-in account bookmarked the post. */
+    val isBookmarked: Boolean,
+    /** The emoji reactions on the post. */
+    val reactions: List<Reaction>,
+    /** The boost that brought the post into the timeline, or null when it appears on its own. */
+    val boost: Boost?,
+) {
+    /** A key unique per timeline row, since the same post can appear once on its own and once boosted. */
+    val timelineKey: String
+        get() = boost?.id ?: id
+}
