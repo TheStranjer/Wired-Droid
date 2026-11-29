@@ -1,0 +1,313 @@
+package zone.thewired.droid.protocol.activitypub.mapping
+
+import zone.thewired.droid.core.model.Author
+import zone.thewired.droid.core.model.Boost
+import zone.thewired.droid.core.model.CustomEmoji
+import zone.thewired.droid.core.model.Handle
+import zone.thewired.droid.core.model.MediaAttachment
+import zone.thewired.droid.core.model.MediaType
+import zone.thewired.droid.core.model.Poll
+import zone.thewired.droid.core.model.PollOption
+import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.model.Reaction
+import zone.thewired.droid.core.model.Visibility
+import zone.thewired.droid.core.testing.Fixtures
+import zone.thewired.droid.protocol.activitypub.api.ApiJson
+import zone.thewired.droid.protocol.activitypub.api.entity.AccountEntity
+import zone.thewired.droid.protocol.activitypub.api.entity.EmojiReactionEntity
+import zone.thewired.droid.protocol.activitypub.api.entity.MentionEntity
+import zone.thewired.droid.protocol.activitypub.api.entity.PleromaStatusEntity
+import zone.thewired.droid.protocol.activitypub.api.entity.StatusEntity
+import zone.thewired.droid.protocol.activitypub.api.entity.TagEntity
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.time.Instant
+
+class StatusMappingTest {
+    private val host = "example.social"
+
+    private val ada =
+        Author(
+            id = "109301234567890123",
+            handle = Handle("ada", host),
+            displayName = "Ada",
+            avatarUrl = "https://wired.example/avatars/ada_static.png",
+            emojis = emptyList(),
+            isBot = false,
+            isLocked = false,
+        )
+
+    private val first =
+        MediaAttachment(
+            id = "222000000000000001",
+            type = MediaType.Image,
+            url = "https://wired.example/system/media/original/lunch1.jpg",
+            previewUrl = "https://wired.example/system/media/small/lunch1.jpg",
+            description = "A bowl of ramen with a soft egg.",
+            blurhash = "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
+            width = 1600,
+            height = 1200,
+        )
+
+    private val second =
+        MediaAttachment(
+            id = "222000000000000002",
+            type = MediaType.Image,
+            url = "https://wired.example/system/media/original/lunch2.jpg",
+            previewUrl = "https://wired.example/system/media/small/lunch2.jpg",
+            description = null,
+            blurhash = null,
+            width = null,
+            height = null,
+        )
+
+    private val poll =
+        Poll(
+            id = "333000000000000001",
+            options = listOf(PollOption("Ramen", 7), PollOption("Pho", null), PollOption("Udon", 5)),
+            expiresAt = Instant.parse("2026-11-28T18:00:00Z"),
+            isExpired = false,
+            isMultipleChoice = true,
+            votesCount = 12,
+            votersCount = 9,
+            ownVotes = listOf(0, 2),
+            hasVoted = true,
+        )
+
+    private fun fixture(name: String): StatusEntity =
+        ApiJson.decodeFromString<StatusEntity>(Fixtures.read("api/$name.json"))
+
+    private fun status(
+        visibility: String = "public",
+        createdAt: String = "2026-11-20T09:15:30.000Z",
+    ): StatusEntity =
+        StatusEntity(
+            id = "1",
+            createdAt = createdAt,
+            account = AccountEntity(id = "2", username = "u", acct = "u"),
+            visibility = visibility,
+        )
+
+    @Test
+    fun `maps the plain status fixture`() {
+        val expected =
+            Post(
+                id = "111222333444555666",
+                url = "https://wired.example/@ada/111222333444555666",
+                author = ada,
+                createdAt = Instant.parse("2026-11-20T09:15:30Z"),
+                editedAt = null,
+                content =
+                    """<p><span class="h-card"><a href="https://wired.example/@bob" """ +
+                        """class="u-url mention">@<span>bob</span></a></span> """ +
+                        """have you seen the new <a href="https://wired.example/tags/kotlin" """ +
+                        """class="mention hashtag" rel="tag">#<span>kotlin</span></a> release? :blobcat:</p>""",
+                spoilerText = "",
+                isSensitive = false,
+                visibility = Visibility.Public,
+                media = emptyList(),
+                poll = null,
+                mentions = listOf(Handle("bob", host)),
+                tags = listOf("kotlin"),
+                emojis = listOf(CustomEmoji("blobcat", "https://wired.example/system/emojis/blobcat.png")),
+                replyToId = "111222333444555000",
+                repliesCount = 2,
+                boostsCount = 5,
+                favouritesCount = 17,
+                isFavourited = true,
+                isBoosted = false,
+                isBookmarked = false,
+                reactions = emptyList(),
+                boost = null,
+            )
+        assertEquals(expected, fixture("status-plain").toPost(host))
+    }
+
+    @Test
+    fun `maps the media and poll fixture`() {
+        val expected =
+            Post(
+                id = "111222333444555777",
+                url = "https://wired.example/@ada/111222333444555777",
+                author = ada,
+                createdAt = Instant.parse("2026-11-21T18:00:00Z"),
+                editedAt = Instant.parse("2026-11-21T18:05:00Z"),
+                content = "<p>Lunch photos, and a vote.</p>",
+                spoilerText = "food, lunch",
+                isSensitive = true,
+                visibility = Visibility.Unlisted,
+                media = listOf(first, second),
+                poll = poll,
+                mentions = emptyList(),
+                tags = emptyList(),
+                emojis = emptyList(),
+                replyToId = null,
+                repliesCount = 0,
+                boostsCount = 1,
+                favouritesCount = 4,
+                isFavourited = false,
+                isBoosted = false,
+                isBookmarked = true,
+                reactions = emptyList(),
+                boost = null,
+            )
+        assertEquals(expected, fixture("status-media-poll").toPost(host))
+    }
+
+    @Test
+    fun `maps the reblog fixture to the inner post with a boost`() {
+        val grace =
+            Author(
+                id = "109777888999000111",
+                handle = Handle("grace", "social.example"),
+                displayName = "Grace Hopper",
+                avatarUrl = "https://social.example/avatars/grace_static.png",
+                emojis = emptyList(),
+                isBot = false,
+                isLocked = false,
+            )
+        val expected =
+            Post(
+                id = "444555666777888999",
+                url = "https://social.example/@grace/444555666777888999",
+                author = grace,
+                createdAt = Instant.parse("2026-11-22T06:00:00Z"),
+                editedAt = null,
+                content = "<p>It is easier to ask forgiveness than permission.</p>",
+                spoilerText = "",
+                isSensitive = false,
+                visibility = Visibility.Public,
+                media = emptyList(),
+                poll = null,
+                mentions = emptyList(),
+                tags = emptyList(),
+                emojis = emptyList(),
+                replyToId = null,
+                repliesCount = 8,
+                boostsCount = 40,
+                favouritesCount = 130,
+                isFavourited = false,
+                isBoosted = true,
+                isBookmarked = false,
+                reactions = emptyList(),
+                boost = Boost(id = "111222333444555888", by = ada, createdAt = Instant.parse("2026-11-22T07:30:00Z")),
+            )
+        val post = fixture("status-reblog").toPost(host)
+        assertEquals(expected, post)
+        assertEquals("111222333444555888", post.timelineKey)
+    }
+
+    @Test
+    fun `maps the minimal status fixture with every default`() {
+        val expected =
+            Post(
+                id = "555",
+                url = null,
+                author =
+                    Author(
+                        id = "7",
+                        handle = Handle("min", "small.example"),
+                        displayName = "",
+                        avatarUrl = null,
+                        emojis = emptyList(),
+                        isBot = false,
+                        isLocked = false,
+                    ),
+                createdAt = Instant.parse("2026-11-23T12:00:00Z"),
+                editedAt = null,
+                content = "",
+                spoilerText = "",
+                isSensitive = false,
+                visibility = Visibility.Public,
+                media = emptyList(),
+                poll = null,
+                mentions = emptyList(),
+                tags = emptyList(),
+                emojis = emptyList(),
+                replyToId = null,
+                repliesCount = 0,
+                boostsCount = 0,
+                favouritesCount = 0,
+                isFavourited = false,
+                isBoosted = false,
+                isBookmarked = false,
+                reactions = emptyList(),
+                boost = null,
+            )
+        assertEquals(expected, fixture("status-minimal").toPost(host))
+    }
+
+    @Test
+    fun `maps the reactions fixture`() {
+        val post = fixture("status-reactions").toPost(host)
+        val expected =
+            listOf(
+                Reaction(emoji = "🔥", url = null, count = 3, isMine = true),
+                Reaction(emoji = "blobcat", url = "https://wired.example/emoji/blobcat.png", count = 1, isMine = false),
+            )
+        assertEquals(expected, post.reactions)
+        assertEquals(Visibility.Public, post.visibility)
+        assertEquals("<p>shipped it</p>", post.content)
+    }
+
+    @Test
+    fun `maps every visibility string`() {
+        val expected =
+            mapOf(
+                "public" to Visibility.Public,
+                "unlisted" to Visibility.Unlisted,
+                "private" to Visibility.FollowersOnly,
+                "direct" to Visibility.Direct,
+                "local" to Visibility.LocalOnly,
+                "Direct" to Visibility.Direct,
+                "mutuals-only" to Visibility.Public,
+                "" to Visibility.Public,
+            )
+        for ((text, visibility) in expected) {
+            assertEquals(visibility, status(visibility = text).toPost(host).visibility, text)
+        }
+    }
+
+    @Test
+    fun `keeps a public status marked local public`() {
+        val local = status().copy(pleroma = PleromaStatusEntity(isLocal = true))
+        assertEquals(Visibility.Public, local.toPost(host).visibility)
+    }
+
+    @Test
+    fun `maps unparseable times`() {
+        val post = status(createdAt = "").copy(editedAt = "garbage").toPost(host)
+        assertEquals(Instant.fromEpochSeconds(0), post.createdAt)
+        assertNull(post.editedAt)
+        assertNull(status().copy(editedAt = "").toPost(host).editedAt)
+        assertEquals(Instant.fromEpochSeconds(0), status(createdAt = "nope").toPost(host).createdAt)
+    }
+
+    @Test
+    fun `maps an unparseable boost time to the epoch`() {
+        val outer = status(createdAt = "nope").copy(reblog = status())
+        assertEquals(Instant.fromEpochSeconds(0), outer.toPost(host).boost?.createdAt)
+    }
+
+    @Test
+    fun `maps mentions tags and reply id`() {
+        val entity =
+            status().copy(
+                mentions = listOf(MentionEntity("1", "bob", "bob"), MentionEntity("2", "eve", "eve@Far.Example")),
+                tags = listOf(TagEntity("kotlin"), TagEntity("android", "https://t")),
+                inReplyToId = "77",
+            )
+        val post = entity.toPost(host)
+        assertEquals(listOf(Handle("bob", host), Handle("eve", "far.example")), post.mentions)
+        assertEquals(listOf("kotlin", "android"), post.tags)
+        assertEquals("77", post.replyToId)
+    }
+
+    @Test
+    fun `maps reactions on the inner status of a boost`() {
+        val inner = status().copy(pleroma = PleromaStatusEntity(emojiReactions = listOf(EmojiReactionEntity("x", 2))))
+        val post = status().copy(reblog = inner).toPost(host)
+        assertEquals(listOf(Reaction(emoji = "x", url = null, count = 2, isMine = false)), post.reactions)
+    }
+}
