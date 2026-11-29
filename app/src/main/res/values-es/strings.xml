@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_body">No hay nada que leer aún. A continuación, inicia sesión.</string>
+    <string name="home_title">droide cableado</string>
+    <string name="home_version">versión %1$s</string>
+</resources>

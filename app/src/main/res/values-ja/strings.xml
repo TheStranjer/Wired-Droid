@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_body">まだ読むものはありません。次はサインインです。</string>
+    <string name="home_title">有線ドロイド</string>
+    <string name="home_version">バージョン %1$s</string>
+</resources>

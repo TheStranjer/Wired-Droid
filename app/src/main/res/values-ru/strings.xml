@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_body">Пока нечего читать. Дальше — вход в систему.</string>
+    <string name="home_title">проводной дроид</string>
+    <string name="home_version">версия %1$s</string>
+</resources>

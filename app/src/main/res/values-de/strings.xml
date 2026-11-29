@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_body">Noch nichts zu lesen. Als Nächstes folgt die Anmeldung.</string>
+    <string name="home_title">verkabelter Droide</string>
+    <string name="home_version">Version %1$s</string>
+</resources>
