@@ -1,0 +1,44 @@
+package zone.thewired.droid.feature.settings
+
+import android.content.Intent
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
+/**
+ * The settings screen wired to [viewModel]: it shows the stored settings, saves what the person
+ * changes and opens the system share sheet when the view model asks to share the diagnostics.
+ */
+@Composable
+public fun SettingsRoute(
+    viewModel: SettingsViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    LaunchedEffect(viewModel, context) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is SettingsEvent.Share -> context.startActivity(shareIntent(event.text))
+            }
+        }
+    }
+    SettingsScreen(
+        settings = settings,
+        onSelectTheme = viewModel::selectTheme,
+        onSetAvatars = viewModel::setAvatarsShown,
+        onSetMedia = viewModel::setMediaShown,
+        onShareLogs = viewModel::shareLogs,
+        modifier = modifier,
+    )
+}
+
+/** The system share sheet offering [text] as plain text. */
+private fun shareIntent(text: String): Intent =
+    Intent.createChooser(
+        Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text),
+        null,
+    )

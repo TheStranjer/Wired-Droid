@@ -10,7 +10,6 @@ import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.protocol.activitypub.ActivityPub
 import java.io.IOException
-import java.util.Optional
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -20,7 +19,7 @@ class ProtocolModuleTest {
     @Test
     fun `registers the activitypub protocol`() {
         val http = ProtocolModule.httpClient()
-        val registry = ProtocolModule.registry(setOf(ProtocolModule.activityPub(http, Optional.empty())))
+        val registry = ProtocolModule.registry(setOf(ProtocolModule.activityPub(http, LogSink { _, _, _ -> })))
         assertEquals(setOf(ActivityPub.ID), registry.ids)
         http.close()
     }
@@ -33,9 +32,9 @@ class ProtocolModuleTest {
     }
 
     @Test
-    fun `builds the adapter with the app's log sink when one is provided`() {
+    fun `builds the adapter with the app's log sink`() {
         val http = ProtocolModule.httpClient()
-        val adapter = ProtocolModule.activityPub(http, Optional.of(LogSink { _, _, _ -> }))
+        val adapter = ProtocolModule.activityPub(http, LogSink { _, _, _ -> })
         val account = AccountKey(ActivityPub.ID, ServerAddress("example.social"), "1")
         assertEquals(account, adapter.openSession(account, "token", Capabilities.NONE).account)
         http.close()

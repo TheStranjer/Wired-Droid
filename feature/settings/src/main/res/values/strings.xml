@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  English source text. Prism translates this file into the other locales
+  (decision 10); never edit a values-xx/strings.xml by hand.
+-->
+<resources>
+    <string name="settings_theme">theme</string>
+    <string name="settings_theme_wired">wired</string>
+    <string name="settings_theme_lain">lain</string>
+    <string name="settings_theme_bnet">bnet</string>
+    <string name="settings_theme_sample">what people write stays readable</string>
+    <string name="settings_display">display</string>
+    <string name="settings_avatars">show avatars</string>
+    <string name="settings_media">show media previews</string>
+    <string name="settings_diagnostics">diagnostics</string>
+    <string name="settings_diagnostics_body">share the app’s recent log when reporting a problem; tokens and passwords are removed</string>
+    <string name="settings_share_logs">share logs</string>
+</resources>

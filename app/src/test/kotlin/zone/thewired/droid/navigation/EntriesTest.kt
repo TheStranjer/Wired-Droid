@@ -14,6 +14,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.TestDoubles.settingsViewModelFactory
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.navigation.entries.composeEntry
 import zone.thewired.droid.navigation.entries.directMessagesEntry
@@ -34,11 +35,9 @@ class EntriesTest {
     @get:Rule
     val compose = createComposeRule()
 
-    /** Shows [key] through every destination's entry and expects the placeholder titled [title]. */
-    private fun assertShows(
-        key: NavKey,
-        title: String,
-    ) {
+    /** Shows [key] through every destination's entry. */
+    private fun showEntry(key: NavKey) {
+        val settingsFactory = settingsViewModelFactory()
         compose.setContent {
             val backStack = remember { mutableStateListOf(key) }
             val navigator = remember { Navigator(backStack) }
@@ -56,12 +55,20 @@ class EntriesTest {
                             profileEntry(navigator)
                             threadEntry(navigator)
                             composeEntry(navigator)
-                            settingsEntry(navigator)
+                            settingsEntry(navigator, settingsFactory)
                             mediaEntry(navigator)
                         },
                 )
             }
         }
+    }
+
+    /** Shows [key] and expects the placeholder titled [title]. */
+    private fun assertShows(
+        key: NavKey,
+        title: String,
+    ) {
+        showEntry(key)
         compose.onNodeWithText(title).assertIsDisplayed()
         compose.onNodeWithText("not wired up yet").assertIsDisplayed()
     }
@@ -91,7 +98,10 @@ class EntriesTest {
     fun `compose shows its placeholder`() = assertShows(Compose("a", null), "> compose")
 
     @Test
-    fun `settings shows its placeholder`() = assertShows(Settings, "> settings")
+    fun `settings shows the settings screen`() {
+        showEntry(Settings)
+        compose.onNodeWithText("> theme").assertIsDisplayed()
+    }
 
     @Test
     fun `media shows its placeholder`() = assertShows(Media("a", "1", 0), "> media")

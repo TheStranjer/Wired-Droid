@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -33,6 +34,7 @@ import zone.thewired.droid.shell.ShellUiState
  * The app's navigation (decision 8): one Navigation 3 back stack inside the shell's chrome.
  * It starts at the active account's [Home], or at [SignIn] without one, and starts over
  * whenever the active account changes. While [ShellUiState.isLoading] it shows only the background.
+ * [settingsViewModelFactory] builds the settings view model when it is not null; Hilt does otherwise.
  */
 @Composable
 fun WiredDroidApp(
@@ -40,6 +42,7 @@ fun WiredDroidApp(
     onSwitchAccount: (AccountKey) -> Unit,
     onSignOut: (AccountKey) -> Unit,
     modifier: Modifier = Modifier,
+    settingsViewModelFactory: ViewModelProvider.Factory? = null,
 ) {
     if (state.isLoading) {
         Box(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background))
@@ -50,6 +53,7 @@ fun WiredDroidApp(
                 state = state,
                 start = start,
                 actions = AccountActions(onSwitchAccount = onSwitchAccount, onSignOut = onSignOut),
+                settingsViewModelFactory = settingsViewModelFactory,
                 modifier = modifier,
             )
         }
@@ -62,6 +66,7 @@ private fun ShellNavigation(
     state: ShellUiState,
     start: NavKey,
     actions: AccountActions,
+    settingsViewModelFactory: ViewModelProvider.Factory?,
     modifier: Modifier = Modifier,
 ) {
     val backStack = rememberNavBackStack(start)
@@ -91,7 +96,7 @@ private fun ShellNavigation(
                     profileEntry(navigator)
                     threadEntry(navigator)
                     composeEntry(navigator)
-                    settingsEntry(navigator)
+                    settingsEntry(navigator, settingsViewModelFactory)
                     mediaEntry(navigator)
                 },
         )

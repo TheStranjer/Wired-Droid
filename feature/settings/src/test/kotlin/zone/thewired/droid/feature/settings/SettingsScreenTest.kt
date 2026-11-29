@@ -1,0 +1,120 @@
+package zone.thewired.droid.feature.settings
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.core.datastore.AppSettings
+import zone.thewired.droid.core.designsystem.theme.ThemeName
+import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h900dp")
+class SettingsScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val selectedThemes = mutableListOf<String>()
+    private val avatarChoices = mutableListOf<Boolean>()
+    private val mediaChoices = mutableListOf<Boolean>()
+    private var shareCount = 0
+
+    private fun show(
+        settings: AppSettings = AppSettings(),
+        theme: ThemeName = ThemeName.Wired,
+    ) {
+        compose.setContent {
+            WiredTheme(theme) {
+                SettingsScreen(
+                    settings = settings,
+                    onSelectTheme = { selectedThemes += it },
+                    onSetAvatars = { avatarChoices += it },
+                    onSetMedia = { mediaChoices += it },
+                    onShareLogs = { shareCount++ },
+                )
+            }
+        }
+    }
+
+    private fun capture(theme: ThemeName) {
+        show(settings = AppSettings(themeId = theme.name.lowercase()), theme = theme)
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `draws the settings in the wired theme`() = capture(ThemeName.Wired)
+
+    @Test
+    fun `draws the settings in the lain theme`() = capture(ThemeName.Lain)
+
+    @Test
+    fun `draws the settings in the bnet theme`() = capture(ThemeName.Bnet)
+
+    @Test
+    fun `shows every section`() {
+        show()
+        listOf("> theme", "> display", "> diagnostics", "> wired", "> lain", "> bnet").forEach {
+            compose.onNodeWithText(it).assertIsDisplayed()
+        }
+        compose.onNodeWithText("show avatars").assertIsDisplayed()
+        compose.onNodeWithText("show media previews").assertIsDisplayed()
+        val explanation = "share the app’s recent log when reporting a problem; tokens and passwords are removed"
+        compose.onNodeWithText(explanation).assertIsDisplayed()
+        compose.onNodeWithText("[share logs]").assertIsDisplayed()
+    }
+
+    @Test
+    fun `marks the stored theme as selected`() {
+        show(AppSettings(themeId = "lain"))
+        compose.onNodeWithText("> lain").assertIsSelected()
+    }
+
+    @Test
+    fun `marks the default theme as selected for an unknown id`() {
+        show(AppSettings(themeId = "no-such-theme"))
+        compose.onNodeWithText("> wired").assertIsSelected()
+    }
+
+    @Test
+    fun `reports the theme that was tapped`() {
+        show()
+        compose.onNodeWithText("> bnet").performClick()
+        assertEquals(listOf("bnet"), selectedThemes)
+    }
+
+    @Test
+    fun `shows the switches as stored`() {
+        show(AppSettings(areAvatarsShown = false, isMediaShown = true))
+        compose.onNodeWithText("show avatars").assertIsOff()
+        compose.onNodeWithText("show media previews").assertIsOn()
+    }
+
+    @Test
+    fun `reports the new state of the switches`() {
+        show(AppSettings(areAvatarsShown = false, isMediaShown = true))
+        compose.onNodeWithText("show avatars").performClick()
+        compose.onNodeWithText("show media previews").performClick()
+        assertEquals(listOf(true), avatarChoices)
+        assertEquals(listOf(false), mediaChoices)
+    }
+
+    @Test
+    fun `reports sharing the logs`() {
+        show()
+        compose.onNodeWithText("[share logs]").performClick()
+        assertEquals(1, shareCount)
+    }
+}
