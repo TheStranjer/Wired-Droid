@@ -15,10 +15,12 @@ internal val Project.libs: VersionCatalog
 internal fun Project.library(alias: String): Provider<MinimalExternalModuleDependency> =
     libs.findLibrary(alias).orElseThrow { IllegalArgumentException("No library '$alias' in libs.versions.toml") }
 
-/** A version from the catalog as an Int, e.g. `versionInt("sdk-min")`. */
-internal fun Project.versionInt(alias: String): Int =
+/** A version from the catalog as a string, e.g. `versionString("sdk-build-tools")`. */
+internal fun Project.versionString(alias: String): String =
     libs
         .findVersion(alias)
         .orElseThrow { IllegalArgumentException("No version '$alias'") }
         .requiredVersion
-        .toInt()
+
+/** A version from the catalog as an Int, e.g. `versionInt("sdk-min")`. */
+internal fun Project.versionInt(alias: String): Int = versionString(alias).toInt()

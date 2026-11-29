@@ -5,9 +5,10 @@ import com.android.build.api.dsl.Lint
 import org.gradle.api.JavaVersion
 import org.gradle.api.Project
 
-/** SDK levels, Java level and unit-test settings shared by the app and every Android library. */
+/** SDK levels, build-tools version, Java level and unit-test settings shared by the app and every Android library. */
 internal fun Project.configureAndroid(android: CommonExtension) {
     android.apply {
+        buildToolsVersion = versionString("sdk-build-tools")
         compileSdk {
             version = release(versionInt("sdk-compile")) { minorApiLevel = versionInt("sdk-compile-minor") }
         }
