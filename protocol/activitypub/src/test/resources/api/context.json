@@ -1,0 +1,39 @@
+{
+  "ancestors": [
+    {
+      "id": "111000000000000010",
+      "uri": "https://wired.example/users/ada/statuses/111000000000000010",
+      "url": "https://wired.example/@ada/111000000000000010",
+      "created_at": "2026-11-27T09:00:00.000Z",
+      "account": {"id": "109301234567890123", "username": "ada", "acct": "ada", "display_name": "Ada", "url": "https://wired.example/@ada"},
+      "content": "<p>Thread start: what is your favourite parser?</p>",
+      "visibility": "public",
+      "replies_count": 1
+    },
+    {
+      "id": "111000000000000011",
+      "uri": "https://social.example/users/bob/statuses/111000000000000011",
+      "url": "https://social.example/@bob/111000000000000011",
+      "created_at": "2026-11-27T09:05:00.000Z",
+      "account": {"id": "109301234567890456", "username": "bob", "acct": "bob@social.example", "display_name": "Bob", "url": "https://social.example/@bob"},
+      "content": "<p>Recursive descent, always.</p>",
+      "visibility": "public",
+      "in_reply_to_id": "111000000000000010",
+      "in_reply_to_account_id": "109301234567890123",
+      "replies_count": 1
+    }
+  ],
+  "descendants": [
+    {
+      "id": "111000000000000012",
+      "uri": "https://social.example/users/grace/statuses/111000000000000012",
+      "url": "https://social.example/@grace/111000000000000012",
+      "created_at": "2026-11-27T09:10:00.000Z",
+      "account": {"id": "109777888999000111", "username": "grace", "acct": "grace@social.example", "display_name": "Grace", "url": "https://social.example/@grace"},
+      "content": "<p>Parser combinators, fight me.</p>",
+      "visibility": "public",
+      "in_reply_to_id": "111000000000000011",
+      "in_reply_to_account_id": "109301234567890456"
+    }
+  ]
+}
