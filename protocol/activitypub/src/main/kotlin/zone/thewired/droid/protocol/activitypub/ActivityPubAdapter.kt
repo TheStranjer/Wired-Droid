@@ -1,18 +1,24 @@
 package zone.thewired.droid.protocol.activitypub
 
 import io.ktor.client.HttpClient
+import zone.thewired.droid.core.logging.LogSink
+import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.ProtocolId
 import zone.thewired.droid.core.model.ServerAddress
+import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Detection
 import zone.thewired.droid.core.protocol.ProtocolAdapter
 import zone.thewired.droid.core.protocol.ServerSoftware
 import zone.thewired.droid.core.protocol.UnsupportedReason
+import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.signin.SignInFlow
+import zone.thewired.droid.protocol.activitypub.api.ApiClient
 import zone.thewired.droid.protocol.activitypub.instance.InstanceClient
 import zone.thewired.droid.protocol.activitypub.nodeinfo.NodeInfoClient
 import zone.thewired.droid.protocol.activitypub.nodeinfo.NodeInfoDocument
 import zone.thewired.droid.protocol.activitypub.nodeinfo.NodeInfoResult
 import zone.thewired.droid.protocol.activitypub.oauth.OAuthSignInFlow
+import zone.thewired.droid.protocol.activitypub.session.ActivityPubSession
 
 /**
  * The fediverse, reached through the Mastodon client API that Wired,
@@ -20,7 +26,8 @@ import zone.thewired.droid.protocol.activitypub.oauth.OAuthSignInFlow
  * server-to-server ActivityPub itself; the server federates.
  */
 public class ActivityPubAdapter(
-    http: HttpClient,
+    private val http: HttpClient,
+    private val log: LogSink = LogSink { _, _, _ -> },
 ) : ProtocolAdapter {
     private val nodeInfo = NodeInfoClient(http)
     private val instance = InstanceClient(http)
@@ -34,6 +41,19 @@ public class ActivityPubAdapter(
             is NodeInfoResult.Found -> detectionFor(server, result.document)
             is NodeInfoResult.Failed -> Detection.Unsupported(id, UnsupportedReason.Unreachable(result.detail))
         }
+
+    override fun openSession(
+        account: AccountKey,
+        token: String,
+        capabilities: Capabilities,
+    ): AccountSession =
+        ActivityPubSession(
+            account = account,
+            capabilities = capabilities,
+            api = ApiClient(http = http, server = account.server, token = token, log = log),
+            http = http,
+            token = token,
+        )
 
     private suspend fun detectionFor(
         server: ServerAddress,

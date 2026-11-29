@@ -4,6 +4,7 @@ plugins {
 }
 
 dependencies {
+    api(projects.core.logging)
     api(projects.core.protocol)
     api(libs.ktor.client.core)
     implementation(libs.ktor.http)
