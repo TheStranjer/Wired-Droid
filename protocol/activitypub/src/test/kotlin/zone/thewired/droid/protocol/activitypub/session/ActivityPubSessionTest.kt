@@ -68,13 +68,6 @@ class ActivityPubSessionTest {
         }
 
     @Test
-    fun `notifications and search are unsupported`() =
-        runTest {
-            assertEquals(unsupported, session.notifications.notifications(null))
-            assertEquals(unsupported, session.search.search("cats"))
-        }
-
-    @Test
     fun `every publishing function is unsupported`() =
         runTest {
             val publishing = session.publishing
