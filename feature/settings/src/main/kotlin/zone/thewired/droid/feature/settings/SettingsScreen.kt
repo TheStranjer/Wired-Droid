@@ -1,0 +1,63 @@
+package zone.thewired.droid.feature.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import zone.thewired.droid.core.datastore.AppSettings
+import zone.thewired.droid.core.designsystem.component.BracketButton
+import zone.thewired.droid.core.designsystem.component.PromptHeader
+import zone.thewired.droid.core.designsystem.theme.WiredTheme
+
+/**
+ * The settings: the theme, what to display and the diagnostics to share when reporting a problem.
+ * It only reports what the person chose; [SettingsRoute] connects it to the view model.
+ */
+@Composable
+public fun SettingsScreen(
+    settings: AppSettings,
+    onSelectTheme: (String) -> Unit,
+    onSetAvatars: (Boolean) -> Unit,
+    onSetMedia: (Boolean) -> Unit,
+    onShareLogs: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(WiredTheme.colors.background)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        ThemeSection(selected = themeWithId(settings.themeId), onSelectTheme = onSelectTheme)
+        PromptHeader(title = stringResource(R.string.settings_display))
+        SwitchRow(
+            label = stringResource(R.string.settings_avatars),
+            isChecked = settings.areAvatarsShown,
+            onCheckedChange = onSetAvatars,
+        )
+        SwitchRow(
+            label = stringResource(R.string.settings_media),
+            isChecked = settings.isMediaShown,
+            onCheckedChange = onSetMedia,
+        )
+        PromptHeader(title = stringResource(R.string.settings_diagnostics))
+        Text(
+            text = stringResource(R.string.settings_diagnostics_body),
+            color = WiredTheme.colors.foreground,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        BracketButton(label = stringResource(R.string.settings_share_logs), onClick = onShareLogs)
+    }
+}

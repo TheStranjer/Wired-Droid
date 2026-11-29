@@ -1,0 +1,178 @@
+package zone.thewired.droid.feature.settings
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import zone.thewired.droid.core.datastore.AppSettings
+import zone.thewired.droid.core.logging.LogBuffer
+import zone.thewired.droid.core.logging.LogLevel
+import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakeAccountRepository
+import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakeSettingsRepository
+import zone.thewired.droid.feature.settings.SettingsTestDoubles.account
+import zone.thewired.droid.feature.settings.SettingsTestDoubles.device
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SettingsViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val repository = FakeSettingsRepository()
+    private val accounts = FakeAccountRepository()
+    private val logBuffer = LogBuffer(capacity = 10, clock = FixedClock)
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun viewModel(): SettingsViewModel =
+        SettingsViewModel(repository = repository, logBuffer = logBuffer, accounts = accounts, deviceInfo = device)
+
+    /** Starts collecting the view model's settings, as a screen would, and lets the first value arrive. */
+    private fun TestScope.subscribe(viewModel: SettingsViewModel) {
+        backgroundScope.launch { viewModel.settings.collect {} }
+        runCurrent()
+    }
+
+    @Test
+    fun `starts with the default settings`() =
+        runTest(dispatcher) {
+            assertEquals(AppSettings(), viewModel().settings.value)
+        }
+
+    @Test
+    fun `follows the stored settings`() =
+        runTest(dispatcher) {
+            repository.current.value = AppSettings(themeId = "lain", areAvatarsShown = false)
+            val viewModel = viewModel()
+            subscribe(viewModel)
+            assertEquals(AppSettings(themeId = "lain", areAvatarsShown = false), viewModel.settings.value)
+        }
+
+    @Test
+    fun `selecting a theme stores its id`() =
+        runTest(dispatcher) {
+            viewModel().selectTheme("bnet")
+            runCurrent()
+            assertEquals("bnet", repository.current.value.themeId)
+        }
+
+    @Test
+    fun `hides and shows avatars`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            viewModel.setAvatarsShown(isShown = false)
+            runCurrent()
+            assertFalse(repository.current.value.areAvatarsShown)
+            viewModel.setAvatarsShown(isShown = true)
+            runCurrent()
+            assertTrue(repository.current.value.areAvatarsShown)
+        }
+
+    @Test
+    fun `hides and shows media`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            viewModel.setMediaShown(isShown = false)
+            runCurrent()
+            assertFalse(repository.current.value.isMediaShown)
+            viewModel.setMediaShown(isShown = true)
+            runCurrent()
+            assertTrue(repository.current.value.isMediaShown)
+        }
+
+    @Test
+    fun `changing one setting keeps the others`() =
+        runTest(dispatcher) {
+            repository.current.value = AppSettings(themeId = "lain", activeAccount = "a")
+            val viewModel = viewModel()
+            viewModel.setMediaShown(isShown = false)
+            runCurrent()
+            assertEquals(
+                AppSettings(themeId = "lain", isMediaShown = false, activeAccount = "a"),
+                repository.current.value,
+            )
+        }
+
+    @Test
+    fun `diagnostics start with the device and list every account with its capabilities`() =
+        runTest(dispatcher) {
+            accounts.accounts.value =
+                listOf(
+                    account("1", setOf(Capability.Polls, Capability.Editing)),
+                    account("2", setOf(Capability.Streaming)),
+                )
+            val lines = viewModel().diagnosticsText().lines()
+            assertEquals("Wired Droid 0.1.0 · Android 15 · Google Pixel 9", lines[0])
+            assertEquals("@user1@example.social · capabilities: Polls, Editing", lines[1])
+            assertEquals("@user2@example.social · capabilities: Streaming", lines[2])
+        }
+
+    @Test
+    fun `diagnostics without accounts or log entries are just the header`() =
+        runTest(dispatcher) {
+            assertEquals("Wired Droid 0.1.0 · Android 15 · Google Pixel 9\n", viewModel().diagnosticsText())
+        }
+
+    @Test
+    fun `diagnostics end with the log entries, oldest first`() =
+        runTest(dispatcher) {
+            logBuffer.log(LogLevel.Info, "net", "GET /api/v1/timelines/home -> 200 in 12ms")
+            logBuffer.log(LogLevel.Warn, "net", "GET /api/v1/notifications -> failed")
+            val expected =
+                listOf(
+                    "Wired Droid 0.1.0 · Android 15 · Google Pixel 9",
+                    "",
+                    "2023-11-14T22:13:20Z INFO net: GET /api/v1/timelines/home -> 200 in 12ms",
+                    "2023-11-14T22:13:20Z WARN net: GET /api/v1/notifications -> failed",
+                )
+            assertEquals(expected, viewModel().diagnosticsText().lines())
+        }
+
+    @Test
+    fun `diagnostics never contain a secret`() =
+        runTest(dispatcher) {
+            logBuffer.log(LogLevel.Error, "auth", "refresh failed: https://example.social/?access_token=secret&x=1")
+            val text = viewModel().diagnosticsText()
+            assertFalse("secret" in text)
+            assertTrue("[redacted]" in text)
+        }
+
+    @Test
+    fun `sharing the logs sends one share event with the diagnostics`() =
+        runTest(dispatcher) {
+            logBuffer.log(LogLevel.Info, "net", "hello")
+            val viewModel = viewModel()
+            val event = async { viewModel.events.first() }
+            viewModel.shareLogs()
+            runCurrent()
+            assertEquals(SettingsEvent.Share(text = viewModel.diagnosticsText()), event.await())
+        }
+
+    /** A clock that always reads 2023-11-14T22:13:20Z. */
+    internal object FixedClock : Clock {
+        private const val EPOCH_SECONDS = 1_700_000_000L
+
+        override fun now(): Instant = Instant.fromEpochSeconds(EPOCH_SECONDS)
+    }
+}

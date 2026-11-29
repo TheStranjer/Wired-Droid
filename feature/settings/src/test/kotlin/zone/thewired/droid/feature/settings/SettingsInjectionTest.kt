@@ -1,0 +1,72 @@
+package zone.thewired.droid.feature.settings
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
+import dagger.hilt.android.testing.HiltTestApplication
+import dagger.hilt.components.SingletonComponent
+import org.junit.Before
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import zone.thewired.droid.core.data.AccountRepository
+import zone.thewired.droid.core.datastore.AppSettingsRepository
+import zone.thewired.droid.core.logging.LogBuffer
+import zone.thewired.droid.feature.settings.SettingsTestDoubles.device
+import javax.inject.Inject
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Clock
+
+@HiltAndroidTest
+@RunWith(AndroidJUnit4::class)
+@Config(application = HiltTestApplication::class)
+class SettingsInjectionTest {
+    @get:Rule
+    val hilt = HiltAndroidRule(this)
+
+    @Inject
+    lateinit var repository: AppSettingsRepository
+
+    @Inject
+    lateinit var logBuffer: LogBuffer
+
+    @Inject
+    lateinit var accounts: AccountRepository
+
+    @Inject
+    lateinit var deviceInfo: DeviceInfo
+
+    @Before
+    fun setUp() {
+        hilt.inject()
+    }
+
+    @Test
+    fun `hilt provides everything the view model needs`() {
+        val viewModel =
+            SettingsViewModel(
+                repository = repository,
+                logBuffer = logBuffer,
+                accounts = accounts,
+                deviceInfo = deviceInfo,
+            )
+        assertEquals(device, deviceInfo)
+        assertEquals(emptyList(), logBuffer.entries)
+        assertEquals("wired", viewModel.settings.value.themeId)
+    }
+
+    /** What the app module provides and the library modules do not: the log buffer and the device. */
+    @Module
+    @InstallIn(SingletonComponent::class)
+    object AppProvidedModule {
+        @Provides
+        fun logBuffer(): LogBuffer = LogBuffer(capacity = 10, clock = Clock.System)
+
+        @Provides
+        fun deviceInfo(): DeviceInfo = device
+    }
+}

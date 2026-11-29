@@ -1,0 +1,121 @@
+package zone.thewired.droid.feature.settings
+
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.os.Build
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.core.datastore.AppSettings
+import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.logging.LogBuffer
+import zone.thewired.droid.core.logging.LogLevel
+import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakeAccountRepository
+import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakeSettingsRepository
+import zone.thewired.droid.feature.settings.SettingsTestDoubles.account
+import zone.thewired.droid.feature.settings.SettingsTestDoubles.device
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.time.Clock
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h900dp")
+class SettingsRouteTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val repository = FakeSettingsRepository()
+    private val logBuffer = LogBuffer(capacity = 10, clock = Clock.System)
+    private val viewModel =
+        SettingsViewModel(
+            repository = repository,
+            logBuffer = logBuffer,
+            accounts = FakeAccountRepository(listOf(account("1", setOf(Capability.Polls)))),
+            deviceInfo = device,
+        )
+    private val started = mutableListOf<Intent>()
+
+    private fun show() {
+        compose.setContent {
+            val base = LocalContext.current
+            val recording = remember { RecordingContext(base, started) }
+            CompositionLocalProvider(LocalContext provides recording) {
+                WiredTheme { SettingsRoute(viewModel = viewModel) }
+            }
+        }
+    }
+
+    @Test
+    fun `shows the stored settings`() {
+        repository.current.value = AppSettings(themeId = "bnet", areAvatarsShown = false)
+        show()
+        compose.onNodeWithText("> bnet").assertIsSelected()
+        compose.onNodeWithText("show avatars").assertIsOff()
+    }
+
+    @Test
+    fun `saves the theme that was tapped`() {
+        show()
+        compose.onNodeWithText("> lain").performClick()
+        compose.waitUntil { repository.current.value.themeId == "lain" }
+        compose.onNodeWithText("> lain").assertIsSelected()
+    }
+
+    @Test
+    fun `saves the switches that were toggled`() {
+        show()
+        compose.onNodeWithText("show avatars").performClick()
+        compose.onNodeWithText("show media previews").performClick()
+        compose.waitUntil { !repository.current.value.areAvatarsShown && !repository.current.value.isMediaShown }
+    }
+
+    @Test
+    fun `opens the share sheet with the diagnostics`() {
+        logBuffer.log(LogLevel.Info, "net", "refresh with access_token=secret")
+        show()
+        compose.onNodeWithText("[share logs]").performClick()
+        compose.waitUntil { started.isNotEmpty() }
+        val chooser = started.single()
+        assertEquals(Intent.ACTION_CHOOSER, chooser.action)
+        val send = assertNotNull(chooser.wrappedIntent())
+        assertEquals(Intent.ACTION_SEND, send.action)
+        assertEquals("text/plain", send.type)
+        val text = assertNotNull(send.getStringExtra(Intent.EXTRA_TEXT))
+        assertEquals("Wired Droid 0.1.0 · Android 15 · Google Pixel 9", text.lines()[0])
+        assertEquals("@user1@example.social · capabilities: Polls", text.lines()[1])
+        assertFalse("secret" in text)
+    }
+
+    /** A context that records the activities it is asked to start instead of starting them. */
+    internal class RecordingContext(
+        base: Context,
+        private val intents: MutableList<Intent>,
+    ) : ContextWrapper(base) {
+        override fun startActivity(intent: Intent) {
+            intents += intent
+        }
+    }
+}
+
+/** The intent a chooser offers, or null where the platform cannot say. */
+internal fun Intent.wrappedIntent(): Intent? =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+    } else {
+        null
+    }

@@ -13,7 +13,6 @@ import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.ProtocolAdapter
 import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.protocol.activitypub.ActivityPubAdapter
-import java.util.Optional
 import javax.inject.Singleton
 
 /**
@@ -41,20 +40,14 @@ object ProtocolModule {
         }
 
     /**
-     * The fediverse, through the Mastodon client API. It logs to the app's [LogSink]
-     * when one is provided and discards its log lines otherwise.
+     * The fediverse, through the Mastodon client API. It logs to the app's [LogSink].
      */
     @Provides
     @IntoSet
     fun activityPub(
         http: HttpClient,
-        logSink: Optional<@JvmSuppressWildcards LogSink>,
-    ): ProtocolAdapter =
-        if (logSink.isPresent) {
-            ActivityPubAdapter(http = http, log = logSink.get())
-        } else {
-            ActivityPubAdapter(http = http)
-        }
+        logSink: LogSink,
+    ): ProtocolAdapter = ActivityPubAdapter(http = http, log = logSink)
 
     /** Every registered protocol. */
     @Provides

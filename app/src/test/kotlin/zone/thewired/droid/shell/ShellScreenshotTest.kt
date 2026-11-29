@@ -16,6 +16,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.TestDoubles.account
+import zone.thewired.droid.TestDoubles.settingsViewModelFactory
 import zone.thewired.droid.TestDoubles.shellState
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.AccountKey
@@ -33,6 +34,7 @@ class ShellScreenshotTest {
     private val state = mutableStateOf(shellState(accounts = emptyList()))
     private val switched = mutableListOf<AccountKey>()
     private val signedOut = mutableListOf<AccountKey>()
+    private val settingsFactory = settingsViewModelFactory()
 
     private fun show(initial: ShellUiState) {
         state.value = initial
@@ -42,6 +44,7 @@ class ShellScreenshotTest {
                     state = state.value,
                     onSwitchAccount = { switched += it },
                     onSignOut = { signedOut += it },
+                    settingsViewModelFactory = settingsFactory,
                 )
             }
         }
@@ -109,7 +112,7 @@ class ShellScreenshotTest {
         show(shellState(listOf(account("1"))))
         openSwitcher()
         compose.onNodeWithText("settings").performClick()
-        compose.onNodeWithText("> settings").assertIsDisplayed()
+        compose.onNodeWithText("> theme").assertIsDisplayed()
     }
 
     @Test
