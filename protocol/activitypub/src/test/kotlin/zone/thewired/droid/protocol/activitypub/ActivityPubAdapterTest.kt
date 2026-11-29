@@ -2,6 +2,11 @@ package zone.thewired.droid.protocol.activitypub
 
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import zone.thewired.droid.core.model.ServerAddress
@@ -12,6 +17,7 @@ import zone.thewired.droid.core.protocol.ServerLimits
 import zone.thewired.droid.core.protocol.ServerSoftware
 import zone.thewired.droid.core.protocol.UnsupportedReason
 import zone.thewired.droid.core.protocol.has
+import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.testing.Fixtures
 import zone.thewired.droid.core.testing.mockHttpClient
 import kotlin.test.Test
@@ -179,6 +185,28 @@ class ActivityPubAdapterTest {
             val http = HttpClient(MockEngine { throw IOException("connection refused") })
             assertEquals("network error: connection refused", unreachable(detect(http, "down.test")).detail)
         }
+
+    @Test
+    fun `its sign-in registers the app on the server`() =
+        runTest {
+            val apps = """{"client_id":"cid","client_secret":"csecret"}"""
+            val adapter = ActivityPubAdapter(mockPostClient(apps))
+            val outcome = adapter.signIn.start(ServerAddress("x.test"), "https://app.test/callback")
+            val start = (outcome as Outcome.Success).value
+            assertTrue(start.authorizeUrl.startsWith("https://x.test/oauth/authorize?"))
+            assertEquals(adapter.id, start.state.protocol)
+        }
+
+    private fun mockPostClient(body: String): HttpClient =
+        HttpClient(
+            MockEngine {
+                respond(
+                    content = body,
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                )
+            },
+        )
 
     private fun unreachable(detection: Detection): UnsupportedReason.Unreachable =
         assertIs<UnsupportedReason.Unreachable>(assertIs<Detection.Unsupported>(detection).reason)

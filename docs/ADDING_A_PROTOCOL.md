@@ -12,7 +12,7 @@ Read decisions 2, 3 and 5 of `docs/ARCHITECTURE.md` first. This is the order of 
 ## 2. Implement the adapter
 
 - `<Name>.kt`: `public object <Name> { public val ID: ProtocolId = ProtocolId("<id>") }`.
-- `<Name>Adapter.kt`: `public class <Name>Adapter(...) : ProtocolAdapter` with `id = <Name>.ID` and `detect(server)`, which returns `Detection.Supported` with the server's `Capabilities`, or `Detection.Unsupported` with an `UnsupportedReason`. Network and parse failures become `UnsupportedReason.Unreachable`; never let an exception escape.
+- `<Name>Adapter.kt`: `public class <Name>Adapter(...) : ProtocolAdapter` with `id = <Name>.ID`, a `signIn` flow (`SignInFlow`, decision 7) and `detect(server)`, which returns `Detection.Supported` with the server's `Capabilities`, or `Detection.Unsupported` with an `UnsupportedReason`. Network and parse failures become `UnsupportedReason.Unreachable`; never let an exception escape.
 - Brand names, version tables and wire formats stay inside this module.
 
 ## 3. Map the protocol's features to capabilities
