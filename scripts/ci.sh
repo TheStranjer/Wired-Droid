@@ -13,13 +13,15 @@
 # everything that is broken. The output is terse, so an agent can read all of
 # it: a passing check prints nothing; a failing one prints its own output with
 # Gradle's boilerplate, colour codes and the repository path stripped. A fully
-# green run prints nothing at all.
+# green local run prints nothing; in CI (or with CI_TIMINGS=1) a table of each
+# check's duration follows.
 #
 # The exit status is explicit: 0 when every check passed, 1 otherwise.
 #
 # Usage:
 #
-#   scripts/ci.sh    # run the whole gate
+#   scripts/ci.sh                  # run the whole gate
+#   CI_TIMINGS=1 scripts/ci.sh    # also print how long each check took
 
 set -uo pipefail
 
@@ -50,6 +52,7 @@ export NO_COLOR=1
 log_dir="$(mktemp -d)"
 trap 'rm -rf -- "$log_dir"' EXIT
 failed_checks=()
+timings=()
 
 # clean LOG — LOG without colour codes, the repository path, Gradle's advice
 # block (* Try: ... to the end of that block) or blank lines.
@@ -67,12 +70,16 @@ clean() {
 }
 
 # step LABEL COMMAND... — run the command with its output captured; on
-# failure print its cleaned output and remember the label.
+# failure print its cleaned output and remember the label. Either way, record
+# how many seconds the command took.
 step() {
-  local label="$1" log
+  local label="$1" log status started=$SECONDS
   shift
   log="$log_dir/${label//[^[:alnum:]]/-}.log"
-  if "$@" >"$log" 2>&1; then
+  "$@" >"$log" 2>&1
+  status=$?
+  timings+=("$label"$'\t'"$((SECONDS - started))")
+  if ((status == 0)); then
     return 0
   fi
   failed_checks+=("$label")
@@ -133,6 +140,33 @@ check_ktlint() {
   return "${PIPESTATUS[0]}"
 }
 
+# report_timings — in CI (CI=true) or with CI_TIMINGS=1, print how long each
+# check took, in the order they ran, and append the same as a Markdown table to
+# the GitHub step summary when there is one. Otherwise print nothing.
+report_timings() {
+  [[ "${CI:-}" == "true" || "${CI_TIMINGS:-}" == "1" ]] || return 0
+  local entry label seconds total=0
+  local summary="${GITHUB_STEP_SUMMARY:-}"
+  printf '== timings\n'
+  for entry in "${timings[@]}"; do
+    label="${entry%%$'\t'*}"
+    seconds="${entry#*$'\t'}"
+    total=$((total + seconds))
+    printf '%-40s %5ss\n' "$label" "$seconds"
+  done
+  printf '%-40s %5ss\n' 'total' "$total"
+  [[ -n "$summary" ]] || return 0
+  {
+    printf '### Gate timings\n\n'
+    printf '| Check | Seconds |\n'
+    printf '|---|---:|\n'
+    for entry in "${timings[@]}"; do
+      printf '| %s | %s |\n' "${entry%%$'\t'*}" "${entry#*$'\t'}"
+    done
+    printf '| **total** | **%s** |\n' "$total"
+  } >>"$summary"
+}
+
 step 'Gradle wrapper' check_wrapper
 step 'file lengths' check_file_lengths
 step 'ktlint' check_ktlint
@@ -148,6 +182,7 @@ step 'Android Lint' gradle :app:lintDebug
 step 'dependency analysis' gradle buildHealth
 step 'release build' gradle :app:assembleRelease
 
+report_timings
 if ((${#failed_checks[@]} == 0)); then
   exit 0
 fi

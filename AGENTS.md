@@ -18,7 +18,7 @@ When a design choice is unclear, pick what a power user of IRC and a tiling wind
 
 ## The gate, and what you do before it
 
-`scripts/ci.sh` runs every check: Gradle wrapper validation, file-length limits, ktlint, detekt with every rule on (plus the Compose rules), the unit, screenshot and architecture tests with coverage, the coverage thresholds, diff coverage, Android Lint with every check on and warnings as errors, the dependency analysis and the minified release build. It keeps going after a failure, so one run reports everything that is broken, and exits 0 only when all checks pass. `.github/workflows/ci.yml` runs this same script. A change is done only when that run is green.
+`scripts/ci.sh` runs every check: Gradle wrapper validation, file-length limits, ktlint, detekt with every rule on (plus the Compose rules), the unit, screenshot and architecture tests with coverage, the coverage thresholds, diff coverage, Android Lint with every check on and warnings as errors, the dependency analysis and the minified release build. It keeps going after a failure, so one run reports everything that is broken, and exits 0 only when all checks pass. `.github/workflows/ci.yml` runs this same script. A change is done only when that run is green. In CI the script ends with a table of how long each check took.
 
 **The gate runs after you finish, and not by you.** The harness runs it and hands you its output if it fails. **You never build, test or lint the code yourself**: no `scripts/ci.sh`, no `./gradlew` or `gradle` in any form, filtered or not. Gradle runs are slow, share one build cache and daemon across every worktree on the machine, and the gate does all of it anyway.
 
