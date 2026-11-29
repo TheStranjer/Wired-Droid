@@ -1,0 +1,55 @@
+package zone.thewired.droid.core.data.sync
+
+import zone.thewired.droid.core.datastore.AppSettings
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class SyncedSettingsTest {
+    @Test
+    fun `the synced fields make a document and come back from it`() {
+        val settings = AppSettings(themeId = "bnet", areAvatarsShown = false, isMediaShown = false, activeAccount = "a")
+        val synced = settings.toSynced(updatedAt = 7)
+        assertEquals(
+            SyncedSettings(version = 1, themeId = "bnet", areAvatarsShown = false, isMediaShown = false, updatedAt = 7),
+            synced,
+        )
+        assertEquals(settings.copy(activeAccount = null), AppSettings().withSynced(synced))
+    }
+
+    @Test
+    fun `the fields that stay on the device are kept when a document is applied`() {
+        val applied =
+            AppSettings(
+                activeAccount = "a",
+            ).withSynced(
+                SyncedSettings(
+                    version = 1,
+                    themeId = "lain",
+                    areAvatarsShown = true,
+                    isMediaShown = true,
+                    updatedAt = 1,
+                ),
+            )
+        assertEquals("a", applied.activeAccount)
+        assertEquals(AppSettings(themeId = "lain"), applied.syncedFieldsOnly().copy(activeAccount = null))
+        assertNull(applied.syncedFieldsOnly().activeAccount)
+    }
+
+    @Test
+    fun `a document is written with every field`() {
+        assertEquals(
+            """{"version":1,"themeId":"wired","areAvatarsShown":true,"isMediaShown":true,"updatedAt":3}""",
+            AppSettings().toSynced(updatedAt = 3).toJson(),
+        )
+    }
+
+    @Test
+    fun `a document is read back and garbage is not`() {
+        val synced =
+            SyncedSettings(version = 1, themeId = "lain", areAvatarsShown = false, isMediaShown = true, updatedAt = 42)
+        assertEquals(synced, parseSyncedSettings(synced.toJson()))
+        assertNull(parseSyncedSettings("""{"themeId":"lain"}"""))
+        assertNull(parseSyncedSettings("nope"))
+    }
+}

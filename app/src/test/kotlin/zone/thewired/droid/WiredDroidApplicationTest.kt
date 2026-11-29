@@ -3,10 +3,13 @@ package zone.thewired.droid
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dagger.hilt.android.EntryPointAccessors
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import zone.thewired.droid.di.SettingsSyncEntryPoint
 import kotlin.test.Test
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 @Config(application = WiredDroidApplication::class)
@@ -14,5 +17,12 @@ class WiredDroidApplicationTest {
     @Test
     fun `starts as the hilt application`() {
         assertIs<WiredDroidApplication>(ApplicationProvider.getApplicationContext<Context>())
+    }
+
+    @Test
+    fun `starting the application starts the settings sync`() {
+        val application = ApplicationProvider.getApplicationContext<Context>()
+        val sync = EntryPointAccessors.fromApplication(application, SettingsSyncEntryPoint::class.java).settingsSync()
+        assertTrue(sync.isStarted)
     }
 }
