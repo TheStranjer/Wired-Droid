@@ -7,6 +7,7 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import zone.thewired.droid.BuildConfig
 import zone.thewired.droid.core.protocol.ProtocolAdapter
 import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.protocol.activitypub.ActivityPubAdapter
@@ -19,10 +20,21 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object ProtocolModule {
-    /** The one HTTP client every protocol shares. */
+    /**
+     * The one HTTP client every protocol shares. Debug builds resolve `*.test`
+     * host names to the development machine ([DevServerDns]); release builds
+     * resolve everything through the system.
+     */
     @Provides
     @Singleton
-    fun httpClient(): HttpClient = HttpClient(OkHttp)
+    fun httpClient(): HttpClient =
+        HttpClient(OkHttp) {
+            engine {
+                config {
+                    dns(DevServerDns(BuildConfig.DEV_SERVER_ADDRESS))
+                }
+            }
+        }
 
     /** The fediverse, through the Mastodon client API. */
     @Provides

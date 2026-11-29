@@ -16,6 +16,15 @@ scripts/ci.sh                   # the whole gate: every linter and test; exit 0 
 
 Debug builds install as `zone.thewired.droid.debug`, next to a release install.
 
+## Developing against FedLab
+
+FedLab runs real Wired, Mastodon and Pleroma servers on `*.test` host names behind a local HTTPS proxy on port 9443. Debug builds resolve every `*.test` host to the development machine and trust user-installed certificates; release builds do neither.
+
+Sign in to a FedLab server as `wired1.test:9443` (or another `*.test` host with port 9443).
+
+- **Emulator:** nothing else is needed besides installing FedLab's CA certificate on the emulator as a user certificate. The emulator reaches the development machine at `10.0.2.2`, the default `DEV_SERVER_ADDRESS` of debug builds.
+- **USB phone:** install the same CA certificate as a user certificate, run `adb reverse tcp:9443 tcp:9443`, and build with `DEV_SERVER_ADDRESS` set to `127.0.0.1` in the debug build type of `app/build.gradle.kts`. Don't commit that change.
+
 ## Layout
 
 | Module | What it holds |
