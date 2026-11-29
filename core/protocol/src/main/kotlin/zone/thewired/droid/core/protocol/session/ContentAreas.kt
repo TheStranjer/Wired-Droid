@@ -1,0 +1,24 @@
+package zone.thewired.droid.core.protocol.session
+
+/**
+ * The areas of a session that read and write posts.
+ */
+public interface ContentAreas {
+    /** Reading timelines and threads. */
+    public val timelines: TimelineApi
+
+    /** Reading profiles and following accounts. */
+    public val profiles: ProfileApi
+
+    /** Reading notifications. */
+    public val notifications: NotificationApi
+
+    /** Searching. */
+    public val search: SearchApi
+
+    /** Writing posts, uploading media and voting. */
+    public val publishing: PublishingApi
+
+    /** Favouriting, boosting, bookmarking and reacting. */
+    public val interactions: InteractionApi
+}

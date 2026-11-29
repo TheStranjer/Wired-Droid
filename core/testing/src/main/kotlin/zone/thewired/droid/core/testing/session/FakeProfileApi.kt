@@ -1,0 +1,54 @@
+package zone.thewired.droid.core.testing.session
+
+import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.model.Profile
+import zone.thewired.droid.core.model.Relationship
+import zone.thewired.droid.core.protocol.session.Cursor
+import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.Page
+import zone.thewired.droid.core.protocol.session.ProfileApi
+import zone.thewired.droid.core.testing.session.FakeDefaults.UNSUPPORTED
+
+/** A [ProfileApi] whose answers a test sets and whose calls it can read back. */
+public class FakeProfileApi : ProfileApi {
+    /** Every call so far, e.g. `profile 7`. */
+    public val calls: MutableList<String> = mutableListOf()
+
+    /** The answer to [profile]. */
+    public var profile: suspend (String) -> Outcome<Profile> = { UNSUPPORTED }
+
+    /** The answer to [posts]. */
+    public var posts: suspend (String, Cursor?) -> Outcome<Page<Post>> = { _, _ -> UNSUPPORTED }
+
+    /** The answer to [relationship]. */
+    public var relationship: suspend (String) -> Outcome<Relationship> = { UNSUPPORTED }
+
+    /** The answer to [setFollowing]. */
+    public var setFollowing: suspend (String, Boolean) -> Outcome<Relationship> = { _, _ -> UNSUPPORTED }
+
+    override suspend fun profile(accountId: String): Outcome<Profile> {
+        calls += "profile $accountId"
+        return profile.invoke(accountId)
+    }
+
+    override suspend fun posts(
+        accountId: String,
+        cursor: Cursor?,
+    ): Outcome<Page<Post>> {
+        calls += "posts $accountId ${FakeDefaults.label(cursor)}"
+        return posts.invoke(accountId, cursor)
+    }
+
+    override suspend fun relationship(accountId: String): Outcome<Relationship> {
+        calls += "relationship $accountId"
+        return relationship.invoke(accountId)
+    }
+
+    override suspend fun setFollowing(
+        accountId: String,
+        follow: Boolean,
+    ): Outcome<Relationship> {
+        calls += "setFollowing $accountId $follow"
+        return setFollowing.invoke(accountId, follow)
+    }
+}

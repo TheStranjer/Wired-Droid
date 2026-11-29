@@ -1,0 +1,169 @@
+package zone.thewired.droid.core.testing
+
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runTest
+import zone.thewired.droid.core.model.Visibility
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.protocol.session.Cursor
+import zone.thewired.droid.core.protocol.session.MediaUpload
+import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.Page
+import zone.thewired.droid.core.protocol.session.PostDraft
+import zone.thewired.droid.core.protocol.session.PushSubscription
+import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.session.StreamEvent
+import zone.thewired.droid.core.protocol.session.TimelineKind
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class FakeAccountSessionTest {
+    private val unsupported = Outcome.Failure(SessionError.Unsupported(capability = null))
+    private val session = FakeAccountSession(SampleData.accountKey())
+
+    @Test
+    fun `holds the account and capabilities it was built with`() {
+        val capabilities = Capabilities(setOf(Capability.Polls))
+        val custom = FakeAccountSession(SampleData.accountKey(), capabilities)
+
+        assertEquals(SampleData.accountKey(), custom.account)
+        assertEquals(capabilities, custom.capabilities)
+        assertEquals(Capabilities.NONE, session.capabilities)
+    }
+
+    @Test
+    fun `timeline and profile calls are unsupported and recorded by default`() =
+        runTest {
+            assertEquals(unsupported, session.timelines.timeline(TimelineKind.Home, null))
+            assertEquals(unsupported, session.timelines.timeline(TimelineKind.Hashtag("cats"), Cursor("c1")))
+            assertEquals(unsupported, session.timelines.thread("7"))
+            assertEquals(unsupported, session.profiles.profile("7"))
+            assertEquals(unsupported, session.profiles.posts("7", null))
+            assertEquals(unsupported, session.profiles.posts("7", Cursor("c2")))
+            assertEquals(unsupported, session.profiles.relationship("7"))
+            assertEquals(unsupported, session.profiles.setFollowing("7", true))
+
+            assertEquals(
+                listOf("timeline Home null", "timeline Hashtag(name=cats) c1", "thread 7"),
+                session.timelines.calls,
+            )
+            assertEquals(
+                listOf("profile 7", "posts 7 null", "posts 7 c2", "relationship 7", "setFollowing 7 true"),
+                session.profiles.calls,
+            )
+        }
+
+    @Test
+    fun `notification, search and publishing calls are unsupported and recorded by default`() =
+        runTest {
+            val upload =
+                MediaUpload(fileName = "a.png", mimeType = "image/png", description = "alt", bytes = byteArrayOf(1))
+
+            assertEquals(unsupported, session.notifications.notifications(null))
+            assertEquals(unsupported, session.search.search("cats"))
+            assertEquals(unsupported, session.publishing.publish(PostDraft("hi", Visibility.Public)))
+            assertEquals(unsupported, session.publishing.delete("7"))
+            assertEquals(unsupported, session.publishing.upload(upload))
+            assertEquals(unsupported, session.publishing.vote("p1", listOf(0, 1)))
+
+            assertEquals(listOf("notifications null"), session.notifications.calls)
+            assertEquals(listOf("search cats"), session.search.calls)
+            assertEquals(
+                listOf(
+                    "publish PostDraft(text=hi, visibility=Public, spoilerText=, isSensitive=false, " +
+                        "mediaIds=[], poll=null, replyToId=null)",
+                    "delete 7",
+                    "upload a.png",
+                    "vote p1 [0, 1]",
+                ),
+                session.publishing.calls,
+            )
+        }
+
+    @Test
+    fun `interaction and direct message calls are unsupported and recorded by default`() =
+        runTest {
+            assertEquals(unsupported, session.interactions.setFavourite("7", true))
+            assertEquals(unsupported, session.interactions.setBoost("7", false))
+            assertEquals(unsupported, session.interactions.setBookmark("7", true))
+            assertEquals(unsupported, session.interactions.setReaction("7", "x", true))
+            assertEquals(unsupported, session.directMessages.conversations(null))
+            assertEquals(unsupported, session.directMessages.chats(Cursor("c3")))
+            assertEquals(unsupported, session.directMessages.chatMessages("5", null))
+            assertEquals(unsupported, session.directMessages.sendChatMessage("5", "hello"))
+            assertEquals(unsupported, session.directMessages.openChat("9"))
+
+            assertEquals(
+                listOf("setFavourite 7 true", "setBoost 7 false", "setBookmark 7 true", "setReaction 7 x true"),
+                session.interactions.calls,
+            )
+            assertEquals(
+                listOf(
+                    "conversations null",
+                    "chats c3",
+                    "chatMessages 5 null",
+                    "sendChatMessage 5 hello",
+                    "openChat 9",
+                ),
+                session.directMessages.calls,
+            )
+        }
+
+    @Test
+    fun `push and settings calls are unsupported and recorded by default`() =
+        runTest {
+            val subscription = PushSubscription("https://push.example/1", "key", "secret")
+
+            assertEquals(unsupported, session.push.subscribe(subscription))
+            assertEquals(unsupported, session.push.unsubscribe())
+            assertEquals(unsupported, session.settingsStore.read("droid"))
+            assertEquals(unsupported, session.settingsStore.write("droid", "{}"))
+
+            assertEquals(listOf("subscribe https://push.example/1", "unsubscribe"), session.push.calls)
+            assertEquals(listOf("read droid", "write droid {}"), session.settingsStore.calls)
+        }
+
+    @Test
+    fun `events are empty by default and the call is recorded`() =
+        runTest {
+            assertTrue(
+                session.streaming
+                    .events()
+                    .toList()
+                    .isEmpty(),
+            )
+            assertEquals(listOf("events"), session.streaming.calls)
+        }
+
+    @Test
+    fun `replacing a lambda changes the answer`() =
+        runTest {
+            val post = SampleData.post()
+            session.timelines.timeline = { _, _ -> Outcome.Success(Page(listOf(post), null, null)) }
+            session.streaming.events = { flowOf(StreamEvent.PostDeleted("7")) }
+
+            val outcome = session.timelines.timeline(TimelineKind.Local, null)
+
+            assertEquals(Outcome.Success(Page(listOf(post), null, null)), outcome)
+            assertEquals(unsupported, session.timelines.thread("7"))
+            assertEquals(listOf<StreamEvent>(StreamEvent.PostDeleted("7")), session.streaming.events().toList())
+        }
+
+    @Test
+    fun `sample data builders agree with each other`() {
+        val author = SampleData.author("42")
+        val post = SampleData.post("9", author)
+
+        assertEquals("42", author.id)
+        assertEquals("user42", author.handle.user)
+        assertEquals(author, post.author)
+        assertEquals("9", post.id)
+        assertEquals("9", post.timelineKey)
+        assertEquals(SampleData.post(), SampleData.post())
+        assertEquals(SampleData.author("1"), SampleData.post().author)
+        assertEquals(SampleData.accountKey().server.host, author.handle.host)
+        assertEquals(SampleData.accountKey(), SampleData.accountKey())
+    }
+}
