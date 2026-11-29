@@ -14,5 +14,6 @@ dependencies {
     api(libs.compose.ui.graphics)
     api(libs.compose.ui.text)
     api(libs.compose.ui.unit)
+    implementation(libs.coil.compose)
     implementation(libs.compose.foundation)
 }
