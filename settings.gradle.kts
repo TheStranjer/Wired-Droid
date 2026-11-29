@@ -38,6 +38,7 @@ rootProject.name = "wired-droid"
 include(":app")
 include(":core:model")
 include(":core:protocol")
+include(":core:richtext")
 include(":core:designsystem")
 include(":core:testing")
 include(":protocol:activitypub")
