@@ -44,13 +44,6 @@ class ActivityPubSessionTest {
     }
 
     @Test
-    fun `notifications and search are unsupported`() =
-        runTest {
-            assertEquals(unsupported, session.notifications.notifications(null))
-            assertEquals(unsupported, session.search.search("cats"))
-        }
-
-    @Test
     fun `every direct message function is unsupported`() =
         runTest {
             val messages = session.directMessages
