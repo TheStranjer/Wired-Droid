@@ -7,6 +7,7 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.websocket.WebSockets
 import zone.thewired.droid.BuildConfig
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.ProtocolAdapter
@@ -23,7 +24,7 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object ProtocolModule {
     /**
-     * The one HTTP client every protocol shares. Debug builds resolve `*.test`
+     * The one HTTP client every protocol shares, with WebSockets for live streams. Debug builds resolve `*.test`
      * host names to the development machine ([DevServerDns]); release builds
      * resolve everything through the system.
      */
@@ -31,6 +32,7 @@ object ProtocolModule {
     @Singleton
     fun httpClient(): HttpClient =
         HttpClient(OkHttp) {
+            install(WebSockets)
             engine {
                 config {
                     dns(DevServerDns(BuildConfig.DEV_SERVER_ADDRESS))

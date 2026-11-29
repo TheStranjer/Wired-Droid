@@ -12,5 +12,7 @@ dependencies {
 
     testImplementation(projects.core.testing)
     testImplementation(libs.ktor.client.mock)
+    testImplementation(libs.ktor.server.test.host)
+    testImplementation(libs.ktor.server.websockets)
     testImplementation(libs.kotlinx.coroutines.test)
 }
