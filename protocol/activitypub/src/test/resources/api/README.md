@@ -15,3 +15,4 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `relationships.json`: one relationship (following and followed back) with extra keys the entity ignores.
 - `context.json`: a thread with two ancestors and one descendant.
 - `search.json`: search results with one account, one status and two hashtags.
+- `timeline-home.json`: a home timeline of three statuses: a local one by `ada`, an unlisted favourited one by `bob@social.example`, and a boost by `ada` of a status by `grace@social.example`.

@@ -12,13 +12,11 @@ import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.model.Visibility
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
-import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.MediaUpload
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.PostDraft
 import zone.thewired.droid.core.protocol.session.PushSubscription
 import zone.thewired.droid.core.protocol.session.SessionError
-import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.protocol.activitypub.ActivityPub
 import zone.thewired.droid.protocol.activitypub.api.ApiClient
 import kotlin.test.Test
@@ -48,24 +46,6 @@ class ActivityPubSessionTest {
         assertSame(account, session.account)
         assertEquals(capabilities, session.capabilities)
     }
-
-    @Test
-    fun `every timeline function is unsupported`() =
-        runTest {
-            val timelines = session.timelines
-            assertEquals(unsupported, timelines.timeline(TimelineKind.Home, Cursor("max_id=1")))
-            assertEquals(unsupported, timelines.thread("1"))
-        }
-
-    @Test
-    fun `every profile function is unsupported`() =
-        runTest {
-            val profiles = session.profiles
-            assertEquals(unsupported, profiles.profile("1"))
-            assertEquals(unsupported, profiles.posts("1", null))
-            assertEquals(unsupported, profiles.relationship("1"))
-            assertEquals(unsupported, profiles.setFollowing("1", follow = true))
-        }
 
     @Test
     fun `notifications and search are unsupported`() =
