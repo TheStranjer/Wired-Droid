@@ -172,6 +172,15 @@ class ApiClientTest {
         }
 
     @Test
+    fun `put sends an empty put and decodes the answer`() =
+        runTest {
+            val outcome = answering(body = """{"id":"7"}""").put<Item>(PATH)
+            assertEquals(Outcome.Success(Response(Item("7"), null, null)), outcome)
+            assertEquals(HttpMethod.Put, requests.single().method)
+            assertEquals("Bearer $TOKEN", requests.single().headers[HttpHeaders.Authorization])
+        }
+
+    @Test
     fun `postMultipart sends the parts and returns the json`() =
         runTest {
             val parts = formData { append("description", "a cat") }

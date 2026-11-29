@@ -82,6 +82,10 @@ internal class ApiClient(
             setBody(TextContent(text = body.toString(), contentType = ContentType.Application.Json))
         }
 
+    /** Puts an empty body to [path] and decodes the answer as a [T]. */
+    suspend inline fun <reified T : Any> put(path: String): Outcome<Response<T>> =
+        execute(method = HttpMethod.Put, path = path, decode = { decodeBody<T>(it) })
+
     /** Deletes [path] and decodes the answer as a [T]; use [Unit] when the answer is ignored. */
     suspend inline fun <reified T : Any> delete(path: String): Outcome<Response<T>> =
         execute(method = HttpMethod.Delete, path = path, decode = { decodeBody<T>(it) })

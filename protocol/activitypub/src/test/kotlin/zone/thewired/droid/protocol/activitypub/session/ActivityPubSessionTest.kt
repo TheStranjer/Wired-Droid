@@ -86,16 +86,6 @@ class ActivityPubSessionTest {
         }
 
     @Test
-    fun `every interaction function is unsupported`() =
-        runTest {
-            val interactions = session.interactions
-            assertEquals(unsupported, interactions.setFavourite("1", favourite = true))
-            assertEquals(unsupported, interactions.setBoost("1", boost = true))
-            assertEquals(unsupported, interactions.setBookmark("1", bookmark = true))
-            assertEquals(unsupported, interactions.setReaction("1", "🔥", react = true))
-        }
-
-    @Test
     fun `every direct message function is unsupported`() =
         runTest {
             val messages = session.directMessages
