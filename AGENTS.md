@@ -86,6 +86,7 @@ Everything else is forbidden. In particular, never run:
 app/                    the application: MainActivity, Hilt wiring, navigation, screens until they move to feature/
 core/model/             pure Kotlin: protocol-neutral types (Handle, ServerAddress, ProtocolId, ...)
 core/protocol/          pure Kotlin: ProtocolAdapter, ProtocolRegistry, Capabilities, Detection
+core/richtext/          pure Kotlin: parses post HTML into a safe RichNode tree (the one sanitizer)
 core/designsystem/      Android: the Wired themes, fonts and shared Compose components
 core/testing/           pure Kotlin: test helpers (fixtures, mock HTTP); used only by tests
 protocol/activitypub/   pure Kotlin: the fediverse through the Mastodon client API
