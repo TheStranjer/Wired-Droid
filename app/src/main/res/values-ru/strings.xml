@@ -15,7 +15,7 @@
     <string name="tab_home">Главная</string>
     <string name="tab_me">меня</string>
     <string name="tab_messages">прямые сообщения (DM)</string>
-    <string name="tab_notifications">уведомления</string>
+    <string name="tab_notifications">оповещения</string>
     <string name="tab_search">поиск</string>
     <string name="thread_title">тема</string>
 </resources>

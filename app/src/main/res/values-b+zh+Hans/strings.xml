@@ -15,7 +15,7 @@
     <string name="tab_home">首页</string>
     <string name="tab_me">我</string>
     <string name="tab_messages">私信（DM）</string>
-    <string name="tab_notifications">通知</string>
+    <string name="tab_notifications">提醒</string>
     <string name="tab_search">搜索</string>
     <string name="thread_title">主题</string>
 </resources>

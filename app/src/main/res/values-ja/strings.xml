@@ -15,7 +15,7 @@
     <string name="tab_home">ホーム</string>
     <string name="tab_me">私</string>
     <string name="tab_messages">ダイレクトメッセージ（DM）</string>
-    <string name="tab_notifications">通知</string>
+    <string name="tab_notifications">お知らせ</string>
     <string name="tab_search">検索</string>
     <string name="thread_title">スレッド</string>
 </resources>

@@ -15,7 +15,7 @@
     <string name="tab_home">Startseite</string>
     <string name="tab_me">mich</string>
     <string name="tab_messages">Direktnachrichten (DM)</string>
-    <string name="tab_notifications">Benachrichtigungen</string>
+    <string name="tab_notifications">Mitteilungen</string>
     <string name="tab_search">suchen</string>
     <string name="thread_title">Thema</string>
 </resources>

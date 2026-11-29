@@ -15,7 +15,7 @@
     <string name="tab_home">Inicio</string>
     <string name="tab_me">me</string>
     <string name="tab_messages">mensajes directos (DM)</string>
-    <string name="tab_notifications">notificaciones</string>
+    <string name="tab_notifications">avisos</string>
     <string name="tab_search">buscar</string>
     <string name="thread_title">hilo</string>
 </resources>
