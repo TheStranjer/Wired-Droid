@@ -1,0 +1,45 @@
+[
+  {
+    "id": "70001",
+    "chat_id": "9001",
+    "account_id": "109301234567890456",
+    "content": "are you coming to the meetup? :blobcat:",
+    "created_at": "2026-11-25T14:01:02.000Z",
+    "attachment": null,
+    "emojis": [
+      {
+        "shortcode": "blobcat",
+        "url": "https://wired.example/emoji/blobcat.png",
+        "static_url": "https://wired.example/emoji/blobcat_static.png"
+      }
+    ],
+    "unread": false
+  },
+  {
+    "id": "70002",
+    "chat_id": "9001",
+    "account_id": "109301234567890123",
+    "content": "see you at the meetup",
+    "created_at": "2026-11-25T14:03:11.000Z",
+    "emojis": [],
+    "unread": true
+  },
+  {
+    "id": "70003",
+    "chat_id": "9001",
+    "account_id": "109301234567890123",
+    "content": null,
+    "created_at": "2026-11-25T14:04:00.000Z",
+    "attachment": {
+      "id": "222000000000000009",
+      "type": "image",
+      "url": "https://wired.example/media/venue.jpg",
+      "preview_url": "https://wired.example/media/venue_small.jpg",
+      "remote_url": null,
+      "description": "The venue entrance.",
+      "blurhash": "LEHV6nWB2yk8pyo0adR*.7kCMdnj"
+    },
+    "emojis": [],
+    "unread": true
+  }
+]

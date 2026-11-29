@@ -33,6 +33,7 @@ class StatusEntityValueTest {
                 isReblogged = true,
                 isBookmarked = true,
                 reblog = StatusEntity(id = "9", createdAt = "2026-11-19T00:00:00.000Z", account = author),
+                pleroma = PleromaStatusEntity(isLocal = true),
             )
         assertValueSemantics(
             full = full,
@@ -67,5 +68,6 @@ class StatusEntityValueTest {
             copy(isReblogged = false),
             copy(isBookmarked = false),
             copy(reblog = null),
+            copy(pleroma = null),
         )
 }
