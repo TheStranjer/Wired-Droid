@@ -1,6 +1,7 @@
 package zone.thewired.droid
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -28,9 +29,15 @@ class MainActivityTest {
     val rules: RuleChain = RuleChain.outerRule(hilt).around(compose)
 
     @Test
-    fun `opens on the home screen`() {
-        compose.onNodeWithText("> wired droid").assertIsDisplayed()
-        compose.onNodeWithText("version ${BuildConfig.VERSION_NAME}").assertIsDisplayed()
+    fun `opens on the sign in screen when there are no accounts`() {
+        compose.waitUntilAtLeastOneExists(hasText("> sign in"), timeoutMillis = SIGN_IN_TIMEOUT_MILLIS)
+        compose.onNodeWithText("> sign in").assertIsDisplayed()
+        compose.onNodeWithText("not wired up yet").assertIsDisplayed()
         compose.onRoot().captureRoboImage()
+    }
+
+    private companion object {
+        /** How long the real settings and account stores may take to answer before the sign in screen shows. */
+        const val SIGN_IN_TIMEOUT_MILLIS = 10_000L
     }
 }

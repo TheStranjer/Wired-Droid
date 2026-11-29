@@ -1,6 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_body">Пока нечего читать. Дальше — вход в систему.</string>
+    <string name="account_add">добавить аккаунт</string>
+    <string name="account_sign_out">выйти</string>
+    <string name="compose_title">написать</string>
     <string name="home_title">проводной дроид</string>
-    <string name="home_version">версия %1$s</string>
+    <string name="media_title">медиа</string>
+    <string name="messages_title">сообщения</string>
+    <string name="notifications_title">уведомления</string>
+    <string name="placeholder_body">ещё не подключено</string>
+    <string name="profile_title">профиль</string>
+    <string name="search_title">поиск по федиверсу</string>
+    <string name="settings_title">настройки</string>
+    <string name="sign_in_title">вход</string>
+    <string name="tab_home">главная</string>
+    <string name="tab_me">я</string>
+    <string name="tab_messages">лс</string>
+    <string name="tab_notifications">уведомл</string>
+    <string name="tab_search">поиск</string>
+    <string name="thread_title">тред</string>
 </resources>

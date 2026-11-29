@@ -1,6 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_body">Noch nichts zu lesen. Als Nächstes folgt die Anmeldung.</string>
+    <string name="account_add">konto hinzufügen</string>
+    <string name="account_sign_out">abmelden</string>
+    <string name="compose_title">verfassen</string>
     <string name="home_title">verkabelter Droide</string>
-    <string name="home_version">Version %1$s</string>
+    <string name="media_title">medien</string>
+    <string name="messages_title">nachrichten</string>
+    <string name="notifications_title">benachrichtigungen</string>
+    <string name="placeholder_body">noch nicht verkabelt</string>
+    <string name="profile_title">profil</string>
+    <string name="search_title">das fediverse durchsuchen</string>
+    <string name="settings_title">einstellungen</string>
+    <string name="sign_in_title">anmelden</string>
+    <string name="tab_home">start</string>
+    <string name="tab_me">ich</string>
+    <string name="tab_messages">dms</string>
+    <string name="tab_notifications">meldungen</string>
+    <string name="tab_search">suche</string>
+    <string name="thread_title">thread</string>
 </resources>

@@ -37,16 +37,21 @@ android {
 }
 
 dependencies {
+    implementation(projects.core.data)
+    implementation(projects.core.datastore)
     implementation(projects.core.designsystem)
     implementation(projects.core.logging)
+    implementation(projects.core.model)
     implementation(projects.core.protocol)
     implementation(projects.protocol.activitypub)
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.ktor.client.okhttp)
     implementation(libs.okhttp)
+    implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.core)
 
     testImplementation(libs.androidx.test.core)

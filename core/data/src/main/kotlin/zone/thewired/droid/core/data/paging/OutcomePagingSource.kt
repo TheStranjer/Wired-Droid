@@ -25,7 +25,7 @@ public class OutcomePagingSource<T : Any>(
 }
 
 /** Turns this page, fetched with [requested], into a Paging result that cannot loop on itself. */
-private fun <T : Any> Page<T>.toLoadResult(requested: Cursor?): PagingSource.LoadResult<Cursor, T> {
+internal fun <T : Any> Page<T>.toLoadResult(requested: Cursor?): PagingSource.LoadResult<Cursor, T> {
     val isStuck = items.isEmpty() && next == requested
     return PagingSource.LoadResult.Page(
         data = items,

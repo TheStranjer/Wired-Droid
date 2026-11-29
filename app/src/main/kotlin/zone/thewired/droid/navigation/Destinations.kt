@@ -1,0 +1,78 @@
+package zone.thewired.droid.navigation
+
+import androidx.navigation3.runtime.NavKey
+import kotlinx.serialization.Serializable
+
+/** The sign-in flow: the first screen when no account exists, and the way to add another. */
+@Serializable
+data object SignIn : NavKey
+
+/** An account's home timeline. */
+@Serializable
+data class Home(
+    /** The `storageKey` of the account whose timeline this is. */
+    val account: String,
+) : NavKey
+
+/** An account's notifications. */
+@Serializable
+data class Notifications(
+    /** The `storageKey` of the account whose notifications these are. */
+    val account: String,
+) : NavKey
+
+/** Search, run as an account. */
+@Serializable
+data class Search(
+    /** The `storageKey` of the account that searches. */
+    val account: String,
+) : NavKey
+
+/** An account's direct messages. */
+@Serializable
+data class DirectMessages(
+    /** The `storageKey` of the account whose messages these are. */
+    val account: String,
+) : NavKey
+
+/** A profile, seen as an account. */
+@Serializable
+data class Profile(
+    /** The `storageKey` of the account that looks at the profile. */
+    val account: String,
+    /** The server's id for the profile's owner. */
+    val accountId: String,
+) : NavKey
+
+/** A post with its conversation. */
+@Serializable
+data class Thread(
+    /** The `storageKey` of the account that reads the thread. */
+    val account: String,
+    /** The server's id for the post the thread is opened at. */
+    val postId: String,
+) : NavKey
+
+/** The composer, for a new post or a reply. */
+@Serializable
+data class Compose(
+    /** The `storageKey` of the account that writes. */
+    val account: String,
+    /** The id of the post being replied to, or null for a new post. */
+    val replyToId: String? = null,
+) : NavKey
+
+/** The app's settings. */
+@Serializable
+data object Settings : NavKey
+
+/** One attachment of a post, shown full screen. */
+@Serializable
+data class Media(
+    /** The `storageKey` of the account that views the media. */
+    val account: String,
+    /** The server's id for the post that carries the media. */
+    val postId: String,
+    /** The position of the attachment among the post's media. */
+    val index: Int,
+) : NavKey
