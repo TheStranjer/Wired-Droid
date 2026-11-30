@@ -1,0 +1,55 @@
+package zone.thewired.droid.feature.notifications
+
+import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.core.ui.post.PostAction
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class NotificationsNavigationTest {
+    private val went = mutableListOf<String>()
+
+    private val navigation =
+        NotificationsNavigation(
+            onOpenThread = { went += "thread $it" },
+            onOpenProfile = { went += "profile $it" },
+            onOpenMedia = { postId, index -> went += "media $postId $index" },
+            onReply = { went += "reply $it" },
+            onOpenHashtag = { went += "hashtag $it" },
+        )
+
+    @Test
+    fun `sends the reader where an event says`() {
+        val events =
+            listOf(
+                NotificationsEvent.OpenThread("1"),
+                NotificationsEvent.OpenProfile("2"),
+                NotificationsEvent.OpenMedia("3", 4),
+                NotificationsEvent.Reply("5"),
+                NotificationsEvent.OpenHashtag("wired"),
+            )
+        assertTrue(events.all { navigation.handle(it) })
+        assertEquals(listOf("thread 1", "profile 2", "media 3 4", "reply 5", "hashtag wired"), went)
+    }
+
+    @Test
+    fun `changes of a post are no navigation`() {
+        val post = SampleData.post("1")
+        listOf(
+            PostAction.ToggleBoost,
+            PostAction.ToggleFavourite,
+            PostAction.ToggleBookmark,
+            PostAction.Vote(choices = listOf(0)),
+        ).forEach { action -> assertNull(action.toNavigationEvent(post)) }
+    }
+
+    @Test
+    fun `leaves web addresses and failures to the screen`() {
+        assertFalse(navigation.handle(NotificationsEvent.OpenUrl("https://x.example/p")))
+        assertFalse(navigation.handle(NotificationsEvent.ShowError(SessionError.NotFound)))
+        assertEquals(emptyList(), went)
+    }
+}
