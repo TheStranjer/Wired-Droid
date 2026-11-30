@@ -64,6 +64,7 @@ class MessagesRouteTest {
                 account = key.storageKey,
                 sessions = SessionProvider { session },
                 hub = StreamHub(sessions = SessionProvider { session }, scope = hubScope),
+                log = compose.log,
             )
         compose.setContent {
             WiredTheme {

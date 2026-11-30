@@ -24,6 +24,8 @@ import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.paging.sessionPager
 import zone.thewired.droid.core.data.streaming.StreamHub
+import zone.thewired.droid.core.logging.LogLevel
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.ChatMessage
@@ -42,6 +44,9 @@ private const val ACCOUNT = "account"
 /** The identifier of the assisted chat id argument. */
 private const val CHAT_ID = "chatId"
 
+/** The name this view model writes its log lines under. */
+private const val LOG_TAG = "ChatViewModel"
+
 /**
  * Holds one chat of one account: its messages, the draft of the next one and the sending of it. It
  * is built with the account's `storageKey` and the chat's id.
@@ -54,6 +59,8 @@ public class ChatViewModel
         @Assisted(CHAT_ID) private val chatId: String,
         sessions: SessionProvider,
         hub: StreamHub,
+        /** Where the steps of the loads and sends are noted. */
+        private val log: LogSink,
     ) : ViewModel() {
         /** Builds a view model for an account and a chat; Hilt implements it. */
         @AssistedFactory
@@ -131,16 +138,19 @@ public class ChatViewModel
             val text = draftState.value.trim()
             if (text.isEmpty() || sendingState.value) return
             sendingState.value = true
+            debug("send requested (${text.length} chars)")
             viewModelScope.launch {
                 val session = sessionLookup.await()
                 val outcome = session?.run { directMessages.sendChatMessage(chatId = chatId, text = text) }
                 when (outcome) {
                     is Outcome.Success -> {
+                        debug("message sent")
                         draftState.update { current -> if (current.trim() == text) "" else current }
                         refreshTrigger.update { it + 1 }
                     }
 
                     is Outcome.Failure -> {
+                        debug("send failed: ${outcome.error}")
                         eventChannel.trySend(ChatEvent.ShowError(outcome.error))
                     }
 
@@ -170,8 +180,27 @@ public class ChatViewModel
 
         /** One page of the chat's messages; without a session the account counts as signed out. */
         private suspend fun loadMessages(cursor: Cursor?): Outcome<Page<ChatMessage>> {
-            val session = sessionLookup.await() ?: return Outcome.Failure(SessionError.Unauthorized)
-            return session.directMessages.chatMessages(chatId = chatId, cursor = cursor)
+            debug("page requested (${if (cursor == null) "first" else "next"})")
+            val session =
+                sessionLookup.await() ?: run {
+                    debug("no session for the account")
+                    return Outcome.Failure(SessionError.Unauthorized)
+                }
+            return session.directMessages.chatMessages(chatId = chatId, cursor = cursor).also(::notePage)
+        }
+
+        /** Notes in the log what a page request gave. */
+        private fun notePage(outcome: Outcome<Page<*>>) {
+            val next = if (outcome is Outcome.Success && outcome.value.next != null) "present" else "absent"
+            when (outcome) {
+                is Outcome.Success -> debug("page arrived: ${outcome.value.items.size} items, next cursor $next")
+                is Outcome.Failure -> debug("page failed: ${outcome.error}")
+            }
+        }
+
+        /** Writes one step to the log. */
+        private fun debug(message: String) {
+            log.log(level = LogLevel.Debug, tag = LOG_TAG, message = message)
         }
 
         /** The other account of the chat, from the newest page of chats; null when it is not on it. */

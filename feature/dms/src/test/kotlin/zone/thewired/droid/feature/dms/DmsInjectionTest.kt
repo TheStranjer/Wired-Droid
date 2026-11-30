@@ -14,6 +14,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.streaming.StreamHub
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.core.testing.SampleData
 import javax.inject.Inject
@@ -33,6 +34,9 @@ class DmsInjectionTest {
     @Inject
     lateinit var hub: StreamHub
 
+    @Inject
+    lateinit var log: LogSink
+
     @Before
     fun setUp() {
         hilt.inject()
@@ -43,16 +47,20 @@ class DmsInjectionTest {
         val account = SampleData.accountKey().storageKey
         assertEquals(
             MessagesSection.Conversations,
-            MessagesViewModel(account = account, sessions = sessions, hub = hub).section.value,
+            MessagesViewModel(account = account, sessions = sessions, hub = hub, log = log).section.value,
         )
-        assertEquals("1", ChatViewModel(account = account, chatId = "c1", sessions = sessions, hub = hub).ownId)
+        val chat = ChatViewModel(account = account, chatId = "c1", sessions = sessions, hub = hub, log = log)
+        assertEquals("1", chat.ownId)
     }
 
-    /** What the app module provides and the library modules do not: the protocol registry. */
+    /** What the app module provides and the library modules do not: the protocol registry and the log. */
     @Module
     @InstallIn(SingletonComponent::class)
     object AppProvidedModule {
         @Provides
         fun registry(): ProtocolRegistry = ProtocolRegistry(emptySet())
+
+        @Provides
+        fun logSink(): LogSink = LogSink { _, _, _ -> }
     }
 }
