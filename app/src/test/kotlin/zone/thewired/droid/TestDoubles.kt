@@ -19,6 +19,8 @@ import zone.thewired.droid.core.model.ChatMessage
 import zone.thewired.droid.core.model.ConversationSummary
 import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.MediaType
+import zone.thewired.droid.core.model.Notification
+import zone.thewired.droid.core.model.NotificationType
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.ProtocolId
 import zone.thewired.droid.core.model.ServerAddress
@@ -36,6 +38,7 @@ import zone.thewired.droid.feature.compose.ComposeViewModel
 import zone.thewired.droid.feature.dms.ChatViewModel
 import zone.thewired.droid.feature.dms.MessagesViewModel
 import zone.thewired.droid.feature.media.MediaViewModel
+import zone.thewired.droid.feature.notifications.NotificationsViewModel
 import zone.thewired.droid.feature.search.SearchViewModel
 import zone.thewired.droid.feature.settings.DeviceInfo
 import zone.thewired.droid.feature.settings.SettingsViewModel
@@ -49,6 +52,9 @@ import kotlin.time.Instant
 
 /** Shared fakes and sample values of this module's tests. */
 internal object TestDoubles {
+    /** When the sample notification happened, in seconds since 1970. */
+    private const val NOTIFICATION_SECONDS = 1_700_000_000L
+
     /** An account on `example.social` with the server id [id]. */
     fun account(id: String = "1"): StoredAccount =
         StoredAccount(
@@ -232,6 +238,29 @@ internal object TestDoubles {
                 sessions = SessionProvider { session },
                 accounts = FakeAccountRepository(listOf(owner)),
             )
+        return viewModelFactory { initializer { viewModel } }
+    }
+
+    /** A follow notification: "Lain followed you", from an account without an avatar. */
+    fun followNotification(): Notification =
+        Notification(
+            id = "n1",
+            type = NotificationType.Follow,
+            createdAt = Instant.fromEpochSeconds(NOTIFICATION_SECONDS),
+            account = SampleData.author("2").copy(displayName = "Lain", avatarUrl = null, emojis = emptyList()),
+            post = null,
+            reaction = null,
+        )
+
+    /** A factory of a notifications view model of the first test account that serves [notifications]. */
+    fun notificationsViewModelFactory(
+        notifications: List<Notification> = listOf(followNotification()),
+    ): ViewModelProvider.Factory {
+        val owner = account("1").key
+        val session = FakeAccountSession(account = owner)
+        val page = Outcome.Success(Page(items = notifications, next = null, previous = null))
+        session.notifications.notifications = { page }
+        val viewModel = NotificationsViewModel(account = owner.storageKey, sessions = SessionProvider { session })
         return viewModelFactory { initializer { viewModel } }
     }
 

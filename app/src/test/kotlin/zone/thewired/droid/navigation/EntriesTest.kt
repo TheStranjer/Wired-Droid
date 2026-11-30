@@ -26,6 +26,7 @@ import zone.thewired.droid.TestDoubles.chatViewModelFactory
 import zone.thewired.droid.TestDoubles.composeViewModelFactory
 import zone.thewired.droid.TestDoubles.mediaViewModelFactory
 import zone.thewired.droid.TestDoubles.messagesViewModelFactory
+import zone.thewired.droid.TestDoubles.notificationsViewModelFactory
 import zone.thewired.droid.TestDoubles.searchViewModelFactory
 import zone.thewired.droid.TestDoubles.settingsViewModelFactory
 import zone.thewired.droid.TestDoubles.signInViewModelFactory
@@ -82,6 +83,7 @@ class EntriesTest {
         val mediaFactory = mediaViewModelFactory()
         val threadFactory = threadViewModelFactory()
         val searchFactory = searchViewModelFactory()
+        val notificationsFactory = notificationsViewModelFactory()
         val launcher = BrowserLauncher { _, url -> opened += url }
         compose.setContent {
             val backStack = remember { mutableStateListOf(*listOfNotNull(root, key).toTypedArray()) }
@@ -95,7 +97,7 @@ class EntriesTest {
                             signInEntry(launcher, signInFactory)
                             homeEntry(navigator, timelineFactory)
                             hashtagEntry(navigator, timelineFactory)
-                            notificationsEntry(navigator)
+                            notificationsEntry(navigator, notificationsFactory)
                             searchEntry(navigator, searchFactory)
                             directMessagesEntry(navigator, messagesFactory)
                             chatEntry(chatFactory)
@@ -158,7 +160,17 @@ class EntriesTest {
     }
 
     @Test
-    fun `notifications shows its placeholder`() = assertShows(Notifications("a"), "> notifications")
+    fun `notifications shows the account's notifications`() {
+        showEntry(Notifications("a"))
+        compose.onNodeWithText("Lain followed you").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a follow in the notifications opens the profile`() {
+        showEntry(Notifications("a"))
+        compose.onNodeWithText("Lain followed you").performClick()
+        compose.onNodeWithText("> profile").assertIsDisplayed()
+    }
 
     @Test
     fun `search shows the search field`() {
@@ -276,7 +288,7 @@ class EntriesTest {
         showEntry(Media("a", "1", 0), root = Notifications("a"))
         compose.waitUntilAtLeastOneExists(hasText("1/1"), timeoutMillis = WAIT_MILLIS)
         compose.onNodeWithContentDescription("close").performClick()
-        compose.onNodeWithText("> notifications").assertIsDisplayed()
+        compose.onNodeWithText("Lain followed you").assertIsDisplayed()
     }
 }
 

@@ -14,6 +14,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.TestDoubles.account
 import zone.thewired.droid.TestDoubles.messagesViewModelFactory
+import zone.thewired.droid.TestDoubles.notificationsViewModelFactory
 import zone.thewired.droid.TestDoubles.searchViewModelFactory
 import zone.thewired.droid.TestDoubles.shellState
 import zone.thewired.droid.TestDoubles.timelineViewModelFactory
@@ -32,6 +33,7 @@ class WiredDroidAppTest {
     private val timelineFactory = timelineViewModelFactory()
     private val messagesFactory = messagesViewModelFactory()
     private val searchFactory = searchViewModelFactory()
+    private val notificationsFactory = notificationsViewModelFactory()
 
     /** The bottom bar's button with this name; the timeline's own `home` button comes before it. */
     private fun tab(name: String) = compose.onAllNodesWithContentDescription(name).onLast()
@@ -46,6 +48,7 @@ class WiredDroidAppTest {
                     timelineViewModelFactory = timelineFactory,
                     messagesViewModelFactory = messagesFactory,
                     searchViewModelFactory = searchFactory,
+                    notificationsViewModelFactory = notificationsFactory,
                 )
             }
         }
@@ -62,7 +65,7 @@ class WiredDroidAppTest {
     fun `each tab opens its screen and is marked`() {
         show()
         mapOf(
-            "notifs" to "> notifications",
+            "notifs" to "Lain followed you",
             "search" to "accounts, #tags, posts…",
             "dms" to "Hello direct",
             "me" to "> profile",
