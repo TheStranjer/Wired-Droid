@@ -1,0 +1,205 @@
+package zone.thewired.droid.feature.profile
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.core.composetesting.WiredComposeRule
+import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.Page
+import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.testing.FakeAccountSession
+import zone.thewired.droid.core.testing.SampleData
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ProfileRouteTest {
+    @get:Rule
+    val compose = WiredComposeRule()
+
+    private val key = SampleData.accountKey()
+    private val session = FakeAccountSession(account = key)
+    private val went = mutableListOf<String>()
+    private val opened = mutableListOf<String>()
+    private val reader = ProfileFixtures.author(id = "9", displayName = "Reader")
+
+    private val navigation =
+        ProfileNavigation(
+            onOpenThread = { went += "thread $it" },
+            onOpenProfile = { went += "profile $it" },
+            onOpenMedia = { postId, index -> went += "media $postId $index" },
+            onCompose = { went += "compose ${it ?: "new"}" },
+            onOpenHashtag = { went += "hashtag $it" },
+        )
+
+    private fun show(
+        posts: List<Post> = listOf(ProfileFixtures.post("1")),
+        note: String = "<p>Present day, present time</p>",
+        accountId: String = "7",
+        isUriOpenable: Boolean = true,
+        awaitedText: String = "Hello profile 1",
+    ) {
+        session.profiles.profile = { Outcome.Success(ProfileFixtures.profile(note = note)) }
+        session.profiles.relationship = { Outcome.Success(ProfileFixtures.relationship(accountId = it)) }
+        session.profiles.posts = { _, _ -> Outcome.Success(Page(posts, next = null, previous = null)) }
+        val viewModel =
+            ProfileViewModel(account = key.storageKey, accountId = accountId, sessions = SessionProvider { session })
+        val uriHandler =
+            object : UriHandler {
+                override fun openUri(uri: String) {
+                    require(isUriOpenable) { "Nothing opens $uri" }
+                    opened += uri
+                }
+            }
+        compose.setContent {
+            CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+                WiredTheme {
+                    ProfileRoute(
+                        account = key.storageKey,
+                        accountId = accountId,
+                        navigation = navigation,
+                        viewModelFactory = viewModelFactory { initializer { viewModel } },
+                    )
+                }
+            }
+        }
+        compose.waitUntilAtLeastOneExists(hasText(awaitedText, substring = true), timeoutMillis = WAIT_MILLIS)
+    }
+
+    @Test
+    fun `shows the profile and its posts`() {
+        show()
+        compose.onNodeWithText("Present day, present time").assertIsDisplayed()
+        compose.onNodeWithContentDescription("follow").assertIsDisplayed()
+        assertTrue("profile 7" in session.profiles.calls && "relationship 7" in session.profiles.calls)
+    }
+
+    @Test
+    fun `follows the account and shows that it is followed`() {
+        session.profiles.setFollowing = { _, _ -> Outcome.Success(ProfileFixtures.relationship(isFollowing = true)) }
+        show()
+        compose.onNodeWithContentDescription("follow").performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("unfollow"), timeoutMillis = WAIT_MILLIS)
+        assertEquals("setFollowing 7 true", session.profiles.calls.last { it.startsWith("setFollowing") })
+    }
+
+    @Test
+    fun `says so when a follow fails`() {
+        session.profiles.setFollowing = { _, _ -> Outcome.Failure(SessionError.NotFound) }
+        show()
+        compose.onNodeWithContentDescription("follow").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("that did not work"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithContentDescription("follow").assertIsDisplayed()
+    }
+
+    @Test
+    fun `loads the profile again after it failed`() {
+        session.profiles.profile = { Outcome.Failure(SessionError.NotFound) }
+        session.profiles.posts = { _, _ -> Outcome.Success(Page(listOf(ProfileFixtures.post("1")), null, null)) }
+        val viewModel =
+            ProfileViewModel(account = key.storageKey, accountId = "7", sessions = SessionProvider { session })
+        compose.setContent {
+            WiredTheme {
+                ProfileRoute(
+                    account = key.storageKey,
+                    accountId = "7",
+                    navigation = navigation,
+                    viewModelFactory = viewModelFactory { initializer { viewModel } },
+                )
+            }
+        }
+        val failure = hasText("couldn’t load profile", substring = true)
+        compose.waitUntilAtLeastOneExists(failure, timeoutMillis = WAIT_MILLIS)
+        session.profiles.profile = { Outcome.Success(ProfileFixtures.profile()) }
+        session.profiles.relationship = { Outcome.Success(ProfileFixtures.relationship(accountId = it)) }
+        compose.onNodeWithContentDescription("retry").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Present day", substring = true), timeoutMillis = WAIT_MILLIS)
+    }
+
+    @Test
+    fun `opens the thread of the post that was tapped`() {
+        show()
+        compose.onNodeWithText("Hello profile 1").performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
+        assertEquals(listOf("thread 1"), went)
+    }
+
+    @Test
+    fun `opens the composer for a reply`() {
+        show()
+        compose.onNodeWithContentDescription("reply 1").performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
+        assertEquals(listOf("compose 1"), went)
+    }
+
+    @Test
+    fun `opens the profile of the author of a boosted post`() {
+        show(posts = listOf(ProfileFixtures.post("1", author = reader)))
+        compose.onNodeWithContentDescription("Reader").performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
+        assertEquals(listOf("profile 9"), went)
+    }
+
+    @Test
+    fun `opens the media of a post`() {
+        val withMedia = ProfileFixtures.post("1").copy(media = SampleData.post("1").media)
+        show(posts = listOf(withMedia))
+        compose.onNodeWithContentDescription("A sample picture").performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
+        assertEquals(listOf("media 1 0"), went)
+    }
+
+    @Test
+    fun `opens a hashtag of the bio`() {
+        val note = """<p>See <a href="https://x.example/tags/wired" rel="tag">#wired</a></p>"""
+        show(note = note, awaitedText = "See")
+        compose.onNodeWithText("See", substring = true, useUnmergedTree = true).performFirstLinkClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
+        assertEquals(listOf("hashtag wired"), went)
+    }
+
+    @Test
+    fun `opens a web address of the bio outside the app`() {
+        show(note = """<p>See <a href="https://x.example/p">page</a></p>""", awaitedText = "See")
+        compose.onNodeWithText("See", substring = true, useUnmergedTree = true).performFirstLinkClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { opened.isNotEmpty() }
+        assertEquals(listOf("https://x.example/p"), opened)
+    }
+
+    @Test
+    fun `says so when nothing can open a web address`() {
+        show(note = """<p>See <a href="https://x.example/p">page</a></p>""", isUriOpenable = false, awaitedText = "See")
+        compose.onNodeWithText("See", substring = true, useUnmergedTree = true).performFirstLinkClick()
+        compose.waitUntilAtLeastOneExists(hasText("that did not work"), timeoutMillis = WAIT_MILLIS)
+        assertEquals(emptyList(), opened)
+    }
+
+    @Test
+    fun `shows the own profile without a follow button`() {
+        show(accountId = key.userId)
+        compose.onNodeWithContentDescription("follow").assertDoesNotExist()
+        assertTrue("profile ${key.userId}" in session.profiles.calls)
+        assertTrue(session.profiles.calls.none { it.startsWith("relationship") })
+    }
+}
+
+/** How long a test lets the view model and the pager do their work on their own threads before it gives up. */
+private const val WAIT_MILLIS = 10_000L

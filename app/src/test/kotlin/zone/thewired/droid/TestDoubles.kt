@@ -22,7 +22,9 @@ import zone.thewired.droid.core.model.MediaType
 import zone.thewired.droid.core.model.Notification
 import zone.thewired.droid.core.model.NotificationType
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.model.Profile
 import zone.thewired.droid.core.model.ProtocolId
+import zone.thewired.droid.core.model.Relationship
 import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
@@ -39,6 +41,7 @@ import zone.thewired.droid.feature.dms.ChatViewModel
 import zone.thewired.droid.feature.dms.MessagesViewModel
 import zone.thewired.droid.feature.media.MediaViewModel
 import zone.thewired.droid.feature.notifications.NotificationsViewModel
+import zone.thewired.droid.feature.profile.ProfileViewModel
 import zone.thewired.droid.feature.search.SearchViewModel
 import zone.thewired.droid.feature.settings.DeviceInfo
 import zone.thewired.droid.feature.settings.SettingsViewModel
@@ -238,6 +241,56 @@ internal object TestDoubles {
                 sessions = SessionProvider { session },
                 accounts = FakeAccountRepository(listOf(owner)),
             )
+        return viewModelFactory { initializer { viewModel } }
+    }
+
+    /** The profile of the account [accountId]: a bio that says "About me", no header image, avatar or fields. */
+    fun profile(accountId: String): Profile =
+        Profile(
+            author =
+                Author(
+                    id = accountId,
+                    handle = Handle("user$accountId", "example.social"),
+                    displayName = "Profile $accountId",
+                    avatarUrl = null,
+                    emojis = emptyList(),
+                    isBot = false,
+                    isLocked = false,
+                ),
+            note = "<p>About me</p>",
+            headerUrl = null,
+            url = null,
+            fields = emptyList(),
+            followersCount = 3,
+            followingCount = 2,
+            postsCount = 1,
+            createdAt = null,
+        )
+
+    /**
+     * A factory of a profile view model of the first test account looking at the account [accountId];
+     * the profile has one post, "Hello profile".
+     */
+    fun profileViewModelFactory(accountId: String = "1"): ViewModelProvider.Factory {
+        val owner = account("1").key
+        val session = FakeAccountSession(account = owner)
+        val post = timelinePost().copy(content = "<p>Hello profile</p>")
+        session.profiles.profile = { id -> Outcome.Success(profile(id)) }
+        session.profiles.relationship = { id ->
+            Outcome.Success(
+                Relationship(
+                    accountId = id,
+                    isFollowing = false,
+                    isFollowedBy = false,
+                    isRequested = false,
+                    isBlocking = false,
+                    isMuting = false,
+                ),
+            )
+        }
+        session.profiles.posts = { _, _ -> Outcome.Success(Page(items = listOf(post), next = null, previous = null)) }
+        val viewModel =
+            ProfileViewModel(account = owner.storageKey, accountId = accountId, sessions = SessionProvider { session })
         return viewModelFactory { initializer { viewModel } }
     }
 

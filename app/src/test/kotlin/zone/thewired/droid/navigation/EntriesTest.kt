@@ -27,6 +27,7 @@ import zone.thewired.droid.TestDoubles.composeViewModelFactory
 import zone.thewired.droid.TestDoubles.mediaViewModelFactory
 import zone.thewired.droid.TestDoubles.messagesViewModelFactory
 import zone.thewired.droid.TestDoubles.notificationsViewModelFactory
+import zone.thewired.droid.TestDoubles.profileViewModelFactory
 import zone.thewired.droid.TestDoubles.searchViewModelFactory
 import zone.thewired.droid.TestDoubles.settingsViewModelFactory
 import zone.thewired.droid.TestDoubles.signInViewModelFactory
@@ -73,6 +74,7 @@ class EntriesTest {
         hasChats: Boolean = false,
         root: NavKey? = null,
         sendResult: Outcome<Post> = Outcome.Success(SampleData.post()),
+        profileAccountId: String = "1",
     ) {
         val composeFactory = composeViewModelFactory(sendResult)
         val settingsFactory = settingsViewModelFactory()
@@ -84,6 +86,7 @@ class EntriesTest {
         val threadFactory = threadViewModelFactory()
         val searchFactory = searchViewModelFactory()
         val notificationsFactory = notificationsViewModelFactory()
+        val profileFactory = profileViewModelFactory(profileAccountId)
         val launcher = BrowserLauncher { _, url -> opened += url }
         compose.setContent {
             val backStack = remember { mutableStateListOf(*listOfNotNull(root, key).toTypedArray()) }
@@ -101,7 +104,7 @@ class EntriesTest {
                             searchEntry(navigator, searchFactory)
                             directMessagesEntry(navigator, messagesFactory)
                             chatEntry(chatFactory)
-                            profileEntry(navigator)
+                            profileEntry(navigator, profileFactory)
                             threadEntry(navigator, threadFactory)
                             composeEntry(navigator, composeFactory)
                             settingsEntry(navigator, settingsFactory)
@@ -110,16 +113,6 @@ class EntriesTest {
                 )
             }
         }
-    }
-
-    /** Shows [key] and expects the placeholder titled [title]. */
-    private fun assertShows(
-        key: NavKey,
-        title: String,
-    ) {
-        showEntry(key)
-        compose.onNodeWithText(title).assertIsDisplayed()
-        compose.onNodeWithText("not wired up yet").assertIsDisplayed()
     }
 
     @Test
@@ -169,7 +162,7 @@ class EntriesTest {
     fun `a follow in the notifications opens the profile`() {
         showEntry(Notifications("a"))
         compose.onNodeWithText("Lain followed you").performClick()
-        compose.onNodeWithText("> profile").assertIsDisplayed()
+        compose.onNodeWithText("About me").assertIsDisplayed()
     }
 
     @Test
@@ -214,7 +207,27 @@ class EntriesTest {
     }
 
     @Test
-    fun `profile shows its placeholder`() = assertShows(Profile("a", "1"), "> profile")
+    fun `profile of the account itself shows its bio and posts without a follow button`() {
+        showEntry(Profile("a", "1"))
+        compose.onNodeWithText("About me").assertIsDisplayed()
+        compose.onNodeWithText("Profile 1").assertIsDisplayed()
+        compose.onNodeWithText("Hello profile").assertIsDisplayed()
+        compose.onNodeWithContentDescription("follow").assertDoesNotExist()
+    }
+
+    @Test
+    fun `profile of another account offers to follow it`() {
+        showEntry(Profile("a", "2"), profileAccountId = "2")
+        compose.onNodeWithText("Profile 2").assertIsDisplayed()
+        compose.onNodeWithContentDescription("follow").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a post of a profile opens its thread`() {
+        showEntry(Profile("a", "1"))
+        compose.onNodeWithText("Hello profile").performClick()
+        compose.onNodeWithText("> thread").assertIsDisplayed()
+    }
 
     @Test
     fun `thread shows the posts around its focus`() {

@@ -47,6 +47,7 @@ dependencies {
     implementation(projects.feature.dms)
     implementation(projects.feature.media)
     implementation(projects.feature.notifications)
+    implementation(projects.feature.profile)
     implementation(projects.feature.search)
     implementation(projects.feature.settings)
     implementation(projects.feature.signin)

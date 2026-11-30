@@ -30,4 +30,6 @@ internal data class EntryDependencies(
     val threadViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the notifications view model, or null to let Hilt do it. */
     val notificationsViewModelFactory: ViewModelProvider.Factory?,
+    /** Builds the view model of a profile, or null to let Hilt do it. */
+    val profileViewModelFactory: ViewModelProvider.Factory?,
 )
