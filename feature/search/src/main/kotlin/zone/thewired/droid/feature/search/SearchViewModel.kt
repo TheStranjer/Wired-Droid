@@ -29,6 +29,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.interactions.PostInteractions
+import zone.thewired.droid.core.logging.LogLevel
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Poll
 import zone.thewired.droid.core.model.Post
@@ -48,6 +50,9 @@ private val STOP_TIMEOUT = 5.seconds
 /** The shortest query, once trimmed, that is worth a request. */
 private const val MIN_QUERY_LENGTH = 2
 
+/** The name this view model writes its log lines under. */
+private const val LOG_TAG = "SearchViewModel"
+
 /**
  * Holds the search of one account: the text being typed, what the server found for it, and the local
  * changes laid over the found posts (optimistic favourites, boosts and bookmarks, and voted polls).
@@ -59,6 +64,8 @@ public class SearchViewModel
     constructor(
         @Assisted account: String,
         sessions: SessionProvider,
+        /** Where the view model writes its breadcrumbs. */
+        private val log: LogSink,
     ) : ViewModel() {
         /** Builds a view model for an account; Hilt implements it. */
         @AssistedFactory
@@ -159,10 +166,26 @@ public class SearchViewModel
 
         /** What the server finds for [text]; without a session the account counts as signed out. */
         private suspend fun search(text: String): SearchUiState {
-            val session = sessionLookup.await() ?: return SearchUiState.Failed(SessionError.Unauthorized)
+            val session = sessionLookup.await()
+            if (session == null) {
+                debug("no session for the account")
+                return SearchUiState.Failed(SessionError.Unauthorized)
+            }
+            debug("search requested (${text.length} chars)")
             return when (val outcome = session.search.search(text)) {
-                is Outcome.Success -> SearchUiState.Results(outcome.value)
-                is Outcome.Failure -> SearchUiState.Failed(outcome.error)
+                is Outcome.Success -> {
+                    val found = outcome.value
+                    debug(
+                        "results arrived: ${found.accounts.size} accounts, ${found.posts.size} posts, " +
+                            "${found.hashtags.size} hashtags",
+                    )
+                    SearchUiState.Results(found)
+                }
+
+                is Outcome.Failure -> {
+                    debug("search failed: ${outcome.error}")
+                    SearchUiState.Failed(outcome.error)
+                }
             }
         }
 
@@ -203,9 +226,18 @@ public class SearchViewModel
                 val session = sessionLookup.await()
                 val outcome = session?.run { publishing.vote(pollId = poll.id, choices = choices) }
                 when (outcome) {
-                    is Outcome.Success -> pollOverrides.update { it + (post.id to outcome.value) }
-                    is Outcome.Failure -> send(SearchEvent.ShowError(outcome.error))
-                    null -> send(SearchEvent.ShowError(SessionError.Unauthorized))
+                    is Outcome.Success -> {
+                        pollOverrides.update { it + (post.id to outcome.value) }
+                    }
+
+                    is Outcome.Failure -> {
+                        debug("vote failed: ${outcome.error}")
+                        send(SearchEvent.ShowError(outcome.error))
+                    }
+
+                    null -> {
+                        send(SearchEvent.ShowError(SessionError.Unauthorized))
+                    }
                 }
             }
         }
@@ -213,5 +245,10 @@ public class SearchViewModel
         /** Queues [event] for the screen. */
         private fun send(event: SearchEvent) {
             eventChannel.trySend(event)
+        }
+
+        /** Writes one step to the log. */
+        private fun debug(message: String) {
+            log.log(level = LogLevel.Debug, tag = LOG_TAG, message = message)
         }
     }

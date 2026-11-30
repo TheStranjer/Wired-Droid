@@ -37,7 +37,9 @@ class SearchRouteTest {
     private val post = SearchFixtures.post()
     private val went = mutableListOf<String>()
     private val opened = mutableListOf<String>()
-    private val viewModel by lazy { SearchViewModel(account = key.storageKey, sessions = SessionProvider { session }) }
+    private val viewModel by lazy {
+        SearchViewModel(account = key.storageKey, sessions = SessionProvider { session }, log = compose.log)
+    }
 
     private val navigation =
         SearchNavigation(
