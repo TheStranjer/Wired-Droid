@@ -1,0 +1,17 @@
+package zone.thewired.droid.navigation
+
+import androidx.lifecycle.ViewModelProvider
+import zone.thewired.droid.signin.BrowserLauncher
+
+/**
+ * What the destinations' entries need from outside the navigation. A view model factory that is null
+ * means Hilt builds that screen's view model; tests pass factories of fakes.
+ */
+internal data class EntryDependencies(
+    /** Opens web addresses, such as the page a sign-in continues on. */
+    val browserLauncher: BrowserLauncher,
+    /** Builds the settings view model, or null to let Hilt do it. */
+    val settingsViewModelFactory: ViewModelProvider.Factory?,
+    /** Builds the sign-in view model, or null to let Hilt do it. */
+    val signInViewModelFactory: ViewModelProvider.Factory?,
+)

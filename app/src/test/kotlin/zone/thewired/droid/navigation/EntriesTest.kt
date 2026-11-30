@@ -4,8 +4,13 @@ import android.app.Application
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
@@ -15,6 +20,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.TestDoubles.settingsViewModelFactory
+import zone.thewired.droid.TestDoubles.signInViewModelFactory
+import zone.thewired.droid.core.data.signin.BeginResult
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.navigation.entries.composeEntry
 import zone.thewired.droid.navigation.entries.directMessagesEntry
@@ -26,7 +33,9 @@ import zone.thewired.droid.navigation.entries.searchEntry
 import zone.thewired.droid.navigation.entries.settingsEntry
 import zone.thewired.droid.navigation.entries.signInEntry
 import zone.thewired.droid.navigation.entries.threadEntry
+import zone.thewired.droid.signin.BrowserLauncher
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 @RunWith(AndroidJUnit4::class)
 @Config(application = Application::class)
@@ -35,9 +44,16 @@ class EntriesTest {
     @get:Rule
     val compose = createComposeRule()
 
-    /** Shows [key] through every destination's entry. */
-    private fun showEntry(key: NavKey) {
+    private val opened = mutableListOf<String>()
+
+    /** Shows [key] through every destination's entry; signing in answers [signInResult]. */
+    private fun showEntry(
+        key: NavKey,
+        signInResult: BeginResult = BeginResult.Unsupported(reasons = emptyList()),
+    ) {
         val settingsFactory = settingsViewModelFactory()
+        val signInFactory = signInViewModelFactory(signInResult)
+        val launcher = BrowserLauncher { _, url -> opened += url }
         compose.setContent {
             val backStack = remember { mutableStateListOf(key) }
             val navigator = remember { Navigator(backStack) }
@@ -47,7 +63,7 @@ class EntriesTest {
                     onBack = navigator::back,
                     entryProvider =
                         entryProvider<NavKey> {
-                            signInEntry(navigator)
+                            signInEntry(launcher, signInFactory)
                             homeEntry(navigator)
                             notificationsEntry(navigator)
                             searchEntry(navigator)
@@ -74,7 +90,20 @@ class EntriesTest {
     }
 
     @Test
-    fun `sign in shows its placeholder`() = assertShows(SignIn, "> sign in")
+    fun `sign in shows the sign in screen`() {
+        showEntry(SignIn)
+        compose.onNodeWithText("> connect to your server").assertIsDisplayed()
+        compose.onNodeWithContentDescription("connect").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `sign in opens the browser at the address the sign in returns`() {
+        showEntry(SignIn, signInResult = BeginResult.OpenBrowser(url = "https://example.social/authorize"))
+        compose.onNode(hasSetTextAction()).performTextInput("example.social")
+        compose.onNodeWithContentDescription("connect").performClick()
+        compose.waitUntil { opened.isNotEmpty() }
+        assertEquals(listOf("https://example.social/authorize"), opened)
+    }
 
     @Test
     fun `home shows its placeholder`() = assertShows(Home("a"), "> wired droid")
