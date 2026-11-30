@@ -10,22 +10,12 @@ import zone.thewired.droid.signin.BrowserLauncher
 internal data class EntryDependencies(
     /** Opens web addresses, such as the page a sign-in continues on. */
     val browserLauncher: BrowserLauncher,
-    /** Builds the composer's view model, or null to let Hilt do it. */
-    val composeViewModelFactory: ViewModelProvider.Factory?,
-    /** Builds the view model of the media viewer, or null to let Hilt do it. */
-    val mediaViewModelFactory: ViewModelProvider.Factory?,
-    /** Builds the search view model, or null to let Hilt do it. */
-    val searchViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the settings view model, or null to let Hilt do it. */
     val settingsViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the sign-in view model, or null to let Hilt do it. */
     val signInViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the view model of a timeline, or null to let Hilt do it. */
     val timelineViewModelFactory: ViewModelProvider.Factory?,
-    /** Builds the view model of the list of messages, or null to let Hilt do it. */
-    val messagesViewModelFactory: ViewModelProvider.Factory?,
-    /** Builds the view model of a chat, or null to let Hilt do it. */
-    val chatViewModelFactory: ViewModelProvider.Factory?,
-    /** Builds the view model of a thread, or null to let Hilt do it. */
-    val threadViewModelFactory: ViewModelProvider.Factory?,
+    /** Builds the view model of a profile, or null to let Hilt do it. */
+    val profileViewModelFactory: ViewModelProvider.Factory?,
 )

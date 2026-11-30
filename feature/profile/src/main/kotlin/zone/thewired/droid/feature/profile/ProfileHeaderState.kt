@@ -1,0 +1,29 @@
+package zone.thewired.droid.feature.profile
+
+import zone.thewired.droid.core.model.Profile
+import zone.thewired.droid.core.model.Relationship
+import zone.thewired.droid.core.protocol.session.SessionError
+
+/** What the top of the profile screen shows: the profile loading, loaded or failed. */
+public sealed interface ProfileHeaderState {
+    /** The profile is on its way. */
+    public data object Loading : ProfileHeaderState
+
+    /** The profile and how the signed-in account relates to it. */
+    public data class Loaded(
+        /** The account's public page. */
+        val profile: Profile,
+        /** How the signed-in account relates to this one; null for the account's own profile. */
+        val relationship: Relationship?,
+        /** Whether this is the signed-in account's own profile. */
+        val isSelf: Boolean,
+        /** Whether a follow or unfollow request is waiting for the server. */
+        val isFollowBusy: Boolean,
+    ) : ProfileHeaderState
+
+    /** The profile could not be loaded. */
+    public data class Failed(
+        /** Why it failed. */
+        val error: SessionError,
+    ) : ProfileHeaderState
+}

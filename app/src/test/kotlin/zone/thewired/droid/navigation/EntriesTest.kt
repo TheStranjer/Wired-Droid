@@ -6,9 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -22,24 +20,14 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import zone.thewired.droid.TestDoubles.chatViewModelFactory
-import zone.thewired.droid.TestDoubles.composeViewModelFactory
-import zone.thewired.droid.TestDoubles.mediaViewModelFactory
-import zone.thewired.droid.TestDoubles.messagesViewModelFactory
-import zone.thewired.droid.TestDoubles.searchViewModelFactory
+import zone.thewired.droid.TestDoubles.profileViewModelFactory
 import zone.thewired.droid.TestDoubles.settingsViewModelFactory
 import zone.thewired.droid.TestDoubles.signInViewModelFactory
-import zone.thewired.droid.TestDoubles.threadViewModelFactory
 import zone.thewired.droid.TestDoubles.timelineViewModelFactory
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.data.signin.BeginResult
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
-import zone.thewired.droid.core.model.Post
-import zone.thewired.droid.core.protocol.session.Outcome
-import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.TimelineKind
-import zone.thewired.droid.core.testing.SampleData
-import zone.thewired.droid.navigation.entries.chatEntry
 import zone.thewired.droid.navigation.entries.composeEntry
 import zone.thewired.droid.navigation.entries.directMessagesEntry
 import zone.thewired.droid.navigation.entries.hashtagEntry
@@ -69,22 +57,15 @@ class EntriesTest {
         key: NavKey,
         signInResult: BeginResult = BeginResult.Unsupported(reasons = emptyList()),
         timelineKind: TimelineKind = TimelineKind.Home,
-        hasChats: Boolean = false,
-        root: NavKey? = null,
-        sendResult: Outcome<Post> = Outcome.Success(SampleData.post()),
+        profileAccountId: String = "1",
     ) {
-        val composeFactory = composeViewModelFactory(sendResult)
         val settingsFactory = settingsViewModelFactory()
         val signInFactory = signInViewModelFactory(signInResult)
         val timelineFactory = timelineViewModelFactory(timelineKind)
-        val messagesFactory = messagesViewModelFactory(hasChats)
-        val chatFactory = chatViewModelFactory()
-        val mediaFactory = mediaViewModelFactory()
-        val threadFactory = threadViewModelFactory()
-        val searchFactory = searchViewModelFactory()
+        val profileFactory = profileViewModelFactory(profileAccountId)
         val launcher = BrowserLauncher { _, url -> opened += url }
         compose.setContent {
-            val backStack = remember { mutableStateListOf(*listOfNotNull(root, key).toTypedArray()) }
+            val backStack = remember { mutableStateListOf(key) }
             val navigator = remember { Navigator(backStack) }
             WiredTheme {
                 NavDisplay(
@@ -96,14 +77,13 @@ class EntriesTest {
                             homeEntry(navigator, timelineFactory)
                             hashtagEntry(navigator, timelineFactory)
                             notificationsEntry(navigator)
-                            searchEntry(navigator, searchFactory)
-                            directMessagesEntry(navigator, messagesFactory)
-                            chatEntry(chatFactory)
-                            profileEntry(navigator)
-                            threadEntry(navigator, threadFactory)
-                            composeEntry(navigator, composeFactory)
+                            searchEntry(navigator)
+                            directMessagesEntry(navigator)
+                            profileEntry(navigator, profileFactory)
+                            threadEntry(navigator)
+                            composeEntry(navigator)
                             settingsEntry(navigator, settingsFactory)
-                            mediaEntry(navigator, mediaFactory)
+                            mediaEntry(navigator)
                         },
                 )
             }
@@ -161,101 +141,39 @@ class EntriesTest {
     fun `notifications shows its placeholder`() = assertShows(Notifications("a"), "> notifications")
 
     @Test
-    fun `search shows the search field`() {
-        showEntry(Search("a"))
-        compose.onNodeWithText("accounts, #tags, posts…").assertIsDisplayed()
+    fun `search shows its placeholder`() = assertShows(Search("a"), "> search the fediverse")
+
+    @Test
+    fun `direct messages shows its placeholder`() = assertShows(DirectMessages("a"), "> messages")
+
+    @Test
+    fun `profile of the account itself shows its bio and posts without a follow button`() {
+        showEntry(Profile("a", "1"))
+        compose.onNodeWithText("About me").assertIsDisplayed()
+        compose.onNodeWithText("Profile 1").assertIsDisplayed()
+        compose.onNodeWithText("Hello profile").assertIsDisplayed()
+        compose.onNodeWithContentDescription("follow").assertDoesNotExist()
     }
 
     @Test
-    fun `direct messages shows the conversations of a server without chats`() {
-        showEntry(DirectMessages("a"))
-        compose.onNodeWithText("Hello direct").assertIsDisplayed()
-        compose.onNodeWithContentDescription("chats").assertDoesNotExist()
+    fun `profile of another account offers to follow it`() {
+        showEntry(Profile("a", "2"), profileAccountId = "2")
+        compose.onNodeWithText("Profile 2").assertIsDisplayed()
+        compose.onNodeWithContentDescription("follow").assertIsDisplayed()
     }
 
     @Test
-    fun `direct messages shows the chats of a server with chats`() {
-        showEntry(DirectMessages("a"), hasChats = true)
-        compose.onNodeWithText("Hello chat").assertIsDisplayed()
-        compose.onNodeWithContentDescription("chats").assertIsSelected()
-    }
-
-    @Test
-    fun `a conversation of the direct messages opens its thread`() {
-        showEntry(DirectMessages("a"))
-        compose.onNodeWithText("Hello direct").performClick()
+    fun `a post of a profile opens its thread`() {
+        showEntry(Profile("a", "1"))
+        compose.onNodeWithText("Hello profile").performClick()
         compose.onNodeWithText("> thread").assertIsDisplayed()
     }
 
     @Test
-    fun `a chat of the direct messages opens the chat`() {
-        showEntry(DirectMessages("a"), hasChats = true)
-        compose.onNodeWithText("Hello chat").performClick()
-        compose.onNode(hasSetTextAction()).assertIsDisplayed()
-    }
+    fun `thread shows its placeholder`() = assertShows(Thread("a", "1"), "> thread")
 
     @Test
-    fun `chat shows the messages of the chat and a field to write the next one`() {
-        showEntry(Chat("a", "c1"))
-        compose.onNodeWithText("Hello chat").assertIsDisplayed()
-        compose.onNode(hasSetTextAction()).assertIsDisplayed()
-    }
-
-    @Test
-    fun `profile shows its placeholder`() = assertShows(Profile("a", "1"), "> profile")
-
-    @Test
-    fun `thread shows the posts around its focus`() {
-        showEntry(Thread("a", "11"))
-        compose.onNodeWithText("> thread").assertIsDisplayed()
-        compose.onNodeWithText("Hello focus").assertIsDisplayed()
-        compose.onNodeWithText("Hello reply").assertIsDisplayed()
-    }
-
-    @Test
-    fun `replying in a thread opens the composer for the focus`() {
-        showEntry(Thread("a", "11"))
-        compose.onNodeWithText("Hello focus").assertIsDisplayed()
-        compose.onNodeWithContentDescription("reply").performClick()
-        compose.onNodeWithText("> new post").assertIsDisplayed()
-    }
-
-    @Test
-    fun `compose shows the composer`() {
-        showEntry(Compose("a", null))
-        compose.onNodeWithText("> new post").assertIsDisplayed()
-        compose.onNodeWithContentDescription("send").assertIsNotEnabled()
-    }
-
-    @Test
-    fun `the composer opened from the timeline goes back to it once the post was sent`() {
-        showEntry(Home("a"))
-        compose.onNodeWithContentDescription("post").performClick()
-        compose.onNodeWithText("> new post").assertIsDisplayed()
-        compose.onNode(hasSetTextAction()).performTextInput("Hello world")
-        compose.onNodeWithContentDescription("send").performClick()
-        compose.waitUntilAtLeastOneExists(hasText("Hello timeline"), timeoutMillis = WAIT_MILLIS)
-        compose.onNodeWithText("> new post").assertDoesNotExist()
-    }
-
-    @Test
-    fun `the composer stays and says so when the post could not be sent`() {
-        showEntry(Home("a"), sendResult = Outcome.Failure(SessionError.NotFound))
-        compose.onNodeWithContentDescription("post").performClick()
-        compose.onNode(hasSetTextAction()).performTextInput("Hello world")
-        compose.onNodeWithContentDescription("send").performClick()
-        compose.waitUntilAtLeastOneExists(hasText("that did not work"), timeoutMillis = WAIT_MILLIS)
-        compose.onNodeWithText("> new post").assertIsDisplayed()
-    }
-
-    @Test
-    fun `the composer goes back to the timeline when it is closed`() {
-        showEntry(Home("a"))
-        compose.onNodeWithContentDescription("post").performClick()
-        compose.onNodeWithContentDescription("close").performClick()
-        compose.onNodeWithText("> new post").assertDoesNotExist()
-        compose.onNodeWithText("Hello timeline").assertIsDisplayed()
-    }
+    fun `compose shows its placeholder`() = assertShows(Compose("a", null), "> compose")
 
     @Test
     fun `settings shows the settings screen`() {
@@ -264,21 +182,5 @@ class EntriesTest {
     }
 
     @Test
-    fun `media shows the viewer with the position of the attachment`() {
-        showEntry(Media("a", "1", 0))
-        compose.waitUntilAtLeastOneExists(hasText("can’t show this here"), timeoutMillis = WAIT_MILLIS)
-        compose.onNodeWithText("can’t show this here").assertIsDisplayed()
-        compose.onNodeWithText("1/1").assertIsDisplayed()
-    }
-
-    @Test
-    fun `media closes by going back`() {
-        showEntry(Media("a", "1", 0), root = Notifications("a"))
-        compose.waitUntilAtLeastOneExists(hasText("1/1"), timeoutMillis = WAIT_MILLIS)
-        compose.onNodeWithContentDescription("close").performClick()
-        compose.onNodeWithText("> notifications").assertIsDisplayed()
-    }
+    fun `media shows its placeholder`() = assertShows(Media("a", "1", 0), "> media")
 }
-
-/** How long a test lets a view model do its work on its own threads before it gives up. */
-private const val WAIT_MILLIS = 10_000L

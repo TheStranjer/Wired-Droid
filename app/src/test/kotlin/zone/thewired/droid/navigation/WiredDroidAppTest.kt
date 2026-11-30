@@ -13,8 +13,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.TestDoubles.account
-import zone.thewired.droid.TestDoubles.messagesViewModelFactory
-import zone.thewired.droid.TestDoubles.searchViewModelFactory
+import zone.thewired.droid.TestDoubles.profileViewModelFactory
 import zone.thewired.droid.TestDoubles.shellState
 import zone.thewired.droid.TestDoubles.timelineViewModelFactory
 import zone.thewired.droid.core.composetesting.WiredComposeRule
@@ -30,8 +29,7 @@ class WiredDroidAppTest {
     val compose = WiredComposeRule()
 
     private val timelineFactory = timelineViewModelFactory()
-    private val messagesFactory = messagesViewModelFactory()
-    private val searchFactory = searchViewModelFactory()
+    private val profileFactory = profileViewModelFactory()
 
     /** The bottom bar's button with this name; the timeline's own `home` button comes before it. */
     private fun tab(name: String) = compose.onAllNodesWithContentDescription(name).onLast()
@@ -44,8 +42,7 @@ class WiredDroidAppTest {
                     onSwitchAccount = {},
                     onSignOut = {},
                     timelineViewModelFactory = timelineFactory,
-                    messagesViewModelFactory = messagesFactory,
-                    searchViewModelFactory = searchFactory,
+                    profileViewModelFactory = profileFactory,
                 )
             }
         }
@@ -63,9 +60,9 @@ class WiredDroidAppTest {
         show()
         mapOf(
             "notifs" to "> notifications",
-            "search" to "accounts, #tags, posts…",
-            "dms" to "Hello direct",
-            "me" to "> profile",
+            "search" to "> search the fediverse",
+            "dms" to "> messages",
+            "me" to "About me",
             "home" to "Hello timeline",
         ).forEach { (tab, title) ->
             tab(tab).performClick()

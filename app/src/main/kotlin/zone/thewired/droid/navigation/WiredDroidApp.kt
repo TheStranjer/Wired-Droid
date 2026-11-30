@@ -16,7 +16,6 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.AccountKey
-import zone.thewired.droid.navigation.entries.chatEntry
 import zone.thewired.droid.navigation.entries.composeEntry
 import zone.thewired.droid.navigation.entries.directMessagesEntry
 import zone.thewired.droid.navigation.entries.hashtagEntry
@@ -38,11 +37,9 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * The app's navigation (decision 8): one Navigation 3 back stack inside the shell's chrome.
  * It starts at the active account's [Home], or at [SignIn] without one, and starts over
  * whenever the active account changes. While [ShellUiState.isLoading] it shows only the background.
- * [composeViewModelFactory], [settingsViewModelFactory], [signInViewModelFactory],
- * [timelineViewModelFactory], [searchViewModelFactory], [messagesViewModelFactory],
- * [chatViewModelFactory], [mediaViewModelFactory] and [threadViewModelFactory] build those
- * screens' view models when they are not null; Hilt does otherwise. The sign-in page opens
- * through [browserLauncher].
+ * [settingsViewModelFactory], [signInViewModelFactory], [timelineViewModelFactory] and
+ * [profileViewModelFactory] build those screens' view models when they are not null; Hilt does otherwise.
+ * The sign-in page opens through [browserLauncher].
  */
 @Composable
 fun WiredDroidApp(
@@ -51,15 +48,10 @@ fun WiredDroidApp(
     onSignOut: (AccountKey) -> Unit,
     modifier: Modifier = Modifier,
     browserLauncher: BrowserLauncher = CustomTabsBrowserLauncher(),
-    composeViewModelFactory: ViewModelProvider.Factory? = null,
     settingsViewModelFactory: ViewModelProvider.Factory? = null,
     signInViewModelFactory: ViewModelProvider.Factory? = null,
-    mediaViewModelFactory: ViewModelProvider.Factory? = null,
     timelineViewModelFactory: ViewModelProvider.Factory? = null,
-    searchViewModelFactory: ViewModelProvider.Factory? = null,
-    messagesViewModelFactory: ViewModelProvider.Factory? = null,
-    chatViewModelFactory: ViewModelProvider.Factory? = null,
-    threadViewModelFactory: ViewModelProvider.Factory? = null,
+    profileViewModelFactory: ViewModelProvider.Factory? = null,
 ) {
     if (state.isLoading) {
         Box(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background))
@@ -73,15 +65,10 @@ fun WiredDroidApp(
                 dependencies =
                     EntryDependencies(
                         browserLauncher = browserLauncher,
-                        composeViewModelFactory = composeViewModelFactory,
                         settingsViewModelFactory = settingsViewModelFactory,
                         signInViewModelFactory = signInViewModelFactory,
-                        mediaViewModelFactory = mediaViewModelFactory,
                         timelineViewModelFactory = timelineViewModelFactory,
-                        searchViewModelFactory = searchViewModelFactory,
-                        messagesViewModelFactory = messagesViewModelFactory,
-                        chatViewModelFactory = chatViewModelFactory,
-                        threadViewModelFactory = threadViewModelFactory,
+                        profileViewModelFactory = profileViewModelFactory,
                     ),
                 modifier = modifier,
             )
@@ -121,14 +108,13 @@ private fun ShellNavigation(
                     homeEntry(navigator, dependencies.timelineViewModelFactory)
                     hashtagEntry(navigator, dependencies.timelineViewModelFactory)
                     notificationsEntry(navigator)
-                    searchEntry(navigator, dependencies.searchViewModelFactory)
-                    directMessagesEntry(navigator, dependencies.messagesViewModelFactory)
-                    chatEntry(dependencies.chatViewModelFactory)
-                    profileEntry(navigator)
-                    threadEntry(navigator, dependencies.threadViewModelFactory)
-                    composeEntry(navigator, dependencies.composeViewModelFactory)
+                    searchEntry(navigator)
+                    directMessagesEntry(navigator)
+                    profileEntry(navigator, dependencies.profileViewModelFactory)
+                    threadEntry(navigator)
+                    composeEntry(navigator)
                     settingsEntry(navigator, dependencies.settingsViewModelFactory)
-                    mediaEntry(navigator, dependencies.mediaViewModelFactory)
+                    mediaEntry(navigator)
                 },
         )
     }

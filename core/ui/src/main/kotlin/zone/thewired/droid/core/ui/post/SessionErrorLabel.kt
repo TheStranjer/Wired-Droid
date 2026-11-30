@@ -19,7 +19,7 @@ private fun SessionError.labelRes(): Int =
         is SessionError.RateLimited -> R.string.error_rate_limited
     }
 
-/** A short word for this error, such as `network`, to put after "couldn't load:". */
+/** A short word for this error, such as `network`, to put after a message like "couldn’t load:". */
 @Composable
 public fun SessionError.label(): String = stringResource(labelRes())
 

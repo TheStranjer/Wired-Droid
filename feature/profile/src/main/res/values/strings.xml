@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  English source text. Prism translates this file into the other locales
+  (decision 10); never edit a values-xx/strings.xml by hand.
+-->
+<resources>
+    <string name="profile_loading">loading…</string>
+    <string name="profile_failed">couldn’t load profile: %1$s</string>
+    <string name="profile_retry">retry</string>
+    <string name="profile_bot">bot</string>
+    <string name="profile_locked">locked</string>
+    <string name="profile_verified">verified</string>
+    <plurals name="profile_counts">
+        <item quantity="one">%1$d post · %2$d following · %3$d followers</item>
+        <item quantity="other">%1$d posts · %2$d following · %3$d followers</item>
+    </plurals>
+    <string name="profile_follow">follow</string>
+    <string name="profile_unfollow">unfollow</string>
+    <string name="profile_requested">requested</string>
+    <string name="profile_follows_you">follows you</string>
+    <string name="profile_error">that did not work</string>
+</resources>

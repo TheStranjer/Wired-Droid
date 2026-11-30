@@ -48,7 +48,7 @@ public fun PostList(
                 )
             }
         }
-        pagedListFooter(posts)
+        postListFooter(posts)
         if (footer != null) {
             item(key = CLOSING_KEY, contentType = CLOSING_KEY) { footer() }
         }

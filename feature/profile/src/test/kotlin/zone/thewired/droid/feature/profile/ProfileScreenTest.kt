@@ -1,0 +1,276 @@
+package zone.thewired.droid.feature.profile
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
+import androidx.paging.PagingData
+import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.coroutines.flow.flowOf
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.core.composetesting.WiredComposeRule
+import zone.thewired.droid.core.designsystem.theme.ThemeName
+import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.model.Profile
+import zone.thewired.droid.core.model.Relationship
+import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.ui.post.PostAction
+import zone.thewired.droid.core.ui.richtext.RichLink
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ProfileScreenTest {
+    @get:Rule
+    val compose = WiredComposeRule()
+
+    private var follows = 0
+    private var retries = 0
+    private val links = mutableListOf<RichLink>()
+    private val performed = mutableListOf<Pair<String, PostAction>>()
+
+    private val actions =
+        ProfileActions(
+            onToggleFollow = { follows++ },
+            onAction = { post, action -> performed += post.id to action },
+            onRetry = { retries++ },
+            onLinkClick = { links += it },
+        )
+
+    private fun show(
+        header: ProfileHeaderState,
+        posts: List<Post> = listOf(ProfileFixtures.post("1"), ProfileFixtures.post("2")),
+        message: String? = null,
+    ) {
+        val states =
+            LoadStates(
+                refresh = LoadState.NotLoading(endOfPaginationReached = false),
+                prepend = LoadState.NotLoading(endOfPaginationReached = true),
+                append = LoadState.NotLoading(endOfPaginationReached = true),
+            )
+        compose.setContent {
+            val items = flowOf(PagingData.from(posts, states)).collectAsLazyPagingItems()
+            val snackbar = remember { SnackbarHostState() }
+            message?.let { LaunchedEffect(it) { snackbar.showSnackbar(it) } }
+            WiredTheme(ThemeName.Wired) {
+                Box(Modifier.background(WiredTheme.colors.background)) {
+                    ProfileScreen(
+                        header = header,
+                        posts = items,
+                        now = ProfileFixtures.now,
+                        actions = actions,
+                        snackbar = snackbar,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun other(
+        relationship: Relationship = ProfileFixtures.relationship(),
+        profile: Profile = ProfileFixtures.profile(),
+        isFollowBusy: Boolean = false,
+    ) = ProfileHeaderState.Loaded(
+        profile = profile,
+        relationship = relationship,
+        isSelf = false,
+        isFollowBusy = isFollowBusy,
+    )
+
+    @Test
+    fun `shows the names, the bio and the counts of the own profile without a follow button`() {
+        val own =
+            ProfileHeaderState.Loaded(
+                profile = ProfileFixtures.profile(),
+                relationship = null,
+                isSelf = true,
+                isFollowBusy = false,
+            )
+        show(own)
+        compose.onAllNodesWithText("Lain").onFirst().assertIsDisplayed()
+        compose.onAllNodesWithText("@lain@example.com").onFirst().assertIsDisplayed()
+        compose.onNodeWithText("Present day, present time").assertIsDisplayed()
+        compose.onNodeWithText("10 posts · 20 following · 30 followers").assertIsDisplayed()
+        compose.onNodeWithContentDescription("follow").assertDoesNotExist()
+        compose.onNodeWithContentDescription("unfollow").assertDoesNotExist()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `offers to follow an account that is not followed`() {
+        show(other())
+        compose.onNodeWithContentDescription("follow").assertIsDisplayed().performClick()
+        compose.onNodeWithText("follows you").assertDoesNotExist()
+        assertEquals(1, follows)
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `offers to unfollow an account that is followed`() {
+        show(other(ProfileFixtures.relationship(isFollowing = true)))
+        compose
+            .onNodeWithContentDescription("unfollow")
+            .assertIsDisplayed()
+            .assertIsSelected()
+            .performClick()
+        assertEquals(1, follows)
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `shows that a follow request waits and takes it back on a tap`() {
+        show(other(ProfileFixtures.relationship(isRequested = true)))
+        compose.onNodeWithContentDescription("requested").assertIsDisplayed().performClick()
+        assertEquals(1, follows)
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `says that the account follows the reader`() {
+        show(other(ProfileFixtures.relationship(isFollowedBy = true)))
+        compose.onNodeWithText("follows you").assertIsDisplayed()
+        compose.onNodeWithContentDescription("follow").assertIsDisplayed()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `disables the follow button while the request waits`() {
+        show(other(isFollowBusy = true))
+        compose.onNodeWithContentDescription("follow").assertIsNotEnabled().performClick()
+        assertEquals(0, follows)
+    }
+
+    @Test
+    fun `shows fields as rows and marks the verified ones`() {
+        val fields =
+            listOf(
+                ProfileFixtures.field(name = "web", value = "<p>example.com</p>", isVerified = true),
+                ProfileFixtures.field(name = "location", value = "<p>the wired</p>"),
+            )
+        show(other(profile = ProfileFixtures.profile(fields = fields)))
+        compose.onNodeWithText("web").assertIsDisplayed()
+        compose.onNodeWithText("example.com").assertIsDisplayed()
+        compose.onNodeWithText("location").assertIsDisplayed()
+        compose.onNodeWithText("the wired").assertIsDisplayed()
+        compose.onAllNodesWithText("✓").assertCountEquals(1)
+        compose.onNodeWithContentDescription("verified").assertIsDisplayed()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `marks bots and locked accounts`() {
+        val author = ProfileFixtures.author(isBot = true, isLocked = true)
+        show(other(profile = ProfileFixtures.profile(author = author)))
+        compose.onNodeWithText("bot").assertIsDisplayed()
+        compose.onNodeWithText("locked").assertIsDisplayed()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `marks no bot and no locked account when it is neither`() {
+        show(other())
+        compose.onNodeWithText("bot").assertDoesNotExist()
+        compose.onNodeWithText("locked").assertDoesNotExist()
+    }
+
+    @Test
+    fun `marks a bot that is not locked`() {
+        show(other(profile = ProfileFixtures.profile(author = ProfileFixtures.author(isBot = true))))
+        compose.onNodeWithText("bot").assertIsDisplayed()
+        compose.onNodeWithText("locked").assertDoesNotExist()
+    }
+
+    @Test
+    fun `marks a locked account that is not a bot`() {
+        show(other(profile = ProfileFixtures.profile(author = ProfileFixtures.author(isLocked = true))))
+        compose.onNodeWithText("locked").assertIsDisplayed()
+        compose.onNodeWithText("bot").assertDoesNotExist()
+    }
+
+    @Test
+    fun `shows the handle where the display name is blank`() {
+        val author = ProfileFixtures.author(displayName = "")
+        show(other(profile = ProfileFixtures.profile(author = author)), posts = emptyList())
+        compose.onAllNodesWithText("@lain@example.com").assertCountEquals(2)
+    }
+
+    @Test
+    fun `draws the header image and the avatar`() {
+        val withImages =
+            ProfileFixtures.profile(author = ProfileFixtures.author().copy(avatarUrl = "https://example.com/a.png"))
+        show(other(profile = withImages.copy(headerUrl = "https://example.com/h.png")))
+        compose.onAllNodesWithContentDescription("Lain").onFirst().assertIsDisplayed()
+    }
+
+    @Test
+    fun `leaves out an empty bio and no fields`() {
+        show(other(profile = ProfileFixtures.profile(note = "")))
+        compose.onNodeWithText("Present day, present time").assertDoesNotExist()
+        compose.onNodeWithText("10 posts · 20 following · 30 followers").assertIsDisplayed()
+    }
+
+    @Test
+    fun `passes a tapped link of the bio and of a field`() {
+        val value = """<p>Go <a href="https://x.example/f">there</a></p>"""
+        val fields = listOf(ProfileFixtures.field(name = "web", value = value))
+        val note = """<p>See <a href="https://x.example/p">page</a></p>"""
+        show(other(profile = ProfileFixtures.profile(note = note, fields = fields)))
+        compose.onNodeWithText("See", substring = true, useUnmergedTree = true).performFirstLinkClick()
+        compose.onNodeWithText("Go", substring = true, useUnmergedTree = true).performFirstLinkClick()
+        assertEquals<List<RichLink>>(
+            listOf(RichLink.Url("https://x.example/p"), RichLink.Url("https://x.example/f")),
+            links,
+        )
+    }
+
+    @Test
+    fun `shows that the profile loads`() {
+        show(ProfileHeaderState.Loading)
+        compose.onNodeWithText("loading…").assertIsDisplayed()
+        compose.onNodeWithText("Hello profile 1").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows the failure of the header and retries on a tap`() {
+        show(ProfileHeaderState.Failed(SessionError.NotFound))
+        compose.onNodeWithText("couldn’t load profile: not found").assertIsDisplayed()
+        compose.onNodeWithContentDescription("retry").performClick()
+        assertEquals(1, retries)
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `passes an action together with its post`() {
+        show(other())
+        compose.onNodeWithText("Hello profile 1").performClick()
+        assertEquals<List<Pair<String, PostAction>>>(listOf("1" to PostAction.OpenThread), performed)
+    }
+
+    @Test
+    fun `shows a message in the snackbar`() {
+        show(other(), message = "that did not work")
+        compose.onNodeWithText("that did not work").assertIsDisplayed()
+    }
+}

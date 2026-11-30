@@ -14,38 +14,27 @@ import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.logging.LogBuffer
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Author
-import zone.thewired.droid.core.model.Chat
-import zone.thewired.droid.core.model.ChatMessage
-import zone.thewired.droid.core.model.ConversationSummary
 import zone.thewired.droid.core.model.Handle
-import zone.thewired.droid.core.model.MediaType
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.model.Profile
 import zone.thewired.droid.core.model.ProtocolId
+import zone.thewired.droid.core.model.Relationship
 import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.Capabilities
-import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.ServerLimits
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
-import zone.thewired.droid.core.protocol.session.PostThread
-import zone.thewired.droid.core.protocol.session.SearchResults
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
-import zone.thewired.droid.feature.compose.ComposeViewModel
-import zone.thewired.droid.feature.dms.ChatViewModel
-import zone.thewired.droid.feature.dms.MessagesViewModel
-import zone.thewired.droid.feature.media.MediaViewModel
-import zone.thewired.droid.feature.search.SearchViewModel
+import zone.thewired.droid.feature.profile.ProfileViewModel
 import zone.thewired.droid.feature.settings.DeviceInfo
 import zone.thewired.droid.feature.settings.SettingsViewModel
 import zone.thewired.droid.feature.signin.SignInStarter
 import zone.thewired.droid.feature.signin.SignInViewModel
-import zone.thewired.droid.feature.thread.ThreadViewModel
 import zone.thewired.droid.feature.timeline.TimelineViewModel
 import zone.thewired.droid.shell.ShellUiState
 import kotlin.time.Clock
-import kotlin.time.Instant
 
 /** Shared fakes and sample values of this module's tests. */
 internal object TestDoubles {
@@ -104,134 +93,53 @@ internal object TestDoubles {
         return viewModelFactory { initializer { viewModel } }
     }
 
-    /** The other account of the sample conversation and chat, without an avatar. */
-    private fun friend(): Author =
-        SampleData.author("2").copy(displayName = "Friend", avatarUrl = null, emojis = emptyList())
-
-    /** A message with the text "Hello chat" that the friend sent in the chat `c1`. */
-    private fun chatMessage(): ChatMessage =
-        ChatMessage(
-            id = "m1",
-            chatId = "c1",
-            authorId = friend().id,
-            content = "<p>Hello chat</p>",
-            createdAt = Instant.fromEpochSeconds(1_700_000_000L),
-            attachment = null,
-            emojis = emptyList(),
-            isUnread = false,
+    /** The profile of the account [accountId]: a bio that says "About me", no header image, avatar or fields. */
+    fun profile(accountId: String): Profile =
+        Profile(
+            author =
+                Author(
+                    id = accountId,
+                    handle = Handle("user$accountId", "example.social"),
+                    displayName = "Profile $accountId",
+                    avatarUrl = null,
+                    emojis = emptyList(),
+                    isBot = false,
+                    isLocked = false,
+                ),
+            note = "<p>About me</p>",
+            headerUrl = null,
+            url = null,
+            fields = emptyList(),
+            followersCount = 3,
+            followingCount = 2,
+            postsCount = 1,
+            createdAt = null,
         )
 
     /**
-     * A factory of a messages view model of the first test account whose server has chats when [hasChats]
-     * is true; it serves one conversation with the text "Hello direct" and one chat with the text "Hello chat".
+     * A factory of a profile view model of the first test account looking at the account [accountId];
+     * the profile has one post, "Hello profile".
      */
-    fun messagesViewModelFactory(hasChats: Boolean = false): ViewModelProvider.Factory {
+    fun profileViewModelFactory(accountId: String = "1"): ViewModelProvider.Factory {
         val owner = account("1").key
-        val features = if (hasChats) setOf(Capability.ChatMessages) else emptySet()
-        val session = FakeAccountSession(account = owner, capabilities = Capabilities(features))
-        val post = timelinePost().copy(id = "p1", content = "<p>Hello direct</p>", author = friend())
-        val conversation =
-            ConversationSummary(id = "d1", participants = listOf(friend()), lastPost = post, isUnread = true)
-        val chat =
-            Chat(
-                id = "c1",
-                participant = friend(),
-                lastMessage = chatMessage(),
-                unreadCount = 2,
-                updatedAt = Instant.fromEpochSeconds(1_700_000_000L),
+        val session = FakeAccountSession(account = owner)
+        val post = timelinePost().copy(content = "<p>Hello profile</p>")
+        session.profiles.profile = { id -> Outcome.Success(profile(id)) }
+        session.profiles.relationship = { id ->
+            Outcome.Success(
+                Relationship(
+                    accountId = id,
+                    isFollowing = false,
+                    isFollowedBy = false,
+                    isRequested = false,
+                    isBlocking = false,
+                    isMuting = false,
+                ),
             )
-        session.directMessages.conversations =
-            { Outcome.Success(Page(listOf(conversation), next = null, previous = null)) }
-        session.directMessages.chats = { Outcome.Success(Page(listOf(chat), next = null, previous = null)) }
-        val viewModel = MessagesViewModel(account = owner.storageKey, sessions = SessionProvider { session })
-        return viewModelFactory { initializer { viewModel } }
-    }
-
-    /** A factory of a chat view model of the chat `c1` of the first test account, with the message "Hello chat". */
-    fun chatViewModelFactory(): ViewModelProvider.Factory {
-        val owner = account("1").key
-        val session = FakeAccountSession(account = owner, capabilities = Capabilities(setOf(Capability.ChatMessages)))
-        session.directMessages.chatMessages = { _, _ ->
-            Outcome.Success(Page(listOf(chatMessage()), next = null, previous = null))
         }
-        val viewModel = ChatViewModel(account = owner.storageKey, chatId = "c1", sessions = SessionProvider { session })
-        return viewModelFactory { initializer { viewModel } }
-    }
-
-    /** A factory of a media view model of the first test account whose post has one file the viewer cannot show. */
-    fun mediaViewModelFactory(): ViewModelProvider.Factory {
-        val owner = account("1").key
-        val session = FakeAccountSession(account = owner)
-        val attachment =
-            SampleData
-                .post()
-                .media
-                .first()
-                .copy(type = MediaType.Unknown)
-        val post = SampleData.post().copy(media = listOf(attachment))
-        val thread = PostThread(ancestors = emptyList(), focus = post, descendants = emptyList())
-        session.timelines.thread = { Outcome.Success(thread) }
+        session.profiles.posts = { _, _ -> Outcome.Success(Page(items = listOf(post), next = null, previous = null)) }
         val viewModel =
-            MediaViewModel(
-                account = owner.storageKey,
-                postId = post.id,
-                initialIndex = 0,
-                sessions = SessionProvider { session },
-                log = LogBuffer(capacity = 10, clock = Clock.System),
-            )
-        return viewModelFactory { initializer { viewModel } }
-    }
-
-    /**
-     * A factory of a thread view model of the first test account whose thread has one ancestor, the
-     * focus and one reply, written as "Hello ancestor", "Hello focus" and "Hello reply".
-     */
-    fun threadViewModelFactory(): ViewModelProvider.Factory {
-        val owner = account("1").key
-        val session = FakeAccountSession(account = owner)
-        val thread =
-            PostThread(
-                ancestors = listOf(threadPost(id = "10", text = "Hello ancestor")),
-                focus = threadPost(id = "11", text = "Hello focus"),
-                descendants = listOf(threadPost(id = "12", text = "Hello reply")),
-            )
-        session.timelines.thread = { Outcome.Success(thread) }
-        val viewModel =
-            ThreadViewModel(account = owner.storageKey, postId = "11", sessions = SessionProvider { session })
-        return viewModelFactory { initializer { viewModel } }
-    }
-
-    /** A plain post with the server id [id] and the text [text]. */
-    private fun threadPost(
-        id: String,
-        text: String,
-    ): Post = timelinePost().copy(id = id, content = "<p>$text</p>")
-
-    /** A factory of a search view model of the first test account whose every search finds nothing. */
-    fun searchViewModelFactory(): ViewModelProvider.Factory {
-        val owner = account("1").key
-        val session = FakeAccountSession(account = owner)
-        val nothing = SearchResults(accounts = emptyList(), posts = emptyList(), hashtags = emptyList())
-        session.search.search = { Outcome.Success(nothing) }
-        val viewModel = SearchViewModel(account = owner.storageKey, sessions = SessionProvider { session })
-        return viewModelFactory { initializer { viewModel } }
-    }
-
-    /**
-     * A factory of a composer view model of the first test account whose sends are answered with [sent],
-     * for tests that open the Compose destination.
-     */
-    fun composeViewModelFactory(sent: Outcome<Post> = Outcome.Success(timelinePost())): ViewModelProvider.Factory {
-        val owner = account("1")
-        val session = FakeAccountSession(account = owner.key)
-        session.publishing.publish = { sent }
-        val viewModel =
-            ComposeViewModel(
-                account = owner.key.storageKey,
-                replyToId = null,
-                sessions = SessionProvider { session },
-                accounts = FakeAccountRepository(listOf(owner)),
-            )
+            ProfileViewModel(account = owner.storageKey, accountId = accountId, sessions = SessionProvider { session })
         return viewModelFactory { initializer { viewModel } }
     }
 

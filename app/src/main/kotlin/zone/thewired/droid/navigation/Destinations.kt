@@ -85,12 +85,3 @@ data class Hashtag(
     /** The hashtag without its leading `#`. */
     val name: String,
 ) : NavKey
-
-/** One chat with another account, read and written as an account. */
-@Serializable
-data class Chat(
-    /** The `storageKey` of the account that takes part in the chat. */
-    val account: String,
-    /** The server's id for the chat. */
-    val chatId: String,
-) : NavKey
