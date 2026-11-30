@@ -43,6 +43,7 @@ dependencies {
     implementation(projects.core.logging)
     implementation(projects.core.model)
     implementation(projects.core.protocol)
+    implementation(projects.feature.compose)
     implementation(projects.feature.dms)
     implementation(projects.feature.media)
     implementation(projects.feature.settings)
