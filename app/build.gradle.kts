@@ -45,6 +45,7 @@ dependencies {
     implementation(projects.core.protocol)
     implementation(projects.feature.settings)
     implementation(projects.feature.signin)
+    implementation(projects.feature.thread)
     implementation(projects.feature.timeline)
     implementation(projects.protocol.activitypub)
 

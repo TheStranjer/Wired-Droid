@@ -22,6 +22,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.TestDoubles.settingsViewModelFactory
 import zone.thewired.droid.TestDoubles.signInViewModelFactory
+import zone.thewired.droid.TestDoubles.threadViewModelFactory
 import zone.thewired.droid.TestDoubles.timelineViewModelFactory
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.data.signin.BeginResult
@@ -60,6 +61,7 @@ class EntriesTest {
         val settingsFactory = settingsViewModelFactory()
         val signInFactory = signInViewModelFactory(signInResult)
         val timelineFactory = timelineViewModelFactory(timelineKind)
+        val threadFactory = threadViewModelFactory()
         val launcher = BrowserLauncher { _, url -> opened += url }
         compose.setContent {
             val backStack = remember { mutableStateListOf(key) }
@@ -77,7 +79,7 @@ class EntriesTest {
                             searchEntry(navigator)
                             directMessagesEntry(navigator)
                             profileEntry(navigator)
-                            threadEntry(navigator)
+                            threadEntry(navigator, threadFactory)
                             composeEntry(navigator)
                             settingsEntry(navigator, settingsFactory)
                             mediaEntry(navigator)
@@ -147,7 +149,20 @@ class EntriesTest {
     fun `profile shows its placeholder`() = assertShows(Profile("a", "1"), "> profile")
 
     @Test
-    fun `thread shows its placeholder`() = assertShows(Thread("a", "1"), "> thread")
+    fun `thread shows the posts around its focus`() {
+        showEntry(Thread("a", "11"))
+        compose.onNodeWithText("> thread").assertIsDisplayed()
+        compose.onNodeWithText("Hello focus").assertIsDisplayed()
+        compose.onNodeWithText("Hello reply").assertIsDisplayed()
+    }
+
+    @Test
+    fun `replying in a thread opens the composer for the focus`() {
+        showEntry(Thread("a", "11"))
+        compose.onNodeWithText("Hello focus").assertIsDisplayed()
+        compose.onNodeWithContentDescription("reply").performClick()
+        compose.onNodeWithText("> compose").assertIsDisplayed()
+    }
 
     @Test
     fun `compose shows its placeholder`() = assertShows(Compose("a", null), "> compose")
