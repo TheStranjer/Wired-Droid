@@ -17,6 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.TestDoubles.account
+import zone.thewired.droid.TestDoubles.notificationsViewModelFactory
 import zone.thewired.droid.TestDoubles.settingsViewModelFactory
 import zone.thewired.droid.TestDoubles.shellState
 import zone.thewired.droid.TestDoubles.signInViewModelFactory
@@ -41,6 +42,7 @@ class ShellScreenshotTest {
     private val settingsFactory = settingsViewModelFactory()
     private val signInFactory = signInViewModelFactory()
     private val timelineFactory = timelineViewModelFactory()
+    private val notificationsFactory = notificationsViewModelFactory()
 
     private fun show(initial: ShellUiState) {
         state.value = initial
@@ -53,6 +55,7 @@ class ShellScreenshotTest {
                     settingsViewModelFactory = settingsFactory,
                     signInViewModelFactory = signInFactory,
                     timelineViewModelFactory = timelineFactory,
+                    notificationsViewModelFactory = notificationsFactory,
                 )
             }
         }
@@ -143,7 +146,7 @@ class ShellScreenshotTest {
         val second = account("2")
         show(shellState(listOf(account("1"), second)))
         compose.onNodeWithText("[notifs]").performClick()
-        compose.onNodeWithText("> notifications").assertIsDisplayed()
+        compose.onNodeWithText("Lain followed you").assertIsDisplayed()
         compose.runOnIdle { state.value = state.value.copy(active = second) }
         compose.onNodeWithText("Hello timeline").assertIsDisplayed()
         compose.onNodeWithText("@user2@example.social").assertIsDisplayed()

@@ -39,8 +39,8 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * It starts at the active account's [Home], or at [SignIn] without one, and starts over
  * whenever the active account changes. While [ShellUiState.isLoading] it shows only the background.
  * [settingsViewModelFactory], [signInViewModelFactory], [timelineViewModelFactory],
- * [messagesViewModelFactory] and [chatViewModelFactory] build those screens' view models when they are
- * not null; Hilt does otherwise. The sign-in page opens through
+ * [messagesViewModelFactory], [chatViewModelFactory] and [notificationsViewModelFactory] build those
+ * screens' view models when they are not null; Hilt does otherwise. The sign-in page opens through
  * [browserLauncher].
  */
 @Composable
@@ -55,6 +55,7 @@ fun WiredDroidApp(
     timelineViewModelFactory: ViewModelProvider.Factory? = null,
     messagesViewModelFactory: ViewModelProvider.Factory? = null,
     chatViewModelFactory: ViewModelProvider.Factory? = null,
+    notificationsViewModelFactory: ViewModelProvider.Factory? = null,
 ) {
     if (state.isLoading) {
         Box(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background))
@@ -73,6 +74,7 @@ fun WiredDroidApp(
                         timelineViewModelFactory = timelineViewModelFactory,
                         messagesViewModelFactory = messagesViewModelFactory,
                         chatViewModelFactory = chatViewModelFactory,
+                        notificationsViewModelFactory = notificationsViewModelFactory,
                     ),
                 modifier = modifier,
             )
@@ -111,7 +113,7 @@ private fun ShellNavigation(
                     signInEntry(dependencies.browserLauncher, dependencies.signInViewModelFactory)
                     homeEntry(navigator, dependencies.timelineViewModelFactory)
                     hashtagEntry(navigator, dependencies.timelineViewModelFactory)
-                    notificationsEntry(navigator)
+                    notificationsEntry(navigator, dependencies.notificationsViewModelFactory)
                     searchEntry(navigator)
                     directMessagesEntry(navigator, dependencies.messagesViewModelFactory)
                     chatEntry(dependencies.chatViewModelFactory)
