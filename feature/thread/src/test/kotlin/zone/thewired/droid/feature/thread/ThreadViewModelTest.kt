@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.PostThread
@@ -54,7 +55,8 @@ class ThreadViewModelTest {
     private fun newViewModel(
         sessions: SessionProvider = SessionProvider { session },
         account: String = key.storageKey,
-    ) = ThreadViewModel(account = account, postId = "2", sessions = sessions)
+        log: LogSink = diagnostics.log,
+    ) = ThreadViewModel(account = account, postId = "2", sessions = sessions, log = log)
 
     /** Collects the view model's events as a screen would; the list grows as events arrive. */
     private fun TestScope.collectEvents(viewModel: ThreadViewModel): List<ThreadEvent> {
@@ -81,6 +83,27 @@ class ThreadViewModelTest {
             runCurrent()
             assertEquals(ThreadUiState.Loaded(thread), viewModel.state.value)
             assertEquals(listOf("thread 2"), session.timelines.calls)
+        }
+
+    @Test
+    fun `leaves breadcrumbs for a load and a failure`() =
+        runTest(dispatcher) {
+            val lines = mutableListOf<String>()
+            val sink = LogSink { _, _, message -> lines += message }
+            val viewModel = newViewModel(log = sink)
+            runCurrent()
+            session.timelines.thread = { Outcome.Failure(SessionError.NotFound) }
+            viewModel.retry()
+            runCurrent()
+            assertEquals(
+                listOf(
+                    "load requested (2)",
+                    "thread arrived: 3 posts",
+                    "load requested (2)",
+                    "load failed: ${SessionError.NotFound}",
+                ),
+                lines,
+            )
         }
 
     @Test
