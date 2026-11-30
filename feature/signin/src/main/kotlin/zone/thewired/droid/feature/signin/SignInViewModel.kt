@@ -13,8 +13,13 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.signin.BeginResult
+import zone.thewired.droid.core.logging.LogLevel
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.ServerAddress
 import javax.inject.Inject
+
+/** The name this view model writes its log lines under. */
+private const val LOG_TAG = "SignInViewModel"
 
 /** Holds the address being typed on the sign-in screen and starts the sign-in once it is connected. */
 @HiltViewModel
@@ -22,6 +27,8 @@ public class SignInViewModel
     @Inject
     constructor(
         private val starter: SignInStarter,
+        /** Where the breadcrumbs of each step go. */
+        private val log: LogSink,
     ) : ViewModel() {
         /** Where [connect] queues its event until the screen collects it. */
         private val eventChannel = Channel<SignInEvent>(Channel.BUFFERED)
@@ -52,6 +59,7 @@ public class SignInViewModel
                 setStatus(SignInStatus.InvalidAddress)
             } else {
                 setStatus(SignInStatus.Checking)
+                debug("connect requested (${server.origin})")
                 check = viewModelScope.launch { finish(starter.begin(server)) }
             }
         }
@@ -60,15 +68,18 @@ public class SignInViewModel
         private suspend fun finish(result: BeginResult) {
             when (result) {
                 is BeginResult.OpenBrowser -> {
+                    debug("browser opens")
                     eventChannel.send(SignInEvent.OpenBrowser(url = result.url))
                     setStatus(SignInStatus.Idle)
                 }
 
                 is BeginResult.Unsupported -> {
+                    debug("server unsupported")
                     setStatus(SignInStatus.Unsupported(reasons = result.reasons))
                 }
 
                 is BeginResult.Failed -> {
+                    debug("connect failed: ${result.error}")
                     setStatus(SignInStatus.Failed(error = result.error))
                 }
             }
@@ -77,5 +88,10 @@ public class SignInViewModel
         /** Replaces the status, keeping the address. */
         private fun setStatus(status: SignInStatus) {
             mutableState.update { it.copy(status = status) }
+        }
+
+        /** Writes one step to the log. */
+        private fun debug(message: String) {
+            log.log(level = LogLevel.Debug, tag = LOG_TAG, message = message)
         }
     }

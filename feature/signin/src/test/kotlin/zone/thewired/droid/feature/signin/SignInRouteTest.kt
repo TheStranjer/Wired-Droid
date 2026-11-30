@@ -31,7 +31,7 @@ class SignInRouteTest {
     private val opened = mutableListOf<String>()
 
     private fun show(starter: FakeStarter) {
-        val viewModel = SignInViewModel(starter)
+        val viewModel = SignInViewModel(starter, compose.log)
         compose.setContent {
             WiredTheme { SignInRoute(onOpenBrowser = { opened += it }, viewModel = viewModel) }
         }
