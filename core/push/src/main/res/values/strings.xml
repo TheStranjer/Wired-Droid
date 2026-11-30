@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  English source text. Prism translates this file into the other locales
+  (decision 10); never edit a values-xx/strings.xml by hand.
+-->
+<resources>
+    <string name="push_channel_name">notifications</string>
+</resources>

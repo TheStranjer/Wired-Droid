@@ -32,4 +32,10 @@ internal object PushModule {
     /** The registrar, as the switch the settings screen uses. */
     @Provides
     fun pushSwitch(registrar: PushRegistrar): PushSwitch = registrar
+
+    /** Posts push notices to the system. */
+    @Provides
+    fun notifier(
+        @ApplicationContext context: Context,
+    ): PushNotifier = SystemPushNotifier(context)
 }
