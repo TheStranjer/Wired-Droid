@@ -79,6 +79,7 @@ class TimelineRouteTest {
                 initialKind = kind,
                 sessions = SessionProvider { session },
                 hub = StreamHub(sessions = SessionProvider { session }, scope = hubScope),
+                log = compose.log,
             )
         val uriHandler =
             object : UriHandler {

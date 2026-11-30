@@ -29,6 +29,8 @@ import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.interactions.PostInteractions
 import zone.thewired.droid.core.data.paging.sessionPager
 import zone.thewired.droid.core.data.streaming.StreamHub
+import zone.thewired.droid.core.logging.LogLevel
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Poll
 import zone.thewired.droid.core.model.Post
@@ -40,6 +42,9 @@ import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.ui.post.PostAction
+
+/** The name this view model writes its log lines under. */
+private const val LOG_TAG = "TimelineViewModel"
 
 /**
  * Holds one timeline of one account: which kind is shown, its pages, and the local changes laid over
@@ -54,6 +59,8 @@ public class TimelineViewModel
         @Assisted initialKind: TimelineKind,
         sessions: SessionProvider,
         hub: StreamHub,
+        /** Where the steps of loading and voting are noted for failure reports. */
+        private val log: LogSink,
     ) : ViewModel() {
         /** Builds a view model for an account and a kind; Hilt implements it. */
         @AssistedFactory
@@ -111,7 +118,11 @@ public class TimelineViewModel
                     kindState
                         .flatMapLatest { shown -> sessionPager { cursor -> load(shown, cursor) }.flow }
                         .cachedIn(viewModelScope),
-                flow2 = interactionOverrides(),
+                flow2 =
+                    flow {
+                        val current = interactions.await()
+                        if (current == null) emit(emptyMap()) else emitAll(current.overrides)
+                    },
                 flow3 = pollOverrides,
                 flow4 = deletedIds,
             ) { data, _, polls, deleted -> data.filter { it.id !in deleted }.map { post -> overlay(post, polls) } }
@@ -127,7 +138,10 @@ public class TimelineViewModel
         public fun selectKind(kind: TimelineKind) {
             val previous = kindState.value
             kindState.update { shown -> if (shown.isSwitchable() && kind.isSwitchable()) kind else shown }
-            if (kindState.value != previous) newCountState.value = 0
+            if (kindState.value != previous) {
+                debug("timeline switched to ${kindState.value}")
+                newCountState.value = 0
+            }
         }
 
         /** Forgets the count of new posts and asks the screen to load the list again. */
@@ -169,16 +183,23 @@ public class TimelineViewModel
             shown: TimelineKind,
             cursor: Cursor?,
         ): Outcome<Page<Post>> {
-            val session = sessionLookup.await() ?: return Outcome.Failure(SessionError.Unauthorized)
-            return session.timelines.timeline(shown, cursor)
+            debug("page requested ($shown, ${if (cursor == null) "first" else "next"})")
+            val session = sessionLookup.await()
+            if (session == null) {
+                debug("no session for the account")
+                return Outcome.Failure(SessionError.Unauthorized)
+            }
+            return session.timelines.timeline(shown, cursor).also(::notePage)
         }
 
-        /** The locally changed posts; empty when there is no session. */
-        private fun interactionOverrides(): Flow<Map<String, Post>> =
-            flow {
-                val current = interactions.await()
-                if (current == null) emit(emptyMap()) else emitAll(current.overrides)
+        /** Notes in the log what a page request gave. */
+        private fun notePage(outcome: Outcome<Page<*>>) {
+            val next = if (outcome is Outcome.Success && outcome.value.next != null) "present" else "absent"
+            when (outcome) {
+                is Outcome.Success -> debug("page arrived: ${outcome.value.items.size} posts, next cursor $next")
+                is Outcome.Failure -> debug("page failed: ${outcome.error}")
             }
+        }
 
         /** [post] with the local changes to it and to its poll laid over it. */
         private suspend fun overlay(
@@ -207,9 +228,18 @@ public class TimelineViewModel
                 val session = sessionLookup.await()
                 val outcome = session?.run { publishing.vote(pollId = poll.id, choices = choices) }
                 when (outcome) {
-                    is Outcome.Success -> pollOverrides.update { it + (post.id to outcome.value) }
-                    is Outcome.Failure -> send(TimelineEvent.ShowError(outcome.error))
-                    null -> send(TimelineEvent.ShowError(SessionError.Unauthorized))
+                    is Outcome.Success -> {
+                        pollOverrides.update { it + (post.id to outcome.value) }
+                    }
+
+                    is Outcome.Failure -> {
+                        debug("vote failed: ${outcome.error}")
+                        send(TimelineEvent.ShowError(outcome.error))
+                    }
+
+                    null -> {
+                        send(TimelineEvent.ShowError(SessionError.Unauthorized))
+                    }
                 }
             }
         }
@@ -217,5 +247,10 @@ public class TimelineViewModel
         /** Queues [event] for the screen. */
         private fun send(event: TimelineEvent) {
             eventChannel.trySend(event)
+        }
+
+        /** Writes one step to the log. */
+        private fun debug(message: String) {
+            log.log(level = LogLevel.Debug, tag = LOG_TAG, message = message)
         }
     }
