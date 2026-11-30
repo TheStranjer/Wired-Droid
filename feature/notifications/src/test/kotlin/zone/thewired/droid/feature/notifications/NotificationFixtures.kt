@@ -1,0 +1,57 @@
+package zone.thewired.droid.feature.notifications
+
+import zone.thewired.droid.core.model.Author
+import zone.thewired.droid.core.model.Notification
+import zone.thewired.droid.core.model.NotificationType
+import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.model.Reaction
+import zone.thewired.droid.core.testing.SampleData
+import kotlin.time.Instant
+
+/** Notifications, posts and times for the notifications tests. */
+internal object NotificationFixtures {
+    /** The moment the screens are drawn at, a day after the sample notifications happened. */
+    val now: Instant = Instant.fromEpochSeconds(1_700_086_400L)
+
+    /** A plain post with the server id [id] and [content], by an author without an avatar, media or poll. */
+    fun post(
+        id: String = "1",
+        content: String = "<p>Hello notification $id</p>",
+    ): Post {
+        val sample = SampleData.post(id)
+        return sample.copy(
+            author = sample.author.copy(displayName = "Lain", avatarUrl = null, emojis = emptyList()),
+            content = content,
+            emojis = emptyList(),
+            spoilerText = "",
+            isSensitive = false,
+            media = emptyList(),
+            poll = null,
+            reactions = emptyList(),
+        )
+    }
+
+    /** The account that causes the notifications: "Iwakura", without an avatar. */
+    fun actor(displayName: String = "Iwakura"): Author =
+        SampleData.author("7").copy(displayName = displayName, avatarUrl = null, emojis = emptyList())
+
+    /** A notification of [type] with the id [id], caused by [actor], about [post] and, maybe, [reaction]. */
+    fun notification(
+        type: NotificationType,
+        id: String = "n-$type",
+        actor: Author = actor(),
+        post: Post? = post(),
+        reaction: Reaction? = null,
+    ): Notification =
+        Notification(
+            id = id,
+            type = type,
+            createdAt = Instant.fromEpochSeconds(1_700_000_000L),
+            account = actor,
+            post = post,
+            reaction = reaction,
+        )
+
+    /** The emoji reaction "🔥", used once, not by the account. */
+    fun reaction(): Reaction = Reaction(emoji = "🔥", url = null, count = 1, isMine = false)
+}

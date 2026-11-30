@@ -22,4 +22,6 @@ internal data class EntryDependencies(
     val messagesViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the view model of a chat, or null to let Hilt do it. */
     val chatViewModelFactory: ViewModelProvider.Factory?,
+    /** Builds the notifications view model, or null to let Hilt do it. */
+    val notificationsViewModelFactory: ViewModelProvider.Factory?,
 )
