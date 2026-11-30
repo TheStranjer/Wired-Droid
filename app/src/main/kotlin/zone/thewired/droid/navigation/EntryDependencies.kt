@@ -10,6 +10,8 @@ import zone.thewired.droid.signin.BrowserLauncher
 internal data class EntryDependencies(
     /** Opens web addresses, such as the page a sign-in continues on. */
     val browserLauncher: BrowserLauncher,
+    /** Builds the search view model, or null to let Hilt do it. */
+    val searchViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the settings view model, or null to let Hilt do it. */
     val settingsViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the sign-in view model, or null to let Hilt do it. */

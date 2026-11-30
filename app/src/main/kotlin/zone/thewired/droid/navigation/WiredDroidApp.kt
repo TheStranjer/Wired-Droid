@@ -39,8 +39,8 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * It starts at the active account's [Home], or at [SignIn] without one, and starts over
  * whenever the active account changes. While [ShellUiState.isLoading] it shows only the background.
  * [settingsViewModelFactory], [signInViewModelFactory], [timelineViewModelFactory],
- * [messagesViewModelFactory] and [chatViewModelFactory] build those screens' view models when they are
- * not null; Hilt does otherwise. The sign-in page opens through
+ * [searchViewModelFactory], [messagesViewModelFactory] and [chatViewModelFactory] build those
+ * screens' view models when they are not null; Hilt does otherwise. The sign-in page opens through
  * [browserLauncher].
  */
 @Composable
@@ -53,6 +53,7 @@ fun WiredDroidApp(
     settingsViewModelFactory: ViewModelProvider.Factory? = null,
     signInViewModelFactory: ViewModelProvider.Factory? = null,
     timelineViewModelFactory: ViewModelProvider.Factory? = null,
+    searchViewModelFactory: ViewModelProvider.Factory? = null,
     messagesViewModelFactory: ViewModelProvider.Factory? = null,
     chatViewModelFactory: ViewModelProvider.Factory? = null,
 ) {
@@ -71,6 +72,7 @@ fun WiredDroidApp(
                         settingsViewModelFactory = settingsViewModelFactory,
                         signInViewModelFactory = signInViewModelFactory,
                         timelineViewModelFactory = timelineViewModelFactory,
+                        searchViewModelFactory = searchViewModelFactory,
                         messagesViewModelFactory = messagesViewModelFactory,
                         chatViewModelFactory = chatViewModelFactory,
                     ),
@@ -112,7 +114,7 @@ private fun ShellNavigation(
                     homeEntry(navigator, dependencies.timelineViewModelFactory)
                     hashtagEntry(navigator, dependencies.timelineViewModelFactory)
                     notificationsEntry(navigator)
-                    searchEntry(navigator)
+                    searchEntry(navigator, dependencies.searchViewModelFactory)
                     directMessagesEntry(navigator, dependencies.messagesViewModelFactory)
                     chatEntry(dependencies.chatViewModelFactory)
                     profileEntry(navigator)

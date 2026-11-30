@@ -1,0 +1,31 @@
+plugins {
+    alias(libs.plugins.wired.android.library)
+    alias(libs.plugins.wired.compose)
+    alias(libs.plugins.wired.hilt)
+}
+
+android {
+    namespace = "zone.thewired.droid.feature.search"
+}
+
+dependencies {
+    api(projects.core.data)
+    api(projects.core.model)
+    api(projects.core.protocol)
+    api(projects.core.ui)
+    api(libs.compose.foundation)
+    api(libs.compose.runtime)
+    api(libs.compose.ui)
+    api(libs.kotlinx.coroutines.core)
+
+    implementation(projects.core.designsystem)
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.compose.material3)
+    implementation(libs.compose.ui.text)
+    implementation(libs.compose.ui.unit)
+
+    testImplementation(projects.core.testing)
+    testImplementation(libs.kotlinx.coroutines.test)
+}
