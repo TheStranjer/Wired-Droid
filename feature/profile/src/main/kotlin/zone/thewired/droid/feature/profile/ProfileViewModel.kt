@@ -25,6 +25,8 @@ import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.interactions.PostInteractions
 import zone.thewired.droid.core.data.paging.sessionPager
+import zone.thewired.droid.core.logging.LogLevel
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Poll
 import zone.thewired.droid.core.model.Post
@@ -36,6 +38,22 @@ import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.valueOrNull
 import zone.thewired.droid.core.ui.post.PostAction
 import zone.thewired.droid.core.ui.richtext.RichLink
+
+/** The name this view model writes its log lines under. */
+private const val LOG_TAG = "ProfileViewModel"
+
+/** The log line that says what a page request gave. */
+internal fun pageNote(outcome: Outcome<Page<*>>): String =
+    when (outcome) {
+        is Outcome.Success -> {
+            val cursorText = if (outcome.value.next == null) "absent" else "present"
+            "page arrived: ${outcome.value.items.size} items, next cursor $cursorText"
+        }
+
+        is Outcome.Failure -> {
+            "page failed: ${outcome.error}"
+        }
+    }
 
 /**
  * Holds the profile of one account as another account sees it: the profile and its relationship, the
@@ -50,6 +68,8 @@ public class ProfileViewModel
         @Assisted("account") account: String,
         @Assisted("accountId") private val accountId: String,
         sessions: SessionProvider,
+        /** Where the view model writes what it is doing, for failure reports. */
+        private val log: LogSink,
     ) : ViewModel() {
         /** Builds a view model for an account that looks at a profile; Hilt implements it. */
         @AssistedFactory
@@ -105,10 +125,17 @@ public class ProfileViewModel
         /** Loads the profile and its relationship again. */
         public fun reload() {
             headerState.value = ProfileHeaderState.Loading
+            debug("profile requested")
             viewModelScope.launch {
                 val session = sessionLookup.await()
-                headerState.value =
+                val state =
                     session?.loadHeader(accountId, isSelf) ?: ProfileHeaderState.Failed(SessionError.Unauthorized)
+                headerState.value = state
+                if (state is ProfileHeaderState.Failed) {
+                    debug("profile failed: ${state.error}")
+                } else {
+                    debug("profile arrived")
+                }
             }
         }
 
@@ -121,12 +148,16 @@ public class ProfileViewModel
             val relationship = loaded.relationship ?: return
             if (loaded.isFollowBusy) return
             headerState.value = loaded.copy(isFollowBusy = true)
+            debug("follow change requested")
             viewModelScope.launch {
                 val isFollowed = relationship.isFollowing || relationship.isRequested
                 val api = sessionLookup.await()?.profiles
                 val outcome = api?.setFollowing(accountId, !isFollowed) ?: Outcome.Failure(SessionError.Unauthorized)
                 headerState.update { it.finishedFollow(updated = outcome.valueOrNull()) }
-                if (outcome is Outcome.Failure) send(ProfileEvent.ShowError(outcome.error))
+                if (outcome is Outcome.Failure) {
+                    debug("follow change failed: ${outcome.error}")
+                    send(ProfileEvent.ShowError(outcome.error))
+                }
             }
         }
 
@@ -157,8 +188,13 @@ public class ProfileViewModel
 
         /** One page of the account's posts at [cursor]; without a session the account counts as signed out. */
         private suspend fun loadPosts(cursor: Cursor?): Outcome<Page<Post>> {
-            val session = sessionLookup.await() ?: return Outcome.Failure(SessionError.Unauthorized)
-            return session.profiles.posts(accountId, cursor)
+            debug("page requested (${if (cursor == null) "first" else "next"})")
+            val session = sessionLookup.await()
+            if (session == null) {
+                debug("no session for the account")
+                return Outcome.Failure(SessionError.Unauthorized)
+            }
+            return session.profiles.posts(accountId, cursor).also { debug(pageNote(it)) }
         }
 
         /** The locally changed posts; empty when there is no session. */
@@ -195,9 +231,18 @@ public class ProfileViewModel
                 val session = sessionLookup.await()
                 val outcome = session?.run { publishing.vote(pollId = poll.id, choices = choices) }
                 when (outcome) {
-                    is Outcome.Success -> pollOverrides.update { it + (post.id to outcome.value) }
-                    is Outcome.Failure -> send(ProfileEvent.ShowError(outcome.error))
-                    null -> send(ProfileEvent.ShowError(SessionError.Unauthorized))
+                    is Outcome.Success -> {
+                        pollOverrides.update { it + (post.id to outcome.value) }
+                    }
+
+                    is Outcome.Failure -> {
+                        debug("vote failed: ${outcome.error}")
+                        send(ProfileEvent.ShowError(outcome.error))
+                    }
+
+                    null -> {
+                        send(ProfileEvent.ShowError(SessionError.Unauthorized))
+                    }
                 }
             }
         }
@@ -205,5 +250,10 @@ public class ProfileViewModel
         /** Queues [event] for the screen. */
         private fun send(event: ProfileEvent) {
             eventChannel.trySend(event)
+        }
+
+        /** Writes one step to the log. */
+        private fun debug(message: String) {
+            log.log(level = LogLevel.Debug, tag = LOG_TAG, message = message)
         }
     }

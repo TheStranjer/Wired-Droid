@@ -61,7 +61,12 @@ class ProfileRouteTest {
         session.profiles.relationship = { Outcome.Success(ProfileFixtures.relationship(accountId = it)) }
         session.profiles.posts = { _, _ -> Outcome.Success(Page(posts, next = null, previous = null)) }
         val viewModel =
-            ProfileViewModel(account = key.storageKey, accountId = accountId, sessions = SessionProvider { session })
+            ProfileViewModel(
+                account = key.storageKey,
+                accountId = accountId,
+                sessions = SessionProvider { session },
+                log = compose.log,
+            )
         val uriHandler =
             object : UriHandler {
                 override fun openUri(uri: String) {
@@ -115,7 +120,12 @@ class ProfileRouteTest {
         session.profiles.profile = { Outcome.Failure(SessionError.NotFound) }
         session.profiles.posts = { _, _ -> Outcome.Success(Page(listOf(ProfileFixtures.post("1")), null, null)) }
         val viewModel =
-            ProfileViewModel(account = key.storageKey, accountId = "7", sessions = SessionProvider { session })
+            ProfileViewModel(
+                account = key.storageKey,
+                accountId = "7",
+                sessions = SessionProvider { session },
+                log = compose.log,
+            )
         compose.setContent {
             WiredTheme {
                 ProfileRoute(

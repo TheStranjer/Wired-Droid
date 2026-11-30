@@ -13,6 +13,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.core.testing.SampleData
 import javax.inject.Inject
@@ -29,6 +30,9 @@ class ProfileInjectionTest {
     @Inject
     lateinit var sessions: SessionProvider
 
+    @Inject
+    lateinit var log: LogSink
+
     @Before
     fun setUp() {
         hilt.inject()
@@ -37,15 +41,23 @@ class ProfileInjectionTest {
     @Test
     fun `hilt provides the session provider the view model needs`() {
         val viewModel =
-            ProfileViewModel(account = SampleData.accountKey().storageKey, accountId = "7", sessions = sessions)
+            ProfileViewModel(
+                account = SampleData.accountKey().storageKey,
+                accountId = "7",
+                sessions = sessions,
+                log = log,
+            )
         assertNotNull(viewModel.header.value)
     }
 
-    /** What the app module provides and the library modules do not: the protocol registry. */
+    /** What the app module provides and the library modules do not: the protocol registry and the log. */
     @Module
     @InstallIn(SingletonComponent::class)
     object AppProvidedModule {
         @Provides
         fun registry(): ProtocolRegistry = ProtocolRegistry(emptySet())
+
+        @Provides
+        fun logSink(): LogSink = LogSink { _, _, _ -> }
     }
 }
