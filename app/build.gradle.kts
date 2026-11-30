@@ -45,6 +45,7 @@ dependencies {
     implementation(projects.core.protocol)
     implementation(projects.feature.dms)
     implementation(projects.feature.media)
+    implementation(projects.feature.search)
     implementation(projects.feature.settings)
     implementation(projects.feature.signin)
     implementation(projects.feature.thread)

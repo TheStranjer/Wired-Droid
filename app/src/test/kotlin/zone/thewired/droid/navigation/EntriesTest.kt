@@ -25,6 +25,7 @@ import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.TestDoubles.chatViewModelFactory
 import zone.thewired.droid.TestDoubles.mediaViewModelFactory
 import zone.thewired.droid.TestDoubles.messagesViewModelFactory
+import zone.thewired.droid.TestDoubles.searchViewModelFactory
 import zone.thewired.droid.TestDoubles.settingsViewModelFactory
 import zone.thewired.droid.TestDoubles.signInViewModelFactory
 import zone.thewired.droid.TestDoubles.threadViewModelFactory
@@ -73,6 +74,7 @@ class EntriesTest {
         val chatFactory = chatViewModelFactory()
         val mediaFactory = mediaViewModelFactory()
         val threadFactory = threadViewModelFactory()
+        val searchFactory = searchViewModelFactory()
         val launcher = BrowserLauncher { _, url -> opened += url }
         compose.setContent {
             val backStack = remember { mutableStateListOf(*listOfNotNull(root, key).toTypedArray()) }
@@ -87,7 +89,7 @@ class EntriesTest {
                             homeEntry(navigator, timelineFactory)
                             hashtagEntry(navigator, timelineFactory)
                             notificationsEntry(navigator)
-                            searchEntry(navigator)
+                            searchEntry(navigator, searchFactory)
                             directMessagesEntry(navigator, messagesFactory)
                             chatEntry(chatFactory)
                             profileEntry(navigator)
@@ -152,7 +154,10 @@ class EntriesTest {
     fun `notifications shows its placeholder`() = assertShows(Notifications("a"), "> notifications")
 
     @Test
-    fun `search shows its placeholder`() = assertShows(Search("a"), "> search the fediverse")
+    fun `search shows the search field`() {
+        showEntry(Search("a"))
+        compose.onNodeWithText("accounts, #tags, posts…").assertIsDisplayed()
+    }
 
     @Test
     fun `direct messages shows the conversations of a server without chats`() {

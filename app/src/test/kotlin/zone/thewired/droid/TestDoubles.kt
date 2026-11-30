@@ -28,12 +28,14 @@ import zone.thewired.droid.core.protocol.ServerLimits
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.PostThread
+import zone.thewired.droid.core.protocol.session.SearchResults
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.feature.dms.ChatViewModel
 import zone.thewired.droid.feature.dms.MessagesViewModel
 import zone.thewired.droid.feature.media.MediaViewModel
+import zone.thewired.droid.feature.search.SearchViewModel
 import zone.thewired.droid.feature.settings.DeviceInfo
 import zone.thewired.droid.feature.settings.SettingsViewModel
 import zone.thewired.droid.feature.signin.SignInStarter
@@ -203,6 +205,16 @@ internal object TestDoubles {
         id: String,
         text: String,
     ): Post = timelinePost().copy(id = id, content = "<p>$text</p>")
+
+    /** A factory of a search view model of the first test account whose every search finds nothing. */
+    fun searchViewModelFactory(): ViewModelProvider.Factory {
+        val owner = account("1").key
+        val session = FakeAccountSession(account = owner)
+        val nothing = SearchResults(accounts = emptyList(), posts = emptyList(), hashtags = emptyList())
+        session.search.search = { Outcome.Success(nothing) }
+        val viewModel = SearchViewModel(account = owner.storageKey, sessions = SessionProvider { session })
+        return viewModelFactory { initializer { viewModel } }
+    }
 
     /** A factory of a sign-in view model whose starter always answers [result], for tests that open SignIn. */
     fun signInViewModelFactory(
