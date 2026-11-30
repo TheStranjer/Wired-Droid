@@ -27,6 +27,8 @@ import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.interactions.PostInteractions
 import zone.thewired.droid.core.data.paging.sessionPager
 import zone.thewired.droid.core.data.streaming.StreamHub
+import zone.thewired.droid.core.logging.LogLevel
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Notification
@@ -40,6 +42,9 @@ import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.core.ui.post.PostAction
 
+/** The name this view model writes its log lines under. */
+private const val LOG_TAG = "NotificationsViewModel"
+
 /**
  * Holds the notifications of one account: their pages, and the local changes laid over the posts
  * they carry (optimistic favourites, boosts and bookmarks, and voted polls). It is built with the
@@ -52,6 +57,7 @@ public class NotificationsViewModel
         @Assisted account: String,
         sessions: SessionProvider,
         hub: StreamHub,
+        private val log: LogSink,
     ) : ViewModel() {
         /** Builds a view model for an account; Hilt implements it. */
         @AssistedFactory
@@ -144,8 +150,13 @@ public class NotificationsViewModel
 
         /** One page of notifications at [cursor]; without a session the account counts as signed out. */
         private suspend fun load(cursor: Cursor?): Outcome<Page<Notification>> {
-            val session = sessionLookup.await() ?: return Outcome.Failure(SessionError.Unauthorized)
-            return session.notifications.notifications(cursor)
+            debug("page requested (${if (cursor == null) "first" else "next"})")
+            val session = sessionLookup.await()
+            if (session == null) {
+                debug("no session for the account")
+                return Outcome.Failure(SessionError.Unauthorized)
+            }
+            return session.notifications.notifications(cursor).also(::notePage)
         }
 
         /** The locally changed posts; empty when there is no session. */
@@ -183,9 +194,18 @@ public class NotificationsViewModel
                 val session = sessionLookup.await()
                 val outcome = session?.run { publishing.vote(pollId = poll.id, choices = choices) }
                 when (outcome) {
-                    is Outcome.Success -> pollOverrides.update { it + (post.id to outcome.value) }
-                    is Outcome.Failure -> send(NotificationsEvent.ShowError(outcome.error))
-                    null -> send(NotificationsEvent.ShowError(SessionError.Unauthorized))
+                    is Outcome.Success -> {
+                        pollOverrides.update { it + (post.id to outcome.value) }
+                    }
+
+                    is Outcome.Failure -> {
+                        debug("vote failed: ${outcome.error}")
+                        send(NotificationsEvent.ShowError(outcome.error))
+                    }
+
+                    null -> {
+                        send(NotificationsEvent.ShowError(SessionError.Unauthorized))
+                    }
                 }
             }
         }
@@ -193,5 +213,25 @@ public class NotificationsViewModel
         /** Queues [event] for the screen. */
         private fun send(event: NotificationsEvent) {
             eventChannel.trySend(event)
+        }
+
+        /** Notes in the log what a page request gave. */
+        private fun notePage(outcome: Outcome<Page<*>>) {
+            val next = if (outcome is Outcome.Success && outcome.value.next != null) "present" else "absent"
+            when (outcome) {
+                is Outcome.Success -> {
+                    val count = outcome.value.items.size
+                    debug("page arrived: $count notifications, next cursor $next")
+                }
+
+                is Outcome.Failure -> {
+                    debug("page failed: ${outcome.error}")
+                }
+            }
+        }
+
+        /** Writes one step to the log. */
+        private fun debug(message: String) {
+            log.log(level = LogLevel.Debug, tag = LOG_TAG, message = message)
         }
     }

@@ -21,6 +21,7 @@ import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.paging.SessionErrorException
 import zone.thewired.droid.core.data.streaming.StreamHub
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.Notification
 import zone.thewired.droid.core.model.NotificationType
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -73,10 +74,12 @@ class NotificationsViewModelTest {
     private fun newViewModel(
         sessions: SessionProvider = SessionProvider { session },
         account: String = key.storageKey,
+        log: LogSink = diagnostics.log,
     ) = NotificationsViewModel(
         account = account,
         sessions = sessions,
         hub = StreamHub(sessions = sessions, scope = hubScope),
+        log = log,
     )
 
     /** Collects the view model's events as a screen would; the list grows as events arrive. */
@@ -291,6 +294,32 @@ class NotificationsViewModelTest {
             viewModel.onOpenAccount(follow.account)
             runCurrent()
             assertEquals(listOf<NotificationsEvent>(NotificationsEvent.OpenProfile(follow.account.id)), events)
+        }
+
+    @Test
+    fun `leaves breadcrumbs for a page and a failure`() =
+        runTest(dispatcher) {
+            val lines = mutableListOf<String>()
+            val log = LogSink { _, _, message -> lines += message }
+            newViewModel(log = log).notifications.asSnapshot()
+            session.notifications.notifications = { Outcome.Failure(SessionError.NotFound) }
+            assertIs<SessionErrorException>(loadError(newViewModel(log = log)))
+            assertEquals(2, lines.count { it.startsWith("page requested (first)") })
+            assertEquals(1, lines.count { it.startsWith("page arrived: 3 notifications, next cursor absent") })
+            assertEquals(1, lines.count { it.startsWith("page failed:") })
+        }
+
+    @Test
+    fun `leaves breadcrumbs for a missing session and a failed vote`() =
+        runTest(dispatcher) {
+            val lines = mutableListOf<String>()
+            val log = LogSink { _, _, message -> lines += message }
+            assertIs<SessionErrorException>(loadError(newViewModel(sessions = SessionProvider { null }, log = log)))
+            session.publishing.vote = { _, _ -> Outcome.Failure(SessionError.NotFound) }
+            newViewModel(log = log).onPostAction(first, PostAction.Vote(choices = listOf(0)))
+            runCurrent()
+            assertEquals(1, lines.count { it.startsWith("no session for the account") })
+            assertEquals(1, lines.count { it.startsWith("vote failed:") })
         }
 
     @Test

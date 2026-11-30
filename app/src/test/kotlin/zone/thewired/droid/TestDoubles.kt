@@ -358,6 +358,7 @@ internal object TestDoubles {
                 account = owner.storageKey,
                 sessions = SessionProvider { session },
                 hub = hubOf(session),
+                log = LogSink { _, _, _ -> },
             )
         return viewModelFactory { initializer { viewModel } }
     }
