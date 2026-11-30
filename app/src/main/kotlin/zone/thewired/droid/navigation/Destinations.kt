@@ -76,3 +76,12 @@ data class Media(
     /** The position of the attachment among the post's media. */
     val index: Int,
 ) : NavKey
+
+/** The posts with one hashtag, read as an account. */
+@Serializable
+data class Hashtag(
+    /** The `storageKey` of the account that reads the timeline. */
+    val account: String,
+    /** The hashtag without its leading `#`. */
+    val name: String,
+) : NavKey

@@ -1,0 +1,17 @@
+package zone.thewired.droid.feature.timeline
+
+import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.protocol.session.TimelineKind
+import zone.thewired.droid.core.ui.post.PostAction
+
+/** What the timeline screen can ask for, bundled so the screen takes one parameter for them. */
+internal data class TimelineActions(
+    /** Switches to another timeline of the account. */
+    val onSelectKind: (TimelineKind) -> Unit,
+    /** Loads the newest posts again. */
+    val onRefresh: () -> Unit,
+    /** Does something with a post, such as favouriting it. */
+    val onAction: (Post, PostAction) -> Unit,
+    /** Opens the composer for a new post. */
+    val onCompose: () -> Unit,
+)

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.flow.MutableStateFlow
 import zone.thewired.droid.core.data.AccountRepository
+import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.data.signin.BeginResult
 import zone.thewired.droid.core.datastore.AppSettings
@@ -13,14 +14,21 @@ import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.logging.LogBuffer
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Handle
+import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.ProtocolId
 import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.ServerLimits
+import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.Page
+import zone.thewired.droid.core.protocol.session.TimelineKind
+import zone.thewired.droid.core.testing.FakeAccountSession
+import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.feature.settings.DeviceInfo
 import zone.thewired.droid.feature.settings.SettingsViewModel
 import zone.thewired.droid.feature.signin.SignInStarter
 import zone.thewired.droid.feature.signin.SignInViewModel
+import zone.thewired.droid.feature.timeline.TimelineViewModel
 import zone.thewired.droid.shell.ShellUiState
 import kotlin.time.Clock
 
@@ -53,6 +61,31 @@ internal object TestDoubles {
                 accounts = FakeAccountRepository(),
                 deviceInfo = DeviceInfo(appVersion = "0.1.0", androidVersion = "15", device = "Test Phone"),
             )
+        return viewModelFactory { initializer { viewModel } }
+    }
+
+    /** A plain post whose text is "Hello timeline", without avatar, media, poll or content warning. */
+    fun timelinePost(): Post =
+        SampleData.post().let { sample ->
+            sample.copy(
+                author = sample.author.copy(avatarUrl = null),
+                content = "<p>Hello timeline</p>",
+                spoilerText = "",
+                media = emptyList(),
+                poll = null,
+            )
+        }
+
+    /** A factory of a timeline view model of the first test account that serves [posts] as the timeline [kind]. */
+    fun timelineViewModelFactory(
+        kind: TimelineKind = TimelineKind.Home,
+        posts: List<Post> = listOf(timelinePost()),
+    ): ViewModelProvider.Factory {
+        val owner = account("1").key
+        val session = FakeAccountSession(account = owner)
+        session.timelines.timeline = { _, _ -> Outcome.Success(Page(items = posts, next = null, previous = null)) }
+        val viewModel =
+            TimelineViewModel(account = owner.storageKey, initialKind = kind, sessions = SessionProvider { session })
         return viewModelFactory { initializer { viewModel } }
     }
 

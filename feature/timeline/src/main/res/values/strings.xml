@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  English source text. Prism translates this file into the other locales
+  (decision 10); never edit a values-xx/strings.xml by hand.
+-->
+<resources>
+    <string name="timeline_home">home</string>
+    <string name="timeline_local">local</string>
+    <string name="timeline_federated">fediverse</string>
+    <string name="timeline_compose">post</string>
+    <string name="timeline_failed">that did not work</string>
+</resources>

@@ -1,0 +1,145 @@
+package zone.thewired.droid.feature.timeline
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
+import androidx.paging.PagingData
+import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.coroutines.flow.flowOf
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.core.composetesting.WiredComposeRule
+import zone.thewired.droid.core.designsystem.theme.ThemeName
+import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.protocol.session.TimelineKind
+import zone.thewired.droid.core.ui.post.PostAction
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class TimelineScreenTest {
+    @get:Rule
+    val compose = WiredComposeRule()
+
+    private val selected = mutableListOf<TimelineKind>()
+    private val performed = mutableListOf<Pair<String, PostAction>>()
+    private var composes = 0
+
+    private val actions =
+        TimelineActions(
+            onSelectKind = { selected += it },
+            onRefresh = {},
+            onAction = { post, action -> performed += post.id to action },
+            onCompose = { composes++ },
+        )
+
+    private fun show(
+        kind: TimelineKind = TimelineKind.Home,
+        posts: List<Post> = listOf(TimelineFixtures.post("1"), TimelineFixtures.post("2")),
+        refresh: LoadState = LoadState.NotLoading(endOfPaginationReached = false),
+        message: String? = null,
+    ) {
+        val states =
+            LoadStates(
+                refresh = refresh,
+                prepend = LoadState.NotLoading(endOfPaginationReached = true),
+                append = LoadState.NotLoading(endOfPaginationReached = true),
+            )
+        compose.setContent {
+            val items = flowOf(PagingData.from(posts, states)).collectAsLazyPagingItems()
+            val snackbar = remember { SnackbarHostState() }
+            message?.let { LaunchedEffect(it) { snackbar.showSnackbar(it) } }
+            WiredTheme(ThemeName.Wired) {
+                Box(Modifier.background(WiredTheme.colors.background)) {
+                    TimelineScreen(
+                        kind = kind,
+                        posts = items,
+                        now = TimelineFixtures.now,
+                        actions = actions,
+                        snackbar = snackbar,
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `shows the posts under the kind switcher`() {
+        show()
+        compose.onNodeWithText("Hello timeline 1").assertIsDisplayed()
+        compose.onNodeWithText("Hello timeline 2").assertIsDisplayed()
+        compose.onNodeWithContentDescription("home").assertIsSelected()
+        compose.onNodeWithContentDescription("local").assertIsNotSelected()
+        compose.onNodeWithContentDescription("fediverse").assertIsNotSelected()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `marks the shown kind`() {
+        show(kind = TimelineKind.Federated)
+        compose.onNodeWithContentDescription("home").assertIsNotSelected()
+        compose.onNodeWithContentDescription("fediverse").assertIsSelected()
+    }
+
+    @Test
+    fun `selects the kind that was tapped`() {
+        show()
+        compose.onNodeWithContentDescription("local").performClick()
+        compose.onNodeWithContentDescription("fediverse").performClick()
+        compose.onNodeWithContentDescription("home").performClick()
+        assertEquals(listOf(TimelineKind.Local, TimelineKind.Federated, TimelineKind.Home), selected)
+    }
+
+    @Test
+    fun `shows the tag instead of the switcher for a hashtag`() {
+        show(kind = TimelineKind.Hashtag("wired"))
+        compose.onNodeWithText("> #wired").assertIsDisplayed()
+        compose.onNodeWithContentDescription("home").assertDoesNotExist()
+        compose.onNodeWithContentDescription("local").assertDoesNotExist()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `passes an action together with its post`() {
+        show()
+        compose.onNodeWithText("Hello timeline 2").performClick()
+        assertEquals<List<Pair<String, PostAction>>>(listOf("2" to PostAction.OpenThread), performed)
+    }
+
+    @Test
+    fun `opens the composer from the floating button`() {
+        show()
+        compose.onNodeWithContentDescription("post").performClick()
+        assertEquals(1, composes)
+    }
+
+    @Test
+    fun `shows no empty message while the list refreshes`() {
+        show(posts = emptyList(), refresh = LoadState.Loading)
+        compose.onNodeWithText("nothing here yet").assertDoesNotExist()
+    }
+
+    @Test
+    fun `shows a message in the snackbar`() {
+        show(message = "that did not work")
+        compose.onNodeWithText("that did not work").assertIsDisplayed()
+        compose.onRoot().captureRoboImage()
+    }
+}

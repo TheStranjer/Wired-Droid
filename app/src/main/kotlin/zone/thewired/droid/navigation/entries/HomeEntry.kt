@@ -1,16 +1,35 @@
 package zone.thewired.droid.navigation.entries
 
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.ViewModelProvider
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import zone.thewired.droid.R
+import zone.thewired.droid.core.protocol.session.TimelineKind
+import zone.thewired.droid.feature.timeline.TimelineRoute
 import zone.thewired.droid.navigation.Home
 import zone.thewired.droid.navigation.Navigator
-import zone.thewired.droid.shell.PlaceholderScreen
 
 /**
- * Registers the Home destination. For now it shows a placeholder; a feature ticket replaces it
- * and renames [ignored] to `navigator` when it starts navigating.
+ * Registers the Home destination: the account's home timeline of `feature/timeline`, which opens
+ * threads, profiles, media, the composer and hashtags through [navigator]. Its view model comes from
+ * Hilt unless a [factory] is given; tests pass a factory of fakes.
  */
-internal fun EntryProviderScope<NavKey>.homeEntry(ignored: Navigator) {
-    entry<Home> { PlaceholderScreen(title = R.string.home_title) }
+internal fun EntryProviderScope<NavKey>.homeEntry(
+    navigator: Navigator,
+    factory: ViewModelProvider.Factory?,
+) {
+    entry<Home> { key ->
+        val title = stringResource(R.string.home_title)
+        TimelineRoute(
+            account = key.account,
+            kind = TimelineKind.Home,
+            navigation = timelineNavigation(navigator, key.account),
+            modifier = Modifier.semantics { paneTitle = title },
+            viewModelFactory = factory,
+        )
+    }
 }
