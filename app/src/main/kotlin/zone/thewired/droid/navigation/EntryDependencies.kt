@@ -12,6 +12,8 @@ internal data class EntryDependencies(
     val browserLauncher: BrowserLauncher,
     /** Builds the view model of the media viewer, or null to let Hilt do it. */
     val mediaViewModelFactory: ViewModelProvider.Factory?,
+    /** Builds the search view model, or null to let Hilt do it. */
+    val searchViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the settings view model, or null to let Hilt do it. */
     val settingsViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the sign-in view model, or null to let Hilt do it. */

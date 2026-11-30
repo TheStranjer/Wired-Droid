@@ -1,6 +1,5 @@
 package zone.thewired.droid.core.ui.post
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,9 +22,6 @@ import zone.thewired.droid.core.ui.R
 /** The space around the rows below the posts. */
 private val FOOTER_PADDING = 16.dp
 
-/** The gap between the message and the button in a failed row. */
-private val ROW_GAP = 8.dp
-
 /** The key of the row below the posts. */
 private const val FOOTER_KEY = "wired:list:footer"
 
@@ -39,7 +35,9 @@ public fun <T : Any> LazyListScope.pagedListFooter(items: LazyPagingItems<T>) {
     val isEmpty = items.itemCount == 0
     when {
         isEmpty && refresh is LoadState.Error -> {
-            item(key = FOOTER_KEY) { FailedRow(error = refresh.error, onRetry = { items.retry() }) }
+            item(key = FOOTER_KEY) {
+                ListFailure(error = refresh.error.toSessionError(), onRetry = { items.retry() })
+            }
         }
 
         isEmpty && refresh is LoadState.NotLoading -> {
@@ -87,26 +85,4 @@ private fun EmptyRow(modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.labelLarge,
         textAlign = TextAlign.Center,
     )
-}
-
-/** What went wrong with the first load, and a button to try again. */
-@Composable
-private fun FailedRow(
-    error: Throwable,
-    onRetry: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier.fillMaxWidth().padding(FOOTER_PADDING),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(ROW_GAP),
-    ) {
-        Text(
-            text = stringResource(R.string.list_error, error.toSessionError().label()),
-            color = WiredTheme.colors.dim,
-            style = MaterialTheme.typography.labelLarge,
-            textAlign = TextAlign.Center,
-        )
-        BracketButton(label = stringResource(R.string.list_retry), onClick = onRetry)
-    }
 }
