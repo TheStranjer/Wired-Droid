@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsEqualTo
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -21,6 +20,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import kotlin.test.Test
 
@@ -28,7 +28,7 @@ import kotlin.test.Test
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class AvatarScreenshotTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = WiredComposeRule()
 
     @Test
     fun `draws the placeholder in every theme`() {

@@ -21,6 +21,13 @@ class LoggingModuleTest {
     }
 
     @Test
+    fun `keeps the debug trace in a debug build`() {
+        val buffer = LoggingModule.logBuffer()
+        buffer.log(LogLevel.Debug, "timeline", "load requested")
+        assertEquals(listOf("load requested"), buffer.entries.map { it.message })
+    }
+
+    @Test
     fun `redacts secrets on the way in`() {
         val buffer = LoggingModule.logBuffer()
         LoggingModule.logSink(buffer).log(LogLevel.Warn, "auth", "access_token=secret")

@@ -3,7 +3,6 @@ package zone.thewired.droid.shell
 import android.app.Application
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -19,6 +18,7 @@ import zone.thewired.droid.TestDoubles.account
 import zone.thewired.droid.TestDoubles.settingsViewModelFactory
 import zone.thewired.droid.TestDoubles.shellState
 import zone.thewired.droid.TestDoubles.signInViewModelFactory
+import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.navigation.WiredDroidApp
@@ -30,7 +30,7 @@ import kotlin.test.assertEquals
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ShellScreenshotTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = WiredComposeRule()
 
     private val state = mutableStateOf(shellState(accounts = emptyList()))
     private val switched = mutableListOf<AccountKey>()

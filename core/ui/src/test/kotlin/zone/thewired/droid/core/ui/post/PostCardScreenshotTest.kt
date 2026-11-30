@@ -3,7 +3,6 @@ package zone.thewired.droid.core.ui.post
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -12,6 +11,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
@@ -21,7 +21,7 @@ import kotlin.test.Test
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class PostCardScreenshotTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = WiredComposeRule()
 
     private fun show(
         post: Post,

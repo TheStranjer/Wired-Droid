@@ -9,7 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -17,6 +16,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import kotlin.test.Test
 import kotlin.time.Duration
@@ -30,7 +30,7 @@ import kotlin.time.Instant
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class RelativeTimeScreenshotTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = WiredComposeRule()
 
     private val now = Instant.parse("2026-11-29T12:00:00Z")
 

@@ -20,9 +20,15 @@
         lacks. It lives only in the jar's Java 11 overlay
         (META-INF/versions/11) and backs only jsoup.connect(); this app parses
         HTML with jsoup and never fetches with it.
+      - byte-buddy and jna-platform back kotlinx-coroutines-debug, the agent
+        that FailureDiagnostics (core/testing) attaches to the unit tests' JVM
+        to dump coroutines. They are on the test runtime classpath only, never
+        in the app, and they run on the JVM, where those packages exist.
     -->
     <issue id="InvalidPackage">
         <ignore regexp="ktor-utils-jvm" />
         <ignore regexp="jsoup-[0-9.]+\.jar" />
+        <ignore regexp="byte-buddy-[0-9.]+\.jar" />
+        <ignore regexp="jna-platform-[0-9.]+\.jar" />
     </issue>
 </lint>

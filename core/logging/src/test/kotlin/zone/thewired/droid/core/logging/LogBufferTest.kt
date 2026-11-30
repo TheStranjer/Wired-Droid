@@ -94,6 +94,22 @@ class LogBufferTest {
     }
 
     @Test
+    fun `keeps every level by default`() {
+        val buffer = LogBuffer(capacity = 10, clock = FakeClock())
+        LogLevel.entries.forEach { buffer.log(it, "t", it.name) }
+
+        assertEquals(LogLevel.entries, buffer.entries.map { it.level })
+    }
+
+    @Test
+    fun `drops entries below the minimum level`() {
+        val buffer = LogBuffer(capacity = 10, clock = FakeClock(), minimumLevel = LogLevel.Info)
+        LogLevel.entries.forEach { buffer.log(it, "t", it.name) }
+
+        assertEquals(listOf(LogLevel.Info, LogLevel.Warn, LogLevel.Error), buffer.entries.map { it.level })
+    }
+
+    @Test
     fun `exports only the header and a blank line when empty`() {
         assertEquals("head\n", LogBuffer(capacity = 1, clock = FakeClock()).export("head"))
     }

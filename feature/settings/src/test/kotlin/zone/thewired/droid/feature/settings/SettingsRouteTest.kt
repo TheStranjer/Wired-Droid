@@ -9,7 +9,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -17,6 +16,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.logging.LogBuffer
@@ -37,7 +37,7 @@ import kotlin.time.Clock
 @Config(qualifiers = "w360dp-h900dp")
 class SettingsRouteTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = WiredComposeRule()
 
     private val repository = FakeSettingsRepository()
     private val logBuffer = LogBuffer(capacity = 10, clock = Clock.System)

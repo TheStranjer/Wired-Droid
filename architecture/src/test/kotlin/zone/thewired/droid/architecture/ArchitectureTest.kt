@@ -106,6 +106,17 @@ class ArchitectureTest {
     }
 
     @Test
+    fun `Compose tests use WiredComposeRule, which explains its failures`() {
+        assertNone(
+            "Make the rule with WiredComposeRule() or WiredComposeRule.forActivity() (core/composetesting):",
+            project.files.filter { file ->
+                !file.moduleName.startsWith("core/composetesting") &&
+                    file.imports.any { COMPOSE_RULE_FACTORY.matches(it.name) }
+            },
+        )
+    }
+
+    @Test
     fun `test classes end with Test`() {
         val badNames =
             project.files
@@ -119,6 +130,10 @@ class ArchitectureTest {
 
     private companion object {
         const val ROOT = "zone.thewired.droid"
+
+        /** Compose's own test rule factories; only core/composetesting may call them. */
+        val COMPOSE_RULE_FACTORY =
+            Regex("""androidx\.compose\.ui\.test\.junit4\.(?:v2\.)?create(?:Android|Empty)?ComposeRule""")
 
         /** `zone.thewired.droid.protocol.<name>`. */
         const val PROTOCOL_PACKAGE_DEPTH = 5

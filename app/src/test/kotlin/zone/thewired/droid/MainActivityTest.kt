@@ -2,7 +2,6 @@ package zone.thewired.droid
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -15,6 +14,7 @@ import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.core.composetesting.WiredComposeRule
 import kotlin.test.Test
 
 @HiltAndroidTest
@@ -23,7 +23,7 @@ import kotlin.test.Test
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class MainActivityTest {
     private val hilt = HiltAndroidRule(this)
-    private val compose = createAndroidComposeRule<MainActivity>()
+    private val compose = WiredComposeRule.forActivity(MainActivity::class.java)
 
     @get:Rule
     val rules: RuleChain = RuleChain.outerRule(hilt).around(compose)

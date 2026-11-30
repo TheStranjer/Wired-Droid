@@ -90,7 +90,8 @@ core/richtext/          pure Kotlin: parses post HTML into a safe RichNode tree 
 core/datastore/         Android: DataStore-backed storage; the encrypted token store
 core/designsystem/      Android: the Wired themes, fonts and shared Compose components
 core/ui/                Android: Compose components that know about content (rich text, posts)
-core/testing/           pure Kotlin: test helpers (fixtures, mock HTTP); used only by tests
+core/testing/           pure Kotlin: test helpers (fixtures, mock HTTP, FailureDiagnostics); used only by tests
+core/composetesting/    Android: WiredComposeRule, the Compose test rule every UI test uses; used only by tests
 protocol/activitypub/   pure Kotlin: the fediverse through the Mastodon client API
 feature/<name>/         Android: one vertical slice per screen or flow (added by tickets)
 architecture/           Konsist tests over every module's sources
@@ -144,7 +145,7 @@ Much Android training data predates these; follow the right-hand column.
 | `SharedPreferences` | DataStore |
 | `kotlin-android` plugin, `kotlinOptions {}` | AGP's built-in Kotlin; compiler options live in `build-logic/` |
 | `compileSdk = 34`-style values in modules | the catalog's SDK levels, applied by `build-logic/` |
-| `createComposeRule()` from `junit4` | `androidx.compose.ui.test.junit4.v2.createComposeRule()` |
+| `createComposeRule()`, `createAndroidComposeRule()` | `WiredComposeRule()`, `WiredComposeRule.forActivity(...)` from `core/composetesting` (the v2 rule, plus failure diagnostics) |
 
 - Edge-to-edge is mandatory: every screen handles insets (`safeDrawingPadding()` or `Scaffold` insets).
 - ViewModels expose one immutable `UiState` as `StateFlow` and take events as functions; composables never call repositories.
@@ -187,6 +188,14 @@ Much Android training data predates these; follow the right-hand column.
 - **Never wait on real time.** Use `runTest` and virtual time, an injected `Clock` and dispatcher. No `Thread.sleep`, no real `delay`.
 - **No real network.** HTTP tests use `mockHttpClient` from `core/testing` with fixtures recorded from real servers under `src/test/resources`; a protocol test covers each supported server family and asserts they map to the same internal shape.
 - **Screenshot tests** (Roborazzi) cover every screen and shared component, in every theme where colour matters. The gate re-records the images into `src/test/screenshots/`, so a screen that fails to render fails the gate and every changed image shows up in the diff for a person to review. Never edit, add or delete those images by hand, and say in your report which screens you changed on purpose.
+
+### Breadcrumbs and failure diagnostics
+
+You never run the tests, so a failing test has to explain itself in the gate's output. Two things make it do so.
+
+- **Code leaves breadcrumbs.** Code that works asynchronously or across a boundary (view models, repositories, paging sources, session and account lookups, anything that waits) takes a `LogSink` (`core/logging`) and writes one `LogLevel.Debug` line per step: when the work starts, what came back, and when it fails. For example `load requested (home, refresh)`, `page arrived: 20 posts, next cursor present`, `load failed: NotFound`. Say what happened, with the values that decide what happens next; never secrets (`Redaction` runs on every entry, and the security rules above stand). The app's buffer drops `Debug` entries in release builds, so breadcrumbs cost nothing there.
+- **Tests print what was going on, only when they fail.** Every Compose test makes its rule with `WiredComposeRule()` (or `WiredComposeRule.forActivity(...)`) from `core/composetesting`; the architecture tests enforce it. Pass its `log` wherever the code under test takes a `LogSink`. A test without Compose that waits on coroutines uses `@get:Rule val diagnostics = FailureDiagnostics()` from `core/testing` and passes `diagnostics.log`. A passing test prints nothing. A failing one prints a report, which the gate shows under that test: the breadcrumbs with their times since the test started, what was on the screen, every live coroutine and the line it is suspended at, and the threads' stacks.
+- **Read the report before you change anything.** When a test timed out waiting for something, the last breadcrumb says how far the work got, and the coroutine dump says where it is stuck. If the report doesn't show enough to tell, add breadcrumbs at the steps in between; that is part of the fix.
 
 ## Releases and versioning
 
