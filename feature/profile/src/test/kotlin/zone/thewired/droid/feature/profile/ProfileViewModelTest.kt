@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.paging.SessionErrorException
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Relationship
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -65,7 +66,8 @@ class ProfileViewModelTest {
         accountId: String = "7",
         sessions: SessionProvider = SessionProvider { session },
         account: String = key.storageKey,
-    ) = ProfileViewModel(account = account, accountId = accountId, sessions = sessions)
+        log: LogSink = diagnostics.log,
+    ) = ProfileViewModel(account = account, accountId = accountId, sessions = sessions, log = log)
 
     /** Collects the view model's events as a screen would; the list grows as events arrive. */
     private fun TestScope.collectEvents(viewModel: ProfileViewModel): List<ProfileEvent> {
@@ -266,6 +268,44 @@ class ProfileViewModelTest {
             session.profiles.posts = { _, _ -> Outcome.Failure(SessionError.NotFound) }
             val failure = loadError(newViewModel())
             assertEquals(SessionError.NotFound, assertIs<SessionErrorException>(failure).error)
+        }
+
+    @Test
+    fun `leaves breadcrumbs for a page and a failure`() =
+        runTest(dispatcher) {
+            val lines = mutableListOf<String>()
+            val sink = LogSink { _, _, message -> lines += message }
+            newViewModel(log = sink).posts.asSnapshot()
+            session.profiles.posts = { _, _ -> Outcome.Failure(SessionError.NotFound) }
+            assertIs<SessionErrorException>(loadError(newViewModel(log = sink)))
+            assertTrue("page requested (first)" in lines)
+            assertTrue("page arrived: 2 items, next cursor absent" in lines)
+            assertTrue(lines.any { it.startsWith("page failed:") })
+        }
+
+    @Test
+    fun `leaves breadcrumbs for the profile, a follow, a vote and a missing session`() =
+        runTest(dispatcher) {
+            val lines = mutableListOf<String>()
+            val sink = LogSink { _, _, message -> lines += message }
+            session.profiles.setFollowing = { _, _ -> Outcome.Failure(SessionError.NotFound) }
+            session.publishing.vote = { _, _ -> Outcome.Failure(SessionError.NotFound) }
+            val viewModel = newViewModel(log = sink)
+            runCurrent()
+            viewModel.toggleFollow()
+            viewModel.onPostAction(first, PostAction.Vote(choices = listOf(0)))
+            runCurrent()
+            session.profiles.profile = { Outcome.Failure(SessionError.NotFound) }
+            viewModel.reload()
+            runCurrent()
+            assertIs<SessionErrorException>(loadError(newViewModel(sessions = SessionProvider { null }, log = sink)))
+            assertTrue("profile requested" in lines)
+            assertTrue("profile arrived" in lines)
+            assertTrue(lines.any { it.startsWith("profile failed:") })
+            assertTrue("follow change requested" in lines)
+            assertTrue(lines.any { it.startsWith("follow change failed:") })
+            assertTrue(lines.any { it.startsWith("vote failed:") })
+            assertTrue("no session for the account" in lines)
         }
 
     @Test

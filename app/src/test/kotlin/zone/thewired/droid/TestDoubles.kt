@@ -323,7 +323,12 @@ internal object TestDoubles {
         }
         session.profiles.posts = { _, _ -> Outcome.Success(Page(items = listOf(post), next = null, previous = null)) }
         val viewModel =
-            ProfileViewModel(account = owner.storageKey, accountId = accountId, sessions = SessionProvider { session })
+            ProfileViewModel(
+                account = owner.storageKey,
+                accountId = accountId,
+                sessions = SessionProvider { session },
+                log = LogSink { _, _, _ -> },
+            )
         return viewModelFactory { initializer { viewModel } }
     }
 
