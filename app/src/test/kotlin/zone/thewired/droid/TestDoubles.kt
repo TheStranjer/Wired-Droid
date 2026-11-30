@@ -13,17 +13,24 @@ import zone.thewired.droid.core.datastore.AppSettingsRepository
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.logging.LogBuffer
 import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.core.model.Author
+import zone.thewired.droid.core.model.Chat
+import zone.thewired.droid.core.model.ChatMessage
+import zone.thewired.droid.core.model.ConversationSummary
 import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.ProtocolId
 import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.ServerLimits
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.feature.dms.ChatViewModel
+import zone.thewired.droid.feature.dms.MessagesViewModel
 import zone.thewired.droid.feature.settings.DeviceInfo
 import zone.thewired.droid.feature.settings.SettingsViewModel
 import zone.thewired.droid.feature.signin.SignInStarter
@@ -31,6 +38,7 @@ import zone.thewired.droid.feature.signin.SignInViewModel
 import zone.thewired.droid.feature.timeline.TimelineViewModel
 import zone.thewired.droid.shell.ShellUiState
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 /** Shared fakes and sample values of this module's tests. */
 internal object TestDoubles {
@@ -86,6 +94,60 @@ internal object TestDoubles {
         session.timelines.timeline = { _, _ -> Outcome.Success(Page(items = posts, next = null, previous = null)) }
         val viewModel =
             TimelineViewModel(account = owner.storageKey, initialKind = kind, sessions = SessionProvider { session })
+        return viewModelFactory { initializer { viewModel } }
+    }
+
+    /** The other account of the sample conversation and chat, without an avatar. */
+    private fun friend(): Author =
+        SampleData.author("2").copy(displayName = "Friend", avatarUrl = null, emojis = emptyList())
+
+    /** A message with the text "Hello chat" that the friend sent in the chat `c1`. */
+    private fun chatMessage(): ChatMessage =
+        ChatMessage(
+            id = "m1",
+            chatId = "c1",
+            authorId = friend().id,
+            content = "<p>Hello chat</p>",
+            createdAt = Instant.fromEpochSeconds(1_700_000_000L),
+            attachment = null,
+            emojis = emptyList(),
+            isUnread = false,
+        )
+
+    /**
+     * A factory of a messages view model of the first test account whose server has chats when [hasChats]
+     * is true; it serves one conversation with the text "Hello direct" and one chat with the text "Hello chat".
+     */
+    fun messagesViewModelFactory(hasChats: Boolean = false): ViewModelProvider.Factory {
+        val owner = account("1").key
+        val features = if (hasChats) setOf(Capability.ChatMessages) else emptySet()
+        val session = FakeAccountSession(account = owner, capabilities = Capabilities(features))
+        val post = timelinePost().copy(id = "p1", content = "<p>Hello direct</p>", author = friend())
+        val conversation =
+            ConversationSummary(id = "d1", participants = listOf(friend()), lastPost = post, isUnread = true)
+        val chat =
+            Chat(
+                id = "c1",
+                participant = friend(),
+                lastMessage = chatMessage(),
+                unreadCount = 2,
+                updatedAt = Instant.fromEpochSeconds(1_700_000_000L),
+            )
+        session.directMessages.conversations =
+            { Outcome.Success(Page(listOf(conversation), next = null, previous = null)) }
+        session.directMessages.chats = { Outcome.Success(Page(listOf(chat), next = null, previous = null)) }
+        val viewModel = MessagesViewModel(account = owner.storageKey, sessions = SessionProvider { session })
+        return viewModelFactory { initializer { viewModel } }
+    }
+
+    /** A factory of a chat view model of the chat `c1` of the first test account, with the message "Hello chat". */
+    fun chatViewModelFactory(): ViewModelProvider.Factory {
+        val owner = account("1").key
+        val session = FakeAccountSession(account = owner, capabilities = Capabilities(setOf(Capability.ChatMessages)))
+        session.directMessages.chatMessages = { _, _ ->
+            Outcome.Success(Page(listOf(chatMessage()), next = null, previous = null))
+        }
+        val viewModel = ChatViewModel(account = owner.storageKey, chatId = "c1", sessions = SessionProvider { session })
         return viewModelFactory { initializer { viewModel } }
     }
 

@@ -1,0 +1,124 @@
+package zone.thewired.droid.feature.dms
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
+import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.core.composetesting.WiredComposeRule
+import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.ChatMessage
+import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.Page
+import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.testing.FakeAccountSession
+import zone.thewired.droid.core.testing.SampleData
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ChatRouteTest {
+    @get:Rule
+    val compose = WiredComposeRule()
+
+    private val key = SampleData.accountKey()
+    private val session = FakeAccountSession(account = key)
+    private val opened = mutableListOf<String>()
+
+    private fun show(
+        shown: List<ChatMessage> = listOf(DmsFixtures.message()),
+        isUriOpenable: Boolean = true,
+        awaitedText: String = "Hello chat",
+    ) {
+        session.directMessages.chatMessages = { _, _ -> Outcome.Success(Page(shown, next = null, previous = null)) }
+        session.directMessages.chats = {
+            Outcome.Success(Page(listOf(DmsFixtures.chat(id = "c1")), next = null, previous = null))
+        }
+        val viewModel = ChatViewModel(account = key.storageKey, chatId = "c1", sessions = SessionProvider { session })
+        val uriHandler =
+            object : UriHandler {
+                override fun openUri(uri: String) {
+                    require(isUriOpenable) { "Nothing opens $uri" }
+                    opened += uri
+                }
+            }
+        compose.setContent {
+            CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+                WiredTheme {
+                    ChatRoute(
+                        account = key.storageKey,
+                        chatId = "c1",
+                        viewModelFactory = viewModelFactory { initializer { viewModel } },
+                    )
+                }
+            }
+        }
+        compose.waitUntilAtLeastOneExists(hasText(awaitedText, substring = true), timeoutMillis = WAIT_MILLIS)
+    }
+
+    private fun loadedMessages(): Int = session.directMessages.calls.count { call -> call == "chatMessages c1 null" }
+
+    @Test
+    fun `shows the messages under the handle of the other account`() {
+        show()
+        compose.waitUntilAtLeastOneExists(hasText("> @user2@example.com"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("Hello chat").assertIsDisplayed()
+        compose.onNodeWithContentDescription("send").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `sends what was typed`() {
+        session.directMessages.sendChatMessage = { _, _ -> Outcome.Success(DmsFixtures.message(id = "m9")) }
+        show()
+        compose.onNode(hasSetTextAction()).performTextInput("hello")
+        compose.onNodeWithContentDescription("send").performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { "sendChatMessage c1 hello" in session.directMessages.calls }
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { loadedMessages() == 2 }
+    }
+
+    @Test
+    fun `says so when sending fails`() {
+        session.directMessages.sendChatMessage = { _, _ -> Outcome.Failure(SessionError.NotFound) }
+        show()
+        compose.onNode(hasSetTextAction()).performTextInput("hello")
+        compose.onNodeWithContentDescription("send").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("that did not work"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("that did not work").assertIsDisplayed()
+    }
+
+    @Test
+    fun `opens a web address outside the app`() {
+        val content = """<p>See <a href="https://x.example/p">page</a></p>"""
+        show(shown = listOf(DmsFixtures.message(content = content)), awaitedText = "See")
+        compose.onNodeWithText("See", substring = true, useUnmergedTree = true).performFirstLinkClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { opened.isNotEmpty() }
+        assertEquals(listOf("https://x.example/p"), opened)
+    }
+
+    @Test
+    fun `says so when nothing can open a web address`() {
+        val content = """<p>See <a href="https://x.example/p">page</a></p>"""
+        show(shown = listOf(DmsFixtures.message(content = content)), isUriOpenable = false, awaitedText = "See")
+        compose.onNodeWithText("See", substring = true, useUnmergedTree = true).performFirstLinkClick()
+        compose.waitUntilAtLeastOneExists(hasText("that did not work"), timeoutMillis = WAIT_MILLIS)
+        assertEquals(emptyList(), opened)
+    }
+}
+
+/** How long a test lets the view model and the pager do their work on their own threads before it gives up. */
+private const val WAIT_MILLIS = 10_000L

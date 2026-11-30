@@ -18,7 +18,6 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
-import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.ui.R
 
 /** The space around the rows below the posts. */
@@ -30,14 +29,17 @@ private val ROW_GAP = 8.dp
 /** The key of the row below the posts. */
 private const val FOOTER_KEY = "wired:list:footer"
 
-/** Adds the row below the posts that tells what the list is doing, if there is anything to tell. */
-internal fun LazyListScope.postListFooter(posts: LazyPagingItems<Post>) {
-    val refresh = posts.loadState.refresh
-    val append = posts.loadState.append
-    val isEmpty = posts.itemCount == 0
+/**
+ * Adds the row below the paged [items] that tells what the list is doing, if there is anything to
+ * tell: a progress bar, a retry button, an empty message or the error of a failed first load.
+ */
+public fun <T : Any> LazyListScope.pagedListFooter(items: LazyPagingItems<T>) {
+    val refresh = items.loadState.refresh
+    val append = items.loadState.append
+    val isEmpty = items.itemCount == 0
     when {
         isEmpty && refresh is LoadState.Error -> {
-            item(key = FOOTER_KEY) { FailedRow(error = refresh.error, onRetry = { posts.retry() }) }
+            item(key = FOOTER_KEY) { FailedRow(error = refresh.error, onRetry = { items.retry() }) }
         }
 
         isEmpty && refresh is LoadState.NotLoading -> {
@@ -49,7 +51,7 @@ internal fun LazyListScope.postListFooter(posts: LazyPagingItems<Post>) {
         }
 
         append is LoadState.Error -> {
-            item(key = FOOTER_KEY) { RetryRow(onRetry = { posts.retry() }) }
+            item(key = FOOTER_KEY) { RetryRow(onRetry = { items.retry() }) }
         }
     }
 }

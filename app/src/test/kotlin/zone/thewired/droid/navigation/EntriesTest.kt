@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -20,6 +21,8 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.TestDoubles.chatViewModelFactory
+import zone.thewired.droid.TestDoubles.messagesViewModelFactory
 import zone.thewired.droid.TestDoubles.settingsViewModelFactory
 import zone.thewired.droid.TestDoubles.signInViewModelFactory
 import zone.thewired.droid.TestDoubles.timelineViewModelFactory
@@ -27,6 +30,7 @@ import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.data.signin.BeginResult
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.protocol.session.TimelineKind
+import zone.thewired.droid.navigation.entries.chatEntry
 import zone.thewired.droid.navigation.entries.composeEntry
 import zone.thewired.droid.navigation.entries.directMessagesEntry
 import zone.thewired.droid.navigation.entries.hashtagEntry
@@ -56,10 +60,13 @@ class EntriesTest {
         key: NavKey,
         signInResult: BeginResult = BeginResult.Unsupported(reasons = emptyList()),
         timelineKind: TimelineKind = TimelineKind.Home,
+        hasChats: Boolean = false,
     ) {
         val settingsFactory = settingsViewModelFactory()
         val signInFactory = signInViewModelFactory(signInResult)
         val timelineFactory = timelineViewModelFactory(timelineKind)
+        val messagesFactory = messagesViewModelFactory(hasChats)
+        val chatFactory = chatViewModelFactory()
         val launcher = BrowserLauncher { _, url -> opened += url }
         compose.setContent {
             val backStack = remember { mutableStateListOf(key) }
@@ -75,7 +82,8 @@ class EntriesTest {
                             hashtagEntry(navigator, timelineFactory)
                             notificationsEntry(navigator)
                             searchEntry(navigator)
-                            directMessagesEntry(navigator)
+                            directMessagesEntry(navigator, messagesFactory)
+                            chatEntry(chatFactory)
                             profileEntry(navigator)
                             threadEntry(navigator)
                             composeEntry(navigator)
@@ -141,7 +149,39 @@ class EntriesTest {
     fun `search shows its placeholder`() = assertShows(Search("a"), "> search the fediverse")
 
     @Test
-    fun `direct messages shows its placeholder`() = assertShows(DirectMessages("a"), "> messages")
+    fun `direct messages shows the conversations of a server without chats`() {
+        showEntry(DirectMessages("a"))
+        compose.onNodeWithText("Hello direct").assertIsDisplayed()
+        compose.onNodeWithContentDescription("chats").assertDoesNotExist()
+    }
+
+    @Test
+    fun `direct messages shows the chats of a server with chats`() {
+        showEntry(DirectMessages("a"), hasChats = true)
+        compose.onNodeWithText("Hello chat").assertIsDisplayed()
+        compose.onNodeWithContentDescription("chats").assertIsSelected()
+    }
+
+    @Test
+    fun `a conversation of the direct messages opens its thread`() {
+        showEntry(DirectMessages("a"))
+        compose.onNodeWithText("Hello direct").performClick()
+        compose.onNodeWithText("> thread").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a chat of the direct messages opens the chat`() {
+        showEntry(DirectMessages("a"), hasChats = true)
+        compose.onNodeWithText("Hello chat").performClick()
+        compose.onNode(hasSetTextAction()).assertIsDisplayed()
+    }
+
+    @Test
+    fun `chat shows the messages of the chat and a field to write the next one`() {
+        showEntry(Chat("a", "c1"))
+        compose.onNodeWithText("Hello chat").assertIsDisplayed()
+        compose.onNode(hasSetTextAction()).assertIsDisplayed()
+    }
 
     @Test
     fun `profile shows its placeholder`() = assertShows(Profile("a", "1"), "> profile")

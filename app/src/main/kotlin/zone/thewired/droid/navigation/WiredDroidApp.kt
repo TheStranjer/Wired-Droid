@@ -16,6 +16,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.navigation.entries.chatEntry
 import zone.thewired.droid.navigation.entries.composeEntry
 import zone.thewired.droid.navigation.entries.directMessagesEntry
 import zone.thewired.droid.navigation.entries.hashtagEntry
@@ -37,8 +38,9 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * The app's navigation (decision 8): one Navigation 3 back stack inside the shell's chrome.
  * It starts at the active account's [Home], or at [SignIn] without one, and starts over
  * whenever the active account changes. While [ShellUiState.isLoading] it shows only the background.
- * [settingsViewModelFactory], [signInViewModelFactory] and [timelineViewModelFactory] build those
- * screens' view models when they are not null; Hilt does otherwise. The sign-in page opens through
+ * [settingsViewModelFactory], [signInViewModelFactory], [timelineViewModelFactory],
+ * [messagesViewModelFactory] and [chatViewModelFactory] build those screens' view models when they are
+ * not null; Hilt does otherwise. The sign-in page opens through
  * [browserLauncher].
  */
 @Composable
@@ -51,6 +53,8 @@ fun WiredDroidApp(
     settingsViewModelFactory: ViewModelProvider.Factory? = null,
     signInViewModelFactory: ViewModelProvider.Factory? = null,
     timelineViewModelFactory: ViewModelProvider.Factory? = null,
+    messagesViewModelFactory: ViewModelProvider.Factory? = null,
+    chatViewModelFactory: ViewModelProvider.Factory? = null,
 ) {
     if (state.isLoading) {
         Box(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background))
@@ -67,6 +71,8 @@ fun WiredDroidApp(
                         settingsViewModelFactory = settingsViewModelFactory,
                         signInViewModelFactory = signInViewModelFactory,
                         timelineViewModelFactory = timelineViewModelFactory,
+                        messagesViewModelFactory = messagesViewModelFactory,
+                        chatViewModelFactory = chatViewModelFactory,
                     ),
                 modifier = modifier,
             )
@@ -107,7 +113,8 @@ private fun ShellNavigation(
                     hashtagEntry(navigator, dependencies.timelineViewModelFactory)
                     notificationsEntry(navigator)
                     searchEntry(navigator)
-                    directMessagesEntry(navigator)
+                    directMessagesEntry(navigator, dependencies.messagesViewModelFactory)
+                    chatEntry(dependencies.chatViewModelFactory)
                     profileEntry(navigator)
                     threadEntry(navigator)
                     composeEntry(navigator)
