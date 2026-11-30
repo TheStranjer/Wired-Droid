@@ -68,6 +68,9 @@ clean() {
     -e '/^> Run with --/d' \
     -e '/^> Get more help at/d' \
     -e '/^BUILD FAILED in/d' \
+    -e '/^There were [0-9]+ compiler errors found during analysis/d' \
+    -e '/^Run detekt CLI with --debug/d' \
+    -e '/^Successfully generated [a-z]+ at /d' \
     -e '/^[[:space:]]*$/d' \
     "$1"
 }
