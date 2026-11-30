@@ -18,6 +18,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.TestDoubles.account
 import zone.thewired.droid.TestDoubles.notificationsViewModelFactory
+import zone.thewired.droid.TestDoubles.profileViewModelFactory
 import zone.thewired.droid.TestDoubles.settingsViewModelFactory
 import zone.thewired.droid.TestDoubles.shellState
 import zone.thewired.droid.TestDoubles.signInViewModelFactory
@@ -43,6 +44,7 @@ class ShellScreenshotTest {
     private val signInFactory = signInViewModelFactory()
     private val timelineFactory = timelineViewModelFactory()
     private val notificationsFactory = notificationsViewModelFactory()
+    private val profileFactory = profileViewModelFactory()
 
     private fun show(initial: ShellUiState) {
         state.value = initial
@@ -56,6 +58,7 @@ class ShellScreenshotTest {
                     signInViewModelFactory = signInFactory,
                     timelineViewModelFactory = timelineFactory,
                     notificationsViewModelFactory = notificationsFactory,
+                    profileViewModelFactory = profileFactory,
                 )
             }
         }

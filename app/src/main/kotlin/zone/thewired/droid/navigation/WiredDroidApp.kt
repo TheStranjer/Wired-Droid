@@ -40,9 +40,9 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * whenever the active account changes. While [ShellUiState.isLoading] it shows only the background.
  * [composeViewModelFactory], [settingsViewModelFactory], [signInViewModelFactory],
  * [timelineViewModelFactory], [searchViewModelFactory], [messagesViewModelFactory],
- * [chatViewModelFactory], [mediaViewModelFactory], [threadViewModelFactory] and
- * [notificationsViewModelFactory] build those screens' view models when they are not null;
- * Hilt does otherwise. The sign-in page opens through [browserLauncher].
+ * [chatViewModelFactory], [mediaViewModelFactory], [threadViewModelFactory],
+ * [notificationsViewModelFactory] and [profileViewModelFactory] build those screens' view models
+ * when they are not null; Hilt does otherwise. The sign-in page opens through [browserLauncher].
  */
 @Composable
 fun WiredDroidApp(
@@ -61,6 +61,7 @@ fun WiredDroidApp(
     chatViewModelFactory: ViewModelProvider.Factory? = null,
     threadViewModelFactory: ViewModelProvider.Factory? = null,
     notificationsViewModelFactory: ViewModelProvider.Factory? = null,
+    profileViewModelFactory: ViewModelProvider.Factory? = null,
 ) {
     if (state.isLoading) {
         Box(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background))
@@ -84,6 +85,7 @@ fun WiredDroidApp(
                         chatViewModelFactory = chatViewModelFactory,
                         threadViewModelFactory = threadViewModelFactory,
                         notificationsViewModelFactory = notificationsViewModelFactory,
+                        profileViewModelFactory = profileViewModelFactory,
                     ),
                 modifier = modifier,
             )
@@ -126,7 +128,7 @@ private fun ShellNavigation(
                     searchEntry(navigator, dependencies.searchViewModelFactory)
                     directMessagesEntry(navigator, dependencies.messagesViewModelFactory)
                     chatEntry(dependencies.chatViewModelFactory)
-                    profileEntry(navigator)
+                    profileEntry(navigator, dependencies.profileViewModelFactory)
                     threadEntry(navigator, dependencies.threadViewModelFactory)
                     composeEntry(navigator, dependencies.composeViewModelFactory)
                     settingsEntry(navigator, dependencies.settingsViewModelFactory)

@@ -1,0 +1,17 @@
+package zone.thewired.droid.feature.profile
+
+import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.ui.post.PostAction
+import zone.thewired.droid.core.ui.richtext.RichLink
+
+/** What the profile screen can ask for, bundled so the screen takes one parameter for them. */
+internal data class ProfileActions(
+    /** Follows the account, or unfollows it. */
+    val onToggleFollow: () -> Unit,
+    /** Does something with a post, such as favouriting it. */
+    val onAction: (Post, PostAction) -> Unit,
+    /** Loads the profile again after it failed. */
+    val onRetry: () -> Unit,
+    /** Follows a link of the bio or of a field. */
+    val onLinkClick: (RichLink) -> Unit,
+)
