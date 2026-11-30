@@ -67,6 +67,11 @@ public class SettingsViewModel
             viewModelScope.launch { if (isEnabled) push.enable() else push.disable() }
         }
 
+        /** Turns push on when the person granted the notification permission; a refusal leaves it off. */
+        public fun onNotificationPermission(isGranted: Boolean) {
+            if (isGranted) setPushEnabled(true)
+        }
+
         /** Builds the diagnostics text and asks the screen to share it. */
         public fun shareLogs() {
             viewModelScope.launch { eventChannel.send(SettingsEvent.Share(text = diagnosticsText())) }

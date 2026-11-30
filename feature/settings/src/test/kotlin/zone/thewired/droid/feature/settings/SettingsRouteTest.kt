@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.settings
 
+import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
@@ -12,9 +13,11 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
@@ -90,10 +93,33 @@ class SettingsRouteTest {
 
     @Test
     fun `toggles push through the view model`() {
+        grantNotificationPermission()
         show()
         compose.onNodeWithText("push notifications").performClick()
         compose.waitUntil { push.calls == listOf("enable") }
         compose.onNodeWithText("push is on for every account").assertIsDisplayed()
+    }
+
+    @Test
+    fun `with the permission granted, the push switch turns push on`() {
+        grantNotificationPermission()
+        show()
+        compose.onNodeWithText("push notifications").performClick()
+        compose.waitUntil { push.calls == listOf("enable") }
+    }
+
+    @Test
+    fun `without the permission, the push switch asks for it and leaves push off`() {
+        show()
+        compose.onNodeWithText("push notifications").performClick()
+        compose.waitForIdle()
+        assertEquals(emptyList(), push.calls)
+    }
+
+    /** Grants the notification permission to the application under test. */
+    private fun grantNotificationPermission() {
+        val application = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(application).grantPermissions(NOTIFICATION_PERMISSION)
     }
 
     @Test

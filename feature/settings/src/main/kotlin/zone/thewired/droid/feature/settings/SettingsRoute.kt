@@ -1,6 +1,9 @@
 package zone.thewired.droid.feature.settings
 
+import android.Manifest
 import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,13 +31,24 @@ public fun SettingsRoute(
             }
         }
     }
+    val permission =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.RequestPermission(),
+            onResult = viewModel::onNotificationPermission,
+        )
     val actions =
-        remember(viewModel) {
+        remember(viewModel, context, permission) {
             SettingsActions(
                 onSelectTheme = viewModel::selectTheme,
                 onSetAvatars = viewModel::setAvatarsShown,
                 onSetMedia = viewModel::setMediaShown,
-                onSetPush = viewModel::setPushEnabled,
+                onSetPush = { isEnabled ->
+                    if (isEnabled && needsNotificationPermission(context)) {
+                        permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        viewModel.setPushEnabled(isEnabled)
+                    }
+                },
                 onShareLogs = viewModel::shareLogs,
             )
         }
