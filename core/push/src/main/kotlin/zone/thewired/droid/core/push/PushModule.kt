@@ -28,4 +28,8 @@ internal object PushModule {
         @ApplicationContext context: Context,
         keyManager: KeyManager,
     ): UnifiedPushGateway = ConnectorPushGateway(context = context, keyManager = keyManager)
+
+    /** The registrar, as the switch the settings screen uses. */
+    @Provides
+    fun pushSwitch(registrar: PushRegistrar): PushSwitch = registrar
 }
