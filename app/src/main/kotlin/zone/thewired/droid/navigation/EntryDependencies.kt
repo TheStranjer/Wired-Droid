@@ -16,4 +16,8 @@ internal data class EntryDependencies(
     val signInViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the view model of a timeline, or null to let Hilt do it. */
     val timelineViewModelFactory: ViewModelProvider.Factory?,
+    /** Builds the view model of the list of messages, or null to let Hilt do it. */
+    val messagesViewModelFactory: ViewModelProvider.Factory?,
+    /** Builds the view model of a chat, or null to let Hilt do it. */
+    val chatViewModelFactory: ViewModelProvider.Factory?,
 )

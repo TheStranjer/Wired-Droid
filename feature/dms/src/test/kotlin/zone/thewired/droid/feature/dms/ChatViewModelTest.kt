@@ -1,0 +1,249 @@
+package zone.thewired.droid.feature.dms
+
+import androidx.paging.testing.asSnapshot
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.Rule
+import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.model.ChatMessage
+import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.Page
+import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.testing.FailureDiagnostics
+import zone.thewired.droid.core.testing.FakeAccountSession
+import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.core.ui.richtext.RichLink
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ChatViewModelTest {
+    @get:Rule
+    val diagnostics = FailureDiagnostics()
+
+    private val dispatcher = StandardTestDispatcher()
+    private val key = SampleData.accountKey()
+    private val session = FakeAccountSession(account = key)
+    private val older = DmsFixtures.message(id = "m1")
+    private val newer = DmsFixtures.message(id = "m2", authorId = DmsFixtures.OWN_ID, content = "<p>Hello back</p>")
+    private val sent = DmsFixtures.message(id = "m3", authorId = DmsFixtures.OWN_ID, content = "<p>hello</p>")
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+        session.directMessages.chatMessages = { _, _ -> page(newer, older) }
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun page(vararg messages: ChatMessage): Outcome<Page<ChatMessage>> =
+        Outcome.Success(Page(messages.toList(), next = null, previous = null))
+
+    private fun newViewModel(
+        sessions: SessionProvider = SessionProvider { session },
+        account: String = key.storageKey,
+    ) = ChatViewModel(account = account, chatId = "c1", sessions = sessions)
+
+    /** Collects the view model's events as a screen would; the list grows as events arrive. */
+    private fun TestScope.collectEvents(viewModel: ChatViewModel): List<ChatEvent> {
+        val events = mutableListOf<ChatEvent>()
+        backgroundScope.launch { viewModel.events.collect { events += it } }
+        runCurrent()
+        return events
+    }
+
+    @Test
+    fun `loads the first page of messages of the chat`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            assertEquals(listOf(newer, older), viewModel.messages.asSnapshot())
+            assertEquals(1, session.directMessages.calls.count { it == "chatMessages c1 null" })
+        }
+
+    @Test
+    fun `knows the account that reads`() =
+        runTest(dispatcher) {
+            assertEquals("1", newViewModel().ownId)
+            assertNull(newViewModel(account = "garbage").ownId)
+        }
+
+    @Test
+    fun `takes the other account from the matching chat`() =
+        runTest(dispatcher) {
+            val lain = DmsFixtures.author(id = "2", name = "Lain")
+            session.directMessages.chats = {
+                val others = DmsFixtures.chat(id = "c0", participant = DmsFixtures.author(id = "3", name = "Eiri"))
+                Outcome.Success(Page(listOf(others, DmsFixtures.chat(id = "c1", participant = lain)), null, null))
+            }
+            val viewModel = newViewModel()
+            assertNull(viewModel.participant.value)
+            runCurrent()
+            assertEquals(lain, viewModel.participant.value)
+        }
+
+    @Test
+    fun `leaves the other account unknown when the chat is not on the first page`() =
+        runTest(dispatcher) {
+            session.directMessages.chats = {
+                Outcome.Success(Page(listOf(DmsFixtures.chat(id = "c0")), next = null, previous = null))
+            }
+            val viewModel = newViewModel()
+            runCurrent()
+            assertNull(viewModel.participant.value)
+        }
+
+    @Test
+    fun `leaves the other account unknown when the chats fail`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            runCurrent()
+            assertNull(viewModel.participant.value)
+            assertEquals(listOf("chats null"), session.directMessages.calls)
+        }
+
+    @Test
+    fun `leaves the other account unknown without a session`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel(sessions = SessionProvider { null })
+            runCurrent()
+            assertNull(viewModel.participant.value)
+        }
+
+    @Test
+    fun `keeps what is typed`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            viewModel.onDraftChange("hel")
+            assertEquals("hel", viewModel.draft.value)
+        }
+
+    @Test
+    fun `sends the trimmed draft, clears it and loads the messages again`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            assertEquals(listOf(newer, older), viewModel.messages.asSnapshot())
+            session.directMessages.sendChatMessage = { _, _ ->
+                session.directMessages.chatMessages = { _, _ -> page(sent, newer, older) }
+                Outcome.Success(sent)
+            }
+            viewModel.onDraftChange("  hello \n")
+            viewModel.send()
+            runCurrent()
+            assertEquals("", viewModel.draft.value)
+            assertEquals(false, viewModel.sending.value)
+            assertEquals(listOf(sent, newer, older), viewModel.messages.asSnapshot())
+            assertEquals(1, session.directMessages.calls.count { it == "sendChatMessage c1 hello" })
+            assertEquals(2, session.directMessages.calls.count { it == "chatMessages c1 null" })
+        }
+
+    @Test
+    fun `keeps what was typed while the message was on its way`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            session.directMessages.sendChatMessage = { _, _ -> Outcome.Success(sent) }
+            viewModel.onDraftChange("hello")
+            viewModel.send()
+            viewModel.onDraftChange("hello again")
+            runCurrent()
+            assertEquals("hello again", viewModel.draft.value)
+        }
+
+    @Test
+    fun `keeps the draft and says so when sending fails`() =
+        runTest(dispatcher) {
+            session.directMessages.sendChatMessage = { _, _ -> Outcome.Failure(SessionError.Unauthorized) }
+            val viewModel = newViewModel()
+            val events = collectEvents(viewModel)
+            viewModel.onDraftChange("hello")
+            viewModel.send()
+            runCurrent()
+            assertEquals("hello", viewModel.draft.value)
+            assertEquals(false, viewModel.sending.value)
+            assertEquals(listOf<ChatEvent>(ChatEvent.ShowError(SessionError.Unauthorized)), events)
+        }
+
+    @Test
+    fun `says so when sending without a session`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel(sessions = SessionProvider { null })
+            val events = collectEvents(viewModel)
+            viewModel.onDraftChange("hello")
+            viewModel.send()
+            runCurrent()
+            assertEquals("hello", viewModel.draft.value)
+            assertEquals(listOf<ChatEvent>(ChatEvent.ShowError(SessionError.Unauthorized)), events)
+        }
+
+    @Test
+    fun `sends nothing for a blank draft`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            viewModel.send()
+            viewModel.onDraftChange(" \n\t ")
+            viewModel.send()
+            runCurrent()
+            assertEquals(emptyList(), session.directMessages.calls.filter { it.startsWith("sendChatMessage") })
+            assertEquals(false, viewModel.sending.value)
+        }
+
+    @Test
+    fun `sends once while a message is on its way`() =
+        runTest(dispatcher) {
+            val answer = CompletableDeferred<Outcome<ChatMessage>>()
+            session.directMessages.sendChatMessage = { _, _ -> answer.await() }
+            val viewModel = newViewModel()
+            viewModel.onDraftChange("hello")
+            viewModel.send()
+            viewModel.send()
+            runCurrent()
+            assertEquals(true, viewModel.sending.value)
+            assertEquals(1, session.directMessages.calls.count { it.startsWith("sendChatMessage") })
+            answer.complete(Outcome.Success(sent))
+            runCurrent()
+            assertEquals(false, viewModel.sending.value)
+        }
+
+    @Test
+    fun `opens the address of each kind of link`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            val events = collectEvents(viewModel)
+            viewModel.onLinkClick(RichLink.Url(url = "https://x.example/p"))
+            viewModel.onLinkClick(RichLink.Mention(url = "https://x.example/@lain", text = "@lain"))
+            viewModel.onLinkClick(RichLink.Hashtag(name = "wired", url = "https://x.example/tags/wired"))
+            runCurrent()
+            assertEquals(
+                listOf<ChatEvent>(
+                    ChatEvent.OpenUrl("https://x.example/p"),
+                    ChatEvent.OpenUrl("https://x.example/@lain"),
+                    ChatEvent.OpenUrl("https://x.example/tags/wired"),
+                ),
+                events,
+            )
+        }
+
+    @Test
+    fun `opens the file of a message`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            val events = collectEvents(viewModel)
+            val attachment = DmsFixtures.attachment()
+            viewModel.onOpenAttachment(attachment)
+            runCurrent()
+            assertEquals(listOf<ChatEvent>(ChatEvent.OpenUrl(attachment.url)), events)
+        }
+}
