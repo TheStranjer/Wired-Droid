@@ -12,6 +12,8 @@ import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.ServerLimits
+import zone.thewired.droid.core.push.PushStatus
+import zone.thewired.droid.core.push.PushSwitch
 
 /** Shared fakes and sample values of this module's tests. */
 internal object SettingsTestDoubles {
@@ -52,6 +54,22 @@ internal object SettingsTestDoubles {
 
         override suspend fun setActive(key: AccountKey) {
             activeAccount.value = accounts.value.firstOrNull { it.key == key }
+        }
+    }
+
+    /** A push switch that records what was asked and whose status a test sets. */
+    class FakePushSwitch : PushSwitch {
+        override val status = MutableStateFlow<PushStatus>(PushStatus.Off)
+        val calls = mutableListOf<String>()
+
+        override suspend fun enable() {
+            calls += "enable"
+            status.value = PushStatus.On
+        }
+
+        override suspend fun disable() {
+            calls += "disable"
+            status.value = PushStatus.Off
         }
     }
 

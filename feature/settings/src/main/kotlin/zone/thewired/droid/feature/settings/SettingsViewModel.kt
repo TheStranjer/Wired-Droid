@@ -15,6 +15,8 @@ import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.datastore.AppSettingsRepository
 import zone.thewired.droid.core.logging.LogBuffer
+import zone.thewired.droid.core.push.PushStatus
+import zone.thewired.droid.core.push.PushSwitch
 import javax.inject.Inject
 
 /** Holds the app settings the settings screen edits and builds the diagnostics text it shares. */
@@ -26,6 +28,7 @@ public class SettingsViewModel
         private val logBuffer: LogBuffer,
         private val accounts: AccountRepository,
         private val deviceInfo: DeviceInfo,
+        private val push: PushSwitch,
     ) : ViewModel() {
         /** Where [shareLogs] queues its event until the screen collects it. */
         private val eventChannel = Channel<SettingsEvent>(Channel.BUFFERED)
@@ -41,6 +44,9 @@ public class SettingsViewModel
         /** What the screen should do once, such as sharing the diagnostics; each event arrives once. */
         public val events: Flow<SettingsEvent> = eventChannel.receiveAsFlow()
 
+        /** Where push stands, for the status line. */
+        public val pushStatus: StateFlow<PushStatus> = push.status
+
         /** Applies the theme whose lowercase name is [id]. */
         public fun selectTheme(id: String) {
             update { it.copy(themeId = id) }
@@ -54,6 +60,11 @@ public class SettingsViewModel
         /** Shows or hides media previews. */
         public fun setMediaShown(isShown: Boolean) {
             update { it.copy(isMediaShown = isShown) }
+        }
+
+        /** Turns push on or off. */
+        public fun setPushEnabled(isEnabled: Boolean) {
+            viewModelScope.launch { if (isEnabled) push.enable() else push.disable() }
         }
 
         /** Builds the diagnostics text and asks the screen to share it. */

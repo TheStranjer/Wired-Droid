@@ -17,18 +17,18 @@ import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.PromptHeader
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.push.PushStatus
 
 /**
- * The settings: the theme, what to display and the diagnostics to share when reporting a problem.
- * It only reports what the person chose; [SettingsRoute] connects it to the view model.
+ * The settings: the theme, what to display, push notifications with where they stand ([pushStatus])
+ * and the diagnostics to share when reporting a problem. It only reports what the person chose, to
+ * [actions]; [SettingsRoute] connects it to the view model.
  */
 @Composable
 public fun SettingsScreen(
     settings: AppSettings,
-    onSelectTheme: (String) -> Unit,
-    onSetAvatars: (Boolean) -> Unit,
-    onSetMedia: (Boolean) -> Unit,
-    onShareLogs: () -> Unit,
+    pushStatus: PushStatus,
+    actions: SettingsActions,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -40,17 +40,28 @@ public fun SettingsScreen(
                 .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ThemeSection(selected = themeWithId(settings.themeId), onSelectTheme = onSelectTheme)
+        ThemeSection(selected = themeWithId(settings.themeId), onSelectTheme = actions.onSelectTheme)
         PromptHeader(title = stringResource(R.string.settings_display))
         SwitchRow(
             label = stringResource(R.string.settings_avatars),
             isChecked = settings.areAvatarsShown,
-            onCheckedChange = onSetAvatars,
+            onCheckedChange = actions.onSetAvatars,
         )
         SwitchRow(
             label = stringResource(R.string.settings_media),
             isChecked = settings.isMediaShown,
-            onCheckedChange = onSetMedia,
+            onCheckedChange = actions.onSetMedia,
+        )
+        PromptHeader(title = stringResource(R.string.settings_push))
+        SwitchRow(
+            label = stringResource(R.string.settings_push_switch),
+            isChecked = settings.isPushEnabled,
+            onCheckedChange = actions.onSetPush,
+        )
+        Text(
+            text = pushStatusText(pushStatus),
+            color = WiredTheme.colors.foreground,
+            style = MaterialTheme.typography.bodyMedium,
         )
         PromptHeader(title = stringResource(R.string.settings_diagnostics))
         Text(
@@ -58,6 +69,6 @@ public fun SettingsScreen(
             color = WiredTheme.colors.foreground,
             style = MaterialTheme.typography.bodyMedium,
         )
-        BracketButton(label = stringResource(R.string.settings_share_logs), onClick = onShareLogs)
+        BracketButton(label = stringResource(R.string.settings_share_logs), onClick = actions.onShareLogs)
     }
 }

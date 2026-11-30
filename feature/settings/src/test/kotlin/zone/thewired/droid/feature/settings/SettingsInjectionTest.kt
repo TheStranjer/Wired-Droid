@@ -15,6 +15,9 @@ import org.robolectric.annotation.Config
 import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.datastore.AppSettingsRepository
 import zone.thewired.droid.core.logging.LogBuffer
+import zone.thewired.droid.core.logging.LogSink
+import zone.thewired.droid.core.protocol.ProtocolRegistry
+import zone.thewired.droid.core.push.PushSwitch
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.device
 import javax.inject.Inject
 import kotlin.test.Test
@@ -40,6 +43,9 @@ class SettingsInjectionTest {
     @Inject
     lateinit var deviceInfo: DeviceInfo
 
+    @Inject
+    lateinit var push: PushSwitch
+
     @Before
     fun setUp() {
         hilt.inject()
@@ -53,6 +59,7 @@ class SettingsInjectionTest {
                 logBuffer = logBuffer,
                 accounts = accounts,
                 deviceInfo = deviceInfo,
+                push = push,
             )
         assertEquals(device, deviceInfo)
         assertEquals(emptyList(), logBuffer.entries)
@@ -68,5 +75,11 @@ class SettingsInjectionTest {
 
         @Provides
         fun deviceInfo(): DeviceInfo = device
+
+        @Provides
+        fun registry(): ProtocolRegistry = ProtocolRegistry(emptySet())
+
+        @Provides
+        fun logSink(): LogSink = LogSink { _, _, _ -> }
     }
 }

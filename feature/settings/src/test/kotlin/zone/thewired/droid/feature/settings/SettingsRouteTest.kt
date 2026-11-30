@@ -7,6 +7,7 @@ import android.os.Build
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithText
@@ -23,6 +24,7 @@ import zone.thewired.droid.core.logging.LogBuffer
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakeAccountRepository
+import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakePushSwitch
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakeSettingsRepository
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.account
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.device
@@ -41,12 +43,14 @@ class SettingsRouteTest {
 
     private val repository = FakeSettingsRepository()
     private val logBuffer = LogBuffer(capacity = 10, clock = Clock.System)
+    private val push = FakePushSwitch()
     private val viewModel =
         SettingsViewModel(
             repository = repository,
             logBuffer = logBuffer,
             accounts = FakeAccountRepository(listOf(account("1", setOf(Capability.Polls)))),
             deviceInfo = device,
+            push = push,
         )
     private val started = mutableListOf<Intent>()
 
@@ -82,6 +86,14 @@ class SettingsRouteTest {
         compose.onNodeWithText("show avatars").performClick()
         compose.onNodeWithText("show media previews").performClick()
         compose.waitUntil { !repository.current.value.areAvatarsShown && !repository.current.value.isMediaShown }
+    }
+
+    @Test
+    fun `toggles push through the view model`() {
+        show()
+        compose.onNodeWithText("push notifications").performClick()
+        compose.waitUntil { push.calls == listOf("enable") }
+        compose.onNodeWithText("push is on for every account").assertIsDisplayed()
     }
 
     @Test

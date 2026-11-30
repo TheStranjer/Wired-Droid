@@ -12,6 +12,7 @@ dependencies {
     api(projects.core.data)
     api(projects.core.datastore)
     api(projects.core.logging)
+    api(projects.core.push)
     api(libs.compose.runtime)
     api(libs.compose.ui)
     api(libs.kotlinx.coroutines.core)

@@ -38,6 +38,8 @@ import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.PostThread
 import zone.thewired.droid.core.protocol.session.SearchResults
 import zone.thewired.droid.core.protocol.session.TimelineKind
+import zone.thewired.droid.core.push.PushStatus
+import zone.thewired.droid.core.push.PushSwitch
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.feature.compose.ComposeViewModel
@@ -89,6 +91,7 @@ internal object TestDoubles {
                 logBuffer = LogBuffer(capacity = 10, clock = Clock.System),
                 accounts = FakeAccountRepository(),
                 deviceInfo = DeviceInfo(appVersion = "0.1.0", androidVersion = "15", device = "Test Phone"),
+                push = FakePushSwitch(),
             )
         return viewModelFactory { initializer { viewModel } }
     }
@@ -410,6 +413,19 @@ internal object TestDoubles {
 
         override suspend fun update(transform: (AppSettings) -> AppSettings) {
             current.value = transform(current.value)
+        }
+    }
+
+    /** A push switch that only moves its status between off and on. */
+    class FakePushSwitch : PushSwitch {
+        override val status = MutableStateFlow<PushStatus>(PushStatus.Off)
+
+        override suspend fun enable() {
+            status.value = PushStatus.On
+        }
+
+        override suspend fun disable() {
+            status.value = PushStatus.Off
         }
     }
 }
