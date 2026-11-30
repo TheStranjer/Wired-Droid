@@ -21,7 +21,7 @@ private fun SessionError.labelRes(): Int =
 
 /** A short word for this error, such as `network`, to put after "couldn't load:". */
 @Composable
-internal fun SessionError.label(): String = stringResource(labelRes())
+public fun SessionError.label(): String = stringResource(labelRes())
 
 /** The session error a paging failure carries; any other failure counts as a network problem. */
 internal fun Throwable.toSessionError(): SessionError =

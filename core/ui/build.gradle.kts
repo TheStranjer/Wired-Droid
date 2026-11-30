@@ -10,7 +10,7 @@ android {
 dependencies {
     implementation(projects.core.data)
     implementation(projects.core.designsystem)
-    implementation(projects.core.protocol)
+    api(projects.core.protocol)
     api(projects.core.model)
     api(projects.core.richtext)
     api(libs.androidx.paging.compose)

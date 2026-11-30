@@ -26,6 +26,7 @@ import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.ServerLimits
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
+import zone.thewired.droid.core.protocol.session.PostThread
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
@@ -35,6 +36,7 @@ import zone.thewired.droid.feature.settings.DeviceInfo
 import zone.thewired.droid.feature.settings.SettingsViewModel
 import zone.thewired.droid.feature.signin.SignInStarter
 import zone.thewired.droid.feature.signin.SignInViewModel
+import zone.thewired.droid.feature.thread.ThreadViewModel
 import zone.thewired.droid.feature.timeline.TimelineViewModel
 import zone.thewired.droid.shell.ShellUiState
 import kotlin.time.Clock
@@ -150,6 +152,31 @@ internal object TestDoubles {
         val viewModel = ChatViewModel(account = owner.storageKey, chatId = "c1", sessions = SessionProvider { session })
         return viewModelFactory { initializer { viewModel } }
     }
+
+    /**
+     * A factory of a thread view model of the first test account whose thread has one ancestor, the
+     * focus and one reply, written as "Hello ancestor", "Hello focus" and "Hello reply".
+     */
+    fun threadViewModelFactory(): ViewModelProvider.Factory {
+        val owner = account("1").key
+        val session = FakeAccountSession(account = owner)
+        val thread =
+            PostThread(
+                ancestors = listOf(threadPost(id = "10", text = "Hello ancestor")),
+                focus = threadPost(id = "11", text = "Hello focus"),
+                descendants = listOf(threadPost(id = "12", text = "Hello reply")),
+            )
+        session.timelines.thread = { Outcome.Success(thread) }
+        val viewModel =
+            ThreadViewModel(account = owner.storageKey, postId = "11", sessions = SessionProvider { session })
+        return viewModelFactory { initializer { viewModel } }
+    }
+
+    /** A plain post with the server id [id] and the text [text]. */
+    private fun threadPost(
+        id: String,
+        text: String,
+    ): Post = timelinePost().copy(id = id, content = "<p>$text</p>")
 
     /** A factory of a sign-in view model whose starter always answers [result], for tests that open SignIn. */
     fun signInViewModelFactory(

@@ -39,9 +39,9 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * It starts at the active account's [Home], or at [SignIn] without one, and starts over
  * whenever the active account changes. While [ShellUiState.isLoading] it shows only the background.
  * [settingsViewModelFactory], [signInViewModelFactory], [timelineViewModelFactory],
- * [messagesViewModelFactory] and [chatViewModelFactory] build those screens' view models when they are
- * not null; Hilt does otherwise. The sign-in page opens through
- * [browserLauncher].
+ * [messagesViewModelFactory], [chatViewModelFactory] and [threadViewModelFactory] build those
+ * screens' view models when they are not null; Hilt does otherwise. The sign-in page opens
+ * through [browserLauncher].
  */
 @Composable
 fun WiredDroidApp(
@@ -55,6 +55,7 @@ fun WiredDroidApp(
     timelineViewModelFactory: ViewModelProvider.Factory? = null,
     messagesViewModelFactory: ViewModelProvider.Factory? = null,
     chatViewModelFactory: ViewModelProvider.Factory? = null,
+    threadViewModelFactory: ViewModelProvider.Factory? = null,
 ) {
     if (state.isLoading) {
         Box(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background))
@@ -73,6 +74,7 @@ fun WiredDroidApp(
                         timelineViewModelFactory = timelineViewModelFactory,
                         messagesViewModelFactory = messagesViewModelFactory,
                         chatViewModelFactory = chatViewModelFactory,
+                        threadViewModelFactory = threadViewModelFactory,
                     ),
                 modifier = modifier,
             )
@@ -116,7 +118,7 @@ private fun ShellNavigation(
                     directMessagesEntry(navigator, dependencies.messagesViewModelFactory)
                     chatEntry(dependencies.chatViewModelFactory)
                     profileEntry(navigator)
-                    threadEntry(navigator)
+                    threadEntry(navigator, dependencies.threadViewModelFactory)
                     composeEntry(navigator)
                     settingsEntry(navigator, dependencies.settingsViewModelFactory)
                     mediaEntry(navigator)
