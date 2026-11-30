@@ -37,18 +37,11 @@ public fun ComposeRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     ComposeEventEffect(events = viewModel.events, onFinish = onFinish, snackbar = snackbar)
+    val pickMedia = rememberMediaPicker(slots = state.mediaSlots, onPick = viewModel::addMedia)
     ComposeScreen(
         state = state,
         now = rememberNow(),
-        actions =
-            ComposeActions(
-                onTextChange = viewModel::onTextChange,
-                onSpoilerChange = viewModel::onSpoilerChange,
-                onToggleSpoiler = viewModel::toggleSpoiler,
-                onSelectVisibility = viewModel::selectVisibility,
-                onSend = viewModel::send,
-                onClose = onClose,
-            ),
+        actions = viewModel.toActions(onClose = onClose, onAddMedia = pickMedia),
         snackbar = snackbar,
         modifier = modifier,
     )

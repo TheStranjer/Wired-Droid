@@ -54,6 +54,8 @@ class ComposeScreenTest {
             onSelectVisibility = { picked += it },
             onSend = { sends++ },
             onClose = { closes++ },
+            media = ComposeTestDoubles.mediaActions(),
+            poll = ComposeTestDoubles.pollActions(),
         )
 
     /** The state the screen shows; a test may replace it while the screen is up. */

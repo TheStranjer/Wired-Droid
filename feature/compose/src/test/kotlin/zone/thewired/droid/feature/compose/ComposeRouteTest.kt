@@ -1,5 +1,13 @@
 package zone.thewired.droid.feature.compose
 
+import android.app.Activity
+import android.content.ClipData
+import android.content.Intent
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasSetTextAction
@@ -8,28 +16,35 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.core.app.ActivityOptionsCompat
+import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Visibility
+import zone.thewired.droid.core.protocol.ServerLimits
 import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.PollDraft
 import zone.thewired.droid.core.protocol.session.PostDraft
 import zone.thewired.droid.core.protocol.session.PostThread
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.feature.compose.ComposeTestDoubles.account
 import zone.thewired.droid.feature.compose.ComposeTestDoubles.target
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h900dp")
 class ComposeRouteTest {
     @get:Rule
     val compose = WiredComposeRule()
@@ -39,30 +54,66 @@ class ComposeRouteTest {
     private val drafts = mutableListOf<PostDraft>()
     private val went = mutableListOf<String>()
 
-    private fun show(replyToId: String? = null) {
+    /** The names of the picker contracts launched so far. */
+    private val launches = mutableListOf<String>()
+
+    private fun show(
+        replyToId: String? = null,
+        limits: ServerLimits = ServerLimits.DEFAULT,
+        pickedUris: List<String>? = null,
+    ) {
         session.publishing.publish = { draft ->
             drafts += draft
             Outcome.Success(SampleData.post("99"))
         }
+        session.publishing.upload = { Outcome.Success(ComposeTestDoubles.attachment("id-${it.fileName}")) }
         val viewModel =
             ComposeViewModel(
                 account = key.storageKey,
                 replyToId = replyToId,
                 sessions = SessionProvider { session },
-                accounts = ComposeTestDoubles.FakeAccountRepository(listOf(ComposeTestDoubles.account())),
+                accounts = ComposeTestDoubles.FakeAccountRepository(listOf(account(limits = limits))),
+                reader = ComposeTestDoubles.FakeMediaReader(),
+                log = compose.log,
             )
+        val owner = pickerOwner(pickedUris.orEmpty())
         compose.setContent {
             WiredTheme {
-                ComposeRoute(
-                    account = key.storageKey,
-                    replyToId = replyToId,
-                    onFinish = { went += "sent" },
-                    onClose = { went += "close" },
-                    viewModelFactory = viewModelFactory { initializer { viewModel } },
-                )
+                CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+                    ComposeRoute(
+                        account = key.storageKey,
+                        replyToId = replyToId,
+                        onFinish = { went += "sent" },
+                        onClose = { went += "close" },
+                        viewModelFactory = viewModelFactory { initializer { viewModel } },
+                    )
+                }
             }
         }
     }
+
+    /** An owner whose registry answers every launch of a picker with the files at [uris], or with a cancel. */
+    private fun pickerOwner(uris: List<String>): ActivityResultRegistryOwner =
+        object : ActivityResultRegistryOwner {
+            override val activityResultRegistry: ActivityResultRegistry =
+                object : ActivityResultRegistry() {
+                    override fun <I : Any?, O : Any?> onLaunch(
+                        requestCode: Int,
+                        contract: ActivityResultContract<I, O>,
+                        input: I,
+                        options: ActivityOptionsCompat?,
+                    ) {
+                        launches += contract.javaClass.simpleName
+                        if (uris.isEmpty()) {
+                            dispatchResult(requestCode, Activity.RESULT_CANCELED, null)
+                        } else {
+                            val clip = ClipData.newRawUri(null, uris.first().toUri())
+                            uris.drop(1).forEach { clip.addItem(ClipData.Item(it.toUri())) }
+                            dispatchResult(requestCode, Activity.RESULT_OK, Intent().apply { clipData = clip })
+                        }
+                    }
+                }
+        }
 
     @Test
     fun `sends what was typed and reports it`() {
@@ -101,6 +152,52 @@ class ComposeRouteTest {
         compose.waitUntilAtLeastOneExists(hasText("Hello target"), timeoutMillis = WAIT_MILLIS)
         compose.onNodeWithText("> reply").assertIsDisplayed()
         compose.onNode(hasSetTextAction() and hasText("@lain@wired.example", substring = true)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `attaches the files the picker returns and sends them`() {
+        show(pickedUris = listOf("content://m/a.png", "content://m/b.png"))
+        compose.onNodeWithContentDescription("media").performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) {
+            compose.onAllNodes(hasText("description sent")).fetchSemanticsNodes().size == 2
+        }
+        assertEquals(listOf("PickMultipleVisualMedia"), launches)
+        compose.onNodeWithContentDescription("send").assertIsEnabled().performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
+        assertEquals(
+            listOf(PostDraft(text = "", visibility = Visibility.Public, mediaIds = listOf("id-a.png", "id-b.png"))),
+            drafts,
+        )
+    }
+
+    @Test
+    fun `asks for a single file when one slot is left`() {
+        show(limits = ServerLimits.DEFAULT.copy(maxMediaAttachments = 1), pickedUris = listOf("content://m/a.png"))
+        compose.onNodeWithContentDescription("media").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("description sent"), timeoutMillis = WAIT_MILLIS)
+        assertEquals(listOf("PickVisualMedia"), launches)
+    }
+
+    @Test
+    fun `attaches nothing when the picker is cancelled`() {
+        show()
+        compose.onNodeWithContentDescription("media").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("PickMultipleVisualMedia"), launches)
+        compose.onNodeWithContentDescription("sensitive").assertDoesNotExist()
+    }
+
+    @Test
+    fun `sends a poll written on the screen`() {
+        show()
+        compose.onNodeWithContentDescription("poll").performClick()
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("Hello")
+        compose.onAllNodes(hasSetTextAction())[1].performTextInput("yes")
+        compose.onAllNodes(hasSetTextAction())[2].performTextInput("no")
+        compose.onNodeWithContentDescription("send").assertIsEnabled().performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
+        val poll = PollDraft(options = listOf("yes", "no"), expiresInSeconds = 86_400, isMultipleChoice = false)
+        assertEquals(listOf(PostDraft(text = "Hello", visibility = Visibility.Public, poll = poll)), drafts)
     }
 }
 

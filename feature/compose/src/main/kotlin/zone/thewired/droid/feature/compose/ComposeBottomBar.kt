@@ -1,6 +1,7 @@
 package zone.thewired.droid.feature.compose
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,8 +23,9 @@ private val BAR_GAP = 4.dp
 private val BAR_PADDING = 12.dp
 
 /**
- * The composer's bottom bar: the content warning switch, the visibility picker, how many characters
- * are left and the send button, all driven by [state] and [actions].
+ * The composer's bottom bar: on one row the content warning switch, the visibility picker and the media
+ * and poll buttons, on the next how many characters are left and the send button, all driven by [state]
+ * and [actions].
  */
 @Composable
 internal fun ComposeBottomBar(
@@ -31,24 +33,45 @@ internal fun ComposeBottomBar(
     actions: ComposeActions,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = BAR_PADDING),
-        horizontalArrangement = Arrangement.spacedBy(BAR_GAP),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        BracketButton(
-            label = stringResource(R.string.compose_cw),
-            onClick = actions.onToggleSpoiler,
-            isActive = state.isSpoilerShown,
-        )
-        VisibilityPicker(state = state, onSelect = actions.onSelectVisibility)
-        Spacer(modifier = Modifier.weight(1f))
-        RemainingCount(remaining = state.remaining)
-        BracketButton(
-            label = stringResource(if (state.isSending) R.string.compose_sending else R.string.compose_send),
-            onClick = actions.onSend,
-            enabled = state.canSend(),
-        )
+    Column(modifier = modifier.fillMaxWidth().padding(horizontal = BAR_PADDING)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(BAR_GAP), verticalAlignment = Alignment.CenterVertically) {
+            BracketButton(
+                label = stringResource(R.string.compose_cw),
+                onClick = actions.onToggleSpoiler,
+                isActive = state.isSpoilerShown,
+            )
+            VisibilityPicker(state = state, onSelect = actions.onSelectVisibility)
+            BracketButton(
+                label = stringResource(R.string.compose_add_media),
+                onClick = actions.media.onAdd,
+                enabled = state.mediaSlots > 0,
+            )
+            BracketButton(
+                label = stringResource(R.string.compose_add_poll),
+                onClick = actions.poll.onAdd,
+                enabled = state.isPollAllowed,
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(BAR_GAP),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (state.attachments.isNotEmpty()) {
+                BracketButton(
+                    label = stringResource(R.string.compose_sensitive),
+                    onClick = actions.media.onToggleSensitive,
+                    isActive = state.isSensitive,
+                )
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            RemainingCount(remaining = state.remaining)
+            BracketButton(
+                label = stringResource(if (state.isSending) R.string.compose_sending else R.string.compose_send),
+                onClick = actions.onSend,
+                enabled = state.canSend(),
+            )
+        }
     }
 }
 

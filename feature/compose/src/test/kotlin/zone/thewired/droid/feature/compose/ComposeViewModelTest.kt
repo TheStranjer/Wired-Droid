@@ -71,6 +71,8 @@ class ComposeViewModelTest {
         replyToId = replyToId,
         sessions = sessions,
         accounts = ComposeTestDoubles.FakeAccountRepository(listOfNotNull(stored)),
+        reader = ComposeTestDoubles.FakeMediaReader(),
+        log = diagnostics.log,
     )
 
     /** Collects the view model's events as a screen would; the list grows as events arrive. */
@@ -104,6 +106,10 @@ class ComposeViewModelTest {
                         listOf(Visibility.Public, Visibility.Unlisted, Visibility.FollowersOnly, Visibility.Direct),
                     isSending = false,
                     isLoadingReply = false,
+                    limits = ServerLimits.DEFAULT,
+                    attachments = emptyList(),
+                    isSensitive = false,
+                    poll = null,
                 ),
                 viewModel.state.value,
             )

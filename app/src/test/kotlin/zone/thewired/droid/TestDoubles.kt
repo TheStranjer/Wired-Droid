@@ -12,6 +12,7 @@ import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.datastore.AppSettingsRepository
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.logging.LogBuffer
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Chat
@@ -33,6 +34,7 @@ import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.feature.compose.ComposeViewModel
+import zone.thewired.droid.feature.compose.MediaReader
 import zone.thewired.droid.feature.dms.ChatViewModel
 import zone.thewired.droid.feature.dms.MessagesViewModel
 import zone.thewired.droid.feature.media.MediaViewModel
@@ -231,6 +233,8 @@ internal object TestDoubles {
                 replyToId = null,
                 sessions = SessionProvider { session },
                 accounts = FakeAccountRepository(listOf(owner)),
+                reader = MediaReader { null },
+                log = LogSink { _, _, _ -> },
             )
         return viewModelFactory { initializer { viewModel } }
     }

@@ -24,14 +24,33 @@ public data class ComposeUiState(
     val isSending: Boolean = false,
     /** Whether the post being replied to is still loading. */
     val isLoadingReply: Boolean = false,
+    /** The server's limits on media and polls; [maxCharacters] is the one for text. */
+    val limits: ServerLimits = ServerLimits.DEFAULT,
+    /** The files attached to the post, in the order they are shown and sent. */
+    val attachments: List<AttachmentState> = emptyList(),
+    /** Whether the media is hidden until the reader asks. */
+    val isSensitive: Boolean = false,
+    /** The poll being written, or null when the post has none; a post holds a poll or media, never both. */
+    val poll: PollEditorState? = null,
 )
 
 /** How many more characters the post may hold: the limit minus the text and the shown warning, in code points. */
 public val ComposeUiState.remaining: Int
     get() = maxCharacters - (text.codePointLength() + if (isSpoilerShown) spoilerText.codePointLength() else 0)
 
-/** Whether the post may be sent now: it has text, fits the limit and is not already being sent. */
-public fun ComposeUiState.canSend(): Boolean = text.isNotBlank() && remaining >= 0 && !isSending
+/**
+ * Whether the post may be sent now: it has text (or media), fits the limit, is not already being sent,
+ * every file is uploaded and every poll option has text.
+ */
+public fun ComposeUiState.canSend(): Boolean =
+    hasContent() &&
+        remaining >= 0 &&
+        !isSending &&
+        attachments.all { it.status is AttachmentStatus.Uploaded } &&
+        poll?.isComplete() != false
+
+/** Whether there is something to say: text, or at least one file, which needs no text. */
+private fun ComposeUiState.hasContent(): Boolean = text.isNotBlank() || attachments.isNotEmpty()
 
 /** The number of code points in this text, so an emoji counts once however many chars it takes. */
 private fun String.codePointLength(): Int = codePointCount(beginIndex = 0, endIndex = length)
