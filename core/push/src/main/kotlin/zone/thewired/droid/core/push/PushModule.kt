@@ -1,0 +1,31 @@
+package zone.thewired.droid.core.push
+
+import android.content.Context
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import org.unifiedpush.android.connector.keys.DefaultKeyManager
+import org.unifiedpush.android.connector.keys.KeyManager
+import javax.inject.Singleton
+
+/** Provides the UnifiedPush gateway. */
+@Module
+@InstallIn(SingletonComponent::class)
+internal object PushModule {
+    /** The connector's own store of Web Push keys, in the Android Keystore. */
+    @Provides
+    @Singleton
+    fun keyManager(
+        @ApplicationContext context: Context,
+    ): KeyManager = DefaultKeyManager(context)
+
+    /** The gateway over the connector. */
+    @Provides
+    @Singleton
+    fun gateway(
+        @ApplicationContext context: Context,
+        keyManager: KeyManager,
+    ): UnifiedPushGateway = ConnectorPushGateway(context = context, keyManager = keyManager)
+}

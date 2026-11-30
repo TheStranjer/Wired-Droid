@@ -87,6 +87,7 @@ app/                    the application: MainActivity, Hilt wiring, navigation, 
 core/model/             pure Kotlin: protocol-neutral types (Handle, ServerAddress, ProtocolId, ...)
 core/protocol/          pure Kotlin: ProtocolAdapter, ProtocolRegistry, Capabilities, Detection
 core/richtext/          pure Kotlin: parses post HTML into a safe RichNode tree (the one sanitizer)
+core/push/              Android: push notifications through UnifiedPush (decision 14)
 core/datastore/         Android: DataStore-backed storage; the encrypted token store
 core/designsystem/      Android: the Wired themes, fonts and shared Compose components
 core/ui/                Android: Compose components that know about content (rich text, posts)
