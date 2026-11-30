@@ -15,6 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import zone.thewired.droid.core.data.signin.BeginResult
 import zone.thewired.droid.core.data.signin.RedirectUri
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.ProtocolRegistry
 import javax.inject.Inject
@@ -31,9 +32,18 @@ class SignInInjectionTest {
     @Inject
     lateinit var starter: SignInStarter
 
+    @Inject
+    lateinit var log: LogSink
+
     @Before
     fun setUp() {
         hilt.inject()
+    }
+
+    @Test
+    fun `hilt provides what the view model needs`() {
+        val viewModel = SignInViewModel(starter, log)
+        assertEquals(SignInUiState(), viewModel.state.value)
     }
 
     @Test
@@ -49,6 +59,9 @@ class SignInInjectionTest {
     object AppProvidedModule {
         @Provides
         fun registry(): ProtocolRegistry = ProtocolRegistry(emptySet())
+
+        @Provides
+        fun logSink(): LogSink = LogSink { _, _, _ -> }
 
         @Provides
         @RedirectUri

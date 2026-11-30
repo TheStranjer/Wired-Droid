@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import zone.thewired.droid.core.data.signin.BeginResult
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.ServerSoftware
 import zone.thewired.droid.core.protocol.UnsupportedReason
@@ -25,6 +26,8 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class SignInViewModelTest {
     private val dispatcher = StandardTestDispatcher()
+
+    private val silent = LogSink { _, _, _ -> }
 
     @BeforeTest
     fun setUp() {
@@ -57,14 +60,14 @@ class SignInViewModelTest {
     @Test
     fun `starts idle with an empty address`() =
         runTest(dispatcher) {
-            assertEquals(SignInUiState(), SignInViewModel(FakeStarter()).state.value)
+            assertEquals(SignInUiState(), SignInViewModel(FakeStarter(), silent).state.value)
         }
 
     @Test
     fun `an address that is not a server is invalid and nothing is checked`() =
         runTest(dispatcher) {
             val starter = FakeStarter()
-            val viewModel = SignInViewModel(starter)
+            val viewModel = SignInViewModel(starter, silent)
             connectTo(viewModel, address = "not a server!")
             assertEquals(SignInStatus.InvalidAddress, viewModel.state.value.status)
             assertEquals("not a server!", viewModel.state.value.address)
@@ -76,7 +79,7 @@ class SignInViewModelTest {
         runTest(dispatcher) {
             val gate = CompletableDeferred<Unit>()
             val starter = FakeStarter(result = BeginResult.OpenBrowser(url = AUTHORIZE_URL), gate = gate)
-            val viewModel = SignInViewModel(starter)
+            val viewModel = SignInViewModel(starter, silent)
             val events = collectEvents(viewModel)
             connectTo(viewModel, address = " https://Example.Social/ ")
             assertEquals(SignInStatus.Checking, viewModel.state.value.status)
@@ -97,7 +100,7 @@ class SignInViewModelTest {
                     UnsupportedReason.SoftwareTooOld(ServerSoftware(name = "mastodon", version = "3.0"), "4.2"),
                     UnsupportedReason.Unreachable(detail = "timeout"),
                 )
-            val viewModel = SignInViewModel(FakeStarter(result = BeginResult.Unsupported(reasons)))
+            val viewModel = SignInViewModel(FakeStarter(result = BeginResult.Unsupported(reasons)), silent)
             connectTo(viewModel)
             assertEquals(SignInStatus.Unsupported(reasons), viewModel.state.value.status)
         }
@@ -106,7 +109,7 @@ class SignInViewModelTest {
     fun `reports why the sign in failed`() =
         runTest(dispatcher) {
             val error = SessionError.Network(detail = "connection reset")
-            val viewModel = SignInViewModel(FakeStarter(result = BeginResult.Failed(error)))
+            val viewModel = SignInViewModel(FakeStarter(result = BeginResult.Failed(error)), silent)
             connectTo(viewModel)
             assertEquals(SignInStatus.Failed(error), viewModel.state.value.status)
         }
@@ -114,7 +117,7 @@ class SignInViewModelTest {
     @Test
     fun `typing keeps the address and clears the status`() =
         runTest(dispatcher) {
-            val viewModel = SignInViewModel(FakeStarter())
+            val viewModel = SignInViewModel(FakeStarter(), silent)
             connectTo(viewModel, address = "nope!")
             viewModel.onAddressChange("nope!x")
             assertEquals(SignInUiState(address = "nope!x", status = SignInStatus.Idle), viewModel.state.value)
@@ -125,7 +128,7 @@ class SignInViewModelTest {
         runTest(dispatcher) {
             val gate = CompletableDeferred<Unit>()
             val starter = FakeStarter(result = BeginResult.OpenBrowser(url = AUTHORIZE_URL), gate = gate)
-            val viewModel = SignInViewModel(starter)
+            val viewModel = SignInViewModel(starter, silent)
             val events = collectEvents(viewModel)
             connectTo(viewModel)
             viewModel.onAddressChange("other.example")
@@ -136,10 +139,29 @@ class SignInViewModelTest {
         }
 
     @Test
+    fun `leaves breadcrumbs for each way a connect ends`() =
+        runTest(dispatcher) {
+            val lines = mutableListOf<String>()
+            val recording = LogSink { _, _, message -> lines += message }
+            val results =
+                listOf(
+                    BeginResult.OpenBrowser(url = AUTHORIZE_URL),
+                    BeginResult.Unsupported(reasons = emptyList()),
+                    BeginResult.Failed(SessionError.Network(detail = "connection reset")),
+                )
+            results.forEach { connectTo(SignInViewModel(FakeStarter(result = it), recording)) }
+            assertTrue("connect requested (https://example.social)" in lines)
+            assertTrue("browser opens" in lines)
+            assertTrue("server unsupported" in lines)
+            assertTrue(lines.any { it.startsWith("connect failed: ") })
+            assertTrue(lines.none { AUTHORIZE_URL in it })
+        }
+
+    @Test
     fun `connecting again while checking asks only once`() =
         runTest(dispatcher) {
             val starter = FakeStarter(gate = CompletableDeferred())
-            val viewModel = SignInViewModel(starter)
+            val viewModel = SignInViewModel(starter, silent)
             connectTo(viewModel)
             viewModel.connect()
             runCurrent()

@@ -349,7 +349,7 @@ internal object TestDoubles {
     fun signInViewModelFactory(
         result: BeginResult = BeginResult.Unsupported(reasons = emptyList()),
     ): ViewModelProvider.Factory {
-        val viewModel = SignInViewModel(starter = SignInStarter { result })
+        val viewModel = SignInViewModel(starter = SignInStarter { result }, log = LogSink { _, _, _ -> })
         return viewModelFactory { initializer { viewModel } }
     }
 
