@@ -39,8 +39,8 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * It starts at the active account's [Home], or at [SignIn] without one, and starts over
  * whenever the active account changes. While [ShellUiState.isLoading] it shows only the background.
  * [settingsViewModelFactory], [signInViewModelFactory], [timelineViewModelFactory],
- * [messagesViewModelFactory] and [chatViewModelFactory] build those screens' view models when they are
- * not null; Hilt does otherwise. The sign-in page opens through
+ * [messagesViewModelFactory], [chatViewModelFactory] and [mediaViewModelFactory] build those screens'
+ * view models when they are not null; Hilt does otherwise. The sign-in page opens through
  * [browserLauncher].
  */
 @Composable
@@ -52,6 +52,7 @@ fun WiredDroidApp(
     browserLauncher: BrowserLauncher = CustomTabsBrowserLauncher(),
     settingsViewModelFactory: ViewModelProvider.Factory? = null,
     signInViewModelFactory: ViewModelProvider.Factory? = null,
+    mediaViewModelFactory: ViewModelProvider.Factory? = null,
     timelineViewModelFactory: ViewModelProvider.Factory? = null,
     messagesViewModelFactory: ViewModelProvider.Factory? = null,
     chatViewModelFactory: ViewModelProvider.Factory? = null,
@@ -70,6 +71,7 @@ fun WiredDroidApp(
                         browserLauncher = browserLauncher,
                         settingsViewModelFactory = settingsViewModelFactory,
                         signInViewModelFactory = signInViewModelFactory,
+                        mediaViewModelFactory = mediaViewModelFactory,
                         timelineViewModelFactory = timelineViewModelFactory,
                         messagesViewModelFactory = messagesViewModelFactory,
                         chatViewModelFactory = chatViewModelFactory,
@@ -119,7 +121,7 @@ private fun ShellNavigation(
                     threadEntry(navigator)
                     composeEntry(navigator)
                     settingsEntry(navigator, dependencies.settingsViewModelFactory)
-                    mediaEntry(navigator)
+                    mediaEntry(navigator, dependencies.mediaViewModelFactory)
                 },
         )
     }

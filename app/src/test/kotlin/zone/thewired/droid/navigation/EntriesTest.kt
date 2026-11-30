@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -22,6 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.TestDoubles.chatViewModelFactory
+import zone.thewired.droid.TestDoubles.mediaViewModelFactory
 import zone.thewired.droid.TestDoubles.messagesViewModelFactory
 import zone.thewired.droid.TestDoubles.settingsViewModelFactory
 import zone.thewired.droid.TestDoubles.signInViewModelFactory
@@ -61,15 +63,17 @@ class EntriesTest {
         signInResult: BeginResult = BeginResult.Unsupported(reasons = emptyList()),
         timelineKind: TimelineKind = TimelineKind.Home,
         hasChats: Boolean = false,
+        root: NavKey? = null,
     ) {
         val settingsFactory = settingsViewModelFactory()
         val signInFactory = signInViewModelFactory(signInResult)
         val timelineFactory = timelineViewModelFactory(timelineKind)
         val messagesFactory = messagesViewModelFactory(hasChats)
         val chatFactory = chatViewModelFactory()
+        val mediaFactory = mediaViewModelFactory()
         val launcher = BrowserLauncher { _, url -> opened += url }
         compose.setContent {
-            val backStack = remember { mutableStateListOf(key) }
+            val backStack = remember { mutableStateListOf(*listOfNotNull(root, key).toTypedArray()) }
             val navigator = remember { Navigator(backStack) }
             WiredTheme {
                 NavDisplay(
@@ -88,7 +92,7 @@ class EntriesTest {
                             threadEntry(navigator)
                             composeEntry(navigator)
                             settingsEntry(navigator, settingsFactory)
-                            mediaEntry(navigator)
+                            mediaEntry(navigator, mediaFactory)
                         },
                 )
             }
@@ -199,5 +203,21 @@ class EntriesTest {
     }
 
     @Test
-    fun `media shows its placeholder`() = assertShows(Media("a", "1", 0), "> media")
+    fun `media shows the viewer with the position of the attachment`() {
+        showEntry(Media("a", "1", 0))
+        compose.waitUntilAtLeastOneExists(hasText("can’t show this here"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("can’t show this here").assertIsDisplayed()
+        compose.onNodeWithText("1/1").assertIsDisplayed()
+    }
+
+    @Test
+    fun `media closes by going back`() {
+        showEntry(Media("a", "1", 0), root = Notifications("a"))
+        compose.waitUntilAtLeastOneExists(hasText("1/1"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithContentDescription("close").performClick()
+        compose.onNodeWithText("> notifications").assertIsDisplayed()
+    }
 }
+
+/** How long a test lets a view model load on its own thread before it gives up. */
+private const val WAIT_MILLIS = 10_000L
