@@ -43,6 +43,7 @@ dependencies {
     implementation(projects.core.logging)
     implementation(projects.core.model)
     implementation(projects.core.protocol)
+    implementation(projects.core.push)
     implementation(projects.feature.compose)
     implementation(projects.feature.dms)
     implementation(projects.feature.media)
@@ -64,6 +65,10 @@ dependencies {
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.ktor.client.okhttp)
     implementation(libs.okhttp)
+    implementation(libs.unifiedpush.connector) {
+        // The app ships tink-android, which holds the same classes.
+        exclude(group = "com.google.crypto.tink", module = "tink")
+    }
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.core)
 
