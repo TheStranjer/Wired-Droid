@@ -52,6 +52,15 @@ class DataStoreAppSettingsRepositoryTest {
         }
 
     @Test
+    fun `push is off until it is turned on, and stays on`() =
+        runTest {
+            val repository = openRepository()
+            assertEquals(false, repository.settings.first().isPushEnabled)
+            repository.update { it.copy(isPushEnabled = true) }
+            assertEquals(true, repository.settings.first().isPushEnabled)
+        }
+
+    @Test
     fun `two updates in a row compose`() =
         runTest {
             val repository = openRepository()

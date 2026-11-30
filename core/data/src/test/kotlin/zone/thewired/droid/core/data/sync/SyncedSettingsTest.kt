@@ -37,6 +37,15 @@ class SyncedSettingsTest {
     }
 
     @Test
+    fun `the push switch never syncs`() {
+        val settings = AppSettings(isPushEnabled = true)
+        assertEquals(false, settings.syncedFieldsOnly().isPushEnabled)
+        val document =
+            SyncedSettings(version = 1, themeId = "lain", areAvatarsShown = true, isMediaShown = true, updatedAt = 1)
+        assertEquals(true, settings.withSynced(document).isPushEnabled)
+    }
+
+    @Test
     fun `a document is written with every field`() {
         assertEquals(
             """{"version":1,"themeId":"wired","areAvatarsShown":true,"isMediaShown":true,"updatedAt":3}""",
