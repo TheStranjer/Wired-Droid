@@ -13,6 +13,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.testing.SampleData
@@ -30,18 +31,22 @@ class TimelineInjectionTest {
     @Inject
     lateinit var sessions: SessionProvider
 
+    @Inject
+    lateinit var hub: StreamHub
+
     @Before
     fun setUp() {
         hilt.inject()
     }
 
     @Test
-    fun `hilt provides the session provider the view model needs`() {
+    fun `hilt provides the session provider and stream hub the view model needs`() {
         val viewModel =
             TimelineViewModel(
                 account = SampleData.accountKey().storageKey,
                 initialKind = TimelineKind.Local,
                 sessions = sessions,
+                hub = hub,
             )
         assertEquals(TimelineKind.Local, viewModel.kind.value)
     }

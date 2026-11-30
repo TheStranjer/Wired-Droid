@@ -5,7 +5,9 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -13,16 +15,23 @@ import androidx.compose.ui.test.performFirstLinkClick
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
+import org.junit.After
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
@@ -39,6 +48,8 @@ class TimelineRouteTest {
     private val session = FakeAccountSession(account = key)
     private val went = mutableListOf<String>()
     private val opened = mutableListOf<String>()
+    private val stream = MutableSharedFlow<StreamEvent>(extraBufferCapacity = 8)
+    private val hubScope = CoroutineScope(SupervisorJob())
 
     private val navigation =
         TimelineNavigation(
@@ -49,6 +60,11 @@ class TimelineRouteTest {
             onOpenHashtag = { went += "hashtag $it" },
         )
 
+    @After
+    fun tearDown() {
+        hubScope.cancel()
+    }
+
     private fun show(
         posts: List<Post> = listOf(TimelineFixtures.post("1")),
         kind: TimelineKind = TimelineKind.Home,
@@ -56,8 +72,14 @@ class TimelineRouteTest {
         awaitedText: String = "Hello timeline 1",
     ) {
         session.timelines.timeline = { _, _ -> Outcome.Success(Page(posts, next = null, previous = null)) }
+        session.streaming.events = { stream }
         val viewModel =
-            TimelineViewModel(account = key.storageKey, initialKind = kind, sessions = SessionProvider { session })
+            TimelineViewModel(
+                account = key.storageKey,
+                initialKind = kind,
+                sessions = SessionProvider { session },
+                hub = StreamHub(sessions = SessionProvider { session }, scope = hubScope),
+            )
         val uriHandler =
             object : UriHandler {
                 override fun openUri(uri: String) {
@@ -176,6 +198,20 @@ class TimelineRouteTest {
         compose.onNodeWithContentDescription("fav 3").performClick()
         compose.waitUntilAtLeastOneExists(hasText("that did not work"), timeoutMillis = WAIT_MILLIS)
         compose.onNodeWithText("that did not work").assertIsDisplayed()
+    }
+
+    @Test
+    fun `offers the new posts and loads them when the offer is tapped`() {
+        show()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { stream.subscriptionCount.value > 0 }
+        stream.tryEmit(StreamEvent.NewPost(TimelineKind.Home, TimelineFixtures.post("9")))
+        compose.waitUntilAtLeastOneExists(hasContentDescription("1 new"), timeoutMillis = WAIT_MILLIS)
+        val loads = session.timelines.calls.size
+        compose.onNodeWithContentDescription("1 new").performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { session.timelines.calls.size > loads }
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) {
+            compose.onAllNodesWithContentDescription("1 new").fetchSemanticsNodes().isEmpty()
+        }
     }
 }
 

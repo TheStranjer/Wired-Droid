@@ -4,7 +4,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -12,17 +14,24 @@ import androidx.compose.ui.test.performFirstLinkClick
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
+import org.junit.After
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Notification
 import zone.thewired.droid.core.model.NotificationType
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
 import kotlin.test.Test
@@ -38,6 +47,8 @@ class NotificationsRouteTest {
     private val session = FakeAccountSession(account = key)
     private val went = mutableListOf<String>()
     private val opened = mutableListOf<String>()
+    private val stream = MutableSharedFlow<StreamEvent>(extraBufferCapacity = 8)
+    private val hubScope = CoroutineScope(SupervisorJob())
 
     private val navigation =
         NotificationsNavigation(
@@ -48,13 +59,24 @@ class NotificationsRouteTest {
             onOpenHashtag = { went += "hashtag $it" },
         )
 
+    @After
+    fun tearDown() {
+        hubScope.cancel()
+    }
+
     private fun show(
         notifications: List<Notification>,
         isUriOpenable: Boolean = true,
         awaitedText: String,
     ) {
         session.notifications.notifications = { Outcome.Success(Page(notifications, next = null, previous = null)) }
-        val viewModel = NotificationsViewModel(account = key.storageKey, sessions = SessionProvider { session })
+        session.streaming.events = { stream }
+        val viewModel =
+            NotificationsViewModel(
+                account = key.storageKey,
+                sessions = SessionProvider { session },
+                hub = StreamHub(sessions = SessionProvider { session }, scope = hubScope),
+            )
         val uriHandler =
             object : UriHandler {
                 override fun openUri(uri: String) {
@@ -101,6 +123,20 @@ class NotificationsRouteTest {
         compose.onNodeWithText("Iwakura followed you").performClick()
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
         assertEquals(listOf("profile ${follow.account.id}"), went)
+    }
+
+    @Test
+    fun `offers the new notifications and loads them when the offer is tapped`() {
+        show(listOf(mention()), awaitedText = "Iwakura mentioned you")
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { stream.subscriptionCount.value > 0 }
+        stream.tryEmit(StreamEvent.NewNotification(mention()))
+        compose.waitUntilAtLeastOneExists(hasContentDescription("1 new"), timeoutMillis = WAIT_MILLIS)
+        val loads = session.notifications.calls.size
+        compose.onNodeWithContentDescription("1 new").performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { session.notifications.calls.size > loads }
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) {
+            compose.onAllNodesWithContentDescription("1 new").fetchSemanticsNodes().isEmpty()
+        }
     }
 
     @Test

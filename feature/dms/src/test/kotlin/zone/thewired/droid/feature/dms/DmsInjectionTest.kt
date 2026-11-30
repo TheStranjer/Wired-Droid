@@ -13,6 +13,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.core.testing.SampleData
 import javax.inject.Inject
@@ -29,6 +30,9 @@ class DmsInjectionTest {
     @Inject
     lateinit var sessions: SessionProvider
 
+    @Inject
+    lateinit var hub: StreamHub
+
     @Before
     fun setUp() {
         hilt.inject()
@@ -39,9 +43,9 @@ class DmsInjectionTest {
         val account = SampleData.accountKey().storageKey
         assertEquals(
             MessagesSection.Conversations,
-            MessagesViewModel(account = account, sessions = sessions).section.value,
+            MessagesViewModel(account = account, sessions = sessions, hub = hub).section.value,
         )
-        assertEquals("1", ChatViewModel(account = account, chatId = "c1", sessions = sessions).ownId)
+        assertEquals("1", ChatViewModel(account = account, chatId = "c1", sessions = sessions, hub = hub).ownId)
     }
 
     /** What the app module provides and the library modules do not: the protocol registry. */

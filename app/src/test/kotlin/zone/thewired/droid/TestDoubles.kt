@@ -3,11 +3,14 @@ package zone.thewired.droid
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.data.signin.BeginResult
+import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.datastore.AppSettingsRepository
 import zone.thewired.droid.core.designsystem.theme.ThemeName
@@ -111,9 +114,18 @@ internal object TestDoubles {
         val session = FakeAccountSession(account = owner)
         session.timelines.timeline = { _, _ -> Outcome.Success(Page(items = posts, next = null, previous = null)) }
         val viewModel =
-            TimelineViewModel(account = owner.storageKey, initialKind = kind, sessions = SessionProvider { session })
+            TimelineViewModel(
+                account = owner.storageKey,
+                initialKind = kind,
+                sessions = SessionProvider { session },
+                hub = hubOf(session),
+            )
         return viewModelFactory { initializer { viewModel } }
     }
+
+    /** A hub over [session] whose live updates never come, as the sample sessions have none. */
+    private fun hubOf(session: FakeAccountSession): StreamHub =
+        StreamHub(sessions = SessionProvider { session }, scope = CoroutineScope(SupervisorJob()))
 
     /** The other account of the sample conversation and chat, without an avatar. */
     private fun friend(): Author =
@@ -154,7 +166,8 @@ internal object TestDoubles {
         session.directMessages.conversations =
             { Outcome.Success(Page(listOf(conversation), next = null, previous = null)) }
         session.directMessages.chats = { Outcome.Success(Page(listOf(chat), next = null, previous = null)) }
-        val viewModel = MessagesViewModel(account = owner.storageKey, sessions = SessionProvider { session })
+        val viewModel =
+            MessagesViewModel(account = owner.storageKey, sessions = SessionProvider { session }, hub = hubOf(session))
         return viewModelFactory { initializer { viewModel } }
     }
 
@@ -165,7 +178,13 @@ internal object TestDoubles {
         session.directMessages.chatMessages = { _, _ ->
             Outcome.Success(Page(listOf(chatMessage()), next = null, previous = null))
         }
-        val viewModel = ChatViewModel(account = owner.storageKey, chatId = "c1", sessions = SessionProvider { session })
+        val viewModel =
+            ChatViewModel(
+                account = owner.storageKey,
+                chatId = "c1",
+                sessions = SessionProvider { session },
+                hub = hubOf(session),
+            )
         return viewModelFactory { initializer { viewModel } }
     }
 
@@ -317,7 +336,12 @@ internal object TestDoubles {
         val session = FakeAccountSession(account = owner)
         val page = Outcome.Success(Page(items = notifications, next = null, previous = null))
         session.notifications.notifications = { page }
-        val viewModel = NotificationsViewModel(account = owner.storageKey, sessions = SessionProvider { session })
+        val viewModel =
+            NotificationsViewModel(
+                account = owner.storageKey,
+                sessions = SessionProvider { session },
+                hub = hubOf(session),
+            )
         return viewModelFactory { initializer { viewModel } }
     }
 

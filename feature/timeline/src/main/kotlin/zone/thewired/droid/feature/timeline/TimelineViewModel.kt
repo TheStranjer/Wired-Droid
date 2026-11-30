@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
+import androidx.paging.filter
 import androidx.paging.map
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -27,6 +28,7 @@ import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.interactions.PostInteractions
 import zone.thewired.droid.core.data.paging.sessionPager
+import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Poll
 import zone.thewired.droid.core.model.Post
@@ -35,6 +37,7 @@ import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.ui.post.PostAction
 
@@ -50,6 +53,7 @@ public class TimelineViewModel
         @Assisted account: String,
         @Assisted initialKind: TimelineKind,
         sessions: SessionProvider,
+        hub: StreamHub,
     ) : ViewModel() {
         /** Builds a view model for an account and a kind; Hilt implements it. */
         @AssistedFactory
@@ -67,6 +71,15 @@ public class TimelineViewModel
         /** The polls the account voted in during this session, by the id of the post that carries them. */
         private val pollOverrides = MutableStateFlow<Map<String, Poll>>(emptyMap())
 
+        /** The ids of the posts deleted while the timeline was open. */
+        private val deletedIds = MutableStateFlow<Set<String>>(emptySet())
+
+        /** How many new posts arrived since the list was loaded. */
+        private val newCountState = MutableStateFlow(0)
+
+        /** Where requests to load the list again wait until the screen collects them. */
+        private val refreshChannel = Channel<Unit>(Channel.CONFLATED)
+
         /** Where events wait until the screen collects them. */
         private val eventChannel = Channel<TimelineEvent>(Channel.BUFFERED)
 
@@ -81,6 +94,12 @@ public class TimelineViewModel
         /** The timeline being shown. */
         public val kind: StateFlow<TimelineKind> = kindState.asStateFlow()
 
+        /** How many new posts arrived on the home timeline that the list does not show yet. */
+        public val newCount: StateFlow<Int> = newCountState.asStateFlow()
+
+        /** Each item asks the screen to load the list again, as [showNew] does. */
+        public val refreshRequests: Flow<Unit> = refreshChannel.receiveAsFlow()
+
         /** What the screen should do once, such as opening a thread; each event arrives once. */
         public val events: Flow<TimelineEvent> = eventChannel.receiveAsFlow()
 
@@ -88,22 +107,33 @@ public class TimelineViewModel
         @OptIn(ExperimentalCoroutinesApi::class)
         public val posts: Flow<PagingData<Post>> =
             combine(
-                kindState
-                    .flatMapLatest { shown -> sessionPager { cursor -> load(shown, cursor) }.flow }
-                    .cachedIn(viewModelScope),
-                interactionOverrides(),
-                pollOverrides,
-            ) { data, _, polls -> data.map { post -> overlay(post, polls) } }
+                flow =
+                    kindState
+                        .flatMapLatest { shown -> sessionPager { cursor -> load(shown, cursor) }.flow }
+                        .cachedIn(viewModelScope),
+                flow2 = interactionOverrides(),
+                flow3 = pollOverrides,
+                flow4 = deletedIds,
+            ) { data, _, polls, deleted -> data.filter { it.id !in deleted }.map { post -> overlay(post, polls) } }
 
         init {
             viewModelScope.launch {
                 interactions.await()?.run { errors.collect { send(TimelineEvent.ShowError(it)) } }
             }
+            viewModelScope.launch { kindState.liveEvents(AccountKey.parse(account), hub).collect { onLiveEvent(it) } }
         }
 
         /** Shows [kind], when both it and the shown timeline are one of home, local and federated. */
         public fun selectKind(kind: TimelineKind) {
+            val previous = kindState.value
             kindState.update { shown -> if (shown.isSwitchable() && kind.isSwitchable()) kind else shown }
+            if (kindState.value != previous) newCountState.value = 0
+        }
+
+        /** Forgets the count of new posts and asks the screen to load the list again. */
+        public fun showNew() {
+            newCountState.value = 0
+            refreshChannel.trySend(Unit)
         }
 
         /** Does what [action] asks on [post]: toggles and votes change it, the rest becomes an event. */
@@ -123,6 +153,14 @@ public class TimelineViewModel
                 PostAction.OpenThread, is PostAction.OpenAuthor, PostAction.Reply, is PostAction.OpenMedia,
                 is PostAction.OpenLink,
                 -> action.toNavigationEvent(post)?.let(::send)
+            }
+        }
+
+        /** Counts a new home post and hides a deleted one; other updates are not for this screen. */
+        private fun onLiveEvent(event: StreamEvent) {
+            when {
+                event is StreamEvent.NewPost && event.timeline == TimelineKind.Home -> newCountState.update { it + 1 }
+                event is StreamEvent.PostDeleted -> deletedIds.update { it + event.postId }
             }
         }
 
@@ -180,8 +218,4 @@ public class TimelineViewModel
         private fun send(event: TimelineEvent) {
             eventChannel.trySend(event)
         }
-
-        /** Whether this is a timeline the reader may switch to or from. */
-        private fun TimelineKind.isSwitchable(): Boolean =
-            this == TimelineKind.Home || this == TimelineKind.Local || this == TimelineKind.Federated
     }

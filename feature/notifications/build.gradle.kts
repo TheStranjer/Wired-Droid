@@ -22,6 +22,7 @@ dependencies {
     implementation(projects.core.designsystem)
     implementation(projects.core.richtext)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.paging.compose)
     implementation(libs.compose.material3)

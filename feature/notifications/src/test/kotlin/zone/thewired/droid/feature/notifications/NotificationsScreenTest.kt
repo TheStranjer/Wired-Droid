@@ -44,6 +44,7 @@ class NotificationsScreenTest {
 
     private val performed = mutableListOf<Pair<String, PostAction>>()
     private val opened = mutableListOf<Author>()
+    private var shows = 0
 
     private fun states(
         refresh: LoadState = LoadState.NotLoading(endOfPaginationReached = false),
@@ -58,6 +59,7 @@ class NotificationsScreenTest {
     private fun show(
         notifications: List<Notification>,
         loadStates: LoadStates = states(),
+        newCount: Int = 0,
     ) {
         compose.setContent {
             val items = flowOf(PagingData.from(notifications, loadStates)).collectAsLazyPagingItems()
@@ -68,6 +70,8 @@ class NotificationsScreenTest {
                         now = NotificationFixtures.now,
                         onAction = { post, action -> performed += post.id to action },
                         onOpenAccount = { opened += it },
+                        newCount = newCount,
+                        onShowNew = { shows++ },
                     )
                 }
             }
@@ -270,6 +274,21 @@ class NotificationsScreenTest {
         isFailing = false
         compose.onNodeWithContentDescription("retry").performClick()
         compose.waitUntilExactlyOneExists(hasText("Iwakura boosted"), timeoutMillis = WAIT_MILLIS)
+    }
+
+    @Test
+    fun `offers the new notifications at the top and shows them when tapped`() {
+        show(listOf(NotificationFixtures.notification(NotificationType.Mention)), newCount = 2)
+        compose.onNodeWithContentDescription("2 new").assertIsDisplayed()
+        compose.onRoot().captureRoboImage()
+        compose.onNodeWithContentDescription("2 new").performClick()
+        assertEquals(1, shows)
+    }
+
+    @Test
+    fun `offers nothing when no notification is new`() {
+        show(listOf(NotificationFixtures.notification(NotificationType.Mention)))
+        compose.onNodeWithText("[0 new]").assertDoesNotExist()
     }
 }
 

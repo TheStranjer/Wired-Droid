@@ -9,11 +9,16 @@ import androidx.compose.ui.test.performClick
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import org.junit.After
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
@@ -32,12 +37,18 @@ class MessagesRouteTest {
 
     private val key = SampleData.accountKey()
     private val went = mutableListOf<String>()
+    private val hubScope = CoroutineScope(SupervisorJob())
 
     private val navigation =
         MessagesNavigation(
             onOpenThread = { went += "thread $it" },
             onOpenChat = { went += "chat $it" },
         )
+
+    @After
+    fun tearDown() {
+        hubScope.cancel()
+    }
 
     private fun show(hasChats: Boolean) {
         val features = if (hasChats) setOf(Capability.ChatMessages) else emptySet()
@@ -48,7 +59,12 @@ class MessagesRouteTest {
         session.directMessages.chats = {
             Outcome.Success(Page(listOf(DmsFixtures.chat()), next = null, previous = null))
         }
-        val viewModel = MessagesViewModel(account = key.storageKey, sessions = SessionProvider { session })
+        val viewModel =
+            MessagesViewModel(
+                account = key.storageKey,
+                sessions = SessionProvider { session },
+                hub = StreamHub(sessions = SessionProvider { session }, scope = hubScope),
+            )
         compose.setContent {
             WiredTheme {
                 MessagesRoute(

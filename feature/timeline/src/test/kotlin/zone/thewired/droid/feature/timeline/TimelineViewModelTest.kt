@@ -4,8 +4,12 @@ import androidx.paging.LoadState
 import androidx.paging.testing.ErrorRecovery
 import androidx.paging.testing.LoadErrorHandler
 import androidx.paging.testing.asSnapshot
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -16,10 +20,12 @@ import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.paging.SessionErrorException
+import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.core.testing.FakeAccountSession
@@ -42,15 +48,19 @@ class TimelineViewModelTest {
     private val session = FakeAccountSession(account = key)
     private val first = SampleData.post("1")
     private val second = SampleData.post("2")
+    private val stream = MutableSharedFlow<StreamEvent>()
+    private val hubScope = CoroutineScope(SupervisorJob() + dispatcher)
 
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         session.timelines.timeline = { _, _ -> page(first, second) }
+        session.streaming.events = { stream }
     }
 
     @AfterTest
     fun tearDown() {
+        hubScope.cancel()
         Dispatchers.resetMain()
     }
 
@@ -60,7 +70,12 @@ class TimelineViewModelTest {
         kind: TimelineKind = TimelineKind.Home,
         sessions: SessionProvider = SessionProvider { session },
         account: String = key.storageKey,
-    ) = TimelineViewModel(account = account, initialKind = kind, sessions = sessions)
+    ) = TimelineViewModel(
+        account = account,
+        initialKind = kind,
+        sessions = sessions,
+        hub = StreamHub(sessions = sessions, scope = hubScope),
+    )
 
     /** Collects the view model's events as a screen would; the list grows as events arrive. */
     private fun TestScope.collectEvents(viewModel: TimelineViewModel): List<TimelineEvent> {
@@ -288,5 +303,78 @@ class TimelineViewModelTest {
                 ),
                 events,
             )
+        }
+
+    @Test
+    fun `counts the new posts of the home timeline`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            runCurrent()
+            assertEquals(0, viewModel.newCount.value)
+            stream.emit(StreamEvent.NewPost(TimelineKind.Home, first))
+            stream.emit(StreamEvent.NewPost(TimelineKind.Local, first))
+            stream.emit(StreamEvent.NewPost(TimelineKind.Home, second))
+            runCurrent()
+            assertEquals(2, viewModel.newCount.value)
+        }
+
+    @Test
+    fun `resets the count and asks for a refresh when the new posts are shown`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            val refreshes = mutableListOf<Unit>()
+            backgroundScope.launch { viewModel.refreshRequests.collect { refreshes += it } }
+            runCurrent()
+            stream.emit(StreamEvent.NewPost(TimelineKind.Home, first))
+            runCurrent()
+            viewModel.showNew()
+            runCurrent()
+            assertEquals(0, viewModel.newCount.value)
+            assertEquals(1, refreshes.size)
+        }
+
+    @Test
+    fun `hides a deleted post`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            runCurrent()
+            assertEquals(listOf(first, second), viewModel.posts.asSnapshot())
+            stream.emit(StreamEvent.PostDeleted("1"))
+            runCurrent()
+            assertEquals(listOf(second), viewModel.posts.asSnapshot())
+        }
+
+    @Test
+    fun `listens for live updates only while the home timeline is shown`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel(kind = TimelineKind.Local)
+            runCurrent()
+            assertEquals(emptyList(), session.streaming.calls)
+            viewModel.selectKind(TimelineKind.Home)
+            runCurrent()
+            assertEquals(1, stream.subscriptionCount.value)
+            viewModel.selectKind(TimelineKind.Federated)
+            runCurrent()
+            assertEquals(1, session.streaming.calls.size)
+        }
+
+    @Test
+    fun `forgets the count when another timeline is selected but not when the same one is`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            runCurrent()
+            stream.emit(StreamEvent.NewPost(TimelineKind.Home, first))
+            runCurrent()
+            viewModel.selectKind(TimelineKind.Home)
+            assertEquals(1, viewModel.newCount.value)
+            viewModel.selectKind(TimelineKind.Local)
+            assertEquals(0, viewModel.newCount.value)
+        }
+
+    @Test
+    fun `does not listen for live updates without a valid account`() =
+        runTest(dispatcher) {
+            newViewModel(account = "garbage").run { runCurrent() }
+            assertEquals(emptyList(), session.streaming.calls)
         }
 }

@@ -2,8 +2,12 @@ package zone.thewired.droid.feature.dms
 
 import androidx.paging.testing.asSnapshot
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -13,10 +17,12 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.model.ChatMessage
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
@@ -38,15 +44,19 @@ class ChatViewModelTest {
     private val older = DmsFixtures.message(id = "m1")
     private val newer = DmsFixtures.message(id = "m2", authorId = DmsFixtures.OWN_ID, content = "<p>Hello back</p>")
     private val sent = DmsFixtures.message(id = "m3", authorId = DmsFixtures.OWN_ID, content = "<p>hello</p>")
+    private val stream = MutableSharedFlow<StreamEvent>()
+    private val hubScope = CoroutineScope(SupervisorJob() + dispatcher)
 
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         session.directMessages.chatMessages = { _, _ -> page(newer, older) }
+        session.streaming.events = { stream }
     }
 
     @AfterTest
     fun tearDown() {
+        hubScope.cancel()
         Dispatchers.resetMain()
     }
 
@@ -56,7 +66,12 @@ class ChatViewModelTest {
     private fun newViewModel(
         sessions: SessionProvider = SessionProvider { session },
         account: String = key.storageKey,
-    ) = ChatViewModel(account = account, chatId = "c1", sessions = sessions)
+    ) = ChatViewModel(
+        account = account,
+        chatId = "c1",
+        sessions = sessions,
+        hub = StreamHub(sessions = sessions, scope = hubScope),
+    )
 
     /** Collects the view model's events as a screen would; the list grows as events arrive. */
     private fun TestScope.collectEvents(viewModel: ChatViewModel): List<ChatEvent> {
@@ -245,5 +260,36 @@ class ChatViewModelTest {
             viewModel.onOpenAttachment(attachment)
             runCurrent()
             assertEquals(listOf<ChatEvent>(ChatEvent.OpenUrl(attachment.url)), events)
+        }
+
+    @Test
+    fun `loads the messages again when its own chat is updated`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            viewModel.messages.asSnapshot()
+            runCurrent()
+            stream.emit(StreamEvent.ChatUpdated(DmsFixtures.chat(id = "c1")))
+            runCurrent()
+            assertEquals(listOf(newer, older), viewModel.messages.asSnapshot())
+            assertEquals(2, session.directMessages.calls.count { it == "chatMessages c1 null" })
+        }
+
+    @Test
+    fun `keeps the messages when another chat is updated`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            viewModel.messages.asSnapshot()
+            runCurrent()
+            stream.emit(StreamEvent.ChatUpdated(DmsFixtures.chat(id = "c2")))
+            runCurrent()
+            viewModel.messages.asSnapshot()
+            assertEquals(1, session.directMessages.calls.count { it == "chatMessages c1 null" })
+        }
+
+    @Test
+    fun `does not listen for live updates without a valid account`() =
+        runTest(dispatcher) {
+            newViewModel(account = "garbage").run { runCurrent() }
+            assertEquals(emptyList(), session.streaming.calls)
         }
 }
