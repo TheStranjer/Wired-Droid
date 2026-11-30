@@ -18,6 +18,7 @@ import zone.thewired.droid.core.model.Chat
 import zone.thewired.droid.core.model.ChatMessage
 import zone.thewired.droid.core.model.ConversationSummary
 import zone.thewired.droid.core.model.Handle
+import zone.thewired.droid.core.model.MediaType
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.ProtocolId
 import zone.thewired.droid.core.model.ServerAddress
@@ -26,11 +27,13 @@ import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.ServerLimits
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
+import zone.thewired.droid.core.protocol.session.PostThread
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.feature.dms.ChatViewModel
 import zone.thewired.droid.feature.dms.MessagesViewModel
+import zone.thewired.droid.feature.media.MediaViewModel
 import zone.thewired.droid.feature.settings.DeviceInfo
 import zone.thewired.droid.feature.settings.SettingsViewModel
 import zone.thewired.droid.feature.signin.SignInStarter
@@ -148,6 +151,30 @@ internal object TestDoubles {
             Outcome.Success(Page(listOf(chatMessage()), next = null, previous = null))
         }
         val viewModel = ChatViewModel(account = owner.storageKey, chatId = "c1", sessions = SessionProvider { session })
+        return viewModelFactory { initializer { viewModel } }
+    }
+
+    /** A factory of a media view model of the first test account whose post has one file the viewer cannot show. */
+    fun mediaViewModelFactory(): ViewModelProvider.Factory {
+        val owner = account("1").key
+        val session = FakeAccountSession(account = owner)
+        val attachment =
+            SampleData
+                .post()
+                .media
+                .first()
+                .copy(type = MediaType.Unknown)
+        val post = SampleData.post().copy(media = listOf(attachment))
+        val thread = PostThread(ancestors = emptyList(), focus = post, descendants = emptyList())
+        session.timelines.thread = { Outcome.Success(thread) }
+        val viewModel =
+            MediaViewModel(
+                account = owner.storageKey,
+                postId = post.id,
+                initialIndex = 0,
+                sessions = SessionProvider { session },
+                log = LogBuffer(capacity = 10, clock = Clock.System),
+            )
         return viewModelFactory { initializer { viewModel } }
     }
 
