@@ -1,0 +1,122 @@
+package zone.thewired.droid.core.push
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.TestScope
+import zone.thewired.droid.core.data.AccountRepository
+import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.StoredAccount
+import zone.thewired.droid.core.datastore.AppSettings
+import zone.thewired.droid.core.datastore.AppSettingsRepository
+import zone.thewired.droid.core.logging.LogSink
+import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.core.model.Handle
+import zone.thewired.droid.core.model.ProtocolId
+import zone.thewired.droid.core.model.ServerAddress
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.ServerLimits
+import zone.thewired.droid.core.testing.FakeAccountSession
+
+/** Fakes and samples of the push tests. */
+internal object PushTestDoubles {
+    /** A gateway whose distributors a test sets and whose calls it reads back. */
+    class FakeGateway : UnifiedPushGateway {
+        var saved: String? = null
+        var default: String? = null
+        var installed: List<String> = emptyList()
+
+        /** Every call that changes something: `use <pkg>`, `register <instance>`, `unregister <instance>`. */
+        val calls: MutableList<String> = mutableListOf()
+
+        override fun savedDistributor(): String? = saved
+
+        override fun defaultDistributor(): String? = default
+
+        override fun installedDistributors(): List<String> = installed
+
+        override fun useDistributor(packageName: String) {
+            calls += "use $packageName"
+        }
+
+        override fun register(instance: String) {
+            calls += "register $instance"
+        }
+
+        override fun unregister(instance: String) {
+            calls += "unregister $instance"
+        }
+    }
+
+    /** The settings held in memory. */
+    class MemorySettings(
+        initial: AppSettings = AppSettings(),
+    ) : AppSettingsRepository {
+        val state = MutableStateFlow(initial)
+
+        override val settings: Flow<AppSettings> = state
+
+        override suspend fun update(transform: (AppSettings) -> AppSettings) {
+            state.value = transform(state.value)
+        }
+    }
+
+    /** An account list held in memory; the active account is always the first. */
+    class MemoryAccounts : AccountRepository {
+        val list = MutableStateFlow<List<StoredAccount>>(emptyList())
+
+        override val accounts: Flow<List<StoredAccount>> = list
+
+        override val activeAccount: Flow<StoredAccount?> = list.map { it.firstOrNull() }
+
+        override suspend fun add(
+            account: StoredAccount,
+            token: String,
+        ) = Unit
+
+        override suspend fun remove(key: AccountKey) = Unit
+
+        override suspend fun setActive(key: AccountKey) = Unit
+    }
+
+    /** An account on `example.social` with the server id [id]. */
+    fun account(id: String): StoredAccount =
+        StoredAccount(
+            key = AccountKey(ProtocolId("proto"), ServerAddress("example.social"), id),
+            handle = Handle("user$id", "example.social"),
+            displayName = "User $id",
+            avatarUrl = null,
+            capabilities = Capabilities.NONE,
+            limits = ServerLimits.DEFAULT,
+        )
+
+    /** A [PushRegistrar] over fakes that a test drives; the registrar runs in the test's background scope. */
+    class Harness(
+        test: TestScope,
+        log: LogSink,
+        initial: AppSettings = AppSettings(),
+    ) {
+        val gateway = FakeGateway()
+        val settings = MemorySettings(initial)
+        val accounts = MemoryAccounts()
+        val sessions = mutableMapOf<AccountKey, FakeAccountSession>()
+
+        val registrar =
+            PushRegistrar(
+                gateway = gateway,
+                accounts = accounts,
+                sessions = SessionProvider { key -> sessions[key] },
+                settings = settings,
+                scope = test.backgroundScope,
+                log = log,
+            )
+
+        /** Signs in the account [id] with a fake session, and returns it. */
+        fun addAccount(id: String): StoredAccount {
+            val stored = account(id)
+            sessions[stored.key] = FakeAccountSession(stored.key, stored.capabilities)
+            accounts.list.value = accounts.list.value + stored
+            return stored
+        }
+    }
+}
