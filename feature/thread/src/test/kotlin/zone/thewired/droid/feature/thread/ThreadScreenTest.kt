@@ -1,0 +1,121 @@
+package zone.thewired.droid.feature.thread
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.core.composetesting.WiredComposeRule
+import zone.thewired.droid.core.designsystem.theme.ThemeName
+import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.ui.post.PostAction
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+@RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "w360dp-h1200dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ThreadScreenTest {
+    @get:Rule
+    val compose = WiredComposeRule()
+
+    private val performed = mutableListOf<Pair<String, PostAction>>()
+    private var retries = 0
+    private val replies = mutableListOf<String>()
+
+    private fun show(state: ThreadUiState) {
+        compose.setContent {
+            WiredTheme(ThemeName.Wired) {
+                ThreadScreen(
+                    state = state,
+                    now = ThreadFixtures.now,
+                    onAction = { post, action -> performed += post.id to action },
+                    onRetry = { retries++ },
+                    onReply = { replies += it },
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `shows a progress bar under the heading while loading`() {
+        show(ThreadUiState.Loading)
+        compose.onNodeWithText("> thread").assertIsDisplayed()
+        compose.onNodeWithContentDescription("reply").assertDoesNotExist()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `says why the thread failed and offers a retry`() {
+        show(ThreadUiState.Failed(SessionError.NotFound))
+        compose.onNodeWithText("> thread").assertIsDisplayed()
+        compose.onNodeWithText("couldn’t load: not found").assertIsDisplayed()
+        compose.onRoot().captureRoboImage()
+        compose.onNodeWithContentDescription("retry").performClick()
+        assertEquals(1, retries)
+    }
+
+    @Test
+    fun `shows the focus and its replies`() {
+        show(ThreadUiState.Loaded(ThreadFixtures.thread()))
+        compose.onNodeWithText("> thread").assertIsDisplayed()
+        compose.onNodeWithText("Hello focus").assertIsDisplayed()
+        compose.onNodeWithText("Hello reply 4").assertIsDisplayed()
+        compose.onNodeWithText("Hello nested 5").assertIsDisplayed()
+        compose.onNodeWithText("Hello reply 6").assertIsDisplayed()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h400dp")
+    fun `starts scrolled to the focus with the ancestors above it`() {
+        show(ThreadUiState.Loaded(ThreadFixtures.thread()))
+        compose.onNodeWithText("Hello ancestor 1").assertDoesNotExist()
+        compose.onNodeWithText("Hello ancestor 2").assertDoesNotExist()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Hello ancestor 1"))
+        compose.onNodeWithText("Hello ancestor 1").assertIsDisplayed()
+    }
+
+    @Test
+    fun `indents the replies that do not answer the focus`() {
+        show(ThreadUiState.Loaded(ThreadFixtures.thread()))
+        val direct = compose.onNodeWithText("Hello reply 4").getUnclippedBoundsInRoot().left
+        val nested = compose.onNodeWithText("Hello nested 5").getUnclippedBoundsInRoot().left
+        val other = compose.onNodeWithText("Hello reply 6").getUnclippedBoundsInRoot().left
+        assertTrue(abs((nested - direct).value - INDENT_DP) < TOLERANCE, "nested at $nested, direct at $direct")
+        assertEquals(direct, other)
+    }
+
+    @Test
+    fun `passes an action together with its post`() {
+        show(ThreadUiState.Loaded(ThreadFixtures.thread()))
+        compose.onNodeWithText("Hello reply 6").performClick()
+        assertEquals<List<Pair<String, PostAction>>>(listOf("6" to PostAction.OpenThread), performed)
+    }
+
+    @Test
+    fun `replies to the focus from the button below the posts`() {
+        show(ThreadUiState.Loaded(ThreadFixtures.thread()))
+        compose.onNodeWithContentDescription("reply").performClick()
+        assertEquals(listOf("3"), replies)
+    }
+}
+
+/** How far a reply to a reply is indented, in dp. */
+private const val INDENT_DP = 12f
+
+/** How far an indent may be off, in dp, to allow for rounding to whole pixels. */
+private const val TOLERANCE = 0.5f

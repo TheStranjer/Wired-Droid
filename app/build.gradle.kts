@@ -47,6 +47,7 @@ dependencies {
     implementation(projects.feature.media)
     implementation(projects.feature.settings)
     implementation(projects.feature.signin)
+    implementation(projects.feature.thread)
     implementation(projects.feature.timeline)
     implementation(projects.protocol.activitypub)
 
