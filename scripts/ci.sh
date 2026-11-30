@@ -12,7 +12,9 @@
 # Every check runs even after another has failed, so one pass reports
 # everything that is broken. The output is terse, so an agent can read all of
 # it: a passing check prints nothing; a failing one prints its own output with
-# Gradle's boilerplate, colour codes and the repository path stripped. A fully
+# Gradle's boilerplate, colour codes and the repository path stripped. Failed
+# tests are listed by name with their exception and the stack frames in this
+# project, and a failed dependency analysis prints its report. A fully
 # green local run prints nothing; in CI (or with CI_TIMINGS=1) a table of each
 # check's duration follows.
 #
@@ -140,6 +142,30 @@ check_ktlint() {
   return "${PIPESTATUS[0]}"
 }
 
+# run_tests — the unit, architecture and screenshot tests with coverage. When
+# any fail, name each one with why (scripts/test-failures.py reads the JUnit
+# XML this run wrote), since the quiet console names none of them.
+run_tests() {
+  local marker="$log_dir/tests-started" status
+  : >"$marker"
+  gradle test recordRoborazziDebug koverXmlReport koverVerify
+  status=$?
+  ((status == 0)) && return 0
+  python3 -I scripts/test-failures.py "$marker"
+  return "$status"
+}
+
+# check_dependencies — the dependency analysis; when it fails, print its report,
+# which is the only place the violations are spelled out.
+check_dependencies() {
+  local report='build/reports/dependency-analysis/build-health-report.txt' status
+  gradle buildHealth
+  status=$?
+  ((status == 0)) && return 0
+  [[ -f "$report" ]] && cat -- "$report" && printf '\n'
+  return "$status"
+}
+
 # report_timings — in CI (CI=true) or with CI_TIMINGS=1, print how long each
 # check took, in the order they ran, and append the same as a Markdown table to
 # the GitHub step summary when there is one. Otherwise print nothing.
@@ -173,13 +199,13 @@ step 'ktlint' check_ktlint
 step 'detekt' gradle detektMain detektTest detektDebugUnitTest
 # Screenshot tests run in record mode: they must render, and any image that
 # changed becomes part of the diff, where a person reviews it.
-if step 'tests, screenshots and coverage' gradle test recordRoborazziDebug koverXmlReport koverVerify; then
+if step 'tests, screenshots and coverage' run_tests; then
   step 'diff coverage' python3 -I scripts/diff-coverage.py master
 else
   failed_checks+=('diff coverage (skipped: tests failed)')
 fi
 step 'Android Lint' gradle :app:lintDebug
-step 'dependency analysis' gradle buildHealth
+step 'dependency analysis' check_dependencies
 step 'release build' gradle :app:assembleRelease
 
 report_timings
