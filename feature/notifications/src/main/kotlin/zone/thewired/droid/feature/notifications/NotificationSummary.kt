@@ -1,0 +1,113 @@
+package zone.thewired.droid.feature.notifications
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
+import zone.thewired.droid.core.designsystem.component.RelativeTime
+import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.Author
+import zone.thewired.droid.core.model.Notification
+import zone.thewired.droid.core.model.NotificationType
+import kotlin.time.Instant
+
+/** The space around the summary line. */
+private val SUMMARY_PADDING = 12.dp
+
+/** The gap between the glyph, the sentence and the time. */
+private val SUMMARY_GAP = 8.dp
+
+/** The glyph shown for a notification type that has none of its own. */
+private const val OTHER_GLYPH = "·"
+
+/** The types whose sentence does not name the actor. */
+private val ANONYMOUS_TYPES: Set<NotificationType> = setOf(NotificationType.PollEnded, NotificationType.Other)
+
+/** The glyph of each type, except reactions, which show their emoji. */
+private val GLYPHS: Map<NotificationType, String> =
+    mapOf(
+        NotificationType.Mention to "@",
+        NotificationType.Boost to "↻",
+        NotificationType.Favourite to "★",
+        NotificationType.Follow to "+",
+        NotificationType.FollowRequest to "?",
+        NotificationType.PollEnded to "▣",
+        NotificationType.PostEdited to "✎",
+        NotificationType.NewPost to "▶",
+        NotificationType.Other to OTHER_GLYPH,
+    )
+
+/** The sentence of each type, except reactions, which have a second argument. */
+private val SENTENCES: Map<NotificationType, Int> =
+    mapOf(
+        NotificationType.Mention to R.string.notif_mention,
+        NotificationType.Boost to R.string.notif_boost,
+        NotificationType.Favourite to R.string.notif_favourite,
+        NotificationType.Follow to R.string.notif_follow,
+        NotificationType.FollowRequest to R.string.notif_follow_request,
+        NotificationType.PollEnded to R.string.notif_poll,
+        NotificationType.PostEdited to R.string.notif_edit,
+        NotificationType.NewPost to R.string.notif_post,
+        NotificationType.Other to R.string.notif_other,
+    )
+
+/** What to call the account of this notification: its display name, or its handle when there is none. */
+internal fun Author.actorName(): String = displayName.ifBlank { handle.toString() }
+
+/** The decoration in front of the sentence: a symbol for the type, or the emoji of a reaction. */
+internal fun Notification.glyph(): String =
+    if (type == NotificationType.Reaction) {
+        reaction?.emoji ?: OTHER_GLYPH
+    } else {
+        GLYPHS[type] ?: OTHER_GLYPH
+    }
+
+/** The sentence that says what happened and who did it. */
+@Composable
+internal fun Notification.sentence(): String {
+    val name = account.actorName()
+    val res = SENTENCES[type] ?: R.string.notif_other
+    return when {
+        type == NotificationType.Reaction -> stringResource(R.string.notif_reaction, name, reaction?.emoji.orEmpty())
+        type in ANONYMOUS_TYPES -> stringResource(res)
+        else -> stringResource(res, name)
+    }
+}
+
+/**
+ * One line that says what happened: a glyph, a sentence naming the actor, and how long ago it was.
+ * The glyph only decorates, so screen readers hear the sentence.
+ */
+@Composable
+internal fun NotificationSummary(
+    notification: Notification,
+    now: Instant,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.padding(SUMMARY_PADDING),
+        horizontalArrangement = Arrangement.spacedBy(SUMMARY_GAP),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = notification.glyph(),
+            modifier = Modifier.clearAndSetSemantics { },
+            color = WiredTheme.colors.accent,
+            style = MaterialTheme.typography.labelMedium,
+        )
+        Text(
+            text = notification.sentence(),
+            modifier = Modifier.weight(1f),
+            color = WiredTheme.colors.foreground,
+            style = MaterialTheme.typography.labelMedium,
+        )
+        RelativeTime(then = notification.createdAt, now = now)
+    }
+}

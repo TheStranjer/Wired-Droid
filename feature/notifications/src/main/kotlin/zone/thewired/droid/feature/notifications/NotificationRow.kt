@@ -1,0 +1,134 @@
+package zone.thewired.droid.feature.notifications
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import zone.thewired.droid.core.designsystem.component.Avatar
+import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.Author
+import zone.thewired.droid.core.model.Notification
+import zone.thewired.droid.core.model.NotificationType
+import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.ui.post.PostAction
+import zone.thewired.droid.core.ui.post.PostCard
+import kotlin.time.Instant
+
+/** The space around the text under a summary line. */
+private val BODY_PADDING = 12.dp
+
+/** The width of the divider under a row. */
+private val DIVIDER_THICKNESS = 1.dp
+
+/** How many lines of an excerpt are shown. */
+private const val EXCERPT_LINES = 3
+
+/** The types that show the account that caused them. */
+private val FOLLOW_TYPES: Set<NotificationType> = setOf(NotificationType.Follow, NotificationType.FollowRequest)
+
+/** The types that show a short excerpt of the post they are about. */
+private val EXCERPT_TYPES: Set<NotificationType> =
+    setOf(
+        NotificationType.Boost,
+        NotificationType.Favourite,
+        NotificationType.Reaction,
+        NotificationType.PollEnded,
+        NotificationType.PostEdited,
+        NotificationType.NewPost,
+    )
+
+/**
+ * One notification. A mention shows the whole post as a card. Boosts, favourites, reactions, polls,
+ * edits and new posts show a summary line and an excerpt of the post, which opens its thread. A follow
+ * or a follow request shows the account, which opens its profile. Anything else is only a summary line.
+ * [onAction] gets the post an action was taken on; [now] is a parameter so the caller decides when ages tick.
+ */
+@Composable
+internal fun NotificationRow(
+    notification: Notification,
+    now: Instant,
+    onAction: (Post, PostAction) -> Unit,
+    onOpenAccount: (Author) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val post = notification.post
+    val isCard = post != null && notification.type == NotificationType.Mention
+    Column(modifier = modifier.fillMaxWidth()) {
+        when {
+            post != null && isCard -> {
+                NotificationSummary(notification = notification, now = now)
+                PostCard(post = post, now = now, onAction = { action -> onAction(post, action) })
+            }
+
+            notification.type in FOLLOW_TYPES -> {
+                AccountBody(notification = notification, now = now, onOpenAccount = onOpenAccount)
+            }
+
+            post != null && notification.type in EXCERPT_TYPES -> {
+                ExcerptBody(notification = notification, post = post, now = now, onAction = onAction)
+            }
+
+            else -> {
+                NotificationSummary(notification = notification, now = now)
+            }
+        }
+        if (!isCard) HorizontalDivider(thickness = DIVIDER_THICKNESS, color = WiredTheme.colors.borderIdle)
+    }
+}
+
+/** The summary line and a short excerpt of [post]; tapping them opens its thread. */
+@Composable
+private fun ExcerptBody(
+    notification: Notification,
+    post: Post,
+    now: Instant,
+    onAction: (Post, PostAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val excerpt = remember(key1 = post) { post.excerpt() }
+    Column(modifier = modifier.fillMaxWidth().clickable { onAction(post, PostAction.OpenThread) }) {
+        NotificationSummary(notification = notification, now = now)
+        Text(
+            text = excerpt,
+            modifier = Modifier.padding(start = BODY_PADDING, end = BODY_PADDING, bottom = BODY_PADDING),
+            color = WiredTheme.colors.foreground,
+            maxLines = EXCERPT_LINES,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+}
+
+/** The actor's avatar, the summary line and the actor's handle; tapping them opens the profile. */
+@Composable
+private fun AccountBody(
+    notification: Notification,
+    now: Instant,
+    onOpenAccount: (Author) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val actor = notification.account
+    Row(
+        modifier = modifier.fillMaxWidth().clickable { onOpenAccount(actor) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Avatar(url = actor.avatarUrl, contentDescription = null, modifier = Modifier.padding(start = BODY_PADDING))
+        Column(modifier = Modifier.weight(1f)) {
+            NotificationSummary(notification = notification, now = now)
+            Text(
+                text = actor.handle.toString(),
+                modifier = Modifier.padding(start = BODY_PADDING, end = BODY_PADDING, bottom = BODY_PADDING),
+                color = WiredTheme.colors.dim,
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
+    }
+}
