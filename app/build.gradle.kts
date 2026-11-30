@@ -43,6 +43,7 @@ dependencies {
     implementation(projects.core.logging)
     implementation(projects.core.model)
     implementation(projects.core.protocol)
+    implementation(projects.feature.notifications)
     implementation(projects.feature.settings)
     implementation(projects.feature.signin)
     implementation(projects.feature.timeline)

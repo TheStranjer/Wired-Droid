@@ -37,9 +37,9 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * The app's navigation (decision 8): one Navigation 3 back stack inside the shell's chrome.
  * It starts at the active account's [Home], or at [SignIn] without one, and starts over
  * whenever the active account changes. While [ShellUiState.isLoading] it shows only the background.
- * [settingsViewModelFactory], [signInViewModelFactory] and [timelineViewModelFactory] build those
- * screens' view models when they are not null; Hilt does otherwise. The sign-in page opens through
- * [browserLauncher].
+ * [settingsViewModelFactory], [signInViewModelFactory], [timelineViewModelFactory] and
+ * [notificationsViewModelFactory] build those screens' view models when they are not null; Hilt does
+ * otherwise. The sign-in page opens through [browserLauncher].
  */
 @Composable
 fun WiredDroidApp(
@@ -51,6 +51,7 @@ fun WiredDroidApp(
     settingsViewModelFactory: ViewModelProvider.Factory? = null,
     signInViewModelFactory: ViewModelProvider.Factory? = null,
     timelineViewModelFactory: ViewModelProvider.Factory? = null,
+    notificationsViewModelFactory: ViewModelProvider.Factory? = null,
 ) {
     if (state.isLoading) {
         Box(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background))
@@ -67,6 +68,7 @@ fun WiredDroidApp(
                         settingsViewModelFactory = settingsViewModelFactory,
                         signInViewModelFactory = signInViewModelFactory,
                         timelineViewModelFactory = timelineViewModelFactory,
+                        notificationsViewModelFactory = notificationsViewModelFactory,
                     ),
                 modifier = modifier,
             )
@@ -105,7 +107,7 @@ private fun ShellNavigation(
                     signInEntry(dependencies.browserLauncher, dependencies.signInViewModelFactory)
                     homeEntry(navigator, dependencies.timelineViewModelFactory)
                     hashtagEntry(navigator, dependencies.timelineViewModelFactory)
-                    notificationsEntry(navigator)
+                    notificationsEntry(navigator, dependencies.notificationsViewModelFactory)
                     searchEntry(navigator)
                     directMessagesEntry(navigator)
                     profileEntry(navigator)

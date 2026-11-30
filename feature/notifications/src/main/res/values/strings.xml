@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  English source text. Prism translates this file into the other locales
+  (decision 10); never edit a values-xx/strings.xml by hand.
+-->
+<resources>
+    <string name="notif_mention">%1$s mentioned you</string>
+    <string name="notif_boost">%1$s boosted</string>
+    <string name="notif_favourite">%1$s favourited</string>
+    <string name="notif_reaction">%1$s reacted %2$s</string>
+    <string name="notif_poll">a poll ended</string>
+    <string name="notif_edit">%1$s edited a post</string>
+    <string name="notif_post">%1$s posted</string>
+    <string name="notif_follow">%1$s followed you</string>
+    <string name="notif_follow_request">%1$s wants to follow you</string>
+    <string name="notif_other">something happened</string>
+    <string name="notifications_failed">that did not work</string>
+</resources>

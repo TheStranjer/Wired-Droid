@@ -20,6 +20,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.TestDoubles.notificationsViewModelFactory
 import zone.thewired.droid.TestDoubles.settingsViewModelFactory
 import zone.thewired.droid.TestDoubles.signInViewModelFactory
 import zone.thewired.droid.TestDoubles.timelineViewModelFactory
@@ -60,6 +61,7 @@ class EntriesTest {
         val settingsFactory = settingsViewModelFactory()
         val signInFactory = signInViewModelFactory(signInResult)
         val timelineFactory = timelineViewModelFactory(timelineKind)
+        val notificationsFactory = notificationsViewModelFactory()
         val launcher = BrowserLauncher { _, url -> opened += url }
         compose.setContent {
             val backStack = remember { mutableStateListOf(key) }
@@ -73,7 +75,7 @@ class EntriesTest {
                             signInEntry(launcher, signInFactory)
                             homeEntry(navigator, timelineFactory)
                             hashtagEntry(navigator, timelineFactory)
-                            notificationsEntry(navigator)
+                            notificationsEntry(navigator, notificationsFactory)
                             searchEntry(navigator)
                             directMessagesEntry(navigator)
                             profileEntry(navigator)
@@ -135,7 +137,17 @@ class EntriesTest {
     }
 
     @Test
-    fun `notifications shows its placeholder`() = assertShows(Notifications("a"), "> notifications")
+    fun `notifications shows the account's notifications`() {
+        showEntry(Notifications("a"))
+        compose.onNodeWithText("Lain followed you").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a follow in the notifications opens the profile`() {
+        showEntry(Notifications("a"))
+        compose.onNodeWithText("Lain followed you").performClick()
+        compose.onNodeWithText("> profile").assertIsDisplayed()
+    }
 
     @Test
     fun `search shows its placeholder`() = assertShows(Search("a"), "> search the fediverse")
