@@ -136,6 +136,18 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun `a granted permission turns push on and a refusal does not`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            viewModel.onNotificationPermission(isGranted = false)
+            runCurrent()
+            assertEquals(emptyList(), push.calls)
+            viewModel.onNotificationPermission(isGranted = true)
+            runCurrent()
+            assertEquals(listOf("enable"), push.calls)
+        }
+
+    @Test
     fun `the push status comes from the push switch`() =
         runTest(dispatcher) {
             val viewModel = viewModel()
