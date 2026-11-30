@@ -20,6 +20,7 @@ import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.paging.SessionErrorException
 import zone.thewired.droid.core.data.streaming.StreamHub
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -34,6 +35,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MessagesViewModelTest {
@@ -76,10 +78,12 @@ class MessagesViewModelTest {
     private fun newViewModel(
         session: FakeAccountSession? = withChats,
         account: String = key.storageKey,
+        log: LogSink = diagnostics.log,
     ) = MessagesViewModel(
         account = account,
         sessions = SessionProvider { session },
         hub = StreamHub(sessions = SessionProvider { session }, scope = hubScope),
+        log = log,
     )
 
     @Test
@@ -178,6 +182,22 @@ class MessagesViewModelTest {
             val viewModel = newViewModel(session = null)
             val failure = loadError { viewModel.conversations.asSnapshot(it) }
             assertEquals(SessionError.Unauthorized, assertIs<SessionErrorException>(failure).error)
+        }
+
+    @Test
+    fun `leaves breadcrumbs for a page and a failure`() =
+        runTest(dispatcher) {
+            val lines = mutableListOf<String>()
+            val log = LogSink { _, _, message -> lines += message }
+            newViewModel(log = log).conversations.asSnapshot()
+            withChats.directMessages.conversations = { Outcome.Failure(SessionError.Unauthorized) }
+            val failing = newViewModel(log = log)
+            assertIs<SessionErrorException>(loadError { failing.conversations.asSnapshot(it) })
+            failing.selectSection(MessagesSection.Conversations)
+            assertTrue(lines.any { it.startsWith("page requested (") })
+            assertTrue(lines.any { it == "page arrived: 2 items, next cursor absent" })
+            assertTrue(lines.any { it.startsWith("page failed:") })
+            assertEquals(listOf("section switched to Conversations"), lines.filter { it.startsWith("section") })
         }
 
     @Test

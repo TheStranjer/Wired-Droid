@@ -167,7 +167,12 @@ internal object TestDoubles {
             { Outcome.Success(Page(listOf(conversation), next = null, previous = null)) }
         session.directMessages.chats = { Outcome.Success(Page(listOf(chat), next = null, previous = null)) }
         val viewModel =
-            MessagesViewModel(account = owner.storageKey, sessions = SessionProvider { session }, hub = hubOf(session))
+            MessagesViewModel(
+                account = owner.storageKey,
+                sessions = SessionProvider { session },
+                hub = hubOf(session),
+                log = LogSink { _, _, _ -> },
+            )
         return viewModelFactory { initializer { viewModel } }
     }
 
@@ -184,6 +189,7 @@ internal object TestDoubles {
                 chatId = "c1",
                 sessions = SessionProvider { session },
                 hub = hubOf(session),
+                log = LogSink { _, _, _ -> },
             )
         return viewModelFactory { initializer { viewModel } }
     }

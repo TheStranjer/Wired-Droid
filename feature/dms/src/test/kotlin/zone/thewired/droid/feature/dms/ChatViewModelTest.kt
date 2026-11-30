@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.dms
 
+import androidx.paging.testing.ErrorRecovery
 import androidx.paging.testing.asSnapshot
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -18,6 +19,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.streaming.StreamHub
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.ChatMessage
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
@@ -32,6 +34,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatViewModelTest {
@@ -66,11 +69,13 @@ class ChatViewModelTest {
     private fun newViewModel(
         sessions: SessionProvider = SessionProvider { session },
         account: String = key.storageKey,
+        log: LogSink = diagnostics.log,
     ) = ChatViewModel(
         account = account,
         chatId = "c1",
         sessions = sessions,
         hub = StreamHub(sessions = sessions, scope = hubScope),
+        log = log,
     )
 
     /** Collects the view model's events as a screen would; the list grows as events arrive. */
@@ -189,6 +194,55 @@ class ChatViewModelTest {
             assertEquals("hello", viewModel.draft.value)
             assertEquals(false, viewModel.sending.value)
             assertEquals(listOf<ChatEvent>(ChatEvent.ShowError(SessionError.Unauthorized)), events)
+        }
+
+    @Test
+    fun `leaves breadcrumbs for a send and a failed send`() =
+        runTest(dispatcher) {
+            val lines = mutableListOf<String>()
+            val viewModel = newViewModel(log = LogSink { _, _, message -> lines += message })
+            session.directMessages.sendChatMessage = { _, _ -> Outcome.Success(sent) }
+            viewModel.onDraftChange("hello")
+            viewModel.send()
+            runCurrent()
+            session.directMessages.sendChatMessage = { _, _ -> Outcome.Failure(SessionError.Unauthorized) }
+            viewModel.onDraftChange("hello again")
+            viewModel.send()
+            runCurrent()
+            assertEquals(listOf("send requested (5 chars)", "message sent"), lines.take(2))
+            assertTrue(lines.contains("send requested (11 chars)"))
+            assertTrue(lines.any { it.startsWith("send failed:") })
+            assertTrue(lines.none { it.contains("hello") })
+        }
+
+    @Test
+    fun `leaves breadcrumbs for the pages of the messages`() =
+        runTest(dispatcher) {
+            val lines = mutableListOf<String>()
+            val viewModel = newViewModel(log = LogSink { _, _, message -> lines += message })
+            viewModel.messages.asSnapshot()
+            assertTrue(lines.contains("page requested (first)"))
+            assertTrue(lines.contains("page arrived: 2 items, next cursor absent"))
+        }
+
+    @Test
+    fun `leaves breadcrumbs when the pages cannot be loaded`() =
+        runTest(dispatcher) {
+            val lines = mutableListOf<String>()
+            val viewModel =
+                newViewModel(sessions = SessionProvider { null }, log = LogSink { _, _, message -> lines += message })
+            viewModel.messages.asSnapshot(onError = { ErrorRecovery.RETURN_CURRENT_SNAPSHOT })
+            assertTrue(lines.contains("no session for the account"))
+        }
+
+    @Test
+    fun `leaves a breadcrumb when a page fails`() =
+        runTest(dispatcher) {
+            val lines = mutableListOf<String>()
+            session.directMessages.chatMessages = { _, _ -> Outcome.Failure(SessionError.Unauthorized) }
+            val viewModel = newViewModel(log = LogSink { _, _, message -> lines += message })
+            viewModel.messages.asSnapshot(onError = { ErrorRecovery.RETURN_CURRENT_SNAPSHOT })
+            assertTrue(lines.any { it.startsWith("page failed:") })
         }
 
     @Test

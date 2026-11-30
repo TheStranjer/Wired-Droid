@@ -27,6 +27,8 @@ import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.paging.sessionPager
 import zone.thewired.droid.core.data.streaming.StreamHub
+import zone.thewired.droid.core.logging.LogLevel
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Chat
 import zone.thewired.droid.core.model.ConversationSummary
@@ -43,6 +45,9 @@ import kotlin.time.Duration.Companion.seconds
 /** How long the live updates of a list must stay quiet before the list is loaded again. */
 private val RELOAD_QUIET_PERIOD = 1.seconds
 
+/** The name this view model writes its log lines under. */
+private const val LOG_TAG = "MessagesViewModel"
+
 /**
  * Holds the private messages of one account: which section is shown, and the pages of its
  * conversations and chats. It is built with the account's `storageKey`.
@@ -54,6 +59,8 @@ public class MessagesViewModel
         @Assisted account: String,
         sessions: SessionProvider,
         hub: StreamHub,
+        /** Where the steps of the loads are noted. */
+        private val log: LogSink,
     ) : ViewModel() {
         /** Builds a view model for an account; Hilt implements it. */
         @AssistedFactory
@@ -109,6 +116,7 @@ public class MessagesViewModel
 
         /** Shows [section]; chats are ignored where the server has none. */
         public fun selectSection(section: MessagesSection) {
+            debug("section switched to $section")
             pickedSection.value = section
         }
 
@@ -134,7 +142,26 @@ public class MessagesViewModel
 
         /** One page from the session, or an unauthorized failure when the account has no session. */
         private suspend fun <T> load(fetch: suspend (AccountSession) -> Outcome<Page<T>>): Outcome<Page<T>> {
-            val session = sessionLookup.await() ?: return Outcome.Failure(SessionError.Unauthorized)
-            return fetch(session)
+            debug("page requested (${section.value})")
+            val session =
+                sessionLookup.await() ?: run {
+                    debug("no session for the account")
+                    return Outcome.Failure(SessionError.Unauthorized)
+                }
+            return fetch(session).also(::notePage)
+        }
+
+        /** Notes in the log what a page request gave. */
+        private fun notePage(outcome: Outcome<Page<*>>) {
+            val next = if (outcome is Outcome.Success && outcome.value.next != null) "present" else "absent"
+            when (outcome) {
+                is Outcome.Success -> debug("page arrived: ${outcome.value.items.size} items, next cursor $next")
+                is Outcome.Failure -> debug("page failed: ${outcome.error}")
+            }
+        }
+
+        /** Writes one step to the log. */
+        private fun debug(message: String) {
+            log.log(level = LogLevel.Debug, tag = LOG_TAG, message = message)
         }
     }
