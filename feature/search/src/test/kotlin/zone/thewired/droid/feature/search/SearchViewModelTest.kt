@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SearchResults
 import zone.thewired.droid.core.protocol.session.SessionError
@@ -25,6 +26,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SearchViewModelTest {
@@ -51,7 +53,8 @@ class SearchViewModelTest {
     private fun newViewModel(
         sessions: SessionProvider = SessionProvider { session },
         account: String = key.storageKey,
-    ) = SearchViewModel(account = account, sessions = sessions)
+        log: LogSink = diagnostics.log,
+    ) = SearchViewModel(account = account, sessions = sessions, log = log)
 
     /** Collects the view model's state as a screen would, so that it searches, and ignores what it shows. */
     private fun TestScope.observe(viewModel: SearchViewModel) {
@@ -84,6 +87,20 @@ class SearchViewModelTest {
         advanceTimeBy(DEBOUNCE_MILLIS)
         runCurrent()
     }
+
+    @Test
+    fun `leaves breadcrumbs for a search and a failure`() =
+        runTest(dispatcher) {
+            val lines = mutableListOf<String>()
+            val viewModel = newViewModel(log = LogSink { _, _, message -> lines += message })
+            observe(viewModel)
+            typeAndSettle(viewModel, "cats")
+            session.search.search = { Outcome.Failure(SessionError.NotFound) }
+            typeAndSettle(viewModel, "dogs")
+            assertTrue(lines.any { it.startsWith("search requested (") }, "lines: $lines")
+            assertTrue(lines.any { it.startsWith("results arrived:") }, "lines: $lines")
+            assertTrue(lines.any { it.startsWith("search failed:") }, "lines: $lines")
+        }
 
     @Test
     fun `starts idle with an empty query`() =

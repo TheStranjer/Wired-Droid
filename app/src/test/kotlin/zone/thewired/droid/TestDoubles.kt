@@ -248,7 +248,12 @@ internal object TestDoubles {
         val session = FakeAccountSession(account = owner)
         val nothing = SearchResults(accounts = emptyList(), posts = emptyList(), hashtags = emptyList())
         session.search.search = { Outcome.Success(nothing) }
-        val viewModel = SearchViewModel(account = owner.storageKey, sessions = SessionProvider { session })
+        val viewModel =
+            SearchViewModel(
+                account = owner.storageKey,
+                sessions = SessionProvider { session },
+                log = LogSink { _, _, _ -> },
+            )
         return viewModelFactory { initializer { viewModel } }
     }
 
