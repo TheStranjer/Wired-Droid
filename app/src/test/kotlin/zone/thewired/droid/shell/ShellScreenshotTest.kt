@@ -3,6 +3,8 @@ package zone.thewired.droid.shell
 import android.app.Application
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -18,6 +20,7 @@ import zone.thewired.droid.TestDoubles.account
 import zone.thewired.droid.TestDoubles.settingsViewModelFactory
 import zone.thewired.droid.TestDoubles.shellState
 import zone.thewired.droid.TestDoubles.signInViewModelFactory
+import zone.thewired.droid.TestDoubles.timelineViewModelFactory
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.AccountKey
@@ -37,6 +40,7 @@ class ShellScreenshotTest {
     private val signedOut = mutableListOf<AccountKey>()
     private val settingsFactory = settingsViewModelFactory()
     private val signInFactory = signInViewModelFactory()
+    private val timelineFactory = timelineViewModelFactory()
 
     private fun show(initial: ShellUiState) {
         state.value = initial
@@ -48,6 +52,7 @@ class ShellScreenshotTest {
                     onSignOut = { signedOut += it },
                     settingsViewModelFactory = settingsFactory,
                     signInViewModelFactory = signInFactory,
+                    timelineViewModelFactory = timelineFactory,
                 )
             }
         }
@@ -58,13 +63,12 @@ class ShellScreenshotTest {
     }
 
     @Test
-    fun `shows the home placeholder between the bars for one account`() {
+    fun `shows the home timeline between the bars for one account`() {
         show(shellState(listOf(account("1"))))
-        compose.onNodeWithText("> wired droid").assertIsDisplayed()
-        compose.onNodeWithText("not wired up yet").assertIsDisplayed()
+        compose.onNodeWithText("Hello timeline").assertIsDisplayed()
         compose.onNodeWithText("@user1@example.social").assertIsDisplayed()
         listOf("[home]", "[notifs]", "[search]", "[dms]", "[me]").forEach {
-            compose.onNodeWithText(it).assertIsDisplayed()
+            compose.onAllNodesWithText(it).onLast().assertIsDisplayed()
         }
         compose.onRoot().captureRoboImage()
     }
@@ -141,7 +145,7 @@ class ShellScreenshotTest {
         compose.onNodeWithText("[notifs]").performClick()
         compose.onNodeWithText("> notifications").assertIsDisplayed()
         compose.runOnIdle { state.value = state.value.copy(active = second) }
-        compose.onNodeWithText("> wired droid").assertIsDisplayed()
+        compose.onNodeWithText("Hello timeline").assertIsDisplayed()
         compose.onNodeWithText("@user2@example.social").assertIsDisplayed()
     }
 

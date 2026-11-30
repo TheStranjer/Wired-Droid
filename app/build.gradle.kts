@@ -45,6 +45,7 @@ dependencies {
     implementation(projects.core.protocol)
     implementation(projects.feature.settings)
     implementation(projects.feature.signin)
+    implementation(projects.feature.timeline)
     implementation(projects.protocol.activitypub)
 
     implementation(libs.androidx.activity.compose)
@@ -59,6 +60,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.core)
 
+    testImplementation(projects.core.testing)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)

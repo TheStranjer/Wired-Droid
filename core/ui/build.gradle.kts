@@ -8,14 +8,17 @@ android {
 }
 
 dependencies {
+    implementation(projects.core.data)
     implementation(projects.core.designsystem)
+    implementation(projects.core.protocol)
     api(projects.core.model)
     api(projects.core.richtext)
+    api(libs.androidx.paging.compose)
+    api(libs.compose.foundation)
     api(libs.compose.runtime)
     api(libs.compose.ui)
     api(libs.compose.ui.text)
     implementation(libs.coil.compose)
-    implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.ui.unit)

@@ -18,6 +18,7 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.navigation.entries.composeEntry
 import zone.thewired.droid.navigation.entries.directMessagesEntry
+import zone.thewired.droid.navigation.entries.hashtagEntry
 import zone.thewired.droid.navigation.entries.homeEntry
 import zone.thewired.droid.navigation.entries.mediaEntry
 import zone.thewired.droid.navigation.entries.notificationsEntry
@@ -36,8 +37,9 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * The app's navigation (decision 8): one Navigation 3 back stack inside the shell's chrome.
  * It starts at the active account's [Home], or at [SignIn] without one, and starts over
  * whenever the active account changes. While [ShellUiState.isLoading] it shows only the background.
- * [settingsViewModelFactory] and [signInViewModelFactory] build those screens' view models when they are
- * not null; Hilt does otherwise. The sign-in page opens through [browserLauncher].
+ * [settingsViewModelFactory], [signInViewModelFactory] and [timelineViewModelFactory] build those
+ * screens' view models when they are not null; Hilt does otherwise. The sign-in page opens through
+ * [browserLauncher].
  */
 @Composable
 fun WiredDroidApp(
@@ -48,6 +50,7 @@ fun WiredDroidApp(
     browserLauncher: BrowserLauncher = CustomTabsBrowserLauncher(),
     settingsViewModelFactory: ViewModelProvider.Factory? = null,
     signInViewModelFactory: ViewModelProvider.Factory? = null,
+    timelineViewModelFactory: ViewModelProvider.Factory? = null,
 ) {
     if (state.isLoading) {
         Box(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background))
@@ -63,6 +66,7 @@ fun WiredDroidApp(
                         browserLauncher = browserLauncher,
                         settingsViewModelFactory = settingsViewModelFactory,
                         signInViewModelFactory = signInViewModelFactory,
+                        timelineViewModelFactory = timelineViewModelFactory,
                     ),
                 modifier = modifier,
             )
@@ -99,7 +103,8 @@ private fun ShellNavigation(
             entryProvider =
                 entryProvider<NavKey> {
                     signInEntry(dependencies.browserLauncher, dependencies.signInViewModelFactory)
-                    homeEntry(navigator)
+                    homeEntry(navigator, dependencies.timelineViewModelFactory)
+                    hashtagEntry(navigator, dependencies.timelineViewModelFactory)
                     notificationsEntry(navigator)
                     searchEntry(navigator)
                     directMessagesEntry(navigator)

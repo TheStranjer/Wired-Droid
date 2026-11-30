@@ -1,0 +1,56 @@
+package zone.thewired.droid.core.ui.post
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.itemKey
+import zone.thewired.droid.core.model.Post
+import kotlin.time.Instant
+
+/** The key of the header row, which no post's key can equal. */
+private const val HEADER_KEY = "wired:list:header"
+
+/** The key of the row after the posts and what the list says about its state. */
+private const val CLOSING_KEY = "wired:list:closing"
+
+/**
+ * A scrolling list of [posts], each one a [PostCard] keyed by its timeline key. [header] is shown
+ * above the first post and [footer] below the last row. At the end of the list it shows what is
+ * going on: a progress bar while the next page loads, a retry button when that failed, and for an
+ * empty list either a message that nothing is there or the error with a retry button. [onAction]
+ * gets the post an action was taken on. [now] is a parameter so the caller decides when ages tick.
+ */
+@Composable
+public fun PostList(
+    posts: LazyPagingItems<Post>,
+    now: Instant,
+    onAction: (Post, PostAction) -> Unit,
+    modifier: Modifier = Modifier,
+    header: (@Composable () -> Unit)? = null,
+    areAvatarsShown: Boolean = true,
+    isMediaShown: Boolean = true,
+    footer: (@Composable () -> Unit)? = null,
+) {
+    LazyColumn(modifier = modifier.fillMaxSize()) {
+        if (header != null) {
+            item(key = HEADER_KEY, contentType = HEADER_KEY) { header() }
+        }
+        items(count = posts.itemCount, key = posts.itemKey { it.timelineKey }) { index ->
+            posts[index]?.let { post ->
+                PostCard(
+                    post = post,
+                    now = now,
+                    onAction = { action -> onAction(post, action) },
+                    areAvatarsShown = areAvatarsShown,
+                    isMediaShown = isMediaShown,
+                )
+            }
+        }
+        postListFooter(posts)
+        if (footer != null) {
+            item(key = CLOSING_KEY, contentType = CLOSING_KEY) { footer() }
+        }
+    }
+}

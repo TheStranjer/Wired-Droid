@@ -3,7 +3,8 @@ package zone.thewired.droid.navigation
 import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -13,6 +14,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.TestDoubles.account
 import zone.thewired.droid.TestDoubles.shellState
+import zone.thewired.droid.TestDoubles.timelineViewModelFactory
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.shell.ShellUiState
@@ -25,10 +27,20 @@ class WiredDroidAppTest {
     @get:Rule
     val compose = WiredComposeRule()
 
+    private val timelineFactory = timelineViewModelFactory()
+
+    /** The bottom bar's button with this name; the timeline's own `home` button comes before it. */
+    private fun tab(name: String) = compose.onAllNodesWithContentDescription(name).onLast()
+
     private fun show(state: ShellUiState = shellState(listOf(account("1")))) {
         compose.setContent {
             WiredTheme(state.themeName) {
-                WiredDroidApp(state = state, onSwitchAccount = {}, onSignOut = {})
+                WiredDroidApp(
+                    state = state,
+                    onSwitchAccount = {},
+                    onSignOut = {},
+                    timelineViewModelFactory = timelineFactory,
+                )
             }
         }
     }
@@ -36,8 +48,8 @@ class WiredDroidAppTest {
     @Test
     fun `starts on the active account's home with the home tab marked`() {
         show()
-        compose.onNodeWithText("> wired droid").assertIsDisplayed()
-        compose.onNodeWithContentDescription("home").assertIsSelected()
+        compose.onNodeWithText("Hello timeline").assertIsDisplayed()
+        tab("home").assertIsSelected()
     }
 
     @Test
@@ -48,11 +60,11 @@ class WiredDroidAppTest {
             "search" to "> search the fediverse",
             "dms" to "> messages",
             "me" to "> profile",
-            "home" to "> wired droid",
+            "home" to "Hello timeline",
         ).forEach { (tab, title) ->
-            compose.onNodeWithContentDescription(tab).performClick()
+            tab(tab).performClick()
             compose.onNodeWithText(title).assertIsDisplayed()
-            compose.onNodeWithContentDescription(tab).assertIsSelected()
+            tab(tab).assertIsSelected()
         }
     }
 }

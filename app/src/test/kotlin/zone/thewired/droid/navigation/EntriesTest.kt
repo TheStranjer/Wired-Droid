@@ -3,9 +3,11 @@ package zone.thewired.droid.navigation
 import android.app.Application
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -20,11 +22,14 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.TestDoubles.settingsViewModelFactory
 import zone.thewired.droid.TestDoubles.signInViewModelFactory
+import zone.thewired.droid.TestDoubles.timelineViewModelFactory
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.data.signin.BeginResult
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.navigation.entries.composeEntry
 import zone.thewired.droid.navigation.entries.directMessagesEntry
+import zone.thewired.droid.navigation.entries.hashtagEntry
 import zone.thewired.droid.navigation.entries.homeEntry
 import zone.thewired.droid.navigation.entries.mediaEntry
 import zone.thewired.droid.navigation.entries.notificationsEntry
@@ -50,9 +55,11 @@ class EntriesTest {
     private fun showEntry(
         key: NavKey,
         signInResult: BeginResult = BeginResult.Unsupported(reasons = emptyList()),
+        timelineKind: TimelineKind = TimelineKind.Home,
     ) {
         val settingsFactory = settingsViewModelFactory()
         val signInFactory = signInViewModelFactory(signInResult)
+        val timelineFactory = timelineViewModelFactory(timelineKind)
         val launcher = BrowserLauncher { _, url -> opened += url }
         compose.setContent {
             val backStack = remember { mutableStateListOf(key) }
@@ -64,7 +71,8 @@ class EntriesTest {
                     entryProvider =
                         entryProvider<NavKey> {
                             signInEntry(launcher, signInFactory)
-                            homeEntry(navigator)
+                            homeEntry(navigator, timelineFactory)
+                            hashtagEntry(navigator, timelineFactory)
                             notificationsEntry(navigator)
                             searchEntry(navigator)
                             directMessagesEntry(navigator)
@@ -106,7 +114,25 @@ class EntriesTest {
     }
 
     @Test
-    fun `home shows its placeholder`() = assertShows(Home("a"), "> wired droid")
+    fun `home shows the home timeline`() {
+        showEntry(Home("a"))
+        compose.onNodeWithText("Hello timeline").assertIsDisplayed()
+        compose.onAllNodesWithContentDescription("home").assertCountEquals(1)
+    }
+
+    @Test
+    fun `hashtag shows the timeline of the tag under its heading`() {
+        showEntry(Hashtag("a", "wired"), timelineKind = TimelineKind.Hashtag("wired"))
+        compose.onNodeWithText("Hello timeline").assertIsDisplayed()
+        compose.onNodeWithText("> #wired").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a post of the home timeline opens its thread`() {
+        showEntry(Home("a"))
+        compose.onNodeWithText("Hello timeline").performClick()
+        compose.onNodeWithText("> thread").assertIsDisplayed()
+    }
 
     @Test
     fun `notifications shows its placeholder`() = assertShows(Notifications("a"), "> notifications")

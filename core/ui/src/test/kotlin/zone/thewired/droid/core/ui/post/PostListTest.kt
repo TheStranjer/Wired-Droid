@@ -1,0 +1,162 @@
+package zone.thewired.droid.core.ui.post
+
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
+import androidx.paging.PagingData
+import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.flow.flowOf
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.core.composetesting.WiredComposeRule
+import zone.thewired.droid.core.data.paging.SessionErrorException
+import zone.thewired.droid.core.data.paging.sessionPager
+import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.Page
+import zone.thewired.droid.core.protocol.session.SessionError
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class PostListTest {
+    @get:Rule
+    val compose = WiredComposeRule()
+
+    private val actions = mutableListOf<Pair<String, PostAction>>()
+
+    private val first = PostFixtures.post().copy(id = "p1", content = "<p>First body</p>")
+    private val second = PostFixtures.post().copy(id = "p2", content = "<p>Second body</p>")
+
+    private val headerContent: @Composable () -> Unit = { Text("the header") }
+
+    private val footerContent: @Composable () -> Unit = { Text("the footer") }
+
+    private fun show(
+        data: PagingData<Post>,
+        isHeaderShown: Boolean = false,
+        isFooterShown: Boolean = false,
+    ) {
+        compose.setContent {
+            val posts = flowOf(data).collectAsLazyPagingItems()
+            WiredTheme {
+                PostList(
+                    posts = posts,
+                    now = PostFixtures.now,
+                    onAction = { post, action -> actions += post.id to action },
+                    header = headerContent.takeIf { isHeaderShown },
+                    footer = footerContent.takeIf { isFooterShown },
+                )
+            }
+        }
+    }
+
+    private fun states(
+        refresh: LoadState = LoadState.NotLoading(endOfPaginationReached = false),
+        append: LoadState = LoadState.NotLoading(endOfPaginationReached = true),
+    ): LoadStates =
+        LoadStates(
+            refresh = refresh,
+            prepend = LoadState.NotLoading(endOfPaginationReached = true),
+            append = append,
+        )
+
+    @Test
+    fun `shows every post`() {
+        show(PagingData.from(listOf(first, second), states()))
+        compose.onNodeWithText("First body").assertIsDisplayed()
+        compose.onNodeWithText("Second body").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows the header above the posts`() {
+        show(PagingData.from(listOf(first), states()), isHeaderShown = true)
+        compose.onNodeWithText("the header").assertIsDisplayed()
+        compose.onNodeWithText("First body").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows the footer below the posts`() {
+        show(PagingData.from(listOf(first), states()), isFooterShown = true)
+        compose.onNodeWithText("First body").assertIsDisplayed()
+        compose.onNodeWithText("the footer").assertIsDisplayed()
+    }
+
+    @Test
+    fun `reports an action together with its post`() {
+        show(PagingData.from(listOf(first, second), states()))
+        compose.onNodeWithText("Second body").performClick()
+        assertEquals<List<Pair<String, PostAction>>>(listOf("p2" to PostAction.OpenThread), actions)
+    }
+
+    @Test
+    fun `shows a message for a list with nothing in it`() {
+        show(PagingData.from(emptyList(), states()))
+        compose.onNodeWithText("nothing here yet").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows the error and a retry button when the first load failed`() {
+        val error = LoadState.Error(SessionErrorException(SessionError.NotFound))
+        show(PagingData.from(emptyList(), states(refresh = error)))
+        compose.onNodeWithText("couldn’t load: not found").assertIsDisplayed()
+        compose.onNodeWithContentDescription("retry").assertIsDisplayed()
+    }
+
+    @Test
+    fun `calls a failure that is no session error a network problem`() {
+        val error = LoadState.Error(IllegalStateException())
+        show(PagingData.from(emptyList(), states(refresh = error)))
+        compose.onNodeWithText("couldn’t load: network").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows a progress bar while the next page loads`() {
+        show(PagingData.from(listOf(first), states(append = LoadState.Loading)))
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows a retry button when the next page failed`() {
+        val error = LoadState.Error(SessionErrorException(SessionError.Unauthorized))
+        show(PagingData.from(listOf(first), states(append = error)))
+        compose.onNodeWithText("First body").assertIsDisplayed()
+        compose.onNodeWithContentDescription("retry").assertIsDisplayed()
+    }
+
+    @Test
+    fun `loads again when retry is pressed after a failed first load`() {
+        var isFailing = true
+        val pager =
+            sessionPager<Post> {
+                if (isFailing) {
+                    Outcome.Failure(SessionError.NotFound)
+                } else {
+                    Outcome.Success(Page(items = listOf(first), next = null, previous = null))
+                }
+            }
+        compose.setContent {
+            val posts = pager.flow.collectAsLazyPagingItems()
+            WiredTheme { PostList(posts = posts, now = PostFixtures.now, onAction = { _, _ -> }) }
+        }
+        compose.waitUntilExactlyOneExists(hasText("couldn’t load: not found"), timeoutMillis = WAIT_MILLIS)
+        isFailing = false
+        compose.onNodeWithContentDescription("retry").performClick()
+        compose.waitUntilExactlyOneExists(hasText("First body"), timeoutMillis = WAIT_MILLIS)
+    }
+}
+
+/** How long a test lets the pager load on its own thread before it gives up. */
+private const val WAIT_MILLIS = 10_000L

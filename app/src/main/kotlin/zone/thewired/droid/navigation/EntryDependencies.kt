@@ -14,4 +14,6 @@ internal data class EntryDependencies(
     val settingsViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the sign-in view model, or null to let Hilt do it. */
     val signInViewModelFactory: ViewModelProvider.Factory?,
+    /** Builds the view model of a timeline, or null to let Hilt do it. */
+    val timelineViewModelFactory: ViewModelProvider.Factory?,
 )
