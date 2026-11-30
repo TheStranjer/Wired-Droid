@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.hilt.android.EntryPointAccessors
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import zone.thewired.droid.di.PushEntryPoint
 import zone.thewired.droid.di.SettingsSyncEntryPoint
 import kotlin.test.Test
 import kotlin.test.assertIs
@@ -24,5 +25,12 @@ class WiredDroidApplicationTest {
         val application = ApplicationProvider.getApplicationContext<Context>()
         val sync = EntryPointAccessors.fromApplication(application, SettingsSyncEntryPoint::class.java).settingsSync()
         assertTrue(sync.isStarted)
+    }
+
+    @Test
+    fun `starting the application starts push`() {
+        val application = ApplicationProvider.getApplicationContext<Context>()
+        val registrar = EntryPointAccessors.fromApplication(application, PushEntryPoint::class.java).pushRegistrar()
+        assertTrue(registrar.isStarted)
     }
 }
