@@ -227,7 +227,12 @@ internal object TestDoubles {
             )
         session.timelines.thread = { Outcome.Success(thread) }
         val viewModel =
-            ThreadViewModel(account = owner.storageKey, postId = "11", sessions = SessionProvider { session })
+            ThreadViewModel(
+                account = owner.storageKey,
+                postId = "11",
+                sessions = SessionProvider { session },
+                log = LogSink { _, _, _ -> },
+            )
         return viewModelFactory { initializer { viewModel } }
     }
 

@@ -56,7 +56,13 @@ class ThreadRouteTest {
     }
 
     private fun showWithViewModel(isUriOpenable: Boolean = true) {
-        val viewModel = ThreadViewModel(account = key.storageKey, postId = "3", sessions = SessionProvider { session })
+        val viewModel =
+            ThreadViewModel(
+                account = key.storageKey,
+                postId = "3",
+                sessions = SessionProvider { session },
+                log = compose.log,
+            )
         val uriHandler =
             object : UriHandler {
                 override fun openUri(uri: String) {
