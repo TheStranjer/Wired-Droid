@@ -119,6 +119,7 @@ internal object TestDoubles {
                 initialKind = kind,
                 sessions = SessionProvider { session },
                 hub = hubOf(session),
+                log = LogSink { _, _, _ -> },
             )
         return viewModelFactory { initializer { viewModel } }
     }

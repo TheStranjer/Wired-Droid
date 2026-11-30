@@ -21,6 +21,7 @@ import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.paging.SessionErrorException
 import zone.thewired.droid.core.data.streaming.StreamHub
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
@@ -70,11 +71,13 @@ class TimelineViewModelTest {
         kind: TimelineKind = TimelineKind.Home,
         sessions: SessionProvider = SessionProvider { session },
         account: String = key.storageKey,
+        log: LogSink = diagnostics.log,
     ) = TimelineViewModel(
         account = account,
         initialKind = kind,
         sessions = sessions,
         hub = StreamHub(sessions = sessions, scope = hubScope),
+        log = log,
     )
 
     /** Collects the view model's events as a screen would; the list grows as events arrive. */
@@ -146,6 +149,52 @@ class TimelineViewModelTest {
             val failure = loadError(newViewModel(sessions = SessionProvider { null }))
             assertEquals(SessionError.Unauthorized, assertIs<SessionErrorException>(failure).error)
             assertEquals(emptyList(), session.timelines.calls)
+        }
+
+    @Test
+    fun `leaves breadcrumbs for a page and a failure`() =
+        runTest(dispatcher) {
+            val lines = mutableListOf<String>()
+            session.timelines.timeline = { kind, _ ->
+                if (kind == TimelineKind.Local) Outcome.Failure(SessionError.NotFound) else page(first, second)
+            }
+            val viewModel = newViewModel(log = LogSink { _, _, message -> lines += message })
+            viewModel.posts.asSnapshot()
+            viewModel.selectKind(TimelineKind.Local)
+            runCurrent()
+            assertIs<SessionErrorException>(loadError(viewModel))
+            assertEquals(true, lines.any { it.startsWith("page requested (") })
+            assertEquals(true, lines.any { it.startsWith("page arrived: 2 posts, next cursor absent") })
+            assertEquals(true, lines.any { it.startsWith("page failed:") })
+            assertEquals(true, lines.any { it.startsWith("timeline switched to ") })
+        }
+
+    @Test
+    fun `leaves a breadcrumb when the account has no session`() =
+        runTest(dispatcher) {
+            val lines = mutableListOf<String>()
+            val viewModel =
+                newViewModel(
+                    sessions = SessionProvider { null },
+                    log =
+                        LogSink { _, _, message ->
+                            lines +=
+                                message
+                        },
+                )
+            assertIs<SessionErrorException>(loadError(viewModel))
+            assertEquals(true, lines.contains("no session for the account"))
+        }
+
+    @Test
+    fun `leaves a breadcrumb when a vote fails`() =
+        runTest(dispatcher) {
+            val lines = mutableListOf<String>()
+            session.publishing.vote = { _, _ -> Outcome.Failure(SessionError.NotFound) }
+            val viewModel = newViewModel(log = LogSink { _, _, message -> lines += message })
+            viewModel.onPostAction(first, PostAction.Vote(choices = listOf(0)))
+            runCurrent()
+            assertEquals(true, lines.any { it.startsWith("vote failed:") })
         }
 
     @Test
