@@ -1,0 +1,67 @@
+package zone.thewired.droid.feature.compose
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import zone.thewired.droid.core.designsystem.component.BracketButton
+import zone.thewired.droid.core.designsystem.theme.WiredTheme
+
+/** The space between the bar's controls. */
+private val BAR_GAP = 4.dp
+
+/** The space beside the bar's content. */
+private val BAR_PADDING = 12.dp
+
+/**
+ * The composer's bottom bar: the content warning switch, the visibility picker, how many characters
+ * are left and the send button, all driven by [state] and [actions].
+ */
+@Composable
+internal fun ComposeBottomBar(
+    state: ComposeUiState,
+    actions: ComposeActions,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().padding(horizontal = BAR_PADDING),
+        horizontalArrangement = Arrangement.spacedBy(BAR_GAP),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BracketButton(
+            label = stringResource(R.string.compose_cw),
+            onClick = actions.onToggleSpoiler,
+            isActive = state.isSpoilerShown,
+        )
+        VisibilityPicker(state = state, onSelect = actions.onSelectVisibility)
+        Spacer(modifier = Modifier.weight(1f))
+        RemainingCount(remaining = state.remaining)
+        BracketButton(
+            label = stringResource(if (state.isSending) R.string.compose_sending else R.string.compose_send),
+            onClick = actions.onSend,
+            enabled = state.canSend(),
+        )
+    }
+}
+
+/** How many characters are left, dim, or in the error colour once there are too many. */
+@Composable
+private fun RemainingCount(
+    remaining: Int,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = remaining.toString(),
+        modifier = modifier,
+        color = if (remaining < 0) WiredTheme.colors.error else WiredTheme.colors.dim,
+        style = MaterialTheme.typography.labelLarge,
+    )
+}

@@ -1,0 +1,115 @@
+package zone.thewired.droid.feature.compose
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import zone.thewired.droid.core.designsystem.component.BracketButton
+import zone.thewired.droid.core.designsystem.component.PromptHeader
+import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.ui.post.PostCard
+import kotlin.time.Instant
+
+/** The space around the composer's content. */
+private val SCREEN_PADDING = 12.dp
+
+/** The fewest lines the text field shows, so there is room to write. */
+private const val MIN_LINES = 6
+
+/**
+ * The composer: a heading with a close button, the post being replied to, the optional content warning
+ * and the text of the post, and a bottom bar. The text field is focused when the screen opens. Failures
+ * show through [snackbar]; [now] is a parameter so the caller decides when ages tick.
+ */
+@Composable
+internal fun ComposeScreen(
+    state: ComposeUiState,
+    now: Instant,
+    actions: ComposeActions,
+    snackbar: SnackbarHostState,
+    modifier: Modifier = Modifier,
+) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        focus.requestFocus()
+    }
+    Column(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(WiredTheme.colors.background)
+                .safeDrawingPadding()
+                .imePadding(),
+    ) {
+        ComposeTopRow(isReply = state.replyTo != null || state.isLoadingReply, onClose = actions.onClose)
+        Column(
+            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = SCREEN_PADDING),
+            verticalArrangement = Arrangement.spacedBy(SCREEN_PADDING),
+        ) {
+            if (state.isLoadingReply) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            state.replyTo?.let { target -> PostCard(post = target, now = now, onAction = {}) }
+            if (state.isSpoilerShown) {
+                OutlinedTextField(
+                    value = state.spoilerText,
+                    onValueChange = actions.onSpoilerChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.compose_spoiler_hint)) },
+                    singleLine = true,
+                )
+            }
+            OutlinedTextField(
+                value = state.text,
+                onValueChange = actions.onTextChange,
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                label = { Text(stringResource(R.string.compose_text_hint)) },
+                textStyle = MaterialTheme.typography.bodyLarge,
+                minLines = MIN_LINES,
+            )
+        }
+        SnackbarHost(hostState = snackbar)
+        ComposeBottomBar(state = state, actions = actions)
+    }
+}
+
+/** The heading, which says whether this is a reply, and the button that closes the composer. */
+@Composable
+private fun ComposeTopRow(
+    isReply: Boolean,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().padding(horizontal = SCREEN_PADDING),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PromptHeader(
+            title = stringResource(if (isReply) R.string.compose_reply_header else R.string.compose_header),
+            modifier = Modifier.weight(1f),
+        )
+        BracketButton(label = stringResource(R.string.compose_close), onClick = onClose)
+    }
+}

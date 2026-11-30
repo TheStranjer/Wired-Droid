@@ -24,6 +24,7 @@ import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.feature.compose.ComposeViewModel
 import zone.thewired.droid.feature.settings.DeviceInfo
 import zone.thewired.droid.feature.settings.SettingsViewModel
 import zone.thewired.droid.feature.signin.SignInStarter
@@ -86,6 +87,24 @@ internal object TestDoubles {
         session.timelines.timeline = { _, _ -> Outcome.Success(Page(items = posts, next = null, previous = null)) }
         val viewModel =
             TimelineViewModel(account = owner.storageKey, initialKind = kind, sessions = SessionProvider { session })
+        return viewModelFactory { initializer { viewModel } }
+    }
+
+    /**
+     * A factory of a composer view model of the first test account whose sends are answered with [sent],
+     * for tests that open the Compose destination.
+     */
+    fun composeViewModelFactory(sent: Outcome<Post> = Outcome.Success(timelinePost())): ViewModelProvider.Factory {
+        val owner = account("1")
+        val session = FakeAccountSession(account = owner.key)
+        session.publishing.publish = { sent }
+        val viewModel =
+            ComposeViewModel(
+                account = owner.key.storageKey,
+                replyToId = null,
+                sessions = SessionProvider { session },
+                accounts = FakeAccountRepository(listOf(owner)),
+            )
         return viewModelFactory { initializer { viewModel } }
     }
 
