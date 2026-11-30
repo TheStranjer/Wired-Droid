@@ -33,11 +33,22 @@ public open class WiredComposeRule(
     public val log: LogSink
         get() = diagnostics.log
 
-    /** Runs [base] inside the Compose rule, with the diagnostics inside it so the screen still exists. */
+    /**
+     * Runs [base] inside the Compose rule, with the diagnostics inside it so the screen still
+     * exists, after putting Compose's main UI dispatcher back to idle ([UiDispatcherReset]).
+     */
     override fun apply(
         base: Statement,
         description: Description,
-    ): Statement = compose.apply(diagnostics.apply(base, description), description)
+    ): Statement {
+        val inner = compose.apply(diagnostics.apply(base, description), description)
+        return object : Statement() {
+            override fun evaluate() {
+                UiDispatcherReset.reset()
+                inner.evaluate()
+            }
+        }
+    }
 
     /**
      * The semantics tree of every root on screen, or why there is none, without the
