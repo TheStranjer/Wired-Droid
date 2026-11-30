@@ -23,6 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.TestDoubles.chatViewModelFactory
+import zone.thewired.droid.TestDoubles.composeViewModelFactory
 import zone.thewired.droid.TestDoubles.mediaViewModelFactory
 import zone.thewired.droid.TestDoubles.messagesViewModelFactory
 import zone.thewired.droid.TestDoubles.searchViewModelFactory
@@ -33,7 +34,11 @@ import zone.thewired.droid.TestDoubles.timelineViewModelFactory
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.data.signin.BeginResult
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.TimelineKind
+import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.navigation.entries.chatEntry
 import zone.thewired.droid.navigation.entries.composeEntry
 import zone.thewired.droid.navigation.entries.directMessagesEntry
@@ -66,7 +71,9 @@ class EntriesTest {
         timelineKind: TimelineKind = TimelineKind.Home,
         hasChats: Boolean = false,
         root: NavKey? = null,
+        sendResult: Outcome<Post> = Outcome.Success(SampleData.post()),
     ) {
+        val composeFactory = composeViewModelFactory(sendResult)
         val settingsFactory = settingsViewModelFactory()
         val signInFactory = signInViewModelFactory(signInResult)
         val timelineFactory = timelineViewModelFactory(timelineKind)
@@ -94,7 +101,7 @@ class EntriesTest {
                             chatEntry(chatFactory)
                             profileEntry(navigator)
                             threadEntry(navigator, threadFactory)
-                            composeEntry(navigator)
+                            composeEntry(navigator, composeFactory)
                             settingsEntry(navigator, settingsFactory)
                             mediaEntry(navigator, mediaFactory)
                         },
@@ -210,11 +217,45 @@ class EntriesTest {
         showEntry(Thread("a", "11"))
         compose.onNodeWithText("Hello focus").assertIsDisplayed()
         compose.onNodeWithContentDescription("reply").performClick()
-        compose.onNodeWithText("> compose").assertIsDisplayed()
+        compose.onNodeWithText("> new post").assertIsDisplayed()
     }
 
     @Test
-    fun `compose shows its placeholder`() = assertShows(Compose("a", null), "> compose")
+    fun `compose shows the composer`() {
+        showEntry(Compose("a", null))
+        compose.onNodeWithText("> new post").assertIsDisplayed()
+        compose.onNodeWithContentDescription("send").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `the composer opened from the timeline goes back to it once the post was sent`() {
+        showEntry(Home("a"))
+        compose.onNodeWithContentDescription("post").performClick()
+        compose.onNodeWithText("> new post").assertIsDisplayed()
+        compose.onNode(hasSetTextAction()).performTextInput("Hello world")
+        compose.onNodeWithContentDescription("send").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Hello timeline"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("> new post").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the composer stays and says so when the post could not be sent`() {
+        showEntry(Home("a"), sendResult = Outcome.Failure(SessionError.NotFound))
+        compose.onNodeWithContentDescription("post").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("Hello world")
+        compose.onNodeWithContentDescription("send").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("that did not work"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("> new post").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the composer goes back to the timeline when it is closed`() {
+        showEntry(Home("a"))
+        compose.onNodeWithContentDescription("post").performClick()
+        compose.onNodeWithContentDescription("close").performClick()
+        compose.onNodeWithText("> new post").assertDoesNotExist()
+        compose.onNodeWithText("Hello timeline").assertIsDisplayed()
+    }
 
     @Test
     fun `settings shows the settings screen`() {
@@ -239,5 +280,5 @@ class EntriesTest {
     }
 }
 
-/** How long a test lets a view model load on its own thread before it gives up. */
+/** How long a test lets a view model do its work on its own threads before it gives up. */
 private const val WAIT_MILLIS = 10_000L
