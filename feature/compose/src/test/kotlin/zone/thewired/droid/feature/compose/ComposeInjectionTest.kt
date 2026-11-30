@@ -14,11 +14,13 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.core.testing.SampleData
 import javax.inject.Inject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -33,6 +35,12 @@ class ComposeInjectionTest {
     @Inject
     lateinit var accounts: AccountRepository
 
+    @Inject
+    lateinit var reader: MediaReader
+
+    @Inject
+    lateinit var log: LogSink
+
     @Before
     fun setUp() {
         hilt.inject()
@@ -46,15 +54,25 @@ class ComposeInjectionTest {
                 replyToId = null,
                 sessions = sessions,
                 accounts = accounts,
+                reader = reader,
+                log = log,
             )
         assertEquals("", viewModel.state.value.text)
     }
 
-    /** What the app module provides and the library modules do not: the protocol registry. */
+    @Test
+    fun `hilt provides a reader that goes through the content resolver`() {
+        assertIs<ContentResolverMediaReader>(reader)
+    }
+
+    /** What the app module provides and the library modules do not: the protocol registry and the log. */
     @Module
     @InstallIn(SingletonComponent::class)
     object AppProvidedModule {
         @Provides
         fun registry(): ProtocolRegistry = ProtocolRegistry(emptySet())
+
+        @Provides
+        fun logSink(): LogSink = LogSink { _, _, _ -> }
     }
 }

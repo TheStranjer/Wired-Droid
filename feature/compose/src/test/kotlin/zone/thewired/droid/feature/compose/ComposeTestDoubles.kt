@@ -1,15 +1,19 @@
 package zone.thewired.droid.feature.compose
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Handle
+import zone.thewired.droid.core.model.MediaAttachment
+import zone.thewired.droid.core.model.MediaType
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Visibility
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.ServerLimits
+import zone.thewired.droid.core.protocol.session.MediaUpload
 import zone.thewired.droid.core.testing.SampleData
 import kotlin.time.Instant
 
@@ -63,6 +67,71 @@ internal object ComposeTestDoubles {
             emojis = emptyList(),
             reactions = emptyList(),
         )
+    }
+
+    /** Media actions that write what was asked into [calls], one line each, such as `remove media-1`. */
+    fun mediaActions(calls: MutableList<String> = mutableListOf()): MediaActions =
+        MediaActions(
+            onAdd = { calls += "add" },
+            onDescriptionChange = { id, text -> calls += "describe $id $text" },
+            onRemove = { calls += "remove $it" },
+            onRetry = { calls += "retry $it" },
+            onToggleSensitive = { calls += "sensitive" },
+        )
+
+    /** Poll actions that write what was asked into [calls], one line each, such as `option 0 yes`. */
+    fun pollActions(calls: MutableList<String> = mutableListOf()): PollActions =
+        PollActions(
+            onAdd = { calls += "add poll" },
+            onRemove = { calls += "remove poll" },
+            onOptionChange = { index, text -> calls += "option $index $text" },
+            onAddOption = { calls += "add option" },
+            onRemoveOption = { calls += "remove option $it" },
+            onDurationChange = { calls += "duration $it" },
+            onToggleMultiple = { calls += "multiple" },
+        )
+
+    /** What the server answers to an upload: a picture with the id [id]. */
+    fun attachment(id: String): MediaAttachment =
+        MediaAttachment(
+            id = id,
+            type = MediaType.Image,
+            url = "https://wired.example/media/$id.png",
+            previewUrl = null,
+            description = null,
+            blurhash = null,
+            width = null,
+            height = null,
+        )
+
+    /**
+     * A reader that serves a small PNG named after the end of each URI, except the URIs in [unreadable].
+     * While [gate] is set, reading waits for it, so a test can act while a file is being read.
+     */
+    class FakeMediaReader : MediaReader {
+        /** The URIs that cannot be read. */
+        val unreadable: MutableSet<String> = mutableSetOf()
+
+        /** Every URI read so far, in order. */
+        val reads: MutableList<String> = mutableListOf()
+
+        /** When set, every read waits until it completes. */
+        var gate: CompletableDeferred<Unit>? = null
+
+        override suspend fun read(uri: String): MediaUpload? {
+            reads += uri
+            gate?.await()
+            return if (uri in unreadable) {
+                null
+            } else {
+                MediaUpload(
+                    fileName = uri.substringAfterLast('/'),
+                    mimeType = "image/png",
+                    description = "",
+                    bytes = uri.toByteArray(),
+                )
+            }
+        }
     }
 
     /** An account repository held in memory. */

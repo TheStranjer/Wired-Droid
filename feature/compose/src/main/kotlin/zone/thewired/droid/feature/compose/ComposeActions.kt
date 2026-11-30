@@ -16,4 +16,40 @@ internal data class ComposeActions(
     val onSend: () -> Unit,
     /** Leaves the composer without sending. */
     val onClose: () -> Unit,
+    /** Changes the media of the post. */
+    val media: MediaActions,
+    /** Changes the poll of the post. */
+    val poll: PollActions,
 )
+
+/** The actions of the screen of this view model; [onClose] leaves the composer and [onAddMedia] opens the picker. */
+internal fun ComposeViewModel.toActions(
+    onClose: () -> Unit,
+    onAddMedia: () -> Unit,
+): ComposeActions =
+    ComposeActions(
+        onTextChange = this::onTextChange,
+        onSpoilerChange = this::onSpoilerChange,
+        onToggleSpoiler = this::toggleSpoiler,
+        onSelectVisibility = this::selectVisibility,
+        onSend = this::send,
+        onClose = onClose,
+        media =
+            MediaActions(
+                onAdd = onAddMedia,
+                onDescriptionChange = this::setDescription,
+                onRemove = this::removeMedia,
+                onRetry = this::retryUpload,
+                onToggleSensitive = this::toggleSensitive,
+            ),
+        poll =
+            PollActions(
+                onAdd = this::addPoll,
+                onRemove = this::removePoll,
+                onOptionChange = this::setOption,
+                onAddOption = this::addOption,
+                onRemoveOption = this::removeOption,
+                onDurationChange = this::setDuration,
+                onToggleMultiple = this::toggleMultiple,
+            ),
+    )

@@ -20,19 +20,25 @@ import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.StoredAccount
+import zone.thewired.droid.core.logging.LogLevel
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Visibility
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Outcome
-import zone.thewired.droid.core.protocol.session.PostDraft
 import zone.thewired.droid.core.protocol.session.SessionError
+
+/** The name this view model writes its log lines under. */
+private const val LOG_TAG = "ComposeViewModel"
 
 /**
  * Holds the draft of one post of one account: its text, content warning and visibility, the post it
- * replies to and whether it is being sent. It is built with the account's `storageKey` and the id of
- * the post to reply to, or null for a new post.
+ * replies to, its media and poll, and whether it is being sent. It is built with the account's
+ * `storageKey` and the id of the post to reply to, or null for a new post. Editing the media and the
+ * poll is `ComposeViewModel.addMedia` and its siblings, in `ComposeMediaEditing.kt` and
+ * `ComposePollEditing.kt`, which keeps this class small; files are read through [reader].
  */
 @HiltViewModel(assistedFactory = ComposeViewModel.Factory::class)
 public class ComposeViewModel
@@ -42,6 +48,8 @@ public class ComposeViewModel
         @Assisted("replyToId") private val replyToId: String?,
         sessions: SessionProvider,
         accounts: AccountRepository,
+        reader: MediaReader,
+        private val log: LogSink,
     ) : ViewModel() {
         /** Builds a view model for an account and an optional post to reply to; Hilt implements it. */
         @AssistedFactory
@@ -54,7 +62,7 @@ public class ComposeViewModel
         }
 
         /** The draft; it starts out loading the reply target when there is one. */
-        private val mutableState = MutableStateFlow(ComposeUiState(isLoadingReply = replyToId != null))
+        internal val mutableState = MutableStateFlow(ComposeUiState(isLoadingReply = replyToId != null))
 
         /** Where events wait until the screen collects them. */
         private val eventChannel = Channel<ComposeEvent>(Channel.BUFFERED)
@@ -69,6 +77,16 @@ public class ComposeViewModel
         /** The stored account, which knows the server's limits and capabilities, or null when it is gone. */
         private val accountLookup: Deferred<StoredAccount?> =
             viewModelScope.async { key?.let { wanted -> accounts.accounts.first().firstOrNull { it.key == wanted } } }
+
+        /** Reads and uploads the attached files. */
+        internal val uploads: MediaUploads =
+            MediaUploads(
+                scope = viewModelScope,
+                state = mutableState,
+                reader = reader,
+                session = { sessionLookup.await() },
+                log = log,
+            )
 
         /** The draft as the screen shows it. */
         public val state: StateFlow<ComposeUiState> = mutableState.asStateFlow()
@@ -105,8 +123,10 @@ public class ComposeViewModel
             val draft = mutableState.value
             if (!draft.canSend()) return
             mutableState.update { it.copy(isSending = true) }
+            debug("send requested (${draft.attachments.size} files, poll ${draft.poll != null})")
             viewModelScope.launch {
                 val outcome = publish(draft)
+                debug("send finished: ${outcome::class.simpleName.orEmpty()}")
                 mutableState.update { it.copy(isSending = false) }
                 queue(
                     when (outcome) {
@@ -124,6 +144,7 @@ public class ComposeViewModel
                 mutableState.update { draft ->
                     draft.copy(
                         maxCharacters = stored.limits.maxCharacters,
+                        limits = stored.limits,
                         availableVisibilities = stored.capabilities.postVisibilities(),
                     )
                 }
@@ -152,20 +173,16 @@ public class ComposeViewModel
 
         /** Publishes [draft]; without a session the account counts as signed out. */
         private suspend fun publish(draft: ComposeUiState): Outcome<Post> =
-            sessionLookup.await()?.run {
-                publishing.publish(
-                    PostDraft(
-                        text = draft.text,
-                        visibility = draft.visibility,
-                        spoilerText = if (draft.isSpoilerShown) draft.spoilerText else "",
-                        isSensitive = false,
-                        replyToId = replyToId,
-                    ),
-                )
-            } ?: Outcome.Failure(SessionError.Unauthorized)
+            sessionLookup.await()?.run { publishing.publish(draft.toPostDraft(replyToId)) }
+                ?: Outcome.Failure(SessionError.Unauthorized)
 
         /** Queues [event] for the screen. */
         private fun queue(event: ComposeEvent) {
             eventChannel.trySend(event)
+        }
+
+        /** Writes [message] to the log at the debug level. */
+        private fun debug(message: String) {
+            log.log(LogLevel.Debug, LOG_TAG, message)
         }
     }

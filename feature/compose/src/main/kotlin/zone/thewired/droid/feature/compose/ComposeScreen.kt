@@ -41,8 +41,8 @@ private const val MIN_LINES = 6
 
 /**
  * The composer: a heading with a close button, the post being replied to, the optional content warning
- * and the text of the post, and a bottom bar. The text field is focused when the screen opens. Failures
- * show through [snackbar]; [now] is a parameter so the caller decides when ages tick.
+ * and the text of the post, its media and poll, and a bottom bar. The text field is focused when the
+ * screen opens. Failures show through [snackbar]; [now] is a parameter so the caller decides when ages tick.
  */
 @Composable
 internal fun ComposeScreen(
@@ -89,6 +89,8 @@ internal fun ComposeScreen(
                 textStyle = MaterialTheme.typography.bodyLarge,
                 minLines = MIN_LINES,
             )
+            AttachmentList(state = state, actions = actions.media)
+            state.poll?.let { poll -> PollEditor(poll = poll, limits = state.limits, actions = actions.poll) }
         }
         SnackbarHost(hostState = snackbar)
         ComposeBottomBar(state = state, actions = actions)
