@@ -12,11 +12,17 @@
     <issue id="AndroidGradlePluginVersion" severity="ignore" />
 
     <!--
-      Third-party bytecode only: ktor-utils' IntelliJ debugger detector
-      references java.lang.management, which Android lacks. It only runs
-      under a JVM debugger, never on a device. Scoped to that one jar.
+      Third-party bytecode only, each entry scoped to one jar:
+      - ktor-utils' IntelliJ debugger detector references java.lang.management,
+        which Android lacks. It only runs under a JVM debugger, never on a
+        device.
+      - jsoup's HttpClientExecutor references java.net.http, which Android
+        lacks. It lives only in the jar's Java 11 overlay
+        (META-INF/versions/11) and backs only jsoup.connect(); this app parses
+        HTML with jsoup and never fetches with it.
     -->
     <issue id="InvalidPackage">
         <ignore regexp="ktor-utils-jvm" />
+        <ignore regexp="jsoup-[0-9.]+\.jar" />
     </issue>
 </lint>

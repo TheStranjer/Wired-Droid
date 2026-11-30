@@ -76,7 +76,7 @@ Everything else is forbidden. In particular, never run:
   - `?: return` / `if (...) return` guards are fine; otherwise at most 2 `return`s per function.
   - Prefer `asSequence()` for chains of 3 or more collection operations.
 - **Size limits are hard**: 400 lines per production Kotlin file, 600 per test file, 1000 for any other text file; 60 lines per function; cyclomatic complexity 10; nesting depth 3; 5 function parameters (7 for constructors; data classes and composables' defaulted parameters exempt). When you hit one, split along a real seam. Don't compress code to fit.
-- **Android Lint** runs every check with warnings as errors, test sources included. Don't add `tools:ignore` or a baseline; fix the cause.
+- **Android Lint** runs on the app and on every Android library module, every check with warnings as errors, test sources included, so a module is linted (with its dependencies) before the app uses it. Don't add `tools:ignore` or a baseline; fix the cause.
 - **Architecture tests** (`architecture/`) enforce the layering, isolation and naming rules of "Layout" below. A failure names the file and the decision it breaks.
 - **Dependency analysis** fails on unused dependencies and wrong configurations (`implementation` vs `api` vs `runtimeOnly`). Declare exactly what a module's code uses.
 

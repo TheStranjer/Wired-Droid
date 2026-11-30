@@ -4,8 +4,9 @@
 # unit, architecture and screenshot tests with coverage (screenshots are
 # re-recorded into src/test/screenshots/), the coverage
 # thresholds, diff coverage (every changed production line must run in a
-# test), Android Lint (every check, warnings as errors), the dependency
-# analysis and the minified release build.
+# test), Android Lint on the app and every Android library module (every
+# check, warnings as errors), the dependency analysis and the minified
+# release build.
 # .github/workflows/ci.yml runs this same script, so a clean run here is a
 # green pipeline there.
 #
@@ -14,7 +15,7 @@
 # it: a passing check prints nothing; a failing one prints its own output with
 # Gradle's boilerplate, colour codes and the repository path stripped. Failed
 # tests are listed by name with their exception and the stack frames in this
-# project, and a failed dependency analysis prints its report. A fully
+# project, and a failed lint or dependency analysis prints its report. A fully
 # green local run prints nothing; in CI (or with CI_TIMINGS=1) a table of each
 # check's duration follows.
 #
@@ -166,6 +167,41 @@ check_dependencies() {
   return "$status"
 }
 
+# check_lint — Android Lint on the app and on every Android library module, so
+# a dependency is checked by the change that adds it, not first by whichever
+# later change wires its module into the app. The quiet console names only
+# each module's first failure, so print every issue from the reports this run
+# wrote, each once (the app's dependency check repeats its modules' issues),
+# without lint's long explanations. Old reports are deleted first, so every
+# report found afterwards belongs to this run (Gradle may restore one from its
+# cache with an old timestamp). Gradle's own output is shown instead when no
+# report has an issue, as when the code does not compile.
+lint_reports() {
+  find . -path '*/build/intermediates/lint_intermediate_text_report/debug/*' \
+    -not -path './build-logic/*' -name 'lint-results*.txt' "$@"
+}
+check_lint() {
+  local out="$log_dir/lint-gradle.log" status
+  local -a reports=()
+  lint_reports -delete
+  gradle lintDebug >"$out" 2>&1
+  status=$?
+  ((status == 0)) && return 0
+  mapfile -d '' reports < <(lint_reports -print0 | sort -z)
+  if ((${#reports[@]} == 0)) || ! grep -qE ': (Error|Warning): ' -- "${reports[@]}"; then
+    cat -- "$out"
+    return "$status"
+  fi
+  awk '/^   Explanation for issues/ { skip = 1; next }
+       skip && /^[^ ]/ { skip = 0 }
+       skip || /^$/ || /^No issues found/ { next }
+       /^[0-9]+ (error|warning)/ { next }
+       /: (Error|Warning): / { keep = !($0 in seen); seen[$0] = 1; issues += keep }
+       keep { print }
+       END { printf "%d lint issue(s)\n", issues }' "${reports[@]}"
+  return "$status"
+}
+
 # report_timings — in CI (CI=true) or with CI_TIMINGS=1, print how long each
 # check took, in the order they ran, and append the same as a Markdown table to
 # the GitHub step summary when there is one. Otherwise print nothing.
@@ -204,7 +240,7 @@ if step 'tests, screenshots and coverage' run_tests; then
 else
   failed_checks+=('diff coverage (skipped: tests failed)')
 fi
-step 'Android Lint' gradle :app:lintDebug
+step 'Android Lint' check_lint
 step 'dependency analysis' check_dependencies
 step 'release build' gradle :app:assembleRelease
 
