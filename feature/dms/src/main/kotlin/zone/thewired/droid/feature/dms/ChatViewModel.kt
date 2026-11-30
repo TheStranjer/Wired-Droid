@@ -16,12 +16,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.paging.sessionPager
+import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.ChatMessage
@@ -31,6 +33,7 @@ import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.core.ui.richtext.RichLink
 
 /** The identifier of the assisted account argument, which Dagger needs to tell two strings apart. */
@@ -50,6 +53,7 @@ public class ChatViewModel
         @Assisted(ACCOUNT) account: String,
         @Assisted(CHAT_ID) private val chatId: String,
         sessions: SessionProvider,
+        hub: StreamHub,
     ) : ViewModel() {
         /** Builds a view model for an account and a chat; Hilt implements it. */
         @AssistedFactory
@@ -104,6 +108,14 @@ public class ChatViewModel
 
         init {
             viewModelScope.launch { participantState.value = findParticipant() }
+            AccountKey.parse(account)?.let { key ->
+                viewModelScope.launch {
+                    hub
+                        .events(key)
+                        .filterIsInstance<StreamEvent.ChatUpdated>()
+                        .collect { event -> if (event.chat.id == chatId) refreshTrigger.update { it + 1 } }
+                }
+            }
         }
 
         /** Replaces the draft with [text]. */

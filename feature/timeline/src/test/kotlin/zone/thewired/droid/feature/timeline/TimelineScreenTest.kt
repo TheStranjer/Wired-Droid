@@ -41,6 +41,7 @@ class TimelineScreenTest {
     private val selected = mutableListOf<TimelineKind>()
     private val performed = mutableListOf<Pair<String, PostAction>>()
     private var composes = 0
+    private var shows = 0
 
     private val actions =
         TimelineActions(
@@ -48,6 +49,7 @@ class TimelineScreenTest {
             onRefresh = {},
             onAction = { post, action -> performed += post.id to action },
             onCompose = { composes++ },
+            onShowNew = { shows++ },
         )
 
     private fun show(
@@ -55,6 +57,7 @@ class TimelineScreenTest {
         posts: List<Post> = listOf(TimelineFixtures.post("1"), TimelineFixtures.post("2")),
         refresh: LoadState = LoadState.NotLoading(endOfPaginationReached = false),
         message: String? = null,
+        newCount: Int = 0,
     ) {
         val states =
             LoadStates(
@@ -74,6 +77,7 @@ class TimelineScreenTest {
                         now = TimelineFixtures.now,
                         actions = actions,
                         snackbar = snackbar,
+                        newCount = newCount,
                     )
                 }
             }
@@ -141,5 +145,21 @@ class TimelineScreenTest {
         show(message = "that did not work")
         compose.onNodeWithText("that did not work").assertIsDisplayed()
         compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `offers the new posts at the top and shows them when tapped`() {
+        show(newCount = 3)
+        compose.onNodeWithContentDescription("3 new").assertIsDisplayed()
+        compose.onRoot().captureRoboImage()
+        compose.onNodeWithContentDescription("3 new").performClick()
+        assertEquals(1, shows)
+    }
+
+    @Test
+    fun `offers nothing when no post is new`() {
+        show(newCount = 0)
+        compose.onNodeWithContentDescription("0 new").assertDoesNotExist()
+        compose.onNodeWithText("[0 new]").assertDoesNotExist()
     }
 }

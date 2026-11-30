@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.timeline
 
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,8 +40,16 @@ public fun TimelineRoute(
     val viewModel = given ?: hiltViewModel(creationCallback = create)
     val shownKind by viewModel.kind.collectAsStateWithLifecycle()
     val posts = viewModel.posts.collectAsLazyPagingItems()
+    val newCount by viewModel.newCount.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val listState = rememberLazyListState()
     TimelineEventEffect(events = viewModel.events, navigation = navigation, snackbar = snackbar)
+    LaunchedEffect(viewModel) {
+        viewModel.refreshRequests.collect {
+            posts.refresh()
+            listState.scrollToItem(0)
+        }
+    }
     TimelineScreen(
         kind = shownKind,
         posts = posts,
@@ -51,9 +60,12 @@ public fun TimelineRoute(
                 onRefresh = posts::refresh,
                 onAction = viewModel::onPostAction,
                 onCompose = { navigation.onCompose(null) },
+                onShowNew = viewModel::showNew,
             ),
         snackbar = snackbar,
         modifier = modifier,
+        newCount = newCount,
+        listState = listState,
     )
 }
 

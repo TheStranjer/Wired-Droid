@@ -4,9 +4,14 @@ import androidx.paging.LoadState
 import androidx.paging.testing.ErrorRecovery
 import androidx.paging.testing.LoadErrorHandler
 import androidx.paging.testing.asSnapshot
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -14,11 +19,13 @@ import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.paging.SessionErrorException
+import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
@@ -42,10 +49,14 @@ class MessagesViewModelTest {
     private val secondConversation = DmsFixtures.conversation(id = "d2", isUnread = true)
     private val firstChat = DmsFixtures.chat(id = "c1", unreadCount = 3)
     private val secondChat = DmsFixtures.chat(id = "c2")
+    private val stream = MutableSharedFlow<StreamEvent>()
+    private val hubScope = CoroutineScope(SupervisorJob() + dispatcher)
 
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(dispatcher)
+        withChats.streaming.events = { stream }
+        withoutChats.streaming.events = { stream }
         listOf(withChats, withoutChats).forEach { session ->
             session.directMessages.conversations = {
                 Outcome.Success(Page(listOf(firstConversation, secondConversation), next = null, previous = null))
@@ -58,13 +69,18 @@ class MessagesViewModelTest {
 
     @AfterTest
     fun tearDown() {
+        hubScope.cancel()
         Dispatchers.resetMain()
     }
 
     private fun newViewModel(
         session: FakeAccountSession? = withChats,
         account: String = key.storageKey,
-    ) = MessagesViewModel(account = account, sessions = SessionProvider { session })
+    ) = MessagesViewModel(
+        account = account,
+        sessions = SessionProvider { session },
+        hub = StreamHub(sessions = SessionProvider { session }, scope = hubScope),
+    )
 
     @Test
     fun `starts on chats when the server has them`() =
@@ -162,6 +178,53 @@ class MessagesViewModelTest {
             val viewModel = newViewModel(session = null)
             val failure = loadError { viewModel.conversations.asSnapshot(it) }
             assertEquals(SessionError.Unauthorized, assertIs<SessionErrorException>(failure).error)
+        }
+
+    @Test
+    fun `loads the conversations again once after a burst of updates`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            viewModel.conversations.asSnapshot()
+            runCurrent()
+            repeat(3) { stream.emit(StreamEvent.ConversationUpdated(secondConversation)) }
+            advanceTimeBy(1_001)
+            runCurrent()
+            assertEquals(listOf(firstConversation, secondConversation), viewModel.conversations.asSnapshot())
+            assertEquals(2, withChats.directMessages.calls.count { it == "conversations null" })
+        }
+
+    @Test
+    fun `loads the chats again once after a burst of updates`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            viewModel.chats.asSnapshot()
+            runCurrent()
+            repeat(3) { stream.emit(StreamEvent.ChatUpdated(secondChat)) }
+            advanceTimeBy(1_001)
+            runCurrent()
+            assertEquals(listOf(firstChat, secondChat), viewModel.chats.asSnapshot())
+            assertEquals(2, withChats.directMessages.calls.count { it == "chats null" })
+        }
+
+    @Test
+    fun `keeps the lists when an update is for the other list`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            viewModel.conversations.asSnapshot()
+            viewModel.chats.asSnapshot()
+            runCurrent()
+            stream.emit(StreamEvent.ChatUpdated(firstChat))
+            advanceTimeBy(2_000)
+            runCurrent()
+            viewModel.conversations.asSnapshot()
+            assertEquals(1, withChats.directMessages.calls.count { it == "conversations null" })
+        }
+
+    @Test
+    fun `does not listen for live updates without a valid account`() =
+        runTest(dispatcher) {
+            newViewModel(account = "garbage").run { runCurrent() }
+            assertEquals(emptyList(), withChats.streaming.calls)
         }
 
     /** The error that the first load of a list ended with; [snapshot] reads the list with the handler it is given. */

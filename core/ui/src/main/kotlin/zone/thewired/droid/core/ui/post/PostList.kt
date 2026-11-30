@@ -2,6 +2,8 @@ package zone.thewired.droid.core.ui.post
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.paging.compose.LazyPagingItems
@@ -20,7 +22,8 @@ private const val CLOSING_KEY = "wired:list:closing"
  * above the first post and [footer] below the last row. At the end of the list it shows what is
  * going on: a progress bar while the next page loads, a retry button when that failed, and for an
  * empty list either a message that nothing is there or the error with a retry button. [onAction]
- * gets the post an action was taken on. [now] is a parameter so the caller decides when ages tick.
+ * gets the post an action was taken on. [now] is a parameter so the caller decides when ages tick;
+ * [listState] lets the caller scroll the list.
  */
 @Composable
 public fun PostList(
@@ -32,8 +35,9 @@ public fun PostList(
     areAvatarsShown: Boolean = true,
     isMediaShown: Boolean = true,
     footer: (@Composable () -> Unit)? = null,
+    listState: LazyListState = rememberLazyListState(),
 ) {
-    LazyColumn(modifier = modifier.fillMaxSize()) {
+    LazyColumn(modifier = modifier.fillMaxSize(), state = listState) {
         if (header != null) {
             item(key = HEADER_KEY, contentType = HEADER_KEY) { header() }
         }

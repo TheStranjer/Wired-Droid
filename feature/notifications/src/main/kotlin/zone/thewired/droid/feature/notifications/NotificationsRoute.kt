@@ -2,6 +2,7 @@ package zone.thewired.droid.feature.notifications
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -16,6 +17,7 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import kotlinx.coroutines.flow.Flow
@@ -39,14 +41,25 @@ public fun NotificationsRoute(
     val given = viewModelFactory?.let { viewModel<NotificationsViewModel>(factory = it) }
     val viewModel = given ?: hiltViewModel(creationCallback = create)
     val items = viewModel.notifications.collectAsLazyPagingItems()
+    val newCount by viewModel.newCount.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val listState = rememberLazyListState()
     NotificationsEventEffect(events = viewModel.events, navigation = navigation, snackbar = snackbar)
+    LaunchedEffect(viewModel) {
+        viewModel.refreshRequests.collect {
+            items.refresh()
+            listState.scrollToItem(0)
+        }
+    }
     Box(modifier = modifier.fillMaxSize()) {
         NotificationsScreen(
             items = items,
             now = rememberNow(),
             onAction = viewModel::onPostAction,
             onOpenAccount = viewModel::onOpenAccount,
+            newCount = newCount,
+            onShowNew = viewModel::showNew,
+            listState = listState,
         )
         SnackbarHost(hostState = snackbar, modifier = Modifier.align(Alignment.BottomStart))
     }

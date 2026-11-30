@@ -1,16 +1,24 @@
 package zone.thewired.droid.feature.notifications
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
+import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Notification
@@ -23,7 +31,9 @@ import kotlin.time.Instant
  * does depends on the row: [onAction] gets the post an action was taken on, [onOpenAccount] the
  * account of a follow. At the end of the list it shows what is going on: a progress bar while the next
  * page loads, a retry button when that failed, and for an empty list a message or the error.
- * [now] is a parameter so the caller decides when ages tick.
+ * While [newCount] is above zero a button pinned at the top says how many new notifications wait and
+ * calls [onShowNew]. [now] is a parameter so the caller decides when ages tick; [listState] lets it
+ * scroll the list.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,13 +43,16 @@ internal fun NotificationsScreen(
     onAction: (Post, PostAction) -> Unit,
     onOpenAccount: (Author) -> Unit,
     modifier: Modifier = Modifier,
+    newCount: Int = 0,
+    onShowNew: () -> Unit = {},
+    listState: LazyListState = rememberLazyListState(),
 ) {
     PullToRefreshBox(
         isRefreshing = items.loadState.refresh is LoadState.Loading,
         onRefresh = { items.refresh() },
         modifier = modifier.fillMaxSize().background(WiredTheme.colors.background),
     ) {
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
             items(count = items.itemCount, key = items.itemKey { it.id }) { index ->
                 items[index]?.let { notification ->
                     NotificationRow(
@@ -52,5 +65,37 @@ internal fun NotificationsScreen(
             }
             notificationsFooter(items)
         }
+        if (newCount > 0) {
+            NewNotificationsButton(
+                count = newCount,
+                onClick = onShowNew,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
+        }
     }
+}
+
+/** The space between the button for new notifications and the screen's edge. */
+private val NEW_MARGIN = 16.dp
+
+/** The width of the line around the button for new notifications. */
+private val NEW_BORDER = 1.dp
+
+/** The button that says how many [count] new notifications wait and calls [onClick] to load them. */
+@Composable
+private fun NewNotificationsButton(
+    count: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = pluralStringResource(R.plurals.notifications_new, count, count)
+    BracketButton(
+        label = label,
+        onClick = onClick,
+        modifier =
+            modifier
+                .padding(NEW_MARGIN)
+                .background(WiredTheme.colors.barBackground)
+                .border(NEW_BORDER, WiredTheme.colors.borderFocus),
+    )
 }

@@ -14,8 +14,11 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
@@ -23,6 +26,7 @@ import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.interactions.PostInteractions
 import zone.thewired.droid.core.data.paging.sessionPager
+import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Notification
@@ -33,6 +37,7 @@ import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.core.ui.post.PostAction
 
 /**
@@ -46,6 +51,7 @@ public class NotificationsViewModel
     constructor(
         @Assisted account: String,
         sessions: SessionProvider,
+        hub: StreamHub,
     ) : ViewModel() {
         /** Builds a view model for an account; Hilt implements it. */
         @AssistedFactory
@@ -57,6 +63,12 @@ public class NotificationsViewModel
         /** The polls the account voted in during this session, by the id of the post that carries them. */
         private val pollOverrides = MutableStateFlow<Map<String, Poll>>(emptyMap())
 
+        /** How many notifications arrived since the list was loaded. */
+        private val newCountState = MutableStateFlow(0)
+
+        /** Where requests to load the list again wait until the screen collects them. */
+        private val refreshChannel = Channel<Unit>(Channel.CONFLATED)
+
         /** Where events wait until the screen collects them. */
         private val eventChannel = Channel<NotificationsEvent>(Channel.BUFFERED)
 
@@ -67,6 +79,12 @@ public class NotificationsViewModel
         /** The optimistic interactions, created once the session is known. */
         private val interactions: Deferred<PostInteractions?> =
             viewModelScope.async { sessionLookup.await()?.let { PostInteractions(it.interactions, viewModelScope) } }
+
+        /** How many notifications arrived that the list does not show yet. */
+        public val newCount: StateFlow<Int> = newCountState.asStateFlow()
+
+        /** Each item asks the screen to load the list again, as [showNew] does. */
+        public val refreshRequests: Flow<Unit> = refreshChannel.receiveAsFlow()
 
         /** What the screen should do once, such as opening a thread; each event arrives once. */
         public val events: Flow<NotificationsEvent> = eventChannel.receiveAsFlow()
@@ -83,6 +101,20 @@ public class NotificationsViewModel
             viewModelScope.launch {
                 interactions.await()?.run { errors.collect { send(NotificationsEvent.ShowError(it)) } }
             }
+            AccountKey.parse(account)?.let { key ->
+                viewModelScope.launch {
+                    hub
+                        .events(key)
+                        .filterIsInstance<StreamEvent.NewNotification>()
+                        .collect { newCountState.update { count -> count + 1 } }
+                }
+            }
+        }
+
+        /** Forgets the count of new notifications and asks the screen to load the list again. */
+        public fun showNew() {
+            newCountState.value = 0
+            refreshChannel.trySend(Unit)
         }
 
         /** Does what [action] asks on [post]: toggles and votes change it, the rest becomes an event. */

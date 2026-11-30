@@ -13,6 +13,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.core.testing.SampleData
 import javax.inject.Inject
@@ -29,6 +30,9 @@ class NotificationsInjectionTest {
     @Inject
     lateinit var sessions: SessionProvider
 
+    @Inject
+    lateinit var hub: StreamHub
+
     @Before
     fun setUp() {
         hilt.inject()
@@ -36,7 +40,8 @@ class NotificationsInjectionTest {
 
     @Test
     fun `hilt provides the session provider the view model needs`() {
-        val viewModel = NotificationsViewModel(account = SampleData.accountKey().storageKey, sessions = sessions)
+        val viewModel =
+            NotificationsViewModel(account = SampleData.accountKey().storageKey, sessions = sessions, hub = hub)
         assertSame(viewModel.notifications, viewModel.notifications)
     }
 

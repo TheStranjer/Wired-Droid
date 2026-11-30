@@ -4,8 +4,12 @@ import androidx.paging.LoadState
 import androidx.paging.testing.ErrorRecovery
 import androidx.paging.testing.LoadErrorHandler
 import androidx.paging.testing.asSnapshot
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -16,11 +20,13 @@ import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.paging.SessionErrorException
+import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.model.Notification
 import zone.thewired.droid.core.model.NotificationType
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
@@ -42,6 +48,8 @@ class NotificationsViewModelTest {
     private val session = FakeAccountSession(account = key)
     private val first = SampleData.post("1")
     private val second = SampleData.post("2")
+    private val stream = MutableSharedFlow<StreamEvent>()
+    private val hubScope = CoroutineScope(SupervisorJob() + dispatcher)
     private val mention = NotificationFixtures.notification(NotificationType.Mention, id = "n1", post = first)
     private val follow = NotificationFixtures.notification(NotificationType.Follow, id = "n2", post = null)
     private val boost = NotificationFixtures.notification(NotificationType.Boost, id = "n3", post = second)
@@ -50,10 +58,12 @@ class NotificationsViewModelTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         session.notifications.notifications = { page(mention, follow, boost) }
+        session.streaming.events = { stream }
     }
 
     @AfterTest
     fun tearDown() {
+        hubScope.cancel()
         Dispatchers.resetMain()
     }
 
@@ -63,7 +73,11 @@ class NotificationsViewModelTest {
     private fun newViewModel(
         sessions: SessionProvider = SessionProvider { session },
         account: String = key.storageKey,
-    ) = NotificationsViewModel(account = account, sessions = sessions)
+    ) = NotificationsViewModel(
+        account = account,
+        sessions = sessions,
+        hub = StreamHub(sessions = sessions, scope = hubScope),
+    )
 
     /** Collects the view model's events as a screen would; the list grows as events arrive. */
     private fun TestScope.collectEvents(viewModel: NotificationsViewModel): List<NotificationsEvent> {
@@ -277,5 +291,40 @@ class NotificationsViewModelTest {
             viewModel.onOpenAccount(follow.account)
             runCurrent()
             assertEquals(listOf<NotificationsEvent>(NotificationsEvent.OpenProfile(follow.account.id)), events)
+        }
+
+    @Test
+    fun `counts the notifications that arrive live`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            runCurrent()
+            assertEquals(0, viewModel.newCount.value)
+            stream.emit(StreamEvent.NewNotification(mention))
+            stream.emit(StreamEvent.PostDeleted("1"))
+            stream.emit(StreamEvent.NewNotification(boost))
+            runCurrent()
+            assertEquals(2, viewModel.newCount.value)
+        }
+
+    @Test
+    fun `resets the count and asks for a refresh when the new notifications are shown`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            val refreshes = mutableListOf<Unit>()
+            backgroundScope.launch { viewModel.refreshRequests.collect { refreshes += it } }
+            runCurrent()
+            stream.emit(StreamEvent.NewNotification(mention))
+            runCurrent()
+            viewModel.showNew()
+            runCurrent()
+            assertEquals(0, viewModel.newCount.value)
+            assertEquals(1, refreshes.size)
+        }
+
+    @Test
+    fun `does not listen for live updates without a valid account`() =
+        runTest(dispatcher) {
+            newViewModel(account = "garbage").run { runCurrent() }
+            assertEquals(emptyList(), session.streaming.calls)
         }
 }

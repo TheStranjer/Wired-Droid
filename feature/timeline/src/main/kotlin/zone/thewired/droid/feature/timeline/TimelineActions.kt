@@ -14,4 +14,6 @@ internal data class TimelineActions(
     val onAction: (Post, PostAction) -> Unit,
     /** Opens the composer for a new post. */
     val onCompose: () -> Unit,
+    /** Loads the list again to show the posts that arrived while it was open. */
+    val onShowNew: () -> Unit,
 )

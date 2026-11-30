@@ -15,11 +15,16 @@ import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import org.junit.After
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.ChatMessage
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -39,6 +44,12 @@ class ChatRouteTest {
     private val key = SampleData.accountKey()
     private val session = FakeAccountSession(account = key)
     private val opened = mutableListOf<String>()
+    private val hubScope = CoroutineScope(SupervisorJob())
+
+    @After
+    fun tearDown() {
+        hubScope.cancel()
+    }
 
     private fun show(
         shown: List<ChatMessage> = listOf(DmsFixtures.message()),
@@ -49,7 +60,13 @@ class ChatRouteTest {
         session.directMessages.chats = {
             Outcome.Success(Page(listOf(DmsFixtures.chat(id = "c1")), next = null, previous = null))
         }
-        val viewModel = ChatViewModel(account = key.storageKey, chatId = "c1", sessions = SessionProvider { session })
+        val viewModel =
+            ChatViewModel(
+                account = key.storageKey,
+                chatId = "c1",
+                sessions = SessionProvider { session },
+                hub = StreamHub(sessions = SessionProvider { session }, scope = hubScope),
+            )
         val uriHandler =
             object : UriHandler {
                 override fun openUri(uri: String) {

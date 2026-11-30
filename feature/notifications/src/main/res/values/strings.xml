@@ -14,5 +14,9 @@
     <string name="notif_follow">%1$s followed you</string>
     <string name="notif_follow_request">%1$s wants to follow you</string>
     <string name="notif_other">something happened</string>
+    <plurals name="notifications_new">
+        <item quantity="one">%1$d new</item>
+        <item quantity="other">%1$d new</item>
+    </plurals>
     <string name="notifications_failed">that did not work</string>
 </resources>
