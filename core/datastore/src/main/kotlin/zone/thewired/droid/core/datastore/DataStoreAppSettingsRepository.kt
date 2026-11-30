@@ -21,6 +21,7 @@ public class DataStoreAppSettingsRepository(
             preferences[THEME_ID] = updated.themeId
             preferences[AVATARS_SHOWN] = updated.areAvatarsShown
             preferences[MEDIA_SHOWN] = updated.isMediaShown
+            preferences[PUSH_ENABLED] = updated.isPushEnabled
             val account = updated.activeAccount
             if (account == null) {
                 preferences.remove(ACTIVE_ACCOUNT)
@@ -38,6 +39,7 @@ public class DataStoreAppSettingsRepository(
             areAvatarsShown = this[AVATARS_SHOWN] ?: defaults.areAvatarsShown,
             isMediaShown = this[MEDIA_SHOWN] ?: defaults.isMediaShown,
             activeAccount = this[ACTIVE_ACCOUNT],
+            isPushEnabled = this[PUSH_ENABLED] ?: defaults.isPushEnabled,
         )
     }
 
@@ -53,5 +55,8 @@ public class DataStoreAppSettingsRepository(
 
         /** The key of [AppSettings.activeAccount]. */
         val ACTIVE_ACCOUNT = stringPreferencesKey("active_account")
+
+        /** The key of [AppSettings.isPushEnabled]. */
+        val PUSH_ENABLED = booleanPreferencesKey("push_enabled")
     }
 }
