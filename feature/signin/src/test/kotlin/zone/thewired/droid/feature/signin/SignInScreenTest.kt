@@ -1,0 +1,183 @@
+package zone.thewired.droid.feature.signin
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.core.designsystem.theme.ThemeName
+import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.protocol.ServerSoftware
+import zone.thewired.droid.core.protocol.UnsupportedReason
+import zone.thewired.droid.core.protocol.session.SessionError
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h900dp")
+class SignInScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val addresses = mutableListOf<String>()
+    private var connectCount = 0
+
+    private fun show(
+        state: SignInUiState = SignInUiState(),
+        theme: ThemeName = ThemeName.Wired,
+    ) {
+        compose.setContent {
+            WiredTheme(theme) {
+                SignInScreen(
+                    state = state,
+                    onAddressChange = { addresses += it },
+                    onConnect = { connectCount++ },
+                )
+            }
+        }
+    }
+
+    private fun capture(state: SignInUiState) {
+        show(state)
+        compose.onRoot().captureRoboImage()
+    }
+
+    private fun typed(status: SignInStatus) = SignInUiState(address = "example.social", status = status)
+
+    @Test
+    fun `draws the idle screen in the wired theme`() = capture(SignInUiState())
+
+    @Test
+    fun `draws the idle screen in the lain theme`() {
+        show(theme = ThemeName.Lain)
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `draws the idle screen in the bnet theme`() {
+        show(theme = ThemeName.Bnet)
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `draws checking`() = capture(typed(SignInStatus.Checking))
+
+    @Test
+    fun `draws an invalid address`() =
+        capture(SignInUiState(address = "not a server!", status = SignInStatus.InvalidAddress))
+
+    @Test
+    fun `draws an unsupported server for both reasons`() =
+        capture(typed(SignInStatus.Unsupported(listOf(unknownSoftware, tooOld))))
+
+    @Test
+    fun `draws a failure`() = capture(typed(SignInStatus.Failed(SessionError.Network(detail = "connection reset"))))
+
+    @Test
+    fun `shows the header, the field and the button`() {
+        show()
+        compose.onNodeWithText("> connect to your server").assertIsDisplayed()
+        compose.onNodeWithText("server").assertIsDisplayed()
+        compose.onNodeWithContentDescription("connect").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows the checking line`() {
+        show(typed(SignInStatus.Checking))
+        compose.onNodeWithText("checking what the server runs…").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows the invalid line`() {
+        show(typed(SignInStatus.InvalidAddress))
+        compose.onNodeWithText("that doesn’t look like a server address").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows one line for each unsupported reason`() {
+        val unreachable = UnsupportedReason.Unreachable(detail = "timeout")
+        show(typed(SignInStatus.Unsupported(listOf(unknownSoftware, tooOld, unreachable))))
+        compose.onNodeWithText("gnusocial isn’t supported yet").assertIsDisplayed()
+        compose.onNodeWithText("mastodon 3.0 is too old; 4.2 or newer is needed").assertIsDisplayed()
+        compose.onNodeWithText("couldn’t reach that server").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows the detail of a network failure`() {
+        show(typed(SignInStatus.Failed(SessionError.Network(detail = "connection reset"))))
+        compose.onNodeWithText("sign-in failed: connection reset").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows the message of a server failure or its status without one`() {
+        show(typed(SignInStatus.Failed(SessionError.Server(status = 503, message = "overloaded"))))
+        compose.onNodeWithText("sign-in failed: overloaded").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows the status of a server failure without a message`() {
+        show(typed(SignInStatus.Failed(SessionError.Server(status = 503, message = ""))))
+        compose.onNodeWithText("sign-in failed: 503").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows the kind of any other failure`() {
+        show(typed(SignInStatus.Failed(SessionError.Unauthorized)))
+        compose.onNodeWithText("sign-in failed: Unauthorized").assertIsDisplayed()
+    }
+
+    @Test
+    fun `reports what is typed`() {
+        show()
+        compose.onNode(hasSetTextAction()).performTextInput("example.social")
+        assertEquals(listOf("example.social"), addresses)
+    }
+
+    @Test
+    fun `reports connecting from the button`() {
+        show(typed(SignInStatus.Idle))
+        compose.onNodeWithContentDescription("connect").assertIsEnabled().performClick()
+        assertEquals(1, connectCount)
+    }
+
+    @Test
+    fun `reports connecting from the keyboard's go key`() {
+        show(typed(SignInStatus.Idle))
+        compose.onNode(hasSetTextAction()).performImeAction()
+        assertEquals(1, connectCount)
+    }
+
+    @Test
+    fun `cannot connect without an address`() {
+        show(SignInUiState(address = "  "))
+        compose.onNodeWithContentDescription("connect").assertIsNotEnabled()
+        compose.onNode(hasSetTextAction()).performImeAction()
+        assertEquals(0, connectCount)
+    }
+
+    @Test
+    fun `cannot connect while checking`() {
+        show(typed(SignInStatus.Checking))
+        compose.onNodeWithContentDescription("connect").assertIsNotEnabled()
+        compose.onNode(hasSetTextAction()).performImeAction()
+        assertEquals(0, connectCount)
+    }
+
+    private companion object {
+        val unknownSoftware = UnsupportedReason.UnknownSoftware(ServerSoftware(name = "gnusocial", version = "1.0"))
+        val tooOld = UnsupportedReason.SoftwareTooOld(ServerSoftware(name = "mastodon", version = "3.0"), "4.2")
+    }
+}

@@ -18,6 +18,7 @@ import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.TestDoubles.account
 import zone.thewired.droid.TestDoubles.settingsViewModelFactory
 import zone.thewired.droid.TestDoubles.shellState
+import zone.thewired.droid.TestDoubles.signInViewModelFactory
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.navigation.WiredDroidApp
@@ -35,6 +36,7 @@ class ShellScreenshotTest {
     private val switched = mutableListOf<AccountKey>()
     private val signedOut = mutableListOf<AccountKey>()
     private val settingsFactory = settingsViewModelFactory()
+    private val signInFactory = signInViewModelFactory()
 
     private fun show(initial: ShellUiState) {
         state.value = initial
@@ -45,6 +47,7 @@ class ShellScreenshotTest {
                     onSwitchAccount = { switched += it },
                     onSignOut = { signedOut += it },
                     settingsViewModelFactory = settingsFactory,
+                    signInViewModelFactory = signInFactory,
                 )
             }
         }
@@ -103,7 +106,7 @@ class ShellScreenshotTest {
         show(shellState(listOf(account("1"))))
         openSwitcher()
         compose.onNodeWithText("add account").performClick()
-        compose.onNodeWithText("> sign in").assertIsDisplayed()
+        compose.onNodeWithText("> connect to your server").assertIsDisplayed()
         compose.onNodeWithText("[home]").assertDoesNotExist()
     }
 
@@ -116,9 +119,9 @@ class ShellScreenshotTest {
     }
 
     @Test
-    fun `shows the sign in placeholder without bars when signed out`() {
+    fun `shows the sign in screen without bars when signed out`() {
         show(shellState(accounts = emptyList()))
-        compose.onNodeWithText("> sign in").assertIsDisplayed()
+        compose.onNodeWithText("> connect to your server").assertIsDisplayed()
         compose.onNodeWithText("[home]").assertDoesNotExist()
         compose.onRoot().captureRoboImage()
     }
@@ -126,7 +129,7 @@ class ShellScreenshotTest {
     @Test
     fun `shows only the background while loading`() {
         show(shellState(accounts = emptyList()).copy(isLoading = true))
-        compose.onNodeWithText("> sign in").assertDoesNotExist()
+        compose.onNodeWithText("> connect to your server").assertDoesNotExist()
         compose.onNodeWithText("[home]").assertDoesNotExist()
         compose.onRoot().captureRoboImage()
     }
@@ -146,6 +149,6 @@ class ShellScreenshotTest {
     fun `goes back to sign in when the last account is signed out`() {
         show(shellState(listOf(account("1"))))
         compose.runOnIdle { state.value = state.value.copy(accounts = emptyList(), active = null) }
-        compose.onNodeWithText("> sign in").assertIsDisplayed()
+        compose.onNodeWithText("> connect to your server").assertIsDisplayed()
     }
 }

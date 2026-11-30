@@ -6,6 +6,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.flow.MutableStateFlow
 import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.StoredAccount
+import zone.thewired.droid.core.data.signin.BeginResult
 import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.datastore.AppSettingsRepository
 import zone.thewired.droid.core.designsystem.theme.ThemeName
@@ -18,6 +19,8 @@ import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.ServerLimits
 import zone.thewired.droid.feature.settings.DeviceInfo
 import zone.thewired.droid.feature.settings.SettingsViewModel
+import zone.thewired.droid.feature.signin.SignInStarter
+import zone.thewired.droid.feature.signin.SignInViewModel
 import zone.thewired.droid.shell.ShellUiState
 import kotlin.time.Clock
 
@@ -50,6 +53,14 @@ internal object TestDoubles {
                 accounts = FakeAccountRepository(),
                 deviceInfo = DeviceInfo(appVersion = "0.1.0", androidVersion = "15", device = "Test Phone"),
             )
+        return viewModelFactory { initializer { viewModel } }
+    }
+
+    /** A factory of a sign-in view model whose starter always answers [result], for tests that open SignIn. */
+    fun signInViewModelFactory(
+        result: BeginResult = BeginResult.Unsupported(reasons = emptyList()),
+    ): ViewModelProvider.Factory {
+        val viewModel = SignInViewModel(starter = SignInStarter { result })
         return viewModelFactory { initializer { viewModel } }
     }
 

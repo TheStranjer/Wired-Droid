@@ -29,12 +29,15 @@ import zone.thewired.droid.navigation.entries.threadEntry
 import zone.thewired.droid.shell.AccountActions
 import zone.thewired.droid.shell.ShellScaffold
 import zone.thewired.droid.shell.ShellUiState
+import zone.thewired.droid.signin.BrowserLauncher
+import zone.thewired.droid.signin.CustomTabsBrowserLauncher
 
 /**
  * The app's navigation (decision 8): one Navigation 3 back stack inside the shell's chrome.
  * It starts at the active account's [Home], or at [SignIn] without one, and starts over
  * whenever the active account changes. While [ShellUiState.isLoading] it shows only the background.
- * [settingsViewModelFactory] builds the settings view model when it is not null; Hilt does otherwise.
+ * [settingsViewModelFactory] and [signInViewModelFactory] build those screens' view models when they are
+ * not null; Hilt does otherwise. The sign-in page opens through [browserLauncher].
  */
 @Composable
 fun WiredDroidApp(
@@ -42,7 +45,9 @@ fun WiredDroidApp(
     onSwitchAccount: (AccountKey) -> Unit,
     onSignOut: (AccountKey) -> Unit,
     modifier: Modifier = Modifier,
+    browserLauncher: BrowserLauncher = CustomTabsBrowserLauncher(),
     settingsViewModelFactory: ViewModelProvider.Factory? = null,
+    signInViewModelFactory: ViewModelProvider.Factory? = null,
 ) {
     if (state.isLoading) {
         Box(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background))
@@ -53,7 +58,12 @@ fun WiredDroidApp(
                 state = state,
                 start = start,
                 actions = AccountActions(onSwitchAccount = onSwitchAccount, onSignOut = onSignOut),
-                settingsViewModelFactory = settingsViewModelFactory,
+                dependencies =
+                    EntryDependencies(
+                        browserLauncher = browserLauncher,
+                        settingsViewModelFactory = settingsViewModelFactory,
+                        signInViewModelFactory = signInViewModelFactory,
+                    ),
                 modifier = modifier,
             )
         }
@@ -66,7 +76,7 @@ private fun ShellNavigation(
     state: ShellUiState,
     start: NavKey,
     actions: AccountActions,
-    settingsViewModelFactory: ViewModelProvider.Factory?,
+    dependencies: EntryDependencies,
     modifier: Modifier = Modifier,
 ) {
     val backStack = rememberNavBackStack(start)
@@ -88,7 +98,7 @@ private fun ShellNavigation(
                 ),
             entryProvider =
                 entryProvider<NavKey> {
-                    signInEntry(navigator)
+                    signInEntry(dependencies.browserLauncher, dependencies.signInViewModelFactory)
                     homeEntry(navigator)
                     notificationsEntry(navigator)
                     searchEntry(navigator)
@@ -96,7 +106,7 @@ private fun ShellNavigation(
                     profileEntry(navigator)
                     threadEntry(navigator)
                     composeEntry(navigator)
-                    settingsEntry(navigator, settingsViewModelFactory)
+                    settingsEntry(navigator, dependencies.settingsViewModelFactory)
                     mediaEntry(navigator)
                 },
         )

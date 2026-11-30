@@ -44,6 +44,7 @@ dependencies {
     implementation(projects.core.model)
     implementation(projects.core.protocol)
     implementation(projects.feature.settings)
+    implementation(projects.feature.signin)
     implementation(projects.protocol.activitypub)
 
     implementation(libs.androidx.activity.compose)

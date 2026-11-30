@@ -30,9 +30,8 @@ class MainActivityTest {
 
     @Test
     fun `opens on the sign in screen when there are no accounts`() {
-        compose.waitUntilAtLeastOneExists(hasText("> sign in"), timeoutMillis = SIGN_IN_TIMEOUT_MILLIS)
-        compose.onNodeWithText("> sign in").assertIsDisplayed()
-        compose.onNodeWithText("not wired up yet").assertIsDisplayed()
+        compose.waitUntilAtLeastOneExists(hasText("> connect to your server"), timeoutMillis = SIGN_IN_TIMEOUT_MILLIS)
+        compose.onNodeWithText("> connect to your server").assertIsDisplayed()
         compose.onRoot().captureRoboImage()
     }
 

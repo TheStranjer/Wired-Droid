@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  English source text. Prism translates this file into the other locales
+  (decision 10); never edit a values-xx/strings.xml by hand.
+-->
+<resources>
+    <string name="sign_in_header">connect to your server</string>
+    <string name="sign_in_address_label">server</string>
+    <string name="sign_in_address_hint">example.social</string>
+    <string name="sign_in_connect">connect</string>
+    <string name="sign_in_checking">checking what the server runs…</string>
+    <string name="sign_in_invalid">that doesn’t look like a server address</string>
+    <string name="sign_in_unknown_software">%1$s isn’t supported yet</string>
+    <string name="sign_in_too_old">%1$s %2$s is too old; %3$s or newer is needed</string>
+    <string name="sign_in_unreachable">couldn’t reach that server</string>
+    <string name="sign_in_failed">sign-in failed: %1$s</string>
+</resources>
