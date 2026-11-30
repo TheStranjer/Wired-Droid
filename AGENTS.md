@@ -20,13 +20,14 @@ When a design choice is unclear, pick what a power user of IRC and a tiling wind
 
 `scripts/ci.sh` runs every check: Gradle wrapper validation, file-length limits, ktlint, detekt with every rule on (plus the Compose rules), the unit, screenshot and architecture tests with coverage, the coverage thresholds, diff coverage, Android Lint with every check on and warnings as errors, the dependency analysis and the minified release build. It keeps going after a failure, so one run reports everything that is broken, and exits 0 only when all checks pass. `.github/workflows/ci.yml` runs this same script. A change is done only when that run is green. In CI the script ends with a table of how long each check took.
 
-**The gate runs after you finish, and not by you.** The harness runs it and hands you its output if it fails. **You never build, test or lint the code yourself**: no `scripts/ci.sh`, no `./gradlew` or `gradle` in any form, filtered or not. Gradle runs are slow, share one build cache and daemon across every worktree on the machine, and the gate does all of it anyway.
+**The gate runs after you finish, and not by you.** The harness runs it and hands you its output if it fails. **You never run the gate or Gradle yourself**: no `scripts/ci.sh`, no `./gradlew` or `gradle` in any form, filtered or not. Gradle runs are slow, share one build cache and daemon across every worktree on the machine, and the gate does all of it anyway. The one exception is `scripts/check-modules.sh`, step 4 below.
 
-Your job is to make that run pass the first time, by reading rather than running:
+Your job is to make that run pass the first time:
 
-1. **Write the tests your change needs** (see "Testing") and reason through the code you changed and its callers instead of compiling it. If a change is wide (a shared model, the protocol interface, a convention plugin), read the code that depends on it before you finish.
+1. **Write the tests your change needs** (see "Testing") and reason through the code you changed and its callers. If a change is wide (a shared model, the protocol interface, a convention plugin), read the code that depends on it before you finish.
 2. **Satisfy the linters by construction.** Read "Linting and limits" and check your diff against it.
-3. **Format with ktlint once** before you finish: `ktlint --format --relative '**/*.kt' '**/*.kts' '!**/build/**'`.
+3. **Format with ktlint once**: `ktlint --format --relative '**/*.kt' '**/*.kts' '!**/build/**'`.
+4. **Check the modules you changed**, as the last step before you finish: `scripts/check-modules.sh` followed by every module you changed a file in, e.g. `scripts/check-modules.sh :feature:timeline :app`. It compiles those modules and their tests (Kotlin warnings and Hilt graphs included) and runs their detekt, unit and screenshot tests, Android Lint and dependency analysis; it prints nothing when they pass. It takes several minutes, so run it in the foreground with your tool's longest timeout (10 minutes). If it reports a failure, fix it and run it once more; whatever still fails after that second run, leave to the gate and say so in your report. Run it at most twice per request from the harness, and only on modules you changed.
 
 If the harness hands you a failing gate output, fix what it reports and finish; it runs the gate again.
 
@@ -37,6 +38,7 @@ You may run only the commands below, from the repository root. Anything not list
 | Purpose | Allowed |
 |---|---|
 | Format | `ktlint --format --relative '**/*.kt' '**/*.kts' '!**/build/**'` |
+| Check the modules you changed (step 4 above, at most twice) | `scripts/check-modules.sh :module [:module ...]` |
 | Move and delete files | `mv`, `rm`, `git mv`, `git rm`, inside the repository |
 | Read files (if no tool exists) | `ls`, `cat`, `head`, `tail` (never `-f`), `wc`, `diff`, `find` (read-only), `grep`/`rg` |
 | Git, read-only | `git status`, `git diff`, `git log`, `git show`, `git branch` |
@@ -44,7 +46,7 @@ You may run only the commands below, from the repository root. Anything not list
 
 Everything else is forbidden. In particular, never run:
 
-- **Builds, tests and linters (the harness runs them)**: `scripts/ci.sh`, `./gradlew`, `gradle`, `detekt`, `lint`, `adb`, the emulator, `android`.
+- **Builds, tests and linters (the harness runs them)**: `scripts/ci.sh`, `./gradlew`, `gradle`, `detekt`, `lint`, `adb`, the emulator, `android`. `scripts/check-modules.sh` is the only way you run Gradle.
 - **Long-lived processes**: `&`, `nohup`, `disown`, `setsid`, `screen`, `tmux`, daemons of any kind. Every command runs in the foreground, once, and finishes by itself.
 - **Process hunting or control**: `pgrep`, `pkill`, `kill`, `killall`, `ps`, `top`, `lsof`, `fuser`, `jobs`, `wait`.
 - **Sleeping and polling**: `sleep`, `timeout`, `watch`, retry loops, `while`/`until`/`for` loops that re-check a condition.
@@ -97,7 +99,7 @@ feature/<name>/         Android: one vertical slice per screen or flow (added by
 architecture/           Konsist tests over every module's sources
 build-logic/            Gradle convention plugins; every module applies them
 config/                 detekt and Android Lint configuration
-scripts/                the gate
+scripts/                the gate, and check-modules.sh (its Gradle checks for named modules)
 ```
 
 - **Every module applies exactly one base convention plugin** (`wired.android.application`, `wired.android.library` or `wired.kotlin.library`) plus the feature plugins it needs (`wired.compose`, `wired.hilt`, `wired.serialization`), all by alias from `gradle/libs.versions.toml`. Never configure Android, Kotlin, detekt, Lint or Kover in a module's own build file; that belongs in `build-logic/`.
@@ -191,7 +193,7 @@ Much Android training data predates these; follow the right-hand column.
 
 ### Breadcrumbs and failure diagnostics
 
-You never run the tests, so a failing test has to explain itself in the gate's output. Two things make it do so.
+You see test failures only as output, the gate's or `scripts/check-modules.sh`'s, so a failing test has to explain itself there. Two things make it do so.
 
 - **Code leaves breadcrumbs.** Code that works asynchronously or across a boundary (view models, repositories, paging sources, session and account lookups, anything that waits) takes a `LogSink` (`core/logging`) and writes one `LogLevel.Debug` line per step: when the work starts, what came back, and when it fails. For example `load requested (home, refresh)`, `page arrived: 20 posts, next cursor present`, `load failed: NotFound`. Say what happened, with the values that decide what happens next; never secrets (`Redaction` runs on every entry, and the security rules above stand). The app's buffer drops `Debug` entries in release builds, so breadcrumbs cost nothing there.
 - **Tests print what was going on, only when they fail.** Every Compose test makes its rule with `WiredComposeRule()` (or `WiredComposeRule.forActivity(...)`) from `core/composetesting`; the architecture tests enforce it. Pass its `log` wherever the code under test takes a `LogSink`. A test without Compose that waits on coroutines uses `@get:Rule val diagnostics = FailureDiagnostics()` from `core/testing` and passes `diagnostics.log`. A passing test prints nothing. A failing one prints a report, which the gate shows under that test: the breadcrumbs with their times since the test started, what was on the screen, every live coroutine and the line it is suspended at, and the threads' stacks.
