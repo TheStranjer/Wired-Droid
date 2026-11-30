@@ -15,7 +15,9 @@ import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.logging.LogBuffer
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.push.PushStatus
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakeAccountRepository
+import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakePushSwitch
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakeSettingsRepository
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.account
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.device
@@ -33,6 +35,7 @@ class SettingsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val repository = FakeSettingsRepository()
     private val accounts = FakeAccountRepository()
+    private val push = FakePushSwitch()
     private val logBuffer = LogBuffer(capacity = 10, clock = FixedClock)
 
     @BeforeTest
@@ -46,7 +49,13 @@ class SettingsViewModelTest {
     }
 
     private fun viewModel(): SettingsViewModel =
-        SettingsViewModel(repository = repository, logBuffer = logBuffer, accounts = accounts, deviceInfo = device)
+        SettingsViewModel(
+            repository = repository,
+            logBuffer = logBuffer,
+            accounts = accounts,
+            deviceInfo = device,
+            push = push,
+        )
 
     /** Starts collecting the view model's settings, as a screen would, and lets the first value arrive. */
     private fun TestScope.subscribe(viewModel: SettingsViewModel) {
@@ -112,6 +121,27 @@ class SettingsViewModelTest {
                 AppSettings(themeId = "lain", isMediaShown = false, activeAccount = "a"),
                 repository.current.value,
             )
+        }
+
+    @Test
+    fun `turning push on and off goes to the push switch`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            viewModel.setPushEnabled(isEnabled = true)
+            runCurrent()
+            assertEquals(listOf("enable"), push.calls)
+            viewModel.setPushEnabled(isEnabled = false)
+            runCurrent()
+            assertEquals(listOf("enable", "disable"), push.calls)
+        }
+
+    @Test
+    fun `the push status comes from the push switch`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            assertEquals(PushStatus.Off, viewModel.pushStatus.value)
+            push.status.value = PushStatus.NoDistributor
+            assertEquals(PushStatus.NoDistributor, viewModel.pushStatus.value)
         }
 
     @Test

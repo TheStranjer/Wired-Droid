@@ -12,6 +12,12 @@
     <string name="settings_display">display</string>
     <string name="settings_avatars">show avatars</string>
     <string name="settings_media">show media previews</string>
+    <string name="settings_push">notifications</string>
+    <string name="settings_push_switch">push notifications</string>
+    <string name="settings_push_off">push is off</string>
+    <string name="settings_push_on">push is on for every account</string>
+    <string name="settings_push_no_distributor">install a UnifiedPush distributor app, such as ntfy, to get push notifications</string>
+    <string name="settings_push_failed">push failed: %1$s</string>
     <string name="settings_diagnostics">diagnostics</string>
     <string name="settings_diagnostics_body">share the app’s recent log when reporting a problem; tokens and passwords are removed</string>
     <string name="settings_share_logs">share logs</string>

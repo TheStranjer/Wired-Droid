@@ -1,5 +1,8 @@
 package zone.thewired.droid.feature.settings
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -17,6 +20,7 @@ import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.push.PushStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -30,24 +34,29 @@ class SettingsScreenTest {
     private val selectedThemes = mutableListOf<String>()
     private val avatarChoices = mutableListOf<Boolean>()
     private val mediaChoices = mutableListOf<Boolean>()
+    private val pushChoices = mutableListOf<Boolean>()
     private var shareCount = 0
 
     private fun show(
         settings: AppSettings = AppSettings(),
         theme: ThemeName = ThemeName.Wired,
+        pushStatus: PushStatus = PushStatus.Off,
     ) {
         compose.setContent {
             WiredTheme(theme) {
-                SettingsScreen(
-                    settings = settings,
-                    onSelectTheme = { selectedThemes += it },
-                    onSetAvatars = { avatarChoices += it },
-                    onSetMedia = { mediaChoices += it },
-                    onShareLogs = { shareCount++ },
-                )
+                SettingsScreen(settings = settings, pushStatus = pushStatus, actions = actions())
             }
         }
     }
+
+    private fun actions(): SettingsActions =
+        SettingsActions(
+            onSelectTheme = { selectedThemes += it },
+            onSetAvatars = { avatarChoices += it },
+            onSetMedia = { mediaChoices += it },
+            onSetPush = { pushChoices += it },
+            onShareLogs = { shareCount++ },
+        )
 
     private fun capture(theme: ThemeName) {
         show(settings = AppSettings(themeId = theme.name.lowercase()), theme = theme)
@@ -66,7 +75,7 @@ class SettingsScreenTest {
     @Test
     fun `shows every section`() {
         show()
-        listOf("> theme", "> display", "> diagnostics", "> wired", "> lain", "> bnet").forEach {
+        listOf("> theme", "> display", "> notifications", "> diagnostics", "> wired", "> lain", "> bnet").forEach {
             compose.onNodeWithText(it).assertIsDisplayed()
         }
         compose.onNodeWithText("show avatars").assertIsDisplayed()
@@ -116,5 +125,28 @@ class SettingsScreenTest {
         show()
         compose.onNodeWithText("[share logs]").performClick()
         assertEquals(1, shareCount)
+    }
+
+    @Test
+    fun `shows the push status for each status`() {
+        var status by mutableStateOf<PushStatus>(PushStatus.Off)
+        compose.setContent {
+            WiredTheme { SettingsScreen(settings = AppSettings(), pushStatus = status, actions = actions()) }
+        }
+        compose.onNodeWithText("push is off").assertIsDisplayed()
+        status = PushStatus.On
+        compose.onNodeWithText("push is on for every account").assertIsDisplayed()
+        status = PushStatus.NoDistributor
+        val advice = "install a UnifiedPush distributor app, such as ntfy, to get push notifications"
+        compose.onNodeWithText(advice).assertIsDisplayed()
+        status = PushStatus.Failed("NETWORK")
+        compose.onNodeWithText("push failed: NETWORK").assertIsDisplayed()
+    }
+
+    @Test
+    fun `reports the push switch`() {
+        show()
+        compose.onNodeWithText("push notifications").performClick()
+        assertEquals(listOf(true), pushChoices)
     }
 }

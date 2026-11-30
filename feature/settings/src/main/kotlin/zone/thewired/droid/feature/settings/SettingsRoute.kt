@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -18,6 +19,7 @@ public fun SettingsRoute(
     modifier: Modifier = Modifier,
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val pushStatus by viewModel.pushStatus.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LaunchedEffect(viewModel, context) {
         viewModel.events.collect { event ->
@@ -26,12 +28,20 @@ public fun SettingsRoute(
             }
         }
     }
+    val actions =
+        remember(viewModel) {
+            SettingsActions(
+                onSelectTheme = viewModel::selectTheme,
+                onSetAvatars = viewModel::setAvatarsShown,
+                onSetMedia = viewModel::setMediaShown,
+                onSetPush = viewModel::setPushEnabled,
+                onShareLogs = viewModel::shareLogs,
+            )
+        }
     SettingsScreen(
         settings = settings,
-        onSelectTheme = viewModel::selectTheme,
-        onSetAvatars = viewModel::setAvatarsShown,
-        onSetMedia = viewModel::setMediaShown,
-        onShareLogs = viewModel::shareLogs,
+        pushStatus = pushStatus,
+        actions = actions,
         modifier = modifier,
     )
 }
