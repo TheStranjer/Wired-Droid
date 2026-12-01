@@ -45,6 +45,7 @@ import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.navigation.entries.chatEntry
 import zone.thewired.droid.navigation.entries.composeEntry
 import zone.thewired.droid.navigation.entries.directMessagesEntry
+import zone.thewired.droid.navigation.entries.editProfileEntry
 import zone.thewired.droid.navigation.entries.hashtagEntry
 import zone.thewired.droid.navigation.entries.homeEntry
 import zone.thewired.droid.navigation.entries.mediaEntry
@@ -107,6 +108,7 @@ class EntriesTest {
                             directMessagesEntry(navigator, messagesFactory)
                             chatEntry(chatFactory)
                             profileEntry(navigator, profileFactory)
+                            editProfileEntry(navigator, profileFactory)
                             threadEntry(navigator, threadFactory)
                             composeEntry(navigator, composeFactory)
                             settingsEntry(navigator, settingsFactory)
@@ -209,19 +211,38 @@ class EntriesTest {
     }
 
     @Test
-    fun `profile of the account itself shows its bio and posts without a follow button`() {
+    fun `profile of the account itself shows its bio, posts and an edit button but no follow button`() {
         showEntry(Profile("a", "1"))
         compose.onNodeWithText("About me").assertIsDisplayed()
         compose.onNodeWithText("Profile 1").assertIsDisplayed()
         compose.onNodeWithText("Hello profile").assertIsDisplayed()
         compose.onNodeWithContentDescription("follow").assertDoesNotExist()
+        compose.onNodeWithContentDescription("edit profile").assertIsDisplayed()
     }
 
     @Test
-    fun `profile of another account offers to follow it`() {
+    fun `profile of another account offers to follow it and not to edit it`() {
         showEntry(Profile("a", "2"), profileAccountId = "2")
         compose.onNodeWithText("Profile 2").assertIsDisplayed()
         compose.onNodeWithContentDescription("follow").assertIsDisplayed()
+        compose.onNodeWithContentDescription("edit profile").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the own profile opens the editor and cancelling goes back to the profile`() {
+        showEntry(Profile("a", "1"))
+        compose.onNodeWithContentDescription("edit profile").performClick()
+        compose.onNodeWithText("> edit profile").assertIsDisplayed()
+        compose.onNodeWithContentDescription("cancel edit").performClick()
+        compose.onNodeWithText("> edit profile").assertDoesNotExist()
+        compose.onNodeWithText("About me").assertIsDisplayed()
+    }
+
+    @Test
+    fun `edit profile shows the editor`() {
+        showEntry(EditProfile("a"))
+        compose.waitUntilAtLeastOneExists(hasText("Lain"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("> edit profile").assertIsDisplayed()
     }
 
     @Test

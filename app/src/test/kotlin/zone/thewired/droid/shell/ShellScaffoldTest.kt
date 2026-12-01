@@ -28,6 +28,7 @@ import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.navigation.Chat
 import zone.thewired.droid.navigation.Compose
+import zone.thewired.droid.navigation.EditProfile
 import zone.thewired.droid.navigation.Home
 import zone.thewired.droid.navigation.Media
 import zone.thewired.droid.navigation.Navigator
@@ -100,10 +101,11 @@ class ShellScaffoldTest {
     }
 
     @Test
-    fun `hides the bars on the composer, chat and media viewer`() {
+    fun `hides the bars on the composer, profile editor, chat and media viewer`() {
         show()
         listOf(
             Compose(account = storageKey),
+            EditProfile(account = storageKey),
             Chat(account = storageKey, chatId = "7"),
             Media(account = storageKey, postId = "9", index = 0),
         ).forEach { key ->

@@ -3,6 +3,7 @@
     <string name="account_add">добавить аккаунт</string>
     <string name="account_sign_out">Выйти</string>
     <string name="compose_title">Написать</string>
+    <string name="edit_profile_title">Редактировать профиль</string>
     <string name="home_title">проводной дроид</string>
     <string name="media_title">медиа</string>
     <string name="messages_title">сообщения</string>

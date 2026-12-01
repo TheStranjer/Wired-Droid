@@ -34,6 +34,7 @@ import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.ServerLimits
+import zone.thewired.droid.core.protocol.session.EditableProfile
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.PostThread
@@ -49,6 +50,7 @@ import zone.thewired.droid.feature.dms.ChatViewModel
 import zone.thewired.droid.feature.dms.MessagesViewModel
 import zone.thewired.droid.feature.media.MediaViewModel
 import zone.thewired.droid.feature.notifications.NotificationsViewModel
+import zone.thewired.droid.feature.profile.EditProfileViewModel
 import zone.thewired.droid.feature.profile.ProfileViewModel
 import zone.thewired.droid.feature.search.SearchViewModel
 import zone.thewired.droid.feature.settings.DeviceInfo
@@ -321,7 +323,7 @@ internal object TestDoubles {
 
     /**
      * A factory of a profile view model of the first test account looking at the account [accountId];
-     * the profile has one post, "Hello profile".
+     * the profile has one post, "Hello profile". It also builds the profile editor's view model.
      */
     fun profileViewModelFactory(accountId: String = "1"): ViewModelProvider.Factory {
         val owner = account("1").key
@@ -348,7 +350,17 @@ internal object TestDoubles {
                 sessions = SessionProvider { session },
                 log = LogSink { _, _, _ -> },
             )
-        return viewModelFactory { initializer { viewModel } }
+        session.profiles.editableProfile = { Outcome.Success(EditableProfile("Lain", "About me", emptyList())) }
+        val editViewModel =
+            EditProfileViewModel(
+                account = owner.storageKey,
+                sessions = SessionProvider { session },
+                log = LogSink { _, _, _ -> },
+            )
+        return viewModelFactory {
+            initializer { viewModel }
+            initializer { editViewModel }
+        }
     }
 
     /** A follow notification: "Lain followed you", from an account without an avatar. */

@@ -124,6 +124,9 @@ private fun ProfileLoaded(
                     onToggle = actions.onToggleFollow,
                 )
             }
+            if (state.isSelf) {
+                BracketButton(label = stringResource(R.string.profile_edit), onClick = actions.onEditProfile)
+            }
         }
         HorizontalDivider(color = WiredTheme.colors.borderIdle)
     }

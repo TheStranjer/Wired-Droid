@@ -45,6 +45,7 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.navigation.Chat
 import zone.thewired.droid.navigation.Compose
 import zone.thewired.droid.navigation.DirectMessages
+import zone.thewired.droid.navigation.EditProfile
 import zone.thewired.droid.navigation.Home
 import zone.thewired.droid.navigation.Media
 import zone.thewired.droid.navigation.Navigator
@@ -73,13 +74,14 @@ private data class ShellTab(
 )
 
 /** Whether [this] screen shows the shell's top and bottom bars; full-screen screens draw their own. */
-private fun NavKey.showsShellBars(): Boolean = this != SignIn && this !is Compose && this !is Chat && this !is Media
+private fun NavKey.showsShellBars(): Boolean =
+    this != SignIn && this !is Compose && this !is EditProfile && this !is Chat && this !is Media
 
 /**
  * The app's frame: a top bar with the active account and a bottom bar of tabs
  * around [content]. [currentKey] is the screen shown; the tab that leads to it
  * is marked. The bars are absent without an active account and on the
- * full-screen screens: [SignIn], [Compose], [Chat] and [Media].
+ * full-screen screens: [SignIn], [Compose], [EditProfile], [Chat] and [Media].
  */
 @Composable
 fun ShellScaffold(

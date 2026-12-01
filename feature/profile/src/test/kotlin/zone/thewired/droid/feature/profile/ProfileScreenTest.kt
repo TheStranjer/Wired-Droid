@@ -48,6 +48,7 @@ class ProfileScreenTest {
     val compose = WiredComposeRule()
 
     private var follows = 0
+    private var edits = 0
     private var retries = 0
     private val links = mutableListOf<RichLink>()
     private val performed = mutableListOf<Pair<String, PostAction>>()
@@ -55,6 +56,7 @@ class ProfileScreenTest {
     private val actions =
         ProfileActions(
             onToggleFollow = { follows++ },
+            onEditProfile = { edits++ },
             onAction = { post, action -> performed += post.id to action },
             onRetry = { retries++ },
             onLinkClick = { links += it },
@@ -101,7 +103,7 @@ class ProfileScreenTest {
     )
 
     @Test
-    fun `shows the names, the bio and the counts of the own profile without a follow button`() {
+    fun `shows the names, the bio, the counts and an edit button of the own profile without a follow button`() {
         val own =
             ProfileHeaderState.Loaded(
                 profile = ProfileFixtures.profile(),
@@ -116,7 +118,30 @@ class ProfileScreenTest {
         compose.onNodeWithText("10 posts").assertIsDisplayed()
         compose.onNodeWithContentDescription("follow").assertDoesNotExist()
         compose.onNodeWithContentDescription("unfollow").assertDoesNotExist()
+        compose.onNodeWithContentDescription("edit profile").assertIsDisplayed()
         compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `opens the editor from the own profile`() {
+        show(
+            ProfileHeaderState.Loaded(
+                profile = ProfileFixtures.profile(),
+                relationship = null,
+                isSelf = true,
+                isFollowBusy = false,
+            ),
+        )
+        compose.onNodeWithContentDescription("edit profile").performClick()
+        assertEquals(1, edits)
+        assertEquals(0, follows)
+    }
+
+    @Test
+    fun `does not offer to edit the profile of another account`() {
+        show(other())
+        compose.onNodeWithContentDescription("follow").assertIsDisplayed()
+        compose.onNodeWithContentDescription("edit profile").assertDoesNotExist()
     }
 
     @Test

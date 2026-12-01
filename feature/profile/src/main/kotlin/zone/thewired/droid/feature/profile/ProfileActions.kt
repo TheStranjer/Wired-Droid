@@ -8,6 +8,8 @@ import zone.thewired.droid.core.ui.richtext.RichLink
 internal data class ProfileActions(
     /** Follows the account, or unfollows it. */
     val onToggleFollow: () -> Unit,
+    /** Opens the editor of the account's own profile. */
+    val onEditProfile: () -> Unit,
     /** Does something with a post, such as favouriting it. */
     val onAction: (Post, PostAction) -> Unit,
     /** Loads the profile again after it failed. */

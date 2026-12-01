@@ -58,7 +58,7 @@ internal fun EditProfileScreen(
         verticalArrangement = Arrangement.spacedBy(FORM_SPACING),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            PromptHeader(title = stringResource(R.string.profile_edit_header), modifier = Modifier.weight(1f))
+            PromptHeader(title = stringResource(R.string.profile_edit), modifier = Modifier.weight(1f))
             BracketButton(label = stringResource(R.string.profile_edit_cancel), onClick = actions.onCancel)
         }
         if (state.isLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
