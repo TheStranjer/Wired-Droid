@@ -71,7 +71,7 @@ internal class ApiClient(
         form: Map<String, List<String>> = emptyMap(),
     ): Outcome<Response<T>> =
         execute(method = HttpMethod.Post, path = path, decode = { decodeBody<T>(it) }) {
-            setBody(FormDataContent(formData(form)))
+            setBody(FormDataContent(formParameters(form)))
         }
 
     /** Posts [body] to [path] as JSON, with the extra request [headers], and decodes the answer as a [T]. */
@@ -108,6 +108,15 @@ internal class ApiClient(
         parts: List<PartData>,
     ): Outcome<Response<JsonElement>> =
         execute(method = HttpMethod.Post, path = path, decode = { parseJsonStructure(it) }) {
+            setBody(MultiPartFormDataContent(parts))
+        }
+
+    /** Patches [path] with [parts] as a multipart form, for profile changes, and returns the answer as JSON. */
+    suspend fun patchMultipart(
+        path: String,
+        parts: List<PartData>,
+    ): Outcome<Response<JsonElement>> =
+        execute(method = HttpMethod.Patch, path = path, decode = { parseJsonStructure(it) }) {
             setBody(MultiPartFormDataContent(parts))
         }
 
@@ -170,11 +179,11 @@ internal class ApiClient(
             Outcome.Failure(unreadableAnswer(status = response.status.value))
         }
     }
-
-    /** [values] as form parameters. */
-    fun formData(values: Map<String, List<String>>): Parameters =
-        Parameters.build { values.forEach { (name, list) -> appendAll(name = name, values = list) } }
 }
+
+/** [values] as form parameters. */
+internal fun formParameters(values: Map<String, List<String>>): Parameters =
+    Parameters.build { values.forEach { (name, list) -> appendAll(name = name, values = list) } }
 
 /** [text] decoded as a [T]; any text becomes [Unit] when [T] is [Unit]. */
 internal inline fun <reified T : Any> decodeBody(text: String): T = decodeBody(strategy = serializer<T>(), text = text)

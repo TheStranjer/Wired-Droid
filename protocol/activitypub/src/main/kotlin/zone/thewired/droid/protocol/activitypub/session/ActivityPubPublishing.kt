@@ -1,8 +1,6 @@
 package zone.thewired.droid.protocol.activitypub.session
 
 import io.ktor.client.request.forms.formData
-import io.ktor.http.Headers
-import io.ktor.http.HttpHeaders
 import io.ktor.http.content.PartData
 import io.ktor.http.encodeURLPathPart
 import kotlinx.serialization.SerializationException
@@ -144,18 +142,7 @@ private fun Visibility.toWire(): String =
 /** The multipart form that uploads this file: the `file` part and the `description` part. */
 private fun MediaUpload.toParts(): List<PartData> =
     formData {
-        append(
-            key = "file",
-            value = bytes,
-            headers =
-                Headers.build {
-                    append(name = HttpHeaders.ContentType, value = mimeType)
-                    append(
-                        name = HttpHeaders.ContentDisposition,
-                        value = """filename="${fileName.replace(oldChar = '"', newChar = '_')}"""",
-                    )
-                },
-        )
+        appendFile(key = "file", upload = this@toParts)
         append(key = "description", value = description)
     }
 

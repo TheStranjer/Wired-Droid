@@ -20,3 +20,4 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `quote-mastodon.json`: a status with only Mastodon's `quote` (state `accepted` with a `quoted_status`).
 - `quote-pleroma.json`: a status with only the `pleroma` block's quote keys.
 - `custom_emojis_wired.json`, `custom_emojis_pleroma.json`, `custom_emojis_mastodon.json`: the `GET /api/v1/custom_emojis` answers of the three server families, in the shapes seen on FedLab: Wired with one categorised emoji, Pleroma with two in a `pack:` category, Mastodon with three uncategorised ones (one hidden from the picker).
+- `verify-credentials.json`: the signed-in account as `verify_credentials` and `update_credentials` answer it: HTML `note` and field values at the top level, and a `source` object with the plain-text `note` (two lines) and two plain-text fields, plus extra `source` keys the entity ignores.

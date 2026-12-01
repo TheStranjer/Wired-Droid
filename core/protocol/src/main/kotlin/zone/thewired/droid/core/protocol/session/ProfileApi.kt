@@ -20,6 +20,12 @@ public interface ProfileApi {
     /** How the signed-in account relates to the account [accountId]. */
     public suspend fun relationship(accountId: String): Outcome<Relationship>
 
+    /** The signed-in account's profile in its editable, plain-text form. */
+    public suspend fun editableProfile(): Outcome<EditableProfile>
+
+    /** Saves [edit] as the signed-in account's profile and returns the profile as the server now shows it. */
+    public suspend fun updateProfile(edit: ProfileEdit): Outcome<Profile>
+
     /** Follows the account [accountId] when [follow] is true, unfollows it otherwise. */
     public suspend fun setFollowing(
         accountId: String,
