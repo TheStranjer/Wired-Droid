@@ -12,4 +12,8 @@ internal data class EmojiEntity(
     val url: String,
     /** The still image's URL; empty when the server leaves it out. */
     @SerialName("static_url") val staticUrl: String = "",
+    /** The group the server files it under; absent when it has none. */
+    val category: String? = null,
+    /** Whether the server wants it offered in pickers; true when the server leaves it out. */
+    @SerialName("visible_in_picker") val isVisibleInPicker: Boolean = true,
 )

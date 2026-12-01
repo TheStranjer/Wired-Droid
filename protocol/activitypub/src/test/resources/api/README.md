@@ -16,3 +16,4 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `context.json`: a thread with two ancestors and one descendant.
 - `search.json`: search results with one account, one status and two hashtags.
 - `timeline-home.json`: a home timeline of three statuses: a local one by `ada`, an unlisted favourited one by `bob@social.example`, and a boost by `ada` of a status by `grace@social.example`.
+- `custom_emojis_wired.json`, `custom_emojis_pleroma.json`, `custom_emojis_mastodon.json`: the `GET /api/v1/custom_emojis` answers of the three server families, in the shapes seen on FedLab: Wired with one categorised emoji, Pleroma with two in a `pack:` category, Mastodon with three uncategorised ones (one hidden from the picker).
