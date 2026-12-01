@@ -60,6 +60,11 @@ public fun SignInScreen(
             enabled = isConnectEnabled,
         )
         SignInStatusLine(status = state.status)
+        Text(
+            text = stringResource(R.string.sign_in_new_here),
+            color = WiredTheme.colors.dim,
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
 }
 
@@ -79,6 +84,7 @@ private fun AddressField(
         textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = WiredFonts.mono),
         label = { Text(text = stringResource(R.string.sign_in_address_label)) },
         placeholder = { Text(text = stringResource(R.string.sign_in_address_hint)) },
+        supportingText = { Text(text = stringResource(R.string.sign_in_address_help)) },
         isError = isInvalid,
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
@@ -95,6 +101,9 @@ private fun AddressField(
                 errorLabelColor = WiredTheme.colors.error,
                 focusedPlaceholderColor = WiredTheme.colors.dim,
                 unfocusedPlaceholderColor = WiredTheme.colors.dim,
+                focusedSupportingTextColor = WiredTheme.colors.dim,
+                unfocusedSupportingTextColor = WiredTheme.colors.dim,
+                errorSupportingTextColor = WiredTheme.colors.error,
                 cursorColor = WiredTheme.colors.accent,
             ),
     )

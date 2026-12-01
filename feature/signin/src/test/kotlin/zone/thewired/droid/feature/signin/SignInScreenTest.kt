@@ -73,6 +73,21 @@ class SignInScreenTest {
     }
 
     @Test
+    fun `draws waiting for the browser in the wired theme`() = capture(typed(SignInStatus.WaitingForBrowser))
+
+    @Test
+    fun `draws waiting for the browser in the lain theme`() {
+        show(typed(SignInStatus.WaitingForBrowser), ThemeName.Lain)
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `draws waiting for the browser in the bnet theme`() {
+        show(typed(SignInStatus.WaitingForBrowser), ThemeName.Bnet)
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
     fun `draws checking`() = capture(typed(SignInStatus.Checking))
 
     @Test
@@ -92,6 +107,36 @@ class SignInScreenTest {
         compose.onNodeWithText("> connect to your server").assertIsDisplayed()
         compose.onNodeWithText("server").assertIsDisplayed()
         compose.onNodeWithContentDescription("connect").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows what to type without focusing the field`() {
+        show()
+        compose
+            .onNodeWithText("the address of the server your account is on, like example.social")
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `tells newcomers to create an account first`() {
+        show()
+        val sentence = "new to the fediverse? create an account on a server’s website first, then connect to it here"
+        compose.onNodeWithText(sentence).assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows the waiting line while the browser is open`() {
+        show(typed(SignInStatus.WaitingForBrowser))
+        compose
+            .onNodeWithText("finish signing in with your browser; if it doesn’t bring you back, connect again")
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `can connect again while waiting for the browser`() {
+        show(typed(SignInStatus.WaitingForBrowser))
+        compose.onNodeWithContentDescription("connect").assertIsEnabled().performClick()
+        assertEquals(1, connectCount)
     }
 
     @Test

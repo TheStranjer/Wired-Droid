@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Rule
@@ -31,7 +32,7 @@ class SignInRouteTest {
     private val opened = mutableListOf<String>()
 
     private fun show(starter: FakeStarter) {
-        val viewModel = SignInViewModel(starter, compose.log)
+        val viewModel = SignInViewModel(starter, compose.log, SavedStateHandle())
         compose.setContent {
             WiredTheme { SignInRoute(onOpenBrowser = { opened += it }, viewModel = viewModel) }
         }

@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.signin
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -21,6 +22,9 @@ import javax.inject.Inject
 /** The name this view model writes its log lines under. */
 private const val LOG_TAG = "SignInViewModel"
 
+/** The key under which the typed address survives the view model being recreated. */
+private const val KEY_ADDRESS = "address"
+
 /** Holds the address being typed on the sign-in screen and starts the sign-in once it is connected. */
 @HiltViewModel
 public class SignInViewModel
@@ -29,12 +33,14 @@ public class SignInViewModel
         private val starter: SignInStarter,
         /** Where the breadcrumbs of each step go. */
         private val log: LogSink,
+        /** Keeps the typed address across a recreated view model, such as after process death. */
+        private val savedState: SavedStateHandle,
     ) : ViewModel() {
         /** Where [connect] queues its event until the screen collects it. */
         private val eventChannel = Channel<SignInEvent>(Channel.BUFFERED)
 
         /** The mutable state behind [state]. */
-        private val mutableState = MutableStateFlow(SignInUiState())
+        private val mutableState = MutableStateFlow(SignInUiState(address = savedState[KEY_ADDRESS] ?: ""))
 
         /** What the screen shows. */
         public val state: StateFlow<SignInUiState> = mutableState.asStateFlow()
@@ -48,6 +54,7 @@ public class SignInViewModel
         /** Keeps [text] as the address and clears whatever was said about the previous one. */
         public fun onAddressChange(text: String) {
             check?.cancel()
+            savedState[KEY_ADDRESS] = text
             mutableState.update { SignInUiState(address = text, status = SignInStatus.Idle) }
         }
 
@@ -70,7 +77,7 @@ public class SignInViewModel
                 is BeginResult.OpenBrowser -> {
                     debug("browser opens")
                     eventChannel.send(SignInEvent.OpenBrowser(url = result.url))
-                    setStatus(SignInStatus.Idle)
+                    setStatus(SignInStatus.WaitingForBrowser)
                 }
 
                 is BeginResult.Unsupported -> {
