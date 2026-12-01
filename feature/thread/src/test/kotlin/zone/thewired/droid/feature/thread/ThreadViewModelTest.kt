@@ -298,6 +298,7 @@ class ThreadViewModelTest {
             viewModel.onPostAction(ancestor, PostAction.OpenThread)
             viewModel.onPostAction(focus, PostAction.OpenAuthor(focus.author))
             viewModel.onPostAction(reply, PostAction.Reply)
+            viewModel.onPostAction(reply, PostAction.Quote)
             viewModel.onPostAction(reply, PostAction.OpenMedia(index = 1))
             runCurrent()
             assertEquals(
@@ -305,6 +306,7 @@ class ThreadViewModelTest {
                     ThreadEvent.OpenThread("1"),
                     ThreadEvent.OpenProfile(focus.author.id),
                     ThreadEvent.Reply("3"),
+                    ThreadEvent.Quote("3"),
                     ThreadEvent.OpenMedia("3", 1),
                 ),
                 events,

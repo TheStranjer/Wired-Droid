@@ -10,6 +10,7 @@
     <string name="post_media_hidden">media hidden: %1$d</string>
     <string name="post_reply">reply</string>
     <string name="post_boost">boost</string>
+    <string name="post_quote">quote</string>
     <string name="post_favourite">favourite</string>
     <string name="post_bookmark">bookmark</string>
     <string name="post_react">react</string>

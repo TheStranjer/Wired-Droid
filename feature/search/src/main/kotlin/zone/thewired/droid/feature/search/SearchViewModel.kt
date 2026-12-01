@@ -147,6 +147,7 @@ public class SearchViewModel
                 }
 
                 PostAction.OpenThread, is PostAction.OpenQuoted, is PostAction.OpenAuthor, PostAction.Reply,
+                PostAction.Quote,
                 is PostAction.OpenMedia, is PostAction.OpenLink,
                 -> {
                     action.toNavigationEvent(post)?.let(::send)

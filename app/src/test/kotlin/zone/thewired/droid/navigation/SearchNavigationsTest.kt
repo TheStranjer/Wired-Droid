@@ -47,4 +47,10 @@ class SearchNavigationsTest {
         navigation.onOpenHashtag("wired")
         assertEquals(listOf(start, Hashtag(account = "account", name = "wired")), backStack)
     }
+
+    @Test
+    fun `opens the composer to quote a post`() {
+        navigation.onQuote("p1")
+        assertEquals(listOf(start, Compose(account = "account", quoteId = "p1")), backStack)
+    }
 }

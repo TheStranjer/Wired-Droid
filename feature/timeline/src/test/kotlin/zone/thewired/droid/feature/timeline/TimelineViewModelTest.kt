@@ -331,6 +331,7 @@ class TimelineViewModelTest {
             viewModel.onPostAction(first, PostAction.OpenThread)
             viewModel.onPostAction(first, PostAction.OpenAuthor(first.author))
             viewModel.onPostAction(second, PostAction.Reply)
+            viewModel.onPostAction(second, PostAction.Quote)
             viewModel.onPostAction(second, PostAction.OpenMedia(index = 1))
             runCurrent()
             assertEquals(
@@ -338,6 +339,7 @@ class TimelineViewModelTest {
                     TimelineEvent.OpenThread("1"),
                     TimelineEvent.OpenProfile(first.author.id),
                     TimelineEvent.Reply("2"),
+                    TimelineEvent.Quote("2"),
                     TimelineEvent.OpenMedia("2", 1),
                 ),
                 events,

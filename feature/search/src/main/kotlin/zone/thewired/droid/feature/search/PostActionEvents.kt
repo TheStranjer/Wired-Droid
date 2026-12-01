@@ -18,6 +18,8 @@ internal fun PostAction.toNavigationEvent(post: Post): SearchEvent? =
 
         PostAction.Reply -> SearchEvent.Reply(postId = post.id)
 
+        PostAction.Quote -> SearchEvent.Quote(postId = post.id)
+
         is PostAction.OpenMedia -> SearchEvent.OpenMedia(postId = post.id, index = index)
 
         is PostAction.OpenLink -> link.toEvent()

@@ -48,5 +48,6 @@ internal fun notificationsNavigation(
         onOpenProfile = { accountId -> navigator.open(Profile(account = account, accountId = accountId)) },
         onOpenMedia = { postId, index -> navigator.open(Media(account = account, postId = postId, index = index)) },
         onReply = { postId -> navigator.open(Compose(account = account, replyToId = postId)) },
+        onQuote = { postId -> navigator.open(Compose(account = account, quoteId = postId)) },
         onOpenHashtag = { name -> navigator.open(Hashtag(account = account, name = name)) },
     )

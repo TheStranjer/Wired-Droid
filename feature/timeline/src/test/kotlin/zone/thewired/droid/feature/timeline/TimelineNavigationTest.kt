@@ -15,6 +15,7 @@ class TimelineNavigationTest {
             onOpenProfile = { calls += "profile $it" },
             onOpenMedia = { postId, index -> calls += "media $postId $index" },
             onCompose = { calls += "compose ${it ?: "new"}" },
+            onQuote = { calls += "quote $it" },
             onOpenHashtag = { calls += "hashtag $it" },
         )
 
@@ -26,11 +27,12 @@ class TimelineNavigationTest {
                 TimelineEvent.OpenProfile("2"),
                 TimelineEvent.OpenMedia("3", 4),
                 TimelineEvent.Reply("5"),
+                TimelineEvent.Quote("9"),
                 TimelineEvent.OpenHashtag("wired"),
             )
         assertTrue(events.all { navigation.handle(it) })
         assertEquals(
-            listOf("thread 1", "profile 2", "media 3 4", "compose 5", "hashtag wired"),
+            listOf("thread 1", "profile 2", "media 3 4", "compose 5", "quote 9", "hashtag wired"),
             calls,
         )
     }

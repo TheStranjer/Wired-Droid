@@ -18,6 +18,8 @@ internal fun PostAction.toNavigationEvent(post: Post): TimelineEvent? =
 
         PostAction.Reply -> TimelineEvent.Reply(postId = post.id)
 
+        PostAction.Quote -> TimelineEvent.Quote(postId = post.id)
+
         is PostAction.OpenMedia -> TimelineEvent.OpenMedia(postId = post.id, index = index)
 
         is PostAction.OpenLink -> link.toEvent()

@@ -15,6 +15,7 @@ class ThreadNavigationTest {
             onOpenProfile = { went += "profile $it" },
             onOpenMedia = { postId, index -> went += "media $postId $index" },
             onReply = { went += "reply $it" },
+            onQuote = { went += "quote $it" },
             onOpenHashtag = { went += "hashtag $it" },
         )
 
@@ -26,10 +27,11 @@ class ThreadNavigationTest {
                 ThreadEvent.OpenProfile("2"),
                 ThreadEvent.OpenMedia("3", 1),
                 ThreadEvent.Reply("4"),
+                ThreadEvent.Quote("9"),
                 ThreadEvent.OpenHashtag("wired"),
             )
         assertTrue(events.all { navigation.handle(it) })
-        assertEquals(listOf("thread 1", "profile 2", "media 3 1", "reply 4", "hashtag wired"), went)
+        assertEquals(listOf("thread 1", "profile 2", "media 3 1", "reply 4", "quote 9", "hashtag wired"), went)
     }
 
     @Test

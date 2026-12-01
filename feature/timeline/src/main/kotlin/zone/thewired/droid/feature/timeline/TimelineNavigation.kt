@@ -10,6 +10,8 @@ public data class TimelineNavigation(
     val onOpenMedia: (postId: String, index: Int) -> Unit,
     /** Opens the composer, as a reply to the post with this id or, with null, as a new post. */
     val onCompose: (replyToId: String?) -> Unit,
+    /** Opens the composer to quote the post with this id. */
+    val onQuote: (postId: String) -> Unit,
     /** Opens the timeline of this hashtag, given without its leading `#`. */
     val onOpenHashtag: (name: String) -> Unit,
 )
@@ -21,6 +23,7 @@ internal fun TimelineNavigation.handle(event: TimelineEvent): Boolean {
         is TimelineEvent.OpenProfile -> onOpenProfile(event.accountId)
         is TimelineEvent.OpenMedia -> onOpenMedia(event.postId, event.index)
         is TimelineEvent.Reply -> onCompose(event.postId)
+        is TimelineEvent.Quote -> onQuote(event.postId)
         is TimelineEvent.OpenHashtag -> onOpenHashtag(event.name)
         is TimelineEvent.OpenUrl, is TimelineEvent.ShowError -> return false
     }

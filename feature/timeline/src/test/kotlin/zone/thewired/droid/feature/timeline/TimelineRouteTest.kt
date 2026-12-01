@@ -57,6 +57,7 @@ class TimelineRouteTest {
             onOpenProfile = { went += "profile $it" },
             onOpenMedia = { postId, index -> went += "media $postId $index" },
             onCompose = { went += "compose ${it ?: "new"}" },
+            onQuote = { went += "quote $it" },
             onOpenHashtag = { went += "hashtag $it" },
         )
 

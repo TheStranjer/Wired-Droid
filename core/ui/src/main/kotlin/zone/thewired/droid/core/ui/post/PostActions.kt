@@ -21,8 +21,9 @@ import zone.thewired.droid.core.ui.account.LocalAccountCapabilities
 import zone.thewired.droid.core.ui.emoji.EmojiPickerSheet
 
 /**
- * The row of icon buttons under a post: reply, boost, favourite, react and bookmark.
- * Boosting is off for posts that are not meant to be passed on; react shows only on servers that take reactions.
+ * The row of icon buttons under a post: reply, boost, quote, favourite, react and bookmark.
+ * Boosting is off for posts that are not meant to be passed on; quote shows only for such posts on servers
+ * that take quotes, and react only on servers that take reactions.
  */
 @Composable
 internal fun PostActions(
@@ -49,6 +50,13 @@ internal fun PostActions(
             isActive = post.isBoosted,
             enabled = post.isBoostable(),
         )
+        if (capabilities.has(Capability.QuotePosting) && post.isBoostable()) {
+            GlyphButton(
+                glyph = Glyph.Quote,
+                label = stringResource(R.string.post_quote),
+                onClick = { onAction(PostAction.Quote) },
+            )
+        }
         GlyphButton(
             glyph = Glyph.Favourite,
             label = stringResource(R.string.post_favourite),

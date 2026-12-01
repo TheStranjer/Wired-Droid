@@ -14,6 +14,8 @@ public data class NotificationsNavigation(
     val onOpenMedia: (postId: String, index: Int) -> Unit,
     /** Opens the composer as a reply to the post with this id. */
     val onReply: (postId: String) -> Unit,
+    /** Opens the composer to quote the post with this id. */
+    val onQuote: (postId: String) -> Unit,
     /** Opens the timeline of this hashtag, given without its leading `#`. */
     val onOpenHashtag: (name: String) -> Unit,
 )
@@ -25,6 +27,7 @@ internal fun NotificationsNavigation.handle(event: NotificationsEvent): Boolean 
         is NotificationsEvent.OpenProfile -> onOpenProfile(event.accountId)
         is NotificationsEvent.OpenMedia -> onOpenMedia(event.postId, event.index)
         is NotificationsEvent.Reply -> onReply(event.postId)
+        is NotificationsEvent.Quote -> onQuote(event.postId)
         is NotificationsEvent.OpenHashtag -> onOpenHashtag(event.name)
         is NotificationsEvent.OpenUrl, is NotificationsEvent.ShowError -> return false
     }
@@ -44,6 +47,8 @@ internal fun PostAction.toNavigationEvent(post: Post): NotificationsEvent? =
         is PostAction.OpenAuthor -> NotificationsEvent.OpenProfile(accountId = author.id)
 
         PostAction.Reply -> NotificationsEvent.Reply(postId = post.id)
+
+        PostAction.Quote -> NotificationsEvent.Quote(postId = post.id)
 
         is PostAction.OpenMedia -> NotificationsEvent.OpenMedia(postId = post.id, index = index)
 

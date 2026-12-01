@@ -23,6 +23,9 @@ public sealed interface PostAction {
     /** Start a reply to the post. */
     public data object Reply : PostAction
 
+    /** Start a post that quotes this one. */
+    public data object Quote : PostAction
+
     /** Boost the post, or take the boost back. */
     public data object ToggleBoost : PostAction
 
