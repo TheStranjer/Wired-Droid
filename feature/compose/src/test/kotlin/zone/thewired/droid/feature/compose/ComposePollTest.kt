@@ -191,7 +191,7 @@ class ComposePollTest {
     fun `can send a poll only when every option has text`() =
         runTest(dispatcher) {
             val viewModel = newViewModel()
-            viewModel.onTextChange("vote")
+            typeInto(viewModel.textField, "vote")
             viewModel.addPoll()
             assertFalse(viewModel.state.value.canSend())
             viewModel.setOption(0, "a")
@@ -210,7 +210,7 @@ class ComposePollTest {
     fun `sends the poll with the draft`() =
         runTest(dispatcher) {
             val viewModel = newViewModel()
-            viewModel.onTextChange("vote")
+            typeInto(viewModel.textField, "vote")
             viewModel.addPoll()
             viewModel.setOption(0, "yes")
             viewModel.setOption(1, "no")
