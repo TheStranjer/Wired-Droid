@@ -8,6 +8,7 @@ import dagger.multibindings.IntoSet
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.websocket.WebSockets
+import okhttp3.OkHttpClient
 import zone.thewired.droid.BuildConfig
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.ProtocolAdapter
@@ -22,21 +23,22 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object ProtocolModule {
+    /** The one OkHttp client the API and images share; debug builds resolve `*.test` through [DevServerDns]. */
+    @Provides
+    @Singleton
+    fun okHttpClient(): OkHttpClient = OkHttpClient.Builder().dns(DevServerDns(BuildConfig.DEV_SERVER_ADDRESS)).build()
+
     /**
-     * The one HTTP client every protocol shares, with WebSockets for live streams. Debug builds resolve `*.test`
-     * host names to the development machine ([DevServerDns]); release builds
-     * resolve everything through the system.
+     * The one HTTP client every protocol shares, with WebSockets for live streams. It runs on the shared
+     * [okHttp] client, so debug builds resolve `*.test` host names to the development machine and release
+     * builds resolve everything through the system.
      */
     @Provides
     @Singleton
-    fun httpClient(): HttpClient =
+    fun httpClient(okHttp: OkHttpClient): HttpClient =
         HttpClient(OkHttp) {
             install(WebSockets)
-            engine {
-                config {
-                    dns(DevServerDns(BuildConfig.DEV_SERVER_ADDRESS))
-                }
-            }
+            engine { preconfigured = okHttp }
         }
 
     /**
