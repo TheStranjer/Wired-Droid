@@ -42,6 +42,7 @@ class NotificationsNavigationTest {
             PostAction.ToggleBoost,
             PostAction.ToggleFavourite,
             PostAction.ToggleBookmark,
+            PostAction.ToggleReaction(emoji = "👍", url = null),
             PostAction.Vote(choices = listOf(0)),
         ).forEach { action -> assertNull(action.toNavigationEvent(post)) }
     }

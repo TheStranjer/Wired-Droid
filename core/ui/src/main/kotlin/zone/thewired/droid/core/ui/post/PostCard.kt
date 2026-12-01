@@ -74,7 +74,7 @@ public fun PostCard(
                 PostBody(post = post, isMediaShown = isMediaShown, onAction = onAction)
             }
             PostActions(post = post, onAction = onAction)
-            PostReactions(post = post)
+            PostReactions(post = post, onAction = onAction)
         }
         HorizontalDivider(thickness = DIVIDER_THICKNESS, color = WiredTheme.colors.borderIdle)
     }

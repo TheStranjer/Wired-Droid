@@ -38,11 +38,21 @@ internal fun NotificationsNavigation.handle(event: NotificationsEvent): Boolean 
 internal fun PostAction.toNavigationEvent(post: Post): NotificationsEvent? =
     when (this) {
         PostAction.OpenThread -> NotificationsEvent.OpenThread(postId = post.id)
+
         is PostAction.OpenAuthor -> NotificationsEvent.OpenProfile(accountId = author.id)
+
         PostAction.Reply -> NotificationsEvent.Reply(postId = post.id)
+
         is PostAction.OpenMedia -> NotificationsEvent.OpenMedia(postId = post.id, index = index)
+
         is PostAction.OpenLink -> link.toEvent()
-        PostAction.ToggleBoost, PostAction.ToggleFavourite, PostAction.ToggleBookmark, is PostAction.Vote -> null
+
+        PostAction.ToggleBoost,
+        PostAction.ToggleFavourite,
+        PostAction.ToggleBookmark,
+        is PostAction.ToggleReaction,
+        is PostAction.Vote,
+        -> null
     }
 
 /** Hashtags open their timeline; mentions and web links open in the browser until profiles can be resolved. */

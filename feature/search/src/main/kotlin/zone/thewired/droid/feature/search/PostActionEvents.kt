@@ -11,11 +11,21 @@ import zone.thewired.droid.core.ui.richtext.RichLink
 internal fun PostAction.toNavigationEvent(post: Post): SearchEvent? =
     when (this) {
         PostAction.OpenThread -> SearchEvent.OpenThread(postId = post.id)
+
         is PostAction.OpenAuthor -> SearchEvent.OpenProfile(accountId = author.id)
+
         PostAction.Reply -> SearchEvent.Reply(postId = post.id)
+
         is PostAction.OpenMedia -> SearchEvent.OpenMedia(postId = post.id, index = index)
+
         is PostAction.OpenLink -> link.toEvent()
-        PostAction.ToggleBoost, PostAction.ToggleFavourite, PostAction.ToggleBookmark, is PostAction.Vote -> null
+
+        PostAction.ToggleBoost,
+        PostAction.ToggleFavourite,
+        PostAction.ToggleBookmark,
+        is PostAction.ToggleReaction,
+        is PostAction.Vote,
+        -> null
     }
 
 /** Hashtags open their timeline; mentions and web links open in the browser until profiles can be resolved. */

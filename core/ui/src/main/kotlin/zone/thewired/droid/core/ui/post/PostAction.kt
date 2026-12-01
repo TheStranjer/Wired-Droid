@@ -26,6 +26,14 @@ public sealed interface PostAction {
     /** Bookmark the post, or remove the bookmark. */
     public data object ToggleBookmark : PostAction
 
+    /** Add the reader's reaction with [emoji], or take it back when it is theirs. */
+    public data class ToggleReaction(
+        /** A Unicode emoji, or a custom emoji's shortcode without colons. */
+        val emoji: String,
+        /** The custom emoji's image, or null for a Unicode emoji. */
+        val url: String?,
+    ) : PostAction
+
     /** Open the media viewer. */
     public data class OpenMedia(
         /** The position of the tapped attachment in the post's media. */

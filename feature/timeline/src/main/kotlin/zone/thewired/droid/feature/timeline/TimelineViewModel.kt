@@ -156,17 +156,33 @@ public class TimelineViewModel
             action: PostAction,
         ) {
             when (action) {
-                PostAction.ToggleBoost -> withInteractions { it.toggleBoost(post) }
+                PostAction.ToggleBoost -> {
+                    withInteractions { it.toggleBoost(post) }
+                }
 
-                PostAction.ToggleFavourite -> withInteractions { it.toggleFavourite(post) }
+                PostAction.ToggleFavourite -> {
+                    withInteractions { it.toggleFavourite(post) }
+                }
 
-                PostAction.ToggleBookmark -> withInteractions { it.toggleBookmark(post) }
+                PostAction.ToggleBookmark -> {
+                    withInteractions { it.toggleBookmark(post) }
+                }
 
-                is PostAction.Vote -> vote(post, action.choices)
+                is PostAction.ToggleReaction -> {
+                    withInteractions {
+                        it.toggleReaction(post = post, emoji = action.emoji, url = action.url)
+                    }
+                }
+
+                is PostAction.Vote -> {
+                    vote(post, action.choices)
+                }
 
                 PostAction.OpenThread, is PostAction.OpenAuthor, PostAction.Reply, is PostAction.OpenMedia,
                 is PostAction.OpenLink,
-                -> action.toNavigationEvent(post)?.let(::send)
+                -> {
+                    action.toNavigationEvent(post)?.let(::send)
+                }
             }
         }
 

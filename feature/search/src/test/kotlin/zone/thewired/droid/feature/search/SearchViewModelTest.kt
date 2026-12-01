@@ -337,6 +337,18 @@ class SearchViewModelTest {
         }
 
     @Test
+    fun `reacts to a post through the interactions`() =
+        runTest(dispatcher) {
+            session.interactions.setReaction = { _, _, _ -> Outcome.Success(post) }
+            val viewModel = newViewModel()
+            val states = showFound(viewModel)
+            viewModel.onPostAction(post, PostAction.ToggleReaction("👍", null))
+            runCurrent()
+            assertEquals(listOf("setReaction ${post.id} 👍 true"), session.interactions.calls)
+            assertEquals(listOf(post.id), states.latestPosts().map { it.id })
+        }
+
+    @Test
     fun `reports a failed toggle and puts the post back`() =
         runTest(dispatcher) {
             session.interactions.setFavourite = { _, _ -> Outcome.Failure(SessionError.NotFound) }

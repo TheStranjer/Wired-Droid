@@ -212,6 +212,17 @@ class ThreadViewModelTest {
         }
 
     @Test
+    fun `reacts to a post through the interactions`() =
+        runTest(dispatcher) {
+            session.interactions.setReaction = { _, _, _ -> Outcome.Success(focus) }
+            val viewModel = newViewModel()
+            runCurrent()
+            viewModel.onPostAction(focus, PostAction.ToggleReaction("👍", null))
+            runCurrent()
+            assertEquals(listOf("setReaction 2 👍 true"), session.interactions.calls)
+        }
+
+    @Test
     fun `reports a failed toggle and puts the post back`() =
         runTest(dispatcher) {
             session.interactions.setFavourite = { _, _ -> Outcome.Failure(SessionError.NotFound) }
