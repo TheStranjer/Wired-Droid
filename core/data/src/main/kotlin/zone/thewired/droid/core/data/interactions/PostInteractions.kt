@@ -74,6 +74,28 @@ public class PostInteractions(
         )
     }
 
+    /**
+     * Adds the reader's [emoji] reaction to [post], or takes it back when it is already theirs, at once, then asks
+     * the server; rolls back and emits an error on failure. [url] is the image of a custom emoji, null for Unicode.
+     */
+    public fun toggleReaction(
+        post: Post,
+        emoji: String,
+        url: String?,
+    ) {
+        toggle(
+            post = post,
+            flip = { current -> current.copy(reactions = current.reactions.toggled(emoji = emoji, url = url)) },
+            request = { flipped ->
+                interactions.setReaction(
+                    postId = flipped.id,
+                    emoji = emoji,
+                    react = flipped.reactions.hasMine(emoji),
+                )
+            },
+        )
+    }
+
     /** Returns [post] with its local update laid over it, keeping the list row's own boost wrapper. */
     public fun apply(post: Post): Post = overridesState.value[post.id]?.copy(boost = post.boost) ?: post
 
