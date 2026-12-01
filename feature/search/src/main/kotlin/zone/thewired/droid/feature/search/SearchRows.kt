@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -20,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.component.Avatar
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Author
+import zone.thewired.droid.core.ui.text.EmojiSet
+import zone.thewired.droid.core.ui.text.EmojiText
 
 /** The space beside and between the parts of a row. */
 private val ROW_PADDING = 12.dp
@@ -46,8 +49,9 @@ internal fun AccountRow(
     ) {
         Avatar(url = account.avatarUrl, contentDescription = null)
         Column(modifier = Modifier.weight(1f)) {
-            Text(
+            EmojiText(
                 text = account.displayName.ifBlank { account.handle.toString() },
+                emojis = remember(account.emojis) { EmojiSet(account.emojis) },
                 color = WiredTheme.colors.foreground,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,

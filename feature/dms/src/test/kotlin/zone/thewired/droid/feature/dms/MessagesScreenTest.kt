@@ -129,6 +129,26 @@ class MessagesScreenTest {
     }
 
     @Test
+    fun `draws a custom emoji in a conversation's names as an image`() {
+        val erin = DmsFixtures.author("5", "Erin :blob-cat:", listOf(DmsFixtures.blobCat))
+        show(shownConversations = listOf(DmsFixtures.conversation(participants = listOf(erin))))
+        compose.onNodeWithContentDescription(":blob-cat:", useUnmergedTree = true).assertExists()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `draws a custom emoji in a chat's name as an image`() {
+        val erin = DmsFixtures.author("5", "Erin :blob-cat:", listOf(DmsFixtures.blobCat))
+        show(
+            section = MessagesSection.Chats,
+            hasChats = true,
+            shownChats = listOf(DmsFixtures.chat(participant = erin)),
+        )
+        compose.onNodeWithContentDescription(":blob-cat:", useUnmergedTree = true).assertExists()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
     fun `opens the thread at the last post of the conversation that was tapped`() {
         show()
         compose.onNodeWithText("Group talk").performClick()

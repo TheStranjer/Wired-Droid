@@ -27,6 +27,8 @@ import zone.thewired.droid.core.designsystem.component.RelativeTime
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.ConversationSummary
+import zone.thewired.droid.core.ui.text.EmojiSet
+import zone.thewired.droid.core.ui.text.EmojiText
 import kotlin.time.Instant
 
 /** The most participants whose avatars a row shows. */
@@ -83,6 +85,8 @@ internal fun ConversationRow(
         remember(lastPost?.content) {
             lastPost?.let { excerptOf(it.content, it.emojis.associate { emoji -> emoji.shortcode to emoji.url }) }
         }
+    val participantEmojis =
+        remember(conversation.participants) { EmojiSet(conversation.participants.flatMap { it.emojis }) }
     val tap = if (lastPost == null) modifier else modifier.clickable { onOpenThread(lastPost.id) }
     Column(modifier = tap.fillMaxWidth()) {
         Row(
@@ -95,8 +99,9 @@ internal fun ConversationRow(
                 }
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                EmojiText(
                     text = conversation.participants.joinToString(separator = ", ") { it.shownName() },
+                    emojis = participantEmojis,
                     color = WiredTheme.colors.foreground,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,

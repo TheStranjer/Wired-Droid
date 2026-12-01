@@ -126,6 +126,14 @@ class SearchScreenTest {
     }
 
     @Test
+    fun `draws a custom emoji in an account's name as an image`() {
+        val erin = SearchFixtures.account(name = "Erin :blob-cat:", emojis = listOf(SearchFixtures.blobCat))
+        show(SearchUiState.Results(SearchResults(listOf(erin), emptyList(), emptyList())), query = "erin")
+        compose.onNodeWithContentDescription(":blob-cat:", useUnmergedTree = true).assertExists()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
     fun `leaves out the sections that are empty`() {
         val onlyTags = SearchFixtures.nothing().copy(hashtags = listOf("wired"))
         show(SearchUiState.Results(onlyTags), query = "wired")
