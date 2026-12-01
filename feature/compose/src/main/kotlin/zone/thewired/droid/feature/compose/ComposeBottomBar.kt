@@ -6,9 +6,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -16,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.component.GlyphButton
 import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.ui.emoji.EmojiPickerSheet
 
 /** The space between the bar's controls. */
 private val BAR_GAP = 4.dp
@@ -55,6 +61,7 @@ internal fun ComposeBottomBar(
                 onClick = actions.poll.onAdd,
                 enabled = state.isPollAllowed,
             )
+            EmojiTool(text = actions.fields.text)
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -78,6 +85,30 @@ internal fun ComposeBottomBar(
                 enabled = state.canSend(),
             )
         }
+    }
+}
+
+/** The emoji button, and the picker it opens; a pick is inserted into [text] at the cursor. */
+@Composable
+private fun EmojiTool(
+    text: TextFieldState,
+    modifier: Modifier = Modifier,
+) {
+    var isPickerOpen by rememberSaveable { mutableStateOf(false) }
+    GlyphButton(
+        glyph = Glyph.Emoji,
+        label = stringResource(R.string.compose_emoji),
+        onClick = { isPickerOpen = true },
+        modifier = modifier,
+    )
+    if (isPickerOpen) {
+        EmojiPickerSheet(
+            onPick = { choice ->
+                isPickerOpen = false
+                text.insertEmoji(choice)
+            },
+            onDismiss = { isPickerOpen = false },
+        )
     }
 }
 

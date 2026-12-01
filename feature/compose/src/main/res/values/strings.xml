@@ -16,6 +16,7 @@
     <string name="compose_failed">that did not work</string>
     <string name="compose_add_media">media</string>
     <string name="compose_add_poll">poll</string>
+    <string name="compose_emoji">emoji</string>
     <string name="compose_description_hint">describe it for people who can’t see it</string>
     <string name="compose_description_locked">description sent</string>
     <string name="compose_remove">remove</string>

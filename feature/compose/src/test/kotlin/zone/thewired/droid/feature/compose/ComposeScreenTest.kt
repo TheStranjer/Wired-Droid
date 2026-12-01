@@ -9,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -186,6 +188,34 @@ class ComposeScreenTest {
         compose.onNodeWithText(typed).assertIsDisplayed()
         assertEquals(
             typed,
+            actions.fields.text.text
+                .toString(),
+        )
+    }
+
+    @Test
+    fun `inserts a picked emoji into the empty text`() {
+        show()
+        compose.onNodeWithContentDescription("emoji").performClick()
+        compose.onNodeWithText("> pick an emoji").assertIsDisplayed()
+        compose.onNodeWithText("👍").performClick()
+        compose.onNodeWithText("> pick an emoji").assertDoesNotExist()
+        assertEquals(
+            "👍 ",
+            actions.fields.text.text
+                .toString(),
+        )
+    }
+
+    @Test
+    fun `closes the emoji picker without inserting when it is dismissed`() {
+        show()
+        compose.onNodeWithContentDescription("emoji").performClick()
+        compose.onNodeWithContentDescription("Close sheet").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithText("> pick an emoji").assertDoesNotExist()
+        assertEquals(
+            "",
             actions.fields.text.text
                 .toString(),
         )
