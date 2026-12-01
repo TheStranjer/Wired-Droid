@@ -98,7 +98,7 @@ class SocialModelsTest {
 
     @Test
     fun `notification types cover the known kinds and an unknown one`() {
-        assertEquals(10, NotificationType.entries.size)
+        assertEquals(12, NotificationType.entries.size)
         assertTrue(NotificationType.Other in NotificationType.entries)
         assertEquals(NotificationType.FollowRequest, NotificationType.valueOf("FollowRequest"))
     }

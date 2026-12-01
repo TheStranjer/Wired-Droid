@@ -8,9 +8,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import zone.thewired.droid.core.designsystem.component.Avatar
 import zone.thewired.droid.core.designsystem.component.RelativeTime
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Author
@@ -23,6 +25,12 @@ private val SUMMARY_PADDING = 12.dp
 
 /** The gap between the glyph, the sentence and the time. */
 private val SUMMARY_GAP = 8.dp
+
+/** The side of the actor's avatar in a summary line. */
+private val SUMMARY_AVATAR_SIZE = 24.dp
+
+/** The test tag of every avatar that shows the actor of a notification. */
+internal const val ACTOR_AVATAR_TAG = "notification_actor_avatar"
 
 /** The glyph shown for a notification type that has none of its own. */
 private const val OTHER_GLYPH = "·"
@@ -41,6 +49,8 @@ private val GLYPHS: Map<NotificationType, String> =
         NotificationType.PollEnded to "▣",
         NotificationType.PostEdited to "✎",
         NotificationType.NewPost to "▶",
+        NotificationType.Quote to "❝",
+        NotificationType.ChatMention to "✉",
         NotificationType.Other to OTHER_GLYPH,
     )
 
@@ -55,6 +65,8 @@ private val SENTENCES: Map<NotificationType, Int> =
         NotificationType.PollEnded to R.string.notif_poll,
         NotificationType.PostEdited to R.string.notif_edit,
         NotificationType.NewPost to R.string.notif_post,
+        NotificationType.Quote to R.string.notif_quote,
+        NotificationType.ChatMention to R.string.notif_chat,
         NotificationType.Other to R.string.notif_other,
     )
 
@@ -83,13 +95,15 @@ internal fun Notification.sentence(): String {
 
 /**
  * One line that says what happened: a glyph, a sentence naming the actor, and how long ago it was.
- * The glyph only decorates, so screen readers hear the sentence.
+ * The glyph only decorates, so screen readers hear the sentence. Unless the type is anonymous, the
+ * actor's small avatar sits between the glyph and the sentence when [isAvatarShown].
  */
 @Composable
 internal fun NotificationSummary(
     notification: Notification,
     now: Instant,
     modifier: Modifier = Modifier,
+    isAvatarShown: Boolean = true,
 ) {
     Row(
         modifier = modifier.padding(SUMMARY_PADDING),
@@ -102,6 +116,14 @@ internal fun NotificationSummary(
             color = WiredTheme.colors.accent,
             style = MaterialTheme.typography.labelMedium,
         )
+        if (isAvatarShown && notification.type !in ANONYMOUS_TYPES) {
+            Avatar(
+                url = notification.account.avatarUrl,
+                contentDescription = null,
+                modifier = Modifier.testTag(ACTOR_AVATAR_TAG),
+                size = SUMMARY_AVATAR_SIZE,
+            )
+        }
         Text(
             text = notification.sentence(),
             modifier = Modifier.weight(1f),

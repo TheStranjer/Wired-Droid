@@ -101,10 +101,49 @@ class NotificationMappingTest {
                 "status" to NotificationType.NewPost,
                 "pleroma:emoji_reaction" to NotificationType.Reaction,
                 "emoji_reaction" to NotificationType.Reaction,
+                "quote" to NotificationType.Quote,
+                "pleroma:chat_mention" to NotificationType.ChatMention,
                 "admin.sign_up" to NotificationType.Other,
             )
         val actual = expected.keys.associateWith { entity(it).toNotification(SAMPLE_HOST).type }
         assertEquals(expected, actual)
+    }
+
+    @Test
+    fun `maps a quote with the quoting post`() {
+        val entity = ApiJson.decodeFromString<NotificationEntity>(Fixtures.read("api/notification-quote.json"))
+        val expected =
+            Notification(
+                id = "9101",
+                type = NotificationType.Quote,
+                createdAt = Instant.parse("2026-11-25T11:00:00Z"),
+                account = sampleBob,
+                post =
+                    samplePost(
+                        id = "111000000000000002",
+                        url = "https://social.example/@bob/111000000000000002",
+                        author = sampleBob,
+                        createdAt = "2026-11-25T11:00:00Z",
+                        content = "<p>Strict poets, indeed.</p>",
+                    ),
+                reaction = null,
+            )
+        assertEquals(expected, entity.toNotification(SAMPLE_HOST))
+    }
+
+    @Test
+    fun `maps a chat mention without a post`() {
+        val entity = ApiJson.decodeFromString<NotificationEntity>(Fixtures.read("api/notification-chat-mention.json"))
+        val expected =
+            Notification(
+                id = "9102",
+                type = NotificationType.ChatMention,
+                createdAt = Instant.parse("2026-11-25T11:05:00Z"),
+                account = sampleGrace,
+                post = null,
+                reaction = null,
+            )
+        assertEquals(expected, entity.toNotification(SAMPLE_HOST))
     }
 
     @Test

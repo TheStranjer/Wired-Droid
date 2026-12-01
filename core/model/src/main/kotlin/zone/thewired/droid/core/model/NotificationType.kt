@@ -31,6 +31,12 @@ public enum class NotificationType {
     /** A post by someone the user asked to be notified about. */
     NewPost,
 
+    /** Someone quoted one of the user's posts. */
+    Quote,
+
+    /** Someone sent the user a chat message. */
+    ChatMention,
+
     /** Any type this client does not know yet. */
     Other,
 }

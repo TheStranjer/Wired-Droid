@@ -19,3 +19,5 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `quote-wired.json`: a status quoting another, with both Mastodon's `quote` (state `accepted`) and the Pleroma block's `quote`, `quote_id`, `quote_url` and `quote_visible`.
 - `quote-mastodon.json`: a status with only Mastodon's `quote` (state `accepted` with a `quoted_status`).
 - `quote-pleroma.json`: a status with only the `pleroma` block's quote keys.
+- `notification-quote.json`: one `quote` notification with the quoting status.
+- `notification-chat-mention.json`: one `pleroma:chat_mention` notification without a status.
