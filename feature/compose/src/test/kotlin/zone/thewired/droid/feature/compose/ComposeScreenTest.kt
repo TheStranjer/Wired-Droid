@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,7 +32,9 @@ import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.CustomEmoji
 import zone.thewired.droid.core.model.Visibility
+import zone.thewired.droid.core.ui.account.LocalCustomEmojis
 import zone.thewired.droid.feature.compose.ComposeTestDoubles.now
 import zone.thewired.droid.feature.compose.ComposeTestDoubles.target
 import kotlin.test.Test
@@ -62,6 +65,9 @@ class ComposeScreenTest {
     /** The state the screen shows; a test may replace it while the screen is up. */
     private val shown = mutableStateOf(ComposeUiState())
 
+    /** The custom emoji the screen offers. */
+    private val emojis = listOf(CustomEmoji(shortcode = "wiredcat", url = "https://x.test/wiredcat.png"))
+
     private fun show(
         state: ComposeUiState = ComposeUiState(),
         message: String? = null,
@@ -73,8 +79,10 @@ class ComposeScreenTest {
             val snackbar = remember { SnackbarHostState() }
             message?.let { LaunchedEffect(it) { snackbar.showSnackbar(it) } }
             WiredTheme(ThemeName.Wired) {
-                Box(Modifier.background(WiredTheme.colors.background)) {
-                    ComposeScreen(state = shown.value, now = now, actions = actions, snackbar = snackbar)
+                CompositionLocalProvider(LocalCustomEmojis provides emojis) {
+                    Box(Modifier.background(WiredTheme.colors.background)) {
+                        ComposeScreen(state = shown.value, now = now, actions = actions, snackbar = snackbar)
+                    }
                 }
             }
         }
@@ -205,6 +213,21 @@ class ComposeScreenTest {
             actions.fields.text.text
                 .toString(),
         )
+    }
+
+    @Test
+    fun `completes a shortcode from the suggestions`() {
+        show()
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("hi :wir")
+        compose.onNodeWithText(":wiredcat:").assertIsDisplayed()
+        compose.onNodeWithText(":wiredcat:").performClick()
+        compose.waitForIdle()
+        assertEquals(
+            "hi :wiredcat: ",
+            actions.fields.text.text
+                .toString(),
+        )
+        compose.onNodeWithText(":wiredcat:").assertDoesNotExist()
     }
 
     @Test

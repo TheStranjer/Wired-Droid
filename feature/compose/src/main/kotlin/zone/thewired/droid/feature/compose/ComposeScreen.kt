@@ -102,6 +102,7 @@ internal fun ComposeScreen(
             state.poll?.let { poll -> PollEditor(poll = poll, limits = state.limits, actions = actions.poll) }
         }
         SnackbarHost(hostState = snackbar)
+        EmojiSuggestions(text = actions.fields.text, modifier = Modifier.padding(horizontal = SCREEN_PADDING))
         ComposeBottomBar(state = state, actions = actions)
     }
 }
