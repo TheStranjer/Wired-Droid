@@ -20,4 +20,6 @@ public data class PostDraft(
     val poll: PollDraft? = null,
     /** The id of the post this one replies to, or null when it is not a reply. */
     val replyToId: String? = null,
+    /** The id of the post this one quotes, or null when it quotes none. */
+    val quoteId: String? = null,
 )

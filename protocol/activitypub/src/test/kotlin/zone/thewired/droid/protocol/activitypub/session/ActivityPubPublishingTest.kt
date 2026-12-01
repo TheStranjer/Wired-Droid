@@ -190,6 +190,48 @@ class ActivityPubPublishingTest {
         }
 
     @Test
+    fun `a quote is sent as quote_id to a Pleroma-dialect server`() =
+        runTest {
+            val capabilities = Capabilities(setOf(Capability.QuotePosting, Capability.LocalOnlyPosts))
+            val draft = PostDraft(text = "x", visibility = Visibility.Public, quoteId = "q1")
+            assertIs<Outcome.Success<*>>(answering(capabilities = capabilities).publish(draft))
+            val sent = sentJson() as JsonObject
+            assertEquals(JsonPrimitive("q1"), sent["quote_id"])
+            assertEquals(false, sent.containsKey("quoted_status_id"))
+        }
+
+    @Test
+    fun `a quote is sent as quoted_status_id to a Mastodon-dialect server`() =
+        runTest {
+            val capabilities = Capabilities(setOf(Capability.QuotePosting))
+            val draft = PostDraft(text = "x", visibility = Visibility.Public, quoteId = "q1")
+            assertIs<Outcome.Success<*>>(answering(capabilities = capabilities).publish(draft))
+            val sent = sentJson() as JsonObject
+            assertEquals(JsonPrimitive("q1"), sent["quoted_status_id"])
+            assertEquals(false, sent.containsKey("quote_id"))
+        }
+
+    @Test
+    fun `a quote is refused without a request when the server cannot do it`() =
+        runTest {
+            val draft = PostDraft(text = "x", visibility = Visibility.Public, quoteId = "q1")
+            val outcome = answering().publish(draft)
+            assertEquals(Outcome.Failure(SessionError.Unsupported(Capability.QuotePosting)), outcome)
+            assertTrue(requests.isEmpty())
+        }
+
+    @Test
+    fun `a post without a quote sends neither quote key`() =
+        runTest {
+            val capabilities = Capabilities(setOf(Capability.QuotePosting, Capability.LocalOnlyPosts))
+            val draft = PostDraft(text = "x", visibility = Visibility.Public)
+            assertIs<Outcome.Success<*>>(answering(capabilities = capabilities).publish(draft))
+            val sent = sentJson() as JsonObject
+            assertEquals(false, sent.containsKey("quote_id"))
+            assertEquals(false, sent.containsKey("quoted_status_id"))
+        }
+
+    @Test
     fun `a rejected post reports the server's message`() =
         runTest {
             val outcome =
