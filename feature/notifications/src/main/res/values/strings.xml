@@ -13,6 +13,9 @@
     <string name="notif_post">%1$s posted</string>
     <string name="notif_follow">%1$s followed you</string>
     <string name="notif_follow_request">%1$s wants to follow you</string>
+    <string name="notif_quote">%1$s quoted your post</string>
+    <string name="notif_chat">%1$s sent you a chat message</string>
+    <string name="notif_poll_option">%1$s — %2$d%%</string>
     <string name="notif_other">something happened</string>
     <plurals name="notifications_new">
         <item quantity="one">%1$d new</item>

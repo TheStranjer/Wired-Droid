@@ -18,6 +18,8 @@ private val NOTIFICATION_TYPES: Map<String, NotificationType> =
         "status" to NotificationType.NewPost,
         "pleroma:emoji_reaction" to NotificationType.Reaction,
         "emoji_reaction" to NotificationType.Reaction,
+        "quote" to NotificationType.Quote,
+        "pleroma:chat_mention" to NotificationType.ChatMention,
     )
 
 /** Maps a wire notification type name to a [NotificationType]; unknown names become [NotificationType.Other]. */

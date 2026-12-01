@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -125,6 +127,74 @@ class NotificationsScreenTest {
     @Test
     fun `shows a new post with an excerpt of the post`() =
         assertShowsRow(NotificationType.NewPost, "Iwakura posted", "Hello notification 1")
+
+    @Test
+    fun `shows a quote with an excerpt of the quoting post`() {
+        val quote =
+            NotificationFixtures.notification(
+                NotificationType.Quote,
+                actor = NotificationFixtures.actor(displayName = "alice"),
+                post = NotificationFixtures.post(content = "<p>Quoting you</p>"),
+            )
+        assertShowsRow(NotificationType.Quote, "alice quoted your post", "Quoting you", notification = quote)
+    }
+
+    @Test
+    fun `opens the thread of the quoting post when a quote is tapped`() {
+        show(listOf(NotificationFixtures.notification(NotificationType.Quote)))
+        compose.onNodeWithText("Hello notification 1").performClick()
+        assertEquals<List<Pair<String, PostAction>>>(listOf("1" to PostAction.OpenThread), performed)
+    }
+
+    @Test
+    fun `shows a chat message as a summary`() =
+        assertShowsRow(
+            NotificationType.ChatMention,
+            "xena sent you a chat message",
+            notification =
+                NotificationFixtures.notification(
+                    NotificationType.ChatMention,
+                    actor = NotificationFixtures.actor(displayName = "xena"),
+                    post = null,
+                ),
+        )
+
+    @Test
+    fun `shows the actor's avatar on a favourite`() {
+        show(listOf(NotificationFixtures.notification(NotificationType.Favourite)))
+        compose.onAllNodesWithTag(ACTOR_AVATAR_TAG, useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    @Test
+    fun `shows exactly one avatar on a follow`() {
+        show(listOf(NotificationFixtures.notification(NotificationType.Follow, post = null)))
+        compose.onAllNodesWithTag(ACTOR_AVATAR_TAG, useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    @Test
+    fun `shows no avatar on a poll or a type it does not know`() {
+        val poll = NotificationFixtures.notification(NotificationType.PollEnded, id = "poll")
+        val other = NotificationFixtures.notification(NotificationType.Other, id = "other", post = null)
+        show(listOf(poll, other))
+        compose.onAllNodesWithTag(ACTOR_AVATAR_TAG, useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun `shows the share of each option of an ended poll`() {
+        val post = NotificationFixtures.post().copy(poll = NotificationFixtures.poll(listOf(6, 4)))
+        show(listOf(NotificationFixtures.notification(NotificationType.PollEnded, post = post)))
+        compose.onNodeWithText("yes — 60%").assertIsDisplayed()
+        compose.onNodeWithText("no — 40%").assertIsDisplayed()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `shows 0 percent for every option of a poll without votes`() {
+        val post = NotificationFixtures.post().copy(poll = NotificationFixtures.poll(listOf(0, 0)))
+        show(listOf(NotificationFixtures.notification(NotificationType.PollEnded, post = post)))
+        compose.onNodeWithText("yes — 0%").assertIsDisplayed()
+        compose.onNodeWithText("no — 0%").assertIsDisplayed()
+    }
 
     @Test
     fun `shows a follow with the handle of the account`() =
