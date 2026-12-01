@@ -47,7 +47,6 @@ public fun ThreadRoute(
             now = rememberNow(),
             onAction = viewModel::onPostAction,
             onRetry = viewModel::retry,
-            onReply = { replyToId -> navigation.onReply(replyToId) },
         )
         SnackbarHost(hostState = snackbar, modifier = Modifier.align(Alignment.BottomStart))
     }
