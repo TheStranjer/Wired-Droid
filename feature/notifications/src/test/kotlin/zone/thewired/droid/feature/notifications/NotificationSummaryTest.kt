@@ -22,6 +22,8 @@ class NotificationSummaryTest {
                 NotificationType.PostEdited to "✎",
                 NotificationType.Reaction to "🔥",
                 NotificationType.NewPost to "▶",
+                NotificationType.Quote to "❝",
+                NotificationType.ChatMention to "✉",
                 NotificationType.Other to "·",
             ),
             glyphs,

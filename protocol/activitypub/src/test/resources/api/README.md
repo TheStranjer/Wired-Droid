@@ -16,3 +16,5 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `context.json`: a thread with two ancestors and one descendant.
 - `search.json`: search results with one account, one status and two hashtags.
 - `timeline-home.json`: a home timeline of three statuses: a local one by `ada`, an unlisted favourited one by `bob@social.example`, and a boost by `ada` of a status by `grace@social.example`.
+- `notification-quote.json`: one `quote` notification with the quoting status.
+- `notification-chat-mention.json`: one `pleroma:chat_mention` notification without a status.

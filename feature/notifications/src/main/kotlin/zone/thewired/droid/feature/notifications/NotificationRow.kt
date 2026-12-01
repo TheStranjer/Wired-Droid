@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.component.Avatar
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
@@ -44,6 +45,7 @@ private val EXCERPT_TYPES: Set<NotificationType> =
         NotificationType.PollEnded,
         NotificationType.PostEdited,
         NotificationType.NewPost,
+        NotificationType.Quote,
     )
 
 /**
@@ -104,6 +106,8 @@ private fun ExcerptBody(
             maxLines = EXCERPT_LINES,
             style = MaterialTheme.typography.bodyMedium,
         )
+        val poll = post.poll
+        if (notification.type == NotificationType.PollEnded && poll != null) PollResults(poll = poll)
     }
 }
 
@@ -120,9 +124,13 @@ private fun AccountBody(
         modifier = modifier.fillMaxWidth().clickable { onOpenAccount(actor) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Avatar(url = actor.avatarUrl, contentDescription = null, modifier = Modifier.padding(start = BODY_PADDING))
+        Avatar(
+            url = actor.avatarUrl,
+            contentDescription = null,
+            modifier = Modifier.padding(start = BODY_PADDING).testTag(ACTOR_AVATAR_TAG),
+        )
         Column(modifier = Modifier.weight(1f)) {
-            NotificationSummary(notification = notification, now = now)
+            NotificationSummary(notification = notification, now = now, isAvatarShown = false)
             Text(
                 text = actor.handle.toString(),
                 modifier = Modifier.padding(start = BODY_PADDING, end = BODY_PADDING, bottom = BODY_PADDING),
