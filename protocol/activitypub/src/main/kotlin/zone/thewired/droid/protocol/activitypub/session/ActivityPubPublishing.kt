@@ -66,9 +66,13 @@ internal class ActivityPubPublishing(
         if (draft.visibility == Visibility.LocalOnly && !capabilities.has(Capability.LocalOnlyPosts)) {
             return Outcome.Failure(SessionError.Unsupported(capability = Capability.LocalOnlyPosts))
         }
+        if (draft.quoteId != null && !capabilities.has(Capability.QuotePosting)) {
+            return Outcome.Failure(SessionError.Unsupported(capability = Capability.QuotePosting))
+        }
         val headers = mapOf(IDEMPOTENCY_HEADER to UUID.randomUUID().toString())
+        val body = draft.toJson(quoteParameter = capabilities.quoteParameter())
         return api
-            .postJson<StatusEntity>(path = STATUSES_PATH, body = draft.toJson(), headers = headers)
+            .postJson<StatusEntity>(path = STATUSES_PATH, body = body, headers = headers)
             .map { it.body.toPost(localHost = account.server.host) }
     }
 
@@ -95,8 +99,15 @@ internal class ActivityPubPublishing(
     }
 }
 
-/** The JSON body that creates the post this draft describes. */
-private fun PostDraft.toJson(): JsonObject =
+/**
+ * The name the server takes a quoted post's id under: Pleroma-dialect servers (which always have local-only
+ * posts) use `quote_id`.
+ */
+private fun Capabilities.quoteParameter(): String =
+    if (has(Capability.LocalOnlyPosts)) "quote_id" else "quoted_status_id"
+
+/** The JSON body that creates the post this draft describes, naming a quoted post's id [quoteParameter]. */
+private fun PostDraft.toJson(quoteParameter: String): JsonObject =
     buildJsonObject {
         put(key = "status", value = text)
         put(key = "visibility", value = visibility.toWire())
@@ -106,6 +117,7 @@ private fun PostDraft.toJson(): JsonObject =
             put(key = "media_ids", element = buildJsonArray { mediaIds.forEach { add(JsonPrimitive(it)) } })
         }
         replyToId?.let { put(key = "in_reply_to_id", value = it) }
+        quoteId?.let { put(key = quoteParameter, value = it) }
         poll?.let { draft ->
             put(
                 key = "poll",
