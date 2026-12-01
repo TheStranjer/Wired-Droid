@@ -1,14 +1,22 @@
 package zone.thewired.droid.core.ui.post
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
 import androidx.paging.PagingData
@@ -28,6 +36,7 @@ import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -42,12 +51,13 @@ class PostListTest {
 
     private val headerContent: @Composable () -> Unit = { Text("the header") }
 
-    private val footerContent: @Composable () -> Unit = { Text("the footer") }
+    private val footerContent: @Composable () -> Unit = { Text("the footer", Modifier.testTag("footer")) }
 
     private fun show(
         data: PagingData<Post>,
         isHeaderShown: Boolean = false,
         isFooterShown: Boolean = false,
+        contentPadding: PaddingValues = PaddingValues(),
     ) {
         compose.setContent {
             val posts = flowOf(data).collectAsLazyPagingItems()
@@ -56,8 +66,10 @@ class PostListTest {
                     posts = posts,
                     now = PostFixtures.now,
                     onAction = { post, action -> actions += post.id to action },
+                    modifier = Modifier.testTag("list"),
                     header = headerContent.takeIf { isHeaderShown },
                     footer = footerContent.takeIf { isFooterShown },
+                    contentPadding = contentPadding,
                 )
             }
         }
@@ -92,6 +104,20 @@ class PostListTest {
         show(PagingData.from(listOf(first), states()), isFooterShown = true)
         compose.onNodeWithText("First body").assertIsDisplayed()
         compose.onNodeWithText("the footer").assertIsDisplayed()
+    }
+
+    @Test
+    fun `leaves the content padding below the last row at the end of the list`() {
+        val posts = List(MANY_POSTS) { first.copy(id = "p$it") }
+        show(
+            PagingData.from(posts, states()),
+            isFooterShown = true,
+            contentPadding = PaddingValues(bottom = 80.dp),
+        )
+        compose.onNodeWithTag("list").performScrollToNode(hasTestTag("footer"))
+        val list = compose.onNodeWithTag("list").getUnclippedBoundsInRoot()
+        val footer = compose.onNodeWithTag("footer").getUnclippedBoundsInRoot()
+        assertTrue(footer.bottom <= list.bottom - 80.dp, "footer ${footer.bottom} list ${list.bottom}")
     }
 
     @Test
@@ -157,6 +183,9 @@ class PostListTest {
         compose.waitUntilExactlyOneExists(hasText("First body"), timeoutMillis = WAIT_MILLIS)
     }
 }
+
+/** Enough posts that the list is longer than the screen and has to scroll. */
+private const val MANY_POSTS = 30
 
 /** How long a test lets the pager load on its own thread before it gives up. */
 private const val WAIT_MILLIS = 10_000L
