@@ -1,6 +1,7 @@
 package zone.thewired.droid.protocol.activitypub
 
 import io.ktor.client.HttpClient
+import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.ProtocolId
@@ -20,6 +21,9 @@ import zone.thewired.droid.protocol.activitypub.nodeinfo.NodeInfoResult
 import zone.thewired.droid.protocol.activitypub.oauth.OAuthSignInFlow
 import zone.thewired.droid.protocol.activitypub.session.ActivityPubSession
 
+/** The tag of the breadcrumbs detection leaves. */
+private const val LOG_TAG = "detect"
+
 /**
  * The fediverse, reached through the Mastodon client API that Wired,
  * Mastodon, Pleroma and Akkoma serve (decision 3). The app never speaks
@@ -38,8 +42,14 @@ public class ActivityPubAdapter(
 
     override suspend fun detect(server: ServerAddress): Detection =
         when (val result = nodeInfo.fetch(server)) {
-            is NodeInfoResult.Found -> detectionFor(server, result.document)
-            is NodeInfoResult.Failed -> Detection.Unsupported(id, UnsupportedReason.Unreachable(result.detail))
+            is NodeInfoResult.Found -> {
+                noteDelegation(probed = server, found = result.server)
+                detectionFor(result.server, result.document)
+            }
+
+            is NodeInfoResult.Failed -> {
+                Detection.Unsupported(id, UnsupportedReason.Unreachable(result.detail))
+            }
         }
 
     override fun openSession(
@@ -54,6 +64,15 @@ public class ActivityPubAdapter(
             http = http,
             token = token,
         )
+
+    /** Leaves a breadcrumb when [probed] hands its discovery documents to another server. */
+    private fun noteDelegation(
+        probed: ServerAddress,
+        found: ServerAddress,
+    ) {
+        if (found == probed) return
+        log.log(level = LogLevel.Debug, tag = LOG_TAG, message = "detect: ${probed.host} delegates to ${found.host}")
+    }
 
     private suspend fun detectionFor(
         server: ServerAddress,
@@ -72,6 +91,7 @@ public class ActivityPubAdapter(
         }
         return Detection.Supported(
             protocol = id,
+            server = server,
             software = software,
             capabilities = CapabilityMap.capabilitiesOf(family, version, document.features),
             limits = instance.limits(server),

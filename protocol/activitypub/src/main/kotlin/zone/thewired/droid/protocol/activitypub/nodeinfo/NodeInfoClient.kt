@@ -5,6 +5,9 @@ import io.ktor.client.request.accept
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.URLParserException
+import io.ktor.http.URLProtocol
+import io.ktor.http.Url
 import io.ktor.http.isSuccess
 import kotlinx.io.IOException
 import kotlinx.serialization.SerializationException
@@ -17,6 +20,8 @@ internal sealed interface NodeInfoResult {
     data class Found(
         /** The newest 2.x document the server links. */
         val document: NodeInfoDocument,
+        /** The server the 2.x document lives on. */
+        val server: ServerAddress,
     ) : NodeInfoResult
 
     /** No usable document, for the reason in [detail]. */
@@ -40,8 +45,13 @@ internal class NodeInfoClient(
             if (href == null) {
                 NodeInfoResult.Failed("no NodeInfo 2.x link at ${server.origin}")
             } else {
-                NodeInfoResult.Found(json.decodeFromString<NodeInfoDocument>(getText(href)))
+                NodeInfoResult.Found(
+                    document = json.decodeFromString<NodeInfoDocument>(getText(href)),
+                    server = serverOf(href, server),
+                )
             }
+        } catch (exception: URLParserException) {
+            NodeInfoResult.Failed("bad NodeInfo link: ${exception.message.orEmpty()}")
         } catch (exception: IOException) {
             NodeInfoResult.Failed("network error: ${exception.message.orEmpty()}")
         } catch (exception: SerializationException) {
@@ -49,6 +59,17 @@ internal class NodeInfoClient(
         } catch (exception: HttpStatusException) {
             NodeInfoResult.Failed(exception.message)
         }
+
+    /** The HTTPS server [href] lives on, or [fallback] when it isn't an HTTPS URL this app can talk to. */
+    private fun serverOf(
+        href: String,
+        fallback: ServerAddress,
+    ): ServerAddress {
+        val url = Url(href)
+        if (url.protocol != URLProtocol.HTTPS) return fallback
+        val authority = if (url.port == URLProtocol.HTTPS.defaultPort) url.host else "${url.host}:${url.port}"
+        return ServerAddress.parse(authority) ?: fallback
+    }
 
     private suspend fun getText(url: String): String {
         val response = http.get(url) { accept(ContentType.Application.Json) }

@@ -61,10 +61,14 @@ internal object SignInDoubles {
             token = "access-token",
         )
 
-    /** A supported detection by [protocol] with the sample capabilities and limits. */
-    fun supported(protocol: ProtocolId = SignInDoubles.protocol): Detection =
+    /** A supported detection by [protocol] of [server] with the sample capabilities and limits. */
+    fun supported(
+        protocol: ProtocolId = SignInDoubles.protocol,
+        server: ServerAddress = SignInDoubles.server,
+    ): Detection =
         Detection.Supported(
             protocol = protocol,
+            server = server,
             software = ServerSoftware(name = "software", version = "1.0"),
             capabilities = capabilities,
             limits = limits,
