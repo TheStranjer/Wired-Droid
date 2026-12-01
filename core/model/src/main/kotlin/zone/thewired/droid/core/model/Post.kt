@@ -56,6 +56,8 @@ public data class Post(
     val reactions: List<Reaction>,
     /** The boost that brought the post into the timeline, or null when it appears on its own. */
     val boost: Boost?,
+    /** What the post quotes, or null when it quotes nothing. */
+    val quote: Quote? = null,
 ) {
     /** A key unique per timeline row, since the same post can appear once on its own and once boosted. */
     val timelineKey: String

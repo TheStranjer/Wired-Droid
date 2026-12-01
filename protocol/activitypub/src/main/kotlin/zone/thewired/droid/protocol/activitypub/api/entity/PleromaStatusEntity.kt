@@ -10,4 +10,10 @@ internal data class PleromaStatusEntity(
     @SerialName("emoji_reactions") val emojiReactions: List<EmojiReactionEntity> = emptyList(),
     /** Whether the status was posted on the server the client is signed in to. */
     @SerialName("local") val isLocal: Boolean = false,
+    /** The status this one quotes, when the server sends it. */
+    val quote: StatusEntity? = null,
+    /** The id of the quoted status, which can be present when [quote] is not. */
+    @SerialName("quote_id") val quoteId: String? = null,
+    /** Whether the reader may see the quoted status. */
+    @SerialName("quote_visible") val isQuoteVisible: Boolean = true,
 )
