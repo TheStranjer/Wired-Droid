@@ -4,10 +4,8 @@ import zone.thewired.droid.core.model.Visibility
 
 /** What the composer screen can ask for, bundled so the screen takes one parameter for them. */
 internal data class ComposeActions(
-    /** Replaces the text of the post. */
-    val onTextChange: (String) -> Unit,
-    /** Replaces the text of the content warning. */
-    val onSpoilerChange: (String) -> Unit,
+    /** The fields the reader types into; they are edited directly, so no keystroke is lost. */
+    val fields: ComposeFields,
     /** Shows or hides the content warning field. */
     val onToggleSpoiler: () -> Unit,
     /** Picks who may see the post. */
@@ -28,8 +26,7 @@ internal fun ComposeViewModel.toActions(
     onAddMedia: () -> Unit,
 ): ComposeActions =
     ComposeActions(
-        onTextChange = this::onTextChange,
-        onSpoilerChange = this::onSpoilerChange,
+        fields = ComposeFields(text = textField, spoiler = spoilerField),
         onToggleSpoiler = this::toggleSpoiler,
         onSelectVisibility = this::selectVisibility,
         onSend = this::send,

@@ -322,7 +322,7 @@ class ComposeMediaTest {
             assertFalse(viewModel.state.value.canSend())
             session.publishing.upload = { Outcome.Failure(SessionError.NotFound) }
             viewModel.addMedia(listOf("content://m/a"))
-            viewModel.onTextChange("hello")
+            typeInto(viewModel.textField, "hello")
             assertFalse(viewModel.state.value.canSend())
             advanceUntilIdle()
             assertFalse(viewModel.state.value.canSend())
@@ -331,7 +331,7 @@ class ComposeMediaTest {
             assertFalse(viewModel.state.value.canSend())
             advanceUntilIdle()
             assertTrue(viewModel.state.value.canSend())
-            viewModel.onTextChange("")
+            typeInto(viewModel.textField, "")
             assertTrue(viewModel.state.value.canSend())
         }
 

@@ -2,6 +2,8 @@ package zone.thewired.droid.feature.compose
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -45,8 +47,7 @@ class ComposeEditorsScreenTest {
 
     private val actions =
         ComposeActions(
-            onTextChange = {},
-            onSpoilerChange = {},
+            fields = ComposeFields(text = TextFieldState(), spoiler = TextFieldState()),
             onToggleSpoiler = {},
             onSelectVisibility = {},
             onSend = {},
@@ -72,6 +73,8 @@ class ComposeEditorsScreenTest {
         )
 
     private fun show(state: ComposeUiState) {
+        actions.fields.text.setTextAndPlaceCursorAtEnd(state.text)
+        actions.fields.spoiler.setTextAndPlaceCursorAtEnd(state.spoilerText)
         compose.setContent {
             val snackbar = remember { SnackbarHostState() }
             WiredTheme(ThemeName.Wired) {

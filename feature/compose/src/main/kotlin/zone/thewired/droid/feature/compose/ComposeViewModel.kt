@@ -1,5 +1,8 @@
 package zone.thewired.droid.feature.compose
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.assisted.Assisted
@@ -88,24 +91,28 @@ public class ComposeViewModel
                 log = log,
             )
 
-        /** The draft as the screen shows it. */
+        /** The post's text as it is typed; the screen's field edits it directly, so no keystroke is lost. */
+        public val textField: TextFieldState = TextFieldState()
+
+        /** The content warning as it is typed. */
+        public val spoilerField: TextFieldState = TextFieldState()
+
+        /** The draft as the screen shows it; its text and warning mirror [textField] and [spoilerField]. */
         public val state: StateFlow<ComposeUiState> = mutableState.asStateFlow()
 
         /** What the screen should do once, such as closing after a send; each event arrives once. */
         public val events: Flow<ComposeEvent> = eventChannel.receiveAsFlow()
 
         init {
+            viewModelScope.launch {
+                snapshotFlow { textField.text.toString() }
+                    .collect { typed -> mutableState.update { it.copy(text = typed) } }
+            }
+            viewModelScope.launch {
+                snapshotFlow { spoilerField.text.toString() }
+                    .collect { typed -> mutableState.update { it.copy(spoilerText = typed) } }
+            }
             viewModelScope.launch { prepare() }
-        }
-
-        /** Replaces the text of the post. */
-        public fun onTextChange(text: String) {
-            mutableState.update { it.copy(text = text) }
-        }
-
-        /** Replaces the text of the content warning. */
-        public fun onSpoilerChange(text: String) {
-            mutableState.update { it.copy(spoilerText = text) }
         }
 
         /** Shows the content warning field, or hides it and leaves the warning out of the post. */
@@ -162,6 +169,7 @@ public class ComposeViewModel
             when (outcome) {
                 is Outcome.Success -> {
                     mutableState.update { it.replyingTo(outcome.value.focus, own) }
+                    prefillFields(mutableState.value)
                 }
 
                 is Outcome.Failure -> {
@@ -169,6 +177,12 @@ public class ComposeViewModel
                     queue(ComposeEvent.ShowError(outcome.error))
                 }
             }
+        }
+
+        /** Writes the text and warning of [prefilled] into the fields that are still empty. */
+        private fun prefillFields(prefilled: ComposeUiState) {
+            if (textField.text.isEmpty()) textField.setTextAndPlaceCursorAtEnd(prefilled.text)
+            if (spoilerField.text.isEmpty()) spoilerField.setTextAndPlaceCursorAtEnd(prefilled.spoilerText)
         }
 
         /** Publishes [draft]; without a session the account counts as signed out. */

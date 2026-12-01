@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -74,20 +75,18 @@ internal fun ComposeScreen(
             state.replyTo?.let { target -> PostCard(post = target, now = now, onAction = {}) }
             if (state.isSpoilerShown) {
                 OutlinedTextField(
-                    value = state.spoilerText,
-                    onValueChange = actions.onSpoilerChange,
+                    state = actions.fields.spoiler,
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.compose_spoiler_hint)) },
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                 )
             }
             OutlinedTextField(
-                value = state.text,
-                onValueChange = actions.onTextChange,
+                state = actions.fields.text,
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 label = { Text(stringResource(R.string.compose_text_hint)) },
                 textStyle = MaterialTheme.typography.bodyLarge,
-                minLines = MIN_LINES,
+                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = MIN_LINES),
             )
             AttachmentList(state = state, actions = actions.media)
             state.poll?.let { poll -> PollEditor(poll = poll, limits = state.limits, actions = actions.poll) }

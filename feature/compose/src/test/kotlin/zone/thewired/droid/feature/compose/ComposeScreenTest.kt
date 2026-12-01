@@ -2,6 +2,8 @@ package zone.thewired.droid.feature.compose
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -32,7 +34,6 @@ import zone.thewired.droid.feature.compose.ComposeTestDoubles.now
 import zone.thewired.droid.feature.compose.ComposeTestDoubles.target
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -40,7 +41,6 @@ class ComposeScreenTest {
     @get:Rule
     val compose = WiredComposeRule()
 
-    private val changes = mutableListOf<String>()
     private val picked = mutableListOf<Visibility>()
     private var toggles = 0
     private var sends = 0
@@ -48,8 +48,7 @@ class ComposeScreenTest {
 
     private val actions =
         ComposeActions(
-            onTextChange = { changes += "text $it" },
-            onSpoilerChange = { changes += "spoiler $it" },
+            fields = ComposeFields(text = TextFieldState(), spoiler = TextFieldState()),
             onToggleSpoiler = { toggles++ },
             onSelectVisibility = { picked += it },
             onSend = { sends++ },
@@ -66,6 +65,8 @@ class ComposeScreenTest {
         message: String? = null,
     ) {
         shown.value = state
+        actions.fields.text.setTextAndPlaceCursorAtEnd(state.text)
+        actions.fields.spoiler.setTextAndPlaceCursorAtEnd(state.spoilerText)
         compose.setContent {
             val snackbar = remember { SnackbarHostState() }
             message?.let { LaunchedEffect(it) { snackbar.showSnackbar(it) } }
@@ -145,12 +146,33 @@ class ComposeScreenTest {
     }
 
     @Test
-    fun `passes typed text and warnings on`() {
+    fun `writes typed text and warnings into the fields`() {
         show(ComposeUiState(isSpoilerShown = true))
         compose.onAllNodes(hasSetTextAction())[0].performTextInput("food")
         compose.onAllNodes(hasSetTextAction())[1].performTextInput("Hello")
-        assertTrue("spoiler food" in changes)
-        assertTrue("text Hello" in changes)
+        assertEquals(
+            "food",
+            actions.fields.spoiler.text
+                .toString(),
+        )
+        assertEquals(
+            "Hello",
+            actions.fields.text.text
+                .toString(),
+        )
+    }
+
+    @Test
+    fun `keeps every character of fast typing`() {
+        show()
+        val typed = "droidprobe fast typing test 1234567890"
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput(typed)
+        compose.onNodeWithText(typed).assertIsDisplayed()
+        assertEquals(
+            typed,
+            actions.fields.text.text
+                .toString(),
+        )
     }
 
     @Test
