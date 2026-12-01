@@ -4,6 +4,7 @@ import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Chat
 import zone.thewired.droid.core.model.ChatMessage
 import zone.thewired.droid.core.model.ConversationSummary
+import zone.thewired.droid.core.model.CustomEmoji
 import zone.thewired.droid.core.model.MediaAttachment
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.testing.SampleData
@@ -20,11 +21,15 @@ internal object DmsFixtures {
     /** The id of the signed-in account in [SampleData.accountKey]. */
     const val OWN_ID: String = "1"
 
+    /** The emoji `:blob-cat:`, which names in the tests use. */
+    val blobCat: CustomEmoji = CustomEmoji(shortcode = "blob-cat", url = "https://wired.test/blob-cat.png")
+
     /** The account with the server id [id], named [name], without an avatar. */
     fun author(
         id: String = "2",
         name: String = "Lain",
-    ): Author = SampleData.author(id).copy(displayName = name, avatarUrl = null, emojis = emptyList())
+        emojis: List<CustomEmoji> = emptyList(),
+    ): Author = SampleData.author(id).copy(displayName = name, avatarUrl = null, emojis = emojis)
 
     /** A plain post with the server id [id] and [content], without media or poll. */
     fun post(

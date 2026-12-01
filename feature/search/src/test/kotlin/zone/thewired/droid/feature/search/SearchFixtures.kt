@@ -1,6 +1,7 @@
 package zone.thewired.droid.feature.search
 
 import zone.thewired.droid.core.model.Author
+import zone.thewired.droid.core.model.CustomEmoji
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.SearchResults
 import zone.thewired.droid.core.testing.SampleData
@@ -11,11 +12,15 @@ internal object SearchFixtures {
     /** The moment the screens are drawn at, a day after the sample posts were written. */
     val now: Instant = Instant.fromEpochSeconds(1_700_086_400L)
 
+    /** The emoji `:blob-cat:`, which names in the tests use. */
+    val blobCat: CustomEmoji = CustomEmoji(shortcode = "blob-cat", url = "https://wired.test/blob-cat.png")
+
     /** An account with the server id [id] and the display name [name], without an avatar. */
     fun account(
         id: String = "1",
         name: String = "Lain $id",
-    ): Author = SampleData.author(id).copy(displayName = name, avatarUrl = null, emojis = emptyList())
+        emojis: List<CustomEmoji> = emptyList(),
+    ): Author = SampleData.author(id).copy(displayName = name, avatarUrl = null, emojis = emojis)
 
     /** A plain post with the server id [id], by an author without an avatar, without media or poll. */
     fun post(id: String = "1"): Post {

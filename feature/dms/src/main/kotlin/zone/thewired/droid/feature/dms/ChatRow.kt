@@ -28,6 +28,8 @@ import zone.thewired.droid.core.designsystem.component.Avatar
 import zone.thewired.droid.core.designsystem.component.RelativeTime
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Chat
+import zone.thewired.droid.core.ui.text.EmojiSet
+import zone.thewired.droid.core.ui.text.EmojiText
 import kotlin.time.Instant
 
 /** The most lines of excerpt a row shows. */
@@ -79,6 +81,7 @@ internal fun ChatRow(
                 excerptOf(last.content, emojis).ifEmpty { if (last.attachment != null) attachmentLabel else "" }
             }
         }
+    val participantEmojis = remember(chat.participant.emojis) { EmojiSet(chat.participant.emojis) }
     Column(modifier = modifier.fillMaxWidth().clickable { onOpenChat(chat.id) }) {
         Row(
             modifier = Modifier.padding(ROW_PADDING),
@@ -86,8 +89,9 @@ internal fun ChatRow(
         ) {
             Avatar(url = chat.participant.avatarUrl, contentDescription = null)
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                EmojiText(
                     text = chat.participant.shownName(),
+                    emojis = participantEmojis,
                     color = WiredTheme.colors.foreground,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
