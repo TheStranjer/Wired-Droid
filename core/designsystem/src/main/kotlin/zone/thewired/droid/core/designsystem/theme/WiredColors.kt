@@ -23,6 +23,11 @@ public data class WiredColors(
     val borderFocus: Color,
     /** Every other border and divider. */
     val borderIdle: Color,
+    /**
+     * Icons at rest: the accent, muted. Clears 3:1 against [background] and [barBackground]
+     * (WCAG non-text contrast).
+     */
+    val iconIdle: Color,
     /** Bars: the top bar, the bottom bar, dialogs. */
     val barBackground: Color,
     /** Text on bars. */

@@ -32,6 +32,20 @@ class WiredColorsContrastTest {
         assertTrue(failures.isEmpty(), "Borders below 3:1: $failures")
     }
 
+    @Test
+    fun `icon and focus colours clear 3 to 1 on the background and on bars`() {
+        val failures =
+            ThemeName.entries.flatMap { theme ->
+                val colors = Palettes.forTheme(theme)
+                listOf("iconIdle" to colors.iconIdle, "borderFocus" to colors.borderFocus).flatMap { (name, icon) ->
+                    listOf("background" to colors.background, "barBackground" to colors.barBackground)
+                        .filter { (_, background) -> contrast(icon, background) < BORDER_MINIMUM }
+                        .map { (backgroundName, _) -> "$theme.$name on $backgroundName" }
+                }
+            }
+        assertTrue(failures.isEmpty(), "Below 3:1: $failures")
+    }
+
     private fun textColors(colors: WiredColors): List<Pair<String, Color>> =
         listOf(
             "foreground" to colors.foreground,
