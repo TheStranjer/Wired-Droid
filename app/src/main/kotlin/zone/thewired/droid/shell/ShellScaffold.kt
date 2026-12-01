@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,8 +37,11 @@ import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.designsystem.component.Avatar
 import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.navigation.Chat
+import zone.thewired.droid.navigation.Compose
 import zone.thewired.droid.navigation.DirectMessages
 import zone.thewired.droid.navigation.Home
+import zone.thewired.droid.navigation.Media
 import zone.thewired.droid.navigation.Navigator
 import zone.thewired.droid.navigation.Notifications
 import zone.thewired.droid.navigation.Profile
@@ -58,10 +62,14 @@ private data class ShellTab(
     val target: NavKey,
 )
 
+/** Whether [this] screen shows the shell's top and bottom bars; full-screen screens draw their own. */
+private fun NavKey.showsShellBars(): Boolean = this != SignIn && this !is Compose && this !is Chat && this !is Media
+
 /**
  * The app's frame: a top bar with the active account and a bottom bar of tabs
  * around [content]. [currentKey] is the screen shown; the tab that leads to it
- * is marked. The bars are absent without an active account and on [SignIn].
+ * is marked. The bars are absent without an active account and on the
+ * full-screen screens: [SignIn], [Compose], [Chat] and [Media].
  */
 @Composable
 fun ShellScaffold(
@@ -72,7 +80,7 @@ fun ShellScaffold(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val account = state.active.takeIf { currentKey != SignIn }
+    val account = state.active.takeIf { currentKey.showsShellBars() }
     Scaffold(
         modifier = modifier,
         containerColor = WiredTheme.colors.background,
@@ -84,7 +92,7 @@ fun ShellScaffold(
             account?.let { ShellBottomBar(account = it, navigator = navigator, currentKey = currentKey) }
         },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) { content() }
+        Box(modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) { content() }
     }
 }
 

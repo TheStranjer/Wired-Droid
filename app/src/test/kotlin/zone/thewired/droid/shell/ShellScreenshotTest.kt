@@ -1,6 +1,7 @@
 package zone.thewired.droid.shell
 
 import android.app.Application
+import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
@@ -8,6 +9,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.navigation3.runtime.NavKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -26,6 +28,8 @@ import zone.thewired.droid.TestDoubles.timelineViewModelFactory
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.navigation.Compose
+import zone.thewired.droid.navigation.Navigator
 import zone.thewired.droid.navigation.WiredDroidApp
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -76,6 +80,27 @@ class ShellScreenshotTest {
         listOf("[home]", "[notifs]", "[search]", "[dms]", "[me]").forEach {
             compose.onAllNodesWithText(it).onLast().assertIsDisplayed()
         }
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `shows the composer full screen without bars`() {
+        val key = Compose(account = account("1").key.storageKey)
+        compose.setContent {
+            WiredTheme {
+                ShellScaffold(
+                    state = shellState(listOf(account("1"))),
+                    navigator = Navigator(mutableListOf<NavKey>(key)),
+                    currentKey = key,
+                    actions = AccountActions(onSwitchAccount = {}, onSignOut = {}),
+                ) {
+                    Text("> new post")
+                }
+            }
+        }
+        compose.onNodeWithText("> new post").assertIsDisplayed()
+        compose.onNodeWithText("[home]").assertDoesNotExist()
+        compose.onNodeWithText("@user1@example.social").assertDoesNotExist()
         compose.onRoot().captureRoboImage()
     }
 
