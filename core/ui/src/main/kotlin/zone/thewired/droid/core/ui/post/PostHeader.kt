@@ -20,6 +20,8 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.ui.R
+import zone.thewired.droid.core.ui.text.EmojiSet
+import zone.thewired.droid.core.ui.text.EmojiText
 import kotlin.time.Instant
 
 /** The gap between the avatar, the names and the time. */
@@ -38,8 +40,9 @@ internal fun BoostLine(
     modifier: Modifier = Modifier,
 ) {
     val label = stringResource(R.string.post_boosted_by, booster.shownName())
-    Text(
+    EmojiText(
         text = "$BOOST_GLYPH $label",
+        emojis = EmojiSet(booster.emojis),
         modifier = modifier,
         color = WiredTheme.colors.dim,
         style = MaterialTheme.typography.labelMedium,
@@ -74,8 +77,9 @@ internal fun PostHeader(
             )
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(
+            EmojiText(
                 text = author.shownName(),
+                emojis = EmojiSet(author.emojis),
                 color = WiredTheme.colors.foreground,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,

@@ -2,6 +2,7 @@ package zone.thewired.droid.core.ui.post
 
 import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Boost
+import zone.thewired.droid.core.model.CustomEmoji
 import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.MediaAttachment
 import zone.thewired.droid.core.model.MediaType
@@ -28,6 +29,15 @@ object PostFixtures {
             emojis = emptyList(),
             isBot = false,
             isLocked = false,
+        )
+
+    /** An author whose display name holds a custom emoji. */
+    val erin: Author =
+        lain.copy(
+            id = "3",
+            handle = Handle(user = "erin", host = "wired.test"),
+            displayName = "Erin :blob-cat:",
+            emojis = listOf(CustomEmoji(shortcode = "blob-cat", url = "https://wired.test/blob-cat.png")),
         )
 
     /** An author who has not set a display name. */

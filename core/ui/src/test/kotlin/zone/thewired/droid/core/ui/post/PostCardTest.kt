@@ -132,6 +132,20 @@ class PostCardTest {
     }
 
     @Test
+    fun `draws a custom emoji in the author name as an image`() {
+        show(PostFixtures.post().copy(author = PostFixtures.erin))
+
+        compose.onNodeWithContentDescription(":blob-cat:", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `draws a custom emoji in the booster name as an image`() {
+        show(PostFixtures.boosted(PostFixtures.erin))
+
+        compose.onNodeWithContentDescription(":blob-cat:", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
     fun `names the booster by handle when the display name is blank`() {
         show(PostFixtures.boosted())
 

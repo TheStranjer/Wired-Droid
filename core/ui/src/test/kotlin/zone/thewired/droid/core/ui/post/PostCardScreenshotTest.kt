@@ -50,6 +50,13 @@ class PostCardScreenshotTest {
     @Test
     fun `draws a boosted post`() = capture(PostFixtures.boosted())
 
+    // The emoji image does not load under Robolectric; the picture shows the space reserved for it.
+    @Test
+    fun `draws a custom emoji in the author name`() = capture(PostFixtures.post().copy(author = PostFixtures.erin))
+
+    @Test
+    fun `draws a custom emoji in the booster name`() = capture(PostFixtures.boosted(PostFixtures.erin))
+
     @Test
     fun `draws a collapsed content warning`() = capture(PostFixtures.post().copy(spoilerText = "spoilers ahead"))
 
