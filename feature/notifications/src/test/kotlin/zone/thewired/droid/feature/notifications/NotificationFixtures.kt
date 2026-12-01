@@ -73,4 +73,8 @@ internal object NotificationFixtures {
 
     /** The emoji reaction "🔥", used once, not by the account. */
     fun reaction(): Reaction = Reaction(emoji = "🔥", url = null, count = 1, isMine = false)
+
+    /** The custom emoji reaction "wiredcat", whose bare shortcode is the emoji and whose image is at a URL. */
+    fun customReaction(): Reaction =
+        Reaction(emoji = "wiredcat", url = "https://x.example/wiredcat.png", count = 1, isMine = false)
 }

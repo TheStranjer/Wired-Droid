@@ -31,6 +31,7 @@ import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.CustomEmoji
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Profile
 import zone.thewired.droid.core.model.Relationship
@@ -222,6 +223,16 @@ class ProfileScreenTest {
             ProfileFixtures.profile(author = ProfileFixtures.author().copy(avatarUrl = "https://example.com/a.png"))
         show(other(profile = withImages.copy(headerUrl = "https://example.com/h.png")))
         compose.onAllNodesWithContentDescription("Lain").onFirst().assertIsDisplayed()
+    }
+
+    @Test
+    fun `draws custom emoji in the name and in a field name as images`() {
+        val wiredcat = CustomEmoji(shortcode = "wiredcat", url = "https://x.example/wiredcat.png")
+        val author = ProfileFixtures.author(displayName = "Wanda :wiredcat: Avatar", emojis = listOf(wiredcat))
+        val fields = listOf(ProfileFixtures.field(name = "emoji :wiredcat:"))
+        show(other(profile = ProfileFixtures.profile(author = author, fields = fields)))
+        compose.onAllNodesWithContentDescription(":wiredcat:", useUnmergedTree = true).assertCountEquals(2)
+        compose.onRoot().captureRoboImage()
     }
 
     @Test

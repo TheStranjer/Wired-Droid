@@ -117,6 +117,19 @@ class NotificationsScreenTest {
     }
 
     @Test
+    fun `shows a custom emoji reaction with its image`() =
+        assertShowsRow(
+            NotificationType.Reaction,
+            "Iwakura reacted :wiredcat:",
+            "Hello notification 1",
+            notification =
+                NotificationFixtures.notification(
+                    NotificationType.Reaction,
+                    reaction = NotificationFixtures.customReaction(),
+                ),
+        )
+
+    @Test
     fun `shows that a poll ended with an excerpt of the post`() =
         assertShowsRow(NotificationType.PollEnded, "a poll ended", "Hello notification 1")
 

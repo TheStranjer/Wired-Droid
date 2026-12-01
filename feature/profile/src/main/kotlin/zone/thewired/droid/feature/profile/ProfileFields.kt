@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -19,6 +20,8 @@ import zone.thewired.droid.core.model.Profile
 import zone.thewired.droid.core.model.ProfileField
 import zone.thewired.droid.core.ui.richtext.RichLink
 import zone.thewired.droid.core.ui.richtext.RichText
+import zone.thewired.droid.core.ui.text.EmojiSet
+import zone.thewired.droid.core.ui.text.EmojiText
 
 /** The share of a row that its name takes; the value takes the rest. */
 private const val NAME_WEIGHT = 0.35f
@@ -57,8 +60,9 @@ private fun FieldRow(
     modifier: Modifier = Modifier,
 ) {
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FIELD_GAP)) {
-        Text(
+        EmojiText(
             text = field.name,
+            emojis = remember(author.emojis) { EmojiSet(author.emojis) },
             modifier = Modifier.weight(NAME_WEIGHT),
             color = WiredTheme.colors.dim,
             style = MaterialTheme.typography.labelMedium,

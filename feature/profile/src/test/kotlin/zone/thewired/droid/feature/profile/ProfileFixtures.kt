@@ -1,6 +1,7 @@
 package zone.thewired.droid.feature.profile
 
 import zone.thewired.droid.core.model.Author
+import zone.thewired.droid.core.model.CustomEmoji
 import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Profile
@@ -23,13 +24,14 @@ internal object ProfileFixtures {
         displayName: String = "Lain",
         isBot: Boolean = false,
         isLocked: Boolean = false,
+        emojis: List<CustomEmoji> = emptyList(),
     ): Author =
         Author(
             id = id,
             handle = Handle(user = "lain", host = "example.com"),
             displayName = displayName,
             avatarUrl = null,
-            emojis = emptyList(),
+            emojis = emojis,
             isBot = isBot,
             isLocked = isLocked,
         )
