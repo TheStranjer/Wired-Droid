@@ -3,10 +3,15 @@ package zone.thewired.droid.feature.notifications
 import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Notification
 import zone.thewired.droid.core.model.NotificationType
+import zone.thewired.droid.core.model.Poll
+import zone.thewired.droid.core.model.PollOption
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Reaction
 import zone.thewired.droid.core.testing.SampleData
 import kotlin.time.Instant
+
+/** The titles [NotificationFixtures.poll] gives its options. */
+private val OPTION_TITLES: List<String> = listOf("yes", "no", "maybe")
 
 /** Notifications, posts and times for the notifications tests. */
 internal object NotificationFixtures {
@@ -50,6 +55,20 @@ internal object NotificationFixtures {
             account = actor,
             post = post,
             reaction = reaction,
+        )
+
+    /** An ended poll whose options have the votes [votes], in order, named "yes", "no" and so on. */
+    fun poll(votes: List<Int?>): Poll =
+        Poll(
+            id = "p1",
+            options = votes.mapIndexed { index, count -> PollOption(title = OPTION_TITLES[index], votesCount = count) },
+            expiresAt = null,
+            isExpired = true,
+            isMultipleChoice = false,
+            votesCount = votes.sumOf { it ?: 0 },
+            votersCount = null,
+            ownVotes = emptyList(),
+            hasVoted = false,
         )
 
     /** The emoji reaction "🔥", used once, not by the account. */

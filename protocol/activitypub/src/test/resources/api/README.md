@@ -20,3 +20,5 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `quote-mastodon.json`: a status with only Mastodon's `quote` (state `accepted` with a `quoted_status`).
 - `quote-pleroma.json`: a status with only the `pleroma` block's quote keys.
 - `custom_emojis_wired.json`, `custom_emojis_pleroma.json`, `custom_emojis_mastodon.json`: the `GET /api/v1/custom_emojis` answers of the three server families, in the shapes seen on FedLab: Wired with one categorised emoji, Pleroma with two in a `pack:` category, Mastodon with three uncategorised ones (one hidden from the picker).
+- `notification-quote.json`: one `quote` notification with the quoting status.
+- `notification-chat-mention.json`: one `pleroma:chat_mention` notification without a status.
