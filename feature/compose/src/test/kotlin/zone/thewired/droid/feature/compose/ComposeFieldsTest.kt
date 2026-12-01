@@ -52,6 +52,7 @@ class ComposeFieldsTest {
         ComposeViewModel(
             account = key.storageKey,
             replyToId = replyToId,
+            quoteId = null,
             sessions = SessionProvider { session },
             accounts = ComposeTestDoubles.FakeAccountRepository(listOf(account())),
             reader = ComposeTestDoubles.FakeMediaReader(),

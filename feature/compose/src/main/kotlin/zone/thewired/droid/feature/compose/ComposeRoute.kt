@@ -17,10 +17,11 @@ import kotlinx.coroutines.launch
 import zone.thewired.droid.core.ui.time.rememberNow
 
 /**
- * The composer of the account whose `storageKey` is [account], for a reply to the post [replyToId] or,
- * with null, for a new post, wired to its view model. [onFinish] runs once the post is published and
- * [onClose] when the reader leaves without sending. The view model comes from Hilt, with [account] and
- * [replyToId] as its arguments, unless [viewModelFactory] is given; tests pass a factory of fakes.
+ * The composer of the account whose `storageKey` is [account], for a reply to the post [replyToId] and a quote
+ * of the post [quoteId], each null when there is none, wired to its view model. [onFinish] runs once the post
+ * is published and [onClose] when the reader leaves without sending. The view model comes from Hilt, with
+ * [account], [replyToId] and [quoteId] as its arguments, unless [viewModelFactory] is given; tests pass a
+ * factory of fakes.
  */
 @Composable
 public fun ComposeRoute(
@@ -29,9 +30,10 @@ public fun ComposeRoute(
     onFinish: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    quoteId: String? = null,
     viewModelFactory: ViewModelProvider.Factory? = null,
 ) {
-    val create = { factory: ComposeViewModel.Factory -> factory.create(account, replyToId) }
+    val create = { factory: ComposeViewModel.Factory -> factory.create(account, replyToId, quoteId) }
     val given = viewModelFactory?.let { viewModel<ComposeViewModel>(factory = it) }
     val viewModel = given ?: hiltViewModel(creationCallback = create)
     val state by viewModel.state.collectAsStateWithLifecycle()

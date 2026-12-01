@@ -76,8 +76,9 @@ class EntriesTest {
         root: NavKey? = null,
         sendResult: Outcome<Post> = Outcome.Success(SampleData.post()),
         profileAccountId: String = "1",
+        quoteId: String? = null,
     ) {
-        val composeFactory = composeViewModelFactory(sendResult)
+        val composeFactory = composeViewModelFactory(sendResult, quoteId)
         val settingsFactory = settingsViewModelFactory()
         val signInFactory = signInViewModelFactory(signInResult)
         val timelineFactory = timelineViewModelFactory(timelineKind)
@@ -251,6 +252,16 @@ class EntriesTest {
         showEntry(Compose("a", null))
         compose.onNodeWithText("> new post").assertIsDisplayed()
         compose.onNodeWithContentDescription("send").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `compose passes the quoted post's id to the composer`() {
+        showEntry(Compose("a", null, "q1"), quoteId = "q1")
+        compose.waitUntilAtLeastOneExists(
+            hasText("Hello quoted"),
+            timeoutMillis = WAIT_MILLIS,
+        )
+        compose.onNodeWithText("> quote").assertIsDisplayed()
     }
 
     @Test

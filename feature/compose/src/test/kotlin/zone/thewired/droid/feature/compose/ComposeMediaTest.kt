@@ -68,6 +68,7 @@ class ComposeMediaTest {
             ComposeViewModel(
                 account = key.storageKey,
                 replyToId = null,
+                quoteId = null,
                 sessions = sessions,
                 accounts = ComposeTestDoubles.FakeAccountRepository(listOf(account(limits = limits))),
                 reader = reader,

@@ -38,8 +38,9 @@ private const val LOG_TAG = "ComposeViewModel"
 
 /**
  * Holds the draft of one post of one account: its text, content warning and visibility, the post it
- * replies to, its media and poll, and whether it is being sent. It is built with the account's
- * `storageKey` and the id of the post to reply to, or null for a new post. Editing the media and the
+ * replies to or quotes, its media and poll, and whether it is being sent. It is built with the account's
+ * `storageKey`, the id of the post to reply to and the id of the post to quote, each null when there is
+ * none. Editing the media and the
  * poll is `ComposeViewModel.addMedia` and its siblings, in `ComposeMediaEditing.kt` and
  * `ComposePollEditing.kt`, which keeps this class small; files are read through [reader].
  */
@@ -49,23 +50,26 @@ public class ComposeViewModel
     constructor(
         @Assisted("account") account: String,
         @Assisted("replyToId") private val replyToId: String?,
+        @Assisted("quoteId") private val quoteId: String?,
         sessions: SessionProvider,
         accounts: AccountRepository,
         reader: MediaReader,
         private val log: LogSink,
     ) : ViewModel() {
-        /** Builds a view model for an account and an optional post to reply to; Hilt implements it. */
+        /** Builds a view model for an account and an optional post to reply to or quote; Hilt implements it. */
         @AssistedFactory
         public interface Factory {
-            /** The view model that writes as the account whose key is [account], replying to [replyToId] if set. */
+            /** The view model that writes as the account [account], replying to [replyToId] and quoting [quoteId]. */
             public fun create(
                 @Assisted("account") account: String,
                 @Assisted("replyToId") replyToId: String?,
+                @Assisted("quoteId") quoteId: String?,
             ): ComposeViewModel
         }
 
-        /** The draft; it starts out loading the reply target when there is one. */
-        internal val mutableState = MutableStateFlow(ComposeUiState(isLoadingReply = replyToId != null))
+        /** The draft; it starts out loading the reply target and the quoted post when there are any. */
+        internal val mutableState =
+            MutableStateFlow(ComposeUiState(isLoadingReply = replyToId != null, isLoadingQuote = quoteId != null))
 
         /** Where events wait until the screen collects them. */
         private val eventChannel = Channel<ComposeEvent>(Channel.BUFFERED)
@@ -144,7 +148,7 @@ public class ComposeViewModel
             }
         }
 
-        /** Applies the server's limits and, for a reply, loads the post being answered. */
+        /** Applies the server's limits and loads the posts being answered and quoted, when there are any. */
         private suspend fun prepare() {
             val stored = accountLookup.await()
             if (stored != null) {
@@ -157,6 +161,7 @@ public class ComposeViewModel
                 }
             }
             if (replyToId != null) loadReply(replyToId, stored?.handle)
+            if (quoteId != null) loadQuote(quoteId)
         }
 
         /** Loads the post [postId] and starts the draft as a reply to it, leaving [own] out of the mentions. */
@@ -164,20 +169,46 @@ public class ComposeViewModel
             postId: String,
             own: Handle?,
         ) {
-            val outcome =
-                sessionLookup.await()?.run { timelines.thread(postId) } ?: Outcome.Failure(SessionError.Unauthorized)
-            when (outcome) {
+            debug("reply target requested ($postId)")
+            when (val outcome = fetchPost(postId)) {
                 is Outcome.Success -> {
-                    mutableState.update { it.replyingTo(outcome.value.focus, own) }
+                    debug("reply target arrived")
+                    mutableState.update { it.replyingTo(outcome.value, own) }
                     prefillFields(mutableState.value)
                 }
 
                 is Outcome.Failure -> {
+                    debug("reply target failed: ${outcome.error::class.simpleName.orEmpty()}")
                     mutableState.update { it.copy(isLoadingReply = false) }
                     queue(ComposeEvent.ShowError(outcome.error))
                 }
             }
         }
+
+        /** Loads the post [postId] and makes it the post this draft quotes; the text is left alone. */
+        private suspend fun loadQuote(postId: String) {
+            debug("quoted post requested ($postId)")
+            when (val outcome = fetchPost(postId)) {
+                is Outcome.Success -> {
+                    debug("quoted post arrived")
+                    mutableState.update { it.copy(quoteOf = outcome.value, isLoadingQuote = false) }
+                }
+
+                is Outcome.Failure -> {
+                    debug("quoted post failed: ${outcome.error::class.simpleName.orEmpty()}")
+                    mutableState.update { it.copy(isLoadingQuote = false) }
+                    queue(ComposeEvent.ShowError(outcome.error))
+                }
+            }
+        }
+
+        /** The post [postId], as the focus of its thread; without a session the account counts as signed out. */
+        private suspend fun fetchPost(postId: String): Outcome<Post> =
+            when (val outcome = sessionLookup.await()?.run { timelines.thread(postId) }) {
+                null -> Outcome.Failure(SessionError.Unauthorized)
+                is Outcome.Success -> Outcome.Success(outcome.value.focus)
+                is Outcome.Failure -> outcome
+            }
 
         /** Writes the text and warning of [prefilled] into the fields that are still empty. */
         private fun prefillFields(prefilled: ComposeUiState) {

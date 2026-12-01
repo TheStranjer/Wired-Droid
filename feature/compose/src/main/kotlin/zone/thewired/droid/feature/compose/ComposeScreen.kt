@@ -20,6 +20,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -33,6 +34,7 @@ import zone.thewired.droid.core.designsystem.component.PromptHeader
 import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.ui.post.PostCard
+import zone.thewired.droid.core.ui.post.QuotedPostPreview
 import kotlin.time.Instant
 
 /** The space around the composer's content. */
@@ -43,8 +45,9 @@ private const val MIN_LINES = 6
 
 /**
  * The composer: a heading with a close button, the post being replied to, the optional content warning
- * and the text of the post, its media and poll, and a bottom bar. The text field is focused when the
- * screen opens. Failures show through [snackbar]; [now] is a parameter so the caller decides when ages tick.
+ * and the text of the post, the post being quoted, its media and poll, and a bottom bar. The text field is
+ * focused when the screen opens. Failures show through [snackbar]; [now] is a parameter so the caller decides
+ * when ages tick.
  */
 @Composable
 internal fun ComposeScreen(
@@ -67,12 +70,17 @@ internal fun ComposeScreen(
                 .safeDrawingPadding()
                 .imePadding(),
     ) {
-        ComposeTopRow(isReply = state.replyTo != null || state.isLoadingReply, onClose = actions.onClose)
+        ComposeTopRow(
+            title = state.heading(),
+            onClose = actions.onClose,
+        )
         Column(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = SCREEN_PADDING),
             verticalArrangement = Arrangement.spacedBy(SCREEN_PADDING),
         ) {
-            if (state.isLoadingReply) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            if (state.isLoadingReply || state.isLoadingQuote) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
             state.replyTo?.let { target -> PostCard(post = target, now = now, onAction = {}) }
             if (state.isSpoilerShown) {
                 OutlinedTextField(
@@ -89,6 +97,7 @@ internal fun ComposeScreen(
                 textStyle = MaterialTheme.typography.bodyLarge,
                 lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = MIN_LINES),
             )
+            state.quoteOf?.let { quoted -> QuotedPostPreview(post = quoted, now = now) }
             AttachmentList(state = state, actions = actions.media)
             state.poll?.let { poll -> PollEditor(poll = poll, limits = state.limits, actions = actions.poll) }
         }
@@ -97,10 +106,10 @@ internal fun ComposeScreen(
     }
 }
 
-/** The heading, which says whether this is a reply, and the button that closes the composer. */
+/** The heading [title] and the button that closes the composer. */
 @Composable
 private fun ComposeTopRow(
-    isReply: Boolean,
+    title: String,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -109,9 +118,21 @@ private fun ComposeTopRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PromptHeader(
-            title = stringResource(if (isReply) R.string.compose_reply_header else R.string.compose_header),
+            title = title,
             modifier = Modifier.weight(1f),
         )
         GlyphButton(glyph = Glyph.Close, label = stringResource(R.string.compose_close), onClick = onClose)
     }
 }
+
+/** The heading that says whether this draft is a quote, a reply or a new post. */
+@Composable
+@ReadOnlyComposable
+private fun ComposeUiState.heading(): String =
+    stringResource(
+        when {
+            quoteOf != null || isLoadingQuote -> R.string.compose_quote_header
+            replyTo != null || isLoadingReply -> R.string.compose_reply_header
+            else -> R.string.compose_header
+        },
+    )
