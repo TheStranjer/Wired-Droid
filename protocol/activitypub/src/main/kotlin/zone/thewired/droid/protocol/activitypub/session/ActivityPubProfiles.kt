@@ -1,21 +1,30 @@
 package zone.thewired.droid.protocol.activitypub.session
 
+import io.ktor.client.request.forms.formData
+import io.ktor.http.content.PartData
 import io.ktor.http.encodeURLPathPart
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonElement
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Profile
 import zone.thewired.droid.core.model.Relationship
 import zone.thewired.droid.core.protocol.session.Cursor
+import zone.thewired.droid.core.protocol.session.EditableProfile
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.ProfileApi
+import zone.thewired.droid.core.protocol.session.ProfileEdit
+import zone.thewired.droid.core.protocol.session.ProfileFieldEdit
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.map
 import zone.thewired.droid.protocol.activitypub.api.ApiClient
+import zone.thewired.droid.protocol.activitypub.api.ApiJson
 import zone.thewired.droid.protocol.activitypub.api.Response
 import zone.thewired.droid.protocol.activitypub.api.entity.AccountEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.RelationshipEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.StatusEntity
+import zone.thewired.droid.protocol.activitypub.api.unreadableAnswer
 import zone.thewired.droid.protocol.activitypub.api.withCursor
 import zone.thewired.droid.protocol.activitypub.mapping.toPost
 import zone.thewired.droid.protocol.activitypub.mapping.toProfile
@@ -26,6 +35,15 @@ private const val PAGE_SIZE = "20"
 
 /** The start of every path that concerns one account. */
 private const val ACCOUNTS_PATH = "/api/v1/accounts"
+
+/** The path that answers the signed-in account, with its plain-text source. */
+private const val VERIFY_PATH = "/api/v1/accounts/verify_credentials"
+
+/** The path that saves the signed-in account's profile. */
+private const val UPDATE_PATH = "/api/v1/accounts/update_credentials"
+
+/** The status an unreadable update answer is reported with; updates answer 200. */
+private const val UPDATE_STATUS = 200
 
 /** Profiles and following through the Mastodon client API. */
 internal class ActivityPubProfiles(
@@ -41,6 +59,15 @@ internal class ActivityPubProfiles(
         api
             .get<AccountEntity>(path = "$ACCOUNTS_PATH/${accountId.encodeURLPathPart()}")
             .map { it.body.toProfile(localHost) }
+
+    override suspend fun editableProfile(): Outcome<EditableProfile> =
+        api.get<AccountEntity>(path = VERIFY_PATH).map { it.body.toEditableProfile() }
+
+    override suspend fun updateProfile(edit: ProfileEdit): Outcome<Profile> =
+        when (val answer = api.patchMultipart(path = UPDATE_PATH, parts = edit.toParts())) {
+            is Outcome.Failure -> answer
+            is Outcome.Success -> answer.value.body.toUpdatedProfile(localHost)
+        }
 
     override suspend fun posts(
         accountId: String,
@@ -82,6 +109,35 @@ internal class ActivityPubProfiles(
             .map { it.body.toRelationship() }
     }
 }
+
+/** The account's profile as its owner typed it: plain-text bio and fields, empty when the server sent no source. */
+private fun AccountEntity.toEditableProfile(): EditableProfile =
+    EditableProfile(
+        displayName = displayName,
+        note = source?.note.orEmpty(),
+        fields = source?.fields.orEmpty().map { ProfileFieldEdit(name = it.name, value = it.value) },
+    )
+
+/** The multipart form that saves this edit; the field slots count up from 0 and the images are sent only when given. */
+private fun ProfileEdit.toParts(): List<PartData> =
+    formData {
+        append(key = "display_name", value = displayName)
+        append(key = "note", value = note)
+        fields.forEachIndexed { index, field ->
+            append(key = "fields_attributes[$index][name]", value = field.name)
+            append(key = "fields_attributes[$index][value]", value = field.value)
+        }
+        avatar?.let { appendFile(key = "avatar", upload = it) }
+        header?.let { appendFile(key = "header", upload = it) }
+    }
+
+/** The profile the update answer [this] describes, or a failure when it is not an account. */
+private fun JsonElement.toUpdatedProfile(localHost: String): Outcome<Profile> =
+    try {
+        Outcome.Success(ApiJson.decodeFromJsonElement(AccountEntity.serializer(), this).toProfile(localHost))
+    } catch (ignored: SerializationException) {
+        Outcome.Failure(unreadableAnswer(status = UPDATE_STATUS))
+    }
 
 /** This answer as a page of posts, with the paging cursors the server sent. */
 private fun Response<List<StatusEntity>>.toPage(localHost: String): Page<Post> =

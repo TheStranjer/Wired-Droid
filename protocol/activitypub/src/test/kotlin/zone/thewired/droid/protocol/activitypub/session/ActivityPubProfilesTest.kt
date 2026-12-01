@@ -1,12 +1,19 @@
 package zone.thewired.droid.protocol.activitypub.session
 
+import io.ktor.client.engine.mock.toByteArray
+import io.ktor.client.request.HttpRequestData
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import zone.thewired.droid.core.model.Relationship
 import zone.thewired.droid.core.protocol.session.Cursor
+import zone.thewired.droid.core.protocol.session.EditableProfile
+import zone.thewired.droid.core.protocol.session.MediaUpload
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
+import zone.thewired.droid.core.protocol.session.ProfileEdit
+import zone.thewired.droid.core.protocol.session.ProfileFieldEdit
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.testing.Fixtures
 import zone.thewired.droid.protocol.activitypub.api.ApiJson
@@ -19,6 +26,9 @@ import zone.thewired.droid.protocol.activitypub.session.MockServer.MockAnswer
 import zone.thewired.droid.protocol.activitypub.session.MockServer.MockApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 class ActivityPubProfilesTest {
     private val accountId = "109301234567890456"
@@ -53,6 +63,145 @@ class ActivityPubProfilesTest {
         runTest {
             val (_, profiles) = profiles(accountPath to MockAnswer(body = "", status = HttpStatusCode.NotFound))
             assertEquals(Outcome.Failure(SessionError.NotFound), profiles.profile(accountId))
+        }
+
+    @Test
+    fun `editableProfile reads the plain note and fields from the source`() =
+        runTest {
+            val (mock, profiles) =
+                profiles(VERIFY_PATH to MockAnswer(body = Fixtures.read("api/verify-credentials.json")))
+            val expected =
+                EditableProfile(
+                    displayName = "Ada",
+                    note = "Writes compilers & bad puns.\nSecond line",
+                    fields =
+                        listOf(
+                            ProfileFieldEdit(name = "Website", value = "https://ada.example"),
+                            ProfileFieldEdit(name = "Pronouns", value = "she/her"),
+                        ),
+                )
+            assertEquals(Outcome.Success(expected), profiles.editableProfile())
+            assertEquals(HttpMethod.Get, mock.requests.single().method)
+        }
+
+    @Test
+    fun `editableProfile without a source has an empty note and no fields`() =
+        runTest {
+            val (_, profiles) = profiles(VERIFY_PATH to MockAnswer(body = Fixtures.read("api/account.json")))
+            val expected = EditableProfile(displayName = "Ada :wave:", note = "", fields = emptyList())
+            assertEquals(Outcome.Success(expected), profiles.editableProfile())
+        }
+
+    @Test
+    fun `editableProfile passes a failure through`() =
+        runTest {
+            val failing = MockAnswer(body = "", status = HttpStatusCode.Unauthorized)
+            val (_, profiles) = profiles(VERIFY_PATH to failing)
+            assertEquals(Outcome.Failure(SessionError.Unauthorized), profiles.editableProfile())
+        }
+
+    @Test
+    fun `updateProfile patches the text parts and the fields in order and maps the answer`() =
+        runTest {
+            val body = Fixtures.read("api/verify-credentials.json")
+            val (mock, profiles) = profiles(UPDATE_PATH to MockAnswer(body = body))
+            val edit =
+                ProfileEdit(
+                    displayName = "Ada L",
+                    note = "line one\nline two",
+                    fields =
+                        listOf(
+                            ProfileFieldEdit(name = "Website", value = "https://ada.example"),
+                            ProfileFieldEdit(name = "", value = ""),
+                        ),
+                )
+            val expected = ApiJson.decodeFromString<AccountEntity>(body).toProfile(SAMPLE_HOST)
+            assertEquals(Outcome.Success(expected), profiles.updateProfile(edit))
+            val request = mock.requests.single()
+            assertEquals(HttpMethod.Patch, request.method)
+            assertEquals(UPDATE_PATH, request.url.encodedPath)
+            val text = bodyText(request)
+            assertEquals(
+                listOf(
+                    "display_name",
+                    "note",
+                    "fields_attributes[0][name]",
+                    "fields_attributes[0][value]",
+                    "fields_attributes[1][name]",
+                    "fields_attributes[1][value]",
+                ),
+                partNames(text),
+            )
+            assertTrue(text.contains("Ada L"), text)
+            assertTrue(text.contains("line one\nline two"), text)
+            assertTrue(text.contains("https://ada.example"), text)
+        }
+
+    @Test
+    fun `updateProfile sends the avatar and header as files with their types`() =
+        runTest {
+            val (mock, profiles) =
+                profiles(UPDATE_PATH to MockAnswer(body = Fixtures.read("api/verify-credentials.json")))
+            val edit =
+                ProfileEdit(
+                    displayName = "Ada",
+                    note = "",
+                    fields = emptyList(),
+                    avatar =
+                        MediaUpload(
+                            fileName = "me.png",
+                            mimeType = "image/png",
+                            description = "",
+                            bytes = "PNGDATA".toByteArray(),
+                        ),
+                    header =
+                        MediaUpload(
+                            fileName = "wide.jpg",
+                            mimeType = "image/jpeg",
+                            description = "",
+                            bytes = "JPGDATA".toByteArray(),
+                        ),
+                )
+            assertIs<Outcome.Success<*>>(profiles.updateProfile(edit))
+            val text = bodyText(mock.requests.single())
+            assertEquals(listOf("display_name", "note", "avatar", "header"), partNames(text))
+            assertTrue(text.contains("filename=me.png"), text)
+            assertTrue(text.contains("${HttpHeaders.ContentType}: image/png"), text)
+            assertTrue(text.contains("PNGDATA"), text)
+            assertTrue(text.contains("filename=wide.jpg"), text)
+            assertTrue(text.contains("${HttpHeaders.ContentType}: image/jpeg"), text)
+            assertTrue(text.contains("JPGDATA"), text)
+        }
+
+    @Test
+    fun `updateProfile leaves out the images when there are none`() =
+        runTest {
+            val (mock, profiles) =
+                profiles(UPDATE_PATH to MockAnswer(body = Fixtures.read("api/verify-credentials.json")))
+            assertIs<Outcome.Success<*>>(
+                profiles.updateProfile(ProfileEdit(displayName = "Ada", note = "", fields = emptyList())),
+            )
+            val text = bodyText(mock.requests.single())
+            assertEquals(listOf("display_name", "note"), partNames(text))
+            assertFalse(text.contains("filename"), text)
+        }
+
+    @Test
+    fun `updateProfile maps a rejected edit to the server's message`() =
+        runTest {
+            val failing =
+                MockAnswer(body = """{"error": "Validation failed"}""", status = HttpStatusCode.UnprocessableEntity)
+            val (_, profiles) = profiles(UPDATE_PATH to failing)
+            val edit = ProfileEdit(displayName = "Ada", note = "", fields = emptyList())
+            assertEquals(Outcome.Failure(SessionError.Server(422, "Validation failed")), profiles.updateProfile(edit))
+        }
+
+    @Test
+    fun `updateProfile reports an answer that is not an account`() =
+        runTest {
+            val (_, profiles) = profiles(UPDATE_PATH to MockAnswer(body = """{"ok":true}"""))
+            val edit = ProfileEdit(displayName = "Ada", note = "", fields = emptyList())
+            assertEquals(Outcome.Failure(SessionError.Server(200, "unreadable answer")), profiles.updateProfile(edit))
         }
 
     @Test
@@ -146,4 +295,18 @@ class ActivityPubProfilesTest {
             val (_, profiles) = profiles("$accountPath/follow" to failing)
             assertEquals(Outcome.Failure(SessionError.Unauthorized), profiles.setFollowing(accountId, follow = true))
         }
+
+    private suspend fun bodyText(request: HttpRequestData): String =
+        request.body
+            .toByteArray()
+            .toString(Charsets.ISO_8859_1)
+            .replace("\"", "")
+
+    private fun partNames(text: String): List<String> =
+        Regex("""(?<=[ ;])name=([^\r\n;]+)""").findAll(text).map { it.groupValues[1] }.toList()
+
+    private companion object {
+        const val VERIFY_PATH = "/api/v1/accounts/verify_credentials"
+        const val UPDATE_PATH = "/api/v1/accounts/update_credentials"
+    }
 }
