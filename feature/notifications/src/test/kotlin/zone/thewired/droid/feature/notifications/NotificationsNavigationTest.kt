@@ -18,6 +18,7 @@ class NotificationsNavigationTest {
             onOpenProfile = { went += "profile $it" },
             onOpenMedia = { postId, index -> went += "media $postId $index" },
             onReply = { went += "reply $it" },
+            onQuote = { went += "quote $it" },
             onOpenHashtag = { went += "hashtag $it" },
         )
 
@@ -29,10 +30,11 @@ class NotificationsNavigationTest {
                 NotificationsEvent.OpenProfile("2"),
                 NotificationsEvent.OpenMedia("3", 4),
                 NotificationsEvent.Reply("5"),
+                NotificationsEvent.Quote("9"),
                 NotificationsEvent.OpenHashtag("wired"),
             )
         assertTrue(events.all { navigation.handle(it) })
-        assertEquals(listOf("thread 1", "profile 2", "media 3 4", "reply 5", "hashtag wired"), went)
+        assertEquals(listOf("thread 1", "profile 2", "media 3 4", "reply 5", "quote 9", "hashtag wired"), went)
     }
 
     @Test
@@ -60,5 +62,13 @@ class NotificationsNavigationTest {
         assertFalse(navigation.handle(NotificationsEvent.OpenUrl("https://x.example/p")))
         assertFalse(navigation.handle(NotificationsEvent.ShowError(SessionError.NotFound)))
         assertEquals(emptyList(), went)
+    }
+
+    @Test
+    fun `quoting a post starts a quote of it`() {
+        assertEquals(
+            NotificationsEvent.Quote(postId = "1"),
+            PostAction.Quote.toNavigationEvent(SampleData.post("1")),
+        )
     }
 }

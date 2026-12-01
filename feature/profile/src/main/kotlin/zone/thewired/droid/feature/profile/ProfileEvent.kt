@@ -30,6 +30,12 @@ public sealed interface ProfileEvent {
         val postId: String,
     ) : ProfileEvent
 
+    /** Start a post that quotes a post. */
+    public data class Quote(
+        /** The server's id for the post to quote. */
+        val postId: String,
+    ) : ProfileEvent
+
     /** Open a web address outside the app. */
     public data class OpenUrl(
         /** The address to open. */

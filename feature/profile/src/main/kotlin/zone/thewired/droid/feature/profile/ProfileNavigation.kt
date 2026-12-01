@@ -10,6 +10,8 @@ public data class ProfileNavigation(
     val onOpenMedia: (postId: String, index: Int) -> Unit,
     /** Opens the composer, as a reply to the post with this id or, with null, as a new post. */
     val onCompose: (replyToId: String?) -> Unit,
+    /** Opens the composer to quote the post with this id. */
+    val onQuote: (postId: String) -> Unit,
     /** Opens the timeline of this hashtag, given without its leading `#`. */
     val onOpenHashtag: (name: String) -> Unit,
 )
@@ -21,6 +23,7 @@ internal fun ProfileNavigation.handle(event: ProfileEvent): Boolean {
         is ProfileEvent.OpenProfile -> onOpenProfile(event.accountId)
         is ProfileEvent.OpenMedia -> onOpenMedia(event.postId, event.index)
         is ProfileEvent.Reply -> onCompose(event.postId)
+        is ProfileEvent.Quote -> onQuote(event.postId)
         is ProfileEvent.OpenHashtag -> onOpenHashtag(event.name)
         is ProfileEvent.OpenUrl, is ProfileEvent.ShowError -> return false
     }

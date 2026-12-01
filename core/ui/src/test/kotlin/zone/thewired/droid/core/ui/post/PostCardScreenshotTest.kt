@@ -131,6 +131,28 @@ class PostCardScreenshotTest {
     }
 
     @Test
+    fun `draws the quote button in every theme`() {
+        var theme by mutableStateOf(ThemeName.Wired)
+        compose.setContent {
+            WiredTheme(theme) {
+                Box(Modifier.background(WiredTheme.colors.background)) {
+                    CompositionLocalProvider(
+                        LocalAccountCapabilities provides
+                            Capabilities(setOf(Capability.EmojiReactions, Capability.QuotePosting)),
+                    ) {
+                        PostCard(post = PostFixtures.post(), now = PostFixtures.now, onAction = {})
+                    }
+                }
+            }
+        }
+        ThemeName.entries.forEach { next ->
+            theme = next
+            compose.waitForIdle()
+            compose.onRoot().captureRoboImage("build/outputs/roborazzi/PostCardQuoteButton_${next.name}.png")
+        }
+    }
+
+    @Test
     fun `draws a quote post`() = capture(PostFixtures.quoting(Quote.Shown(PostFixtures.quoted())))
 
     @Test

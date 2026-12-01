@@ -421,6 +421,7 @@ class ProfileViewModelTest {
             viewModel.onPostAction(first, PostAction.OpenThread)
             viewModel.onPostAction(first, PostAction.OpenAuthor(first.author))
             viewModel.onPostAction(second, PostAction.Reply)
+            viewModel.onPostAction(second, PostAction.Quote)
             viewModel.onPostAction(second, PostAction.OpenMedia(index = 1))
             runCurrent()
             assertEquals(
@@ -428,6 +429,7 @@ class ProfileViewModelTest {
                     ProfileEvent.OpenThread("1"),
                     ProfileEvent.OpenProfile(first.author.id),
                     ProfileEvent.Reply("2"),
+                    ProfileEvent.Quote("2"),
                     ProfileEvent.OpenMedia("2", 1),
                 ),
                 events,

@@ -10,6 +10,8 @@ public data class SearchNavigation(
     val onOpenMedia: (postId: String, index: Int) -> Unit,
     /** Opens the composer, as a reply to the post with this id or, with null, as a new post. */
     val onCompose: (replyToId: String?) -> Unit,
+    /** Opens the composer to quote the post with this id. */
+    val onQuote: (postId: String) -> Unit,
     /** Opens the timeline of this hashtag, given without its leading `#`. */
     val onOpenHashtag: (name: String) -> Unit,
 )
@@ -21,6 +23,7 @@ internal fun SearchNavigation.handle(event: SearchEvent): Boolean {
         is SearchEvent.OpenProfile -> onOpenProfile(event.accountId)
         is SearchEvent.OpenMedia -> onOpenMedia(event.postId, event.index)
         is SearchEvent.Reply -> onCompose(event.postId)
+        is SearchEvent.Quote -> onQuote(event.postId)
         is SearchEvent.OpenHashtag -> onOpenHashtag(event.name)
         is SearchEvent.OpenUrl, is SearchEvent.ShowError -> return false
     }

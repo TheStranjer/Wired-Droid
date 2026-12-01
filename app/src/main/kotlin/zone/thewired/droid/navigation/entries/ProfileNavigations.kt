@@ -18,5 +18,6 @@ internal fun profileNavigation(
         onOpenProfile = { accountId -> navigator.open(Profile(account = account, accountId = accountId)) },
         onOpenMedia = { postId, index -> navigator.open(Media(account = account, postId = postId, index = index)) },
         onCompose = { replyToId -> navigator.open(Compose(account = account, replyToId = replyToId)) },
+        onQuote = { postId -> navigator.open(Compose(account = account, quoteId = postId)) },
         onOpenHashtag = { name -> navigator.open(Hashtag(account = account, name = name)) },
     )

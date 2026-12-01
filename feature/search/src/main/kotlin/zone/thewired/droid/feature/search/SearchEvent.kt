@@ -30,6 +30,12 @@ public sealed interface SearchEvent {
         val postId: String,
     ) : SearchEvent
 
+    /** Start a post that quotes a post. */
+    public data class Quote(
+        /** The server's id for the post to quote. */
+        val postId: String,
+    ) : SearchEvent
+
     /** Open a web address outside the app. */
     public data class OpenUrl(
         /** The address to open. */

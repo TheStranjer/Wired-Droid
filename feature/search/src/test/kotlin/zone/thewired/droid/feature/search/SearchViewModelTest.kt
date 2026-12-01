@@ -426,6 +426,7 @@ class SearchViewModelTest {
             viewModel.onPostAction(post, PostAction.OpenThread)
             viewModel.onPostAction(post, PostAction.OpenAuthor(post.author))
             viewModel.onPostAction(post, PostAction.Reply)
+            viewModel.onPostAction(post, PostAction.Quote)
             viewModel.onPostAction(post, PostAction.OpenMedia(index = 1))
             runCurrent()
             assertEquals(
@@ -433,6 +434,7 @@ class SearchViewModelTest {
                     SearchEvent.OpenThread(post.id),
                     SearchEvent.OpenProfile(post.author.id),
                     SearchEvent.Reply(post.id),
+                    SearchEvent.Quote(post.id),
                     SearchEvent.OpenMedia(post.id, 1),
                 ),
                 events,

@@ -27,4 +27,12 @@ class PostActionEventsTest {
             PostAction.OpenQuoted(postId = "q1").toNavigationEvent(post),
         )
     }
+
+    @Test
+    fun `quoting a post starts a quote of it`() {
+        assertEquals(
+            ThreadEvent.Quote(postId = "1"),
+            PostAction.Quote.toNavigationEvent(SampleData.post("1")),
+        )
+    }
 }

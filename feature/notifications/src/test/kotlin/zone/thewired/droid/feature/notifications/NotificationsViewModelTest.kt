@@ -263,6 +263,7 @@ class NotificationsViewModelTest {
             viewModel.onPostAction(first, PostAction.OpenThread)
             viewModel.onPostAction(first, PostAction.OpenAuthor(first.author))
             viewModel.onPostAction(second, PostAction.Reply)
+            viewModel.onPostAction(second, PostAction.Quote)
             viewModel.onPostAction(second, PostAction.OpenMedia(index = 1))
             runCurrent()
             assertEquals(
@@ -270,6 +271,7 @@ class NotificationsViewModelTest {
                     NotificationsEvent.OpenThread("1"),
                     NotificationsEvent.OpenProfile(first.author.id),
                     NotificationsEvent.Reply("2"),
+                    NotificationsEvent.Quote("2"),
                     NotificationsEvent.OpenMedia("2", 1),
                 ),
                 events,

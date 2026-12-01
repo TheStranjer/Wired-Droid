@@ -10,6 +10,8 @@ public data class ThreadNavigation(
     val onOpenMedia: (postId: String, index: Int) -> Unit,
     /** Opens the composer as a reply to the post with this id. */
     val onReply: (postId: String) -> Unit,
+    /** Opens the composer to quote the post with this id. */
+    val onQuote: (postId: String) -> Unit,
     /** Opens the timeline of this hashtag, given without its leading `#`. */
     val onOpenHashtag: (name: String) -> Unit,
 )
@@ -21,6 +23,7 @@ internal fun ThreadNavigation.handle(event: ThreadEvent): Boolean {
         is ThreadEvent.OpenProfile -> onOpenProfile(event.accountId)
         is ThreadEvent.OpenMedia -> onOpenMedia(event.postId, event.index)
         is ThreadEvent.Reply -> onReply(event.postId)
+        is ThreadEvent.Quote -> onQuote(event.postId)
         is ThreadEvent.OpenHashtag -> onOpenHashtag(event.name)
         is ThreadEvent.OpenUrl, is ThreadEvent.ShowError -> return false
     }

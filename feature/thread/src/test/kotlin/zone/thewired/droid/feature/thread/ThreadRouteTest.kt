@@ -47,6 +47,7 @@ class ThreadRouteTest {
             onOpenProfile = { went += "profile $it" },
             onOpenMedia = { postId, index -> went += "media $postId $index" },
             onReply = { went += "reply $it" },
+            onQuote = { went += "quote $it" },
             onOpenHashtag = { went += "hashtag $it" },
         )
 
