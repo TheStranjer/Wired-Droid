@@ -16,11 +16,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -35,7 +40,7 @@ import androidx.navigation3.runtime.NavKey
 import zone.thewired.droid.R
 import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.designsystem.component.Avatar
-import zone.thewired.droid.core.designsystem.component.BracketButton
+import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.navigation.Chat
 import zone.thewired.droid.navigation.Compose
@@ -51,6 +56,9 @@ import zone.thewired.droid.navigation.SignIn
 /** The size of the active account's avatar in the top bar. */
 private val TOP_BAR_AVATAR = 24.dp
 
+/** The side of a tab's icon. */
+private val TAB_ICON_SIZE = 24.dp
+
 /** The height every touch target has at least. */
 private val TARGET_HEIGHT = 48.dp
 
@@ -58,6 +66,8 @@ private val TARGET_HEIGHT = 48.dp
 private data class ShellTab(
     /** The button's label. */
     @StringRes val label: Int,
+    /** The icon drawn for the tab. */
+    val glyph: Glyph,
     /** Where the button leads; the tab is current when this is the screen shown. */
     val target: NavKey,
 )
@@ -152,11 +162,19 @@ private fun ShellBottomBar(
     val storageKey = account.key.storageKey
     val tabs =
         listOf(
-            ShellTab(label = R.string.tab_home, target = Home(storageKey)),
-            ShellTab(label = R.string.tab_notifications, target = Notifications(storageKey)),
-            ShellTab(label = R.string.tab_search, target = Search(storageKey)),
-            ShellTab(label = R.string.tab_messages, target = DirectMessages(storageKey)),
-            ShellTab(label = R.string.tab_me, target = Profile(account = storageKey, accountId = account.key.userId)),
+            ShellTab(label = R.string.tab_home, glyph = Glyph.Home, target = Home(storageKey)),
+            ShellTab(
+                label = R.string.tab_notifications,
+                glyph = Glyph.Notifications,
+                target = Notifications(storageKey),
+            ),
+            ShellTab(label = R.string.tab_search, glyph = Glyph.Search, target = Search(storageKey)),
+            ShellTab(label = R.string.tab_messages, glyph = Glyph.Messages, target = DirectMessages(storageKey)),
+            ShellTab(
+                label = R.string.tab_me,
+                glyph = Glyph.Account,
+                target = Profile(account = storageKey, accountId = account.key.userId),
+            ),
         )
     Column(
         modifier =
@@ -168,14 +186,46 @@ private fun ShellBottomBar(
                 ),
     ) {
         HorizontalDivider(thickness = 1.dp, color = WiredTheme.colors.borderIdle)
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        Row(modifier = Modifier.fillMaxWidth()) {
             tabs.forEach { tab ->
-                BracketButton(
-                    label = stringResource(tab.label),
+                TabButton(
+                    tab = tab,
+                    isCurrent = currentKey == tab.target,
                     onClick = { navigator.switchTab(tab.target) },
-                    isActive = currentKey == tab.target,
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
+    }
+}
+
+/** One tab of the bottom bar: its icon over a small label, announced as a selectable tab. */
+@Composable
+private fun TabButton(
+    tab: ShellTab,
+    isCurrent: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier =
+            modifier
+                .minimumInteractiveComponentSize()
+                .selectable(selected = isCurrent, role = Role.Tab, onClick = onClick)
+                .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            painter = painterResource(tab.glyph.drawable),
+            contentDescription = null,
+            modifier = Modifier.size(TAB_ICON_SIZE),
+            tint = if (isCurrent) WiredTheme.colors.borderFocus else WiredTheme.colors.iconIdle,
+        )
+        Text(
+            text = stringResource(tab.label),
+            style = MaterialTheme.typography.labelSmall,
+            color = if (isCurrent) WiredTheme.colors.borderFocus else WiredTheme.colors.barForeground,
+            maxLines = 1,
+        )
     }
 }

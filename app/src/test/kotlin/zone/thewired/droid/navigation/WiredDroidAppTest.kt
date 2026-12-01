@@ -3,7 +3,7 @@ package zone.thewired.droid.navigation
 import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -37,8 +37,8 @@ class WiredDroidAppTest {
     private val notificationsFactory = notificationsViewModelFactory()
     private val profileFactory = profileViewModelFactory()
 
-    /** The bottom bar's button with this name; the timeline's own `home` button comes before it. */
-    private fun tab(name: String) = compose.onAllNodesWithContentDescription(name).onLast()
+    /** The bottom bar's tab with this label; any same-named screen content comes before it. */
+    private fun tab(name: String) = compose.onAllNodesWithText(name).onLast()
 
     private fun show(state: ShellUiState = shellState(listOf(account("1")))) {
         compose.setContent {

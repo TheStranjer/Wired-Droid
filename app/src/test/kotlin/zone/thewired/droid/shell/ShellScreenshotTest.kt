@@ -77,7 +77,7 @@ class ShellScreenshotTest {
         show(shellState(listOf(account("1"))))
         compose.onNodeWithText("Hello timeline").assertIsDisplayed()
         compose.onNodeWithText("@user1@example.social").assertIsDisplayed()
-        listOf("[home]", "[notifs]", "[search]", "[dms]", "[me]").forEach {
+        listOf("home", "notifs", "search", "dms", "me").forEach {
             compose.onAllNodesWithText(it).onLast().assertIsDisplayed()
         }
         compose.onRoot().captureRoboImage()
@@ -99,7 +99,7 @@ class ShellScreenshotTest {
             }
         }
         compose.onNodeWithText("> new post").assertIsDisplayed()
-        compose.onNodeWithText("[home]").assertDoesNotExist()
+        compose.onNodeWithText("home").assertDoesNotExist()
         compose.onNodeWithText("@user1@example.social").assertDoesNotExist()
         compose.onRoot().captureRoboImage()
     }
@@ -142,7 +142,7 @@ class ShellScreenshotTest {
         openSwitcher()
         compose.onNodeWithText("add account").performClick()
         compose.onNodeWithText("> connect to your server").assertIsDisplayed()
-        compose.onNodeWithText("[home]").assertDoesNotExist()
+        compose.onNodeWithText("home").assertDoesNotExist()
     }
 
     @Test
@@ -157,7 +157,7 @@ class ShellScreenshotTest {
     fun `shows the sign in screen without bars when signed out`() {
         show(shellState(accounts = emptyList()))
         compose.onNodeWithText("> connect to your server").assertIsDisplayed()
-        compose.onNodeWithText("[home]").assertDoesNotExist()
+        compose.onNodeWithText("home").assertDoesNotExist()
         compose.onRoot().captureRoboImage()
     }
 
@@ -165,7 +165,7 @@ class ShellScreenshotTest {
     fun `shows only the background while loading`() {
         show(shellState(accounts = emptyList()).copy(isLoading = true))
         compose.onNodeWithText("> connect to your server").assertDoesNotExist()
-        compose.onNodeWithText("[home]").assertDoesNotExist()
+        compose.onNodeWithText("home").assertDoesNotExist()
         compose.onRoot().captureRoboImage()
     }
 
@@ -173,7 +173,7 @@ class ShellScreenshotTest {
     fun `starts over at the new account's home when the active account changes`() {
         val second = account("2")
         show(shellState(listOf(account("1"), second)))
-        compose.onNodeWithText("[notifs]").performClick()
+        compose.onNodeWithText("notifs").performClick()
         compose.onNodeWithText("Lain followed you").assertIsDisplayed()
         compose.runOnIdle { state.value = state.value.copy(active = second) }
         compose.onNodeWithText("Hello timeline").assertIsDisplayed()

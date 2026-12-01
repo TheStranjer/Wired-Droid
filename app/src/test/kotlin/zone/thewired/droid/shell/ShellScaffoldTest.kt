@@ -2,11 +2,21 @@ package zone.thewired.droid.shell
 
 import android.app.Application
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
 import androidx.navigation3.runtime.NavKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -21,7 +31,9 @@ import zone.thewired.droid.navigation.Compose
 import zone.thewired.droid.navigation.Home
 import zone.thewired.droid.navigation.Media
 import zone.thewired.droid.navigation.Navigator
+import zone.thewired.droid.navigation.Search
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 @RunWith(AndroidJUnit4::class)
 @Config(application = Application::class)
@@ -31,20 +43,25 @@ class ShellScaffoldTest {
 
     private val active = account("1")
     private val storageKey = active.key.storageKey
-    private val tabLabels = listOf("[home]", "[notifs]", "[search]", "[dms]", "[me]")
+    private val tabLabels = listOf("home", "notifs", "search", "dms", "me")
     private val handle = "@user1@example.social"
     private val currentKey = mutableStateOf<NavKey>(Home(storageKey))
 
-    private fun show() {
+    private val backStack = mutableListOf<NavKey>(Home(storageKey))
+
+    private fun show(fontScale: Float = 1f) {
         compose.setContent {
-            WiredTheme {
-                ShellScaffold(
-                    state = shellState(listOf(active)),
-                    navigator = Navigator(mutableListOf(currentKey.value)),
-                    currentKey = currentKey.value,
-                    actions = AccountActions(onSwitchAccount = {}, onSignOut = {}),
-                ) {
-                    Text("content")
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                WiredTheme {
+                    ShellScaffold(
+                        state = shellState(listOf(active)),
+                        navigator = Navigator(backStack),
+                        currentKey = currentKey.value,
+                        actions = AccountActions(onSwitchAccount = {}, onSignOut = {}),
+                    ) {
+                        Text("content")
+                    }
                 }
             }
         }
@@ -55,6 +72,30 @@ class ShellScaffoldTest {
         show()
         compose.onNodeWithText("content").assertIsDisplayed()
         compose.onNodeWithText(handle).assertIsDisplayed()
+        tabLabels.forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+    }
+
+    @Test
+    fun `draws every tab as a tab and marks only the current one selected`() {
+        show()
+        tabLabels.forEach {
+            compose.onNodeWithText(it).assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+        }
+        compose.onNodeWithText("home").assertIsSelected()
+        tabLabels.drop(1).forEach { compose.onNodeWithText(it).assertIsNotSelected() }
+    }
+
+    @Test
+    fun `switches to search when its tab is tapped`() {
+        show()
+        compose.onNodeWithText("search").performClick()
+        assertEquals(listOf(Home(storageKey), Search(storageKey)), backStack.toList())
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp")
+    fun `shows all five tab labels at 130 percent font scale`() {
+        show(fontScale = 1.3f)
         tabLabels.forEach { compose.onNodeWithText(it).assertIsDisplayed() }
     }
 
