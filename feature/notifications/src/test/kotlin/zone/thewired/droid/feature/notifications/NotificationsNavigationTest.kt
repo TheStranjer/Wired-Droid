@@ -48,6 +48,14 @@ class NotificationsNavigationTest {
     }
 
     @Test
+    fun `opening the quoted post opens its thread`() {
+        assertEquals(
+            NotificationsEvent.OpenThread(postId = "q1"),
+            PostAction.OpenQuoted(postId = "q1").toNavigationEvent(SampleData.post("1")),
+        )
+    }
+
+    @Test
     fun `leaves web addresses and failures to the screen`() {
         assertFalse(navigation.handle(NotificationsEvent.OpenUrl("https://x.example/p")))
         assertFalse(navigation.handle(NotificationsEvent.ShowError(SessionError.NotFound)))

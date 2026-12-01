@@ -3,6 +3,7 @@ package zone.thewired.droid.feature.profile
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.core.ui.post.PostAction
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class PostActionEventsTest {
@@ -17,5 +18,13 @@ class PostActionEventsTest {
             PostAction.ToggleReaction(emoji = "👍", url = null),
             PostAction.Vote(choices = listOf(0)),
         ).forEach { action -> assertNull(action.toNavigationEvent(post)) }
+    }
+
+    @Test
+    fun `opening the quoted post opens its thread`() {
+        assertEquals(
+            ProfileEvent.OpenThread(postId = "q1"),
+            PostAction.OpenQuoted(postId = "q1").toNavigationEvent(post),
+        )
     }
 }

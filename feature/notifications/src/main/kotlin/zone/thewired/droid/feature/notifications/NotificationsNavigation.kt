@@ -39,6 +39,8 @@ internal fun PostAction.toNavigationEvent(post: Post): NotificationsEvent? =
     when (this) {
         PostAction.OpenThread -> NotificationsEvent.OpenThread(postId = post.id)
 
+        is PostAction.OpenQuoted -> NotificationsEvent.OpenThread(postId = postId)
+
         is PostAction.OpenAuthor -> NotificationsEvent.OpenProfile(accountId = author.id)
 
         PostAction.Reply -> NotificationsEvent.Reply(postId = post.id)

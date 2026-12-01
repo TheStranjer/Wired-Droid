@@ -37,7 +37,7 @@ private val DIVIDER_THICKNESS = 1.dp
 
 /**
  * One post as a card: who boosted it, who wrote it and when, the text behind
- * its content warning, the media, the poll, the action buttons and the
+ * its content warning, the media, the poll, the quoted post, the action buttons and the
  * reactions. The whole card is tappable ([PostAction.OpenThread]); every other
  * tap is reported through [onAction] and the screen decides what happens.
  *
@@ -71,7 +71,7 @@ public fun PostCard(
                 )
             }
             if (!hasWarning || isRevealed) {
-                PostBody(post = post, isMediaShown = isMediaShown, onAction = onAction)
+                PostBody(post = post, now = now, isMediaShown = isMediaShown, onAction = onAction)
             }
             PostActions(post = post, onAction = onAction)
             PostReactions(post = post, onAction = onAction)
@@ -101,18 +101,16 @@ private fun ContentWarning(
     }
 }
 
-/** What a content warning hides: the text, the media and the poll of [post]. */
+/** What a content warning hides: the text, the media, the poll and the quote of [post]. */
 @Composable
 private fun PostBody(
     post: Post,
+    now: Instant,
     isMediaShown: Boolean,
     onAction: (PostAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val content =
-        remember(post.content, post.emojis) {
-            RichContent(RichTextParser.parse(post.content, post.emojis.associate { it.shortcode to it.url }))
-        }
+    val content = rememberPostContent(post)
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
         RichText(content = content, onLinkClick = { onAction(PostAction.OpenLink(it)) })
         if (post.media.isNotEmpty()) {
@@ -123,5 +121,13 @@ private fun PostBody(
             }
         }
         post.poll?.let { PollBlock(poll = it, onAction = onAction) }
+        post.quote?.let { QuoteBlock(quote = it, now = now, onAction = onAction) }
     }
 }
+
+/** [post]'s HTML parsed into rich text, redone only when its content or emoji change. */
+@Composable
+internal fun rememberPostContent(post: Post): RichContent =
+    remember(post.content, post.emojis) {
+        RichContent(RichTextParser.parse(post.content, post.emojis.associate { it.shortcode to it.url }))
+    }

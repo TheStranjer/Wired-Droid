@@ -17,6 +17,7 @@ import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.model.Quote
 import zone.thewired.droid.core.model.Visibility
 import zone.thewired.droid.core.ui.richtext.RichLink
 import kotlin.test.Test
@@ -248,5 +249,21 @@ class PostCardTest {
 
         compose.onNodeWithContentDescription("🔥, 3").assertIsDisplayed()
         compose.onNodeWithContentDescription("👍, 1").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows the quoted post inside a quoting post`() {
+        show(PostFixtures.quoting(Quote.Shown(PostFixtures.quoted())))
+
+        compose.onNodeWithText("Quoted body", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("quoting Erin :blob-cat:").assertExists()
+    }
+
+    @Test
+    fun `shows no quote block for a post that quotes nothing`() {
+        show()
+
+        compose.onNodeWithText("Quoted body", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("the quoted post was removed", useUnmergedTree = true).assertDoesNotExist()
     }
 }
