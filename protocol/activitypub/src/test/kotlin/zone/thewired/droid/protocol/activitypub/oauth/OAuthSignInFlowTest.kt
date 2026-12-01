@@ -18,6 +18,7 @@ import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.signin.SignInStart
 import zone.thewired.droid.core.protocol.signin.SignInState
 import zone.thewired.droid.core.protocol.signin.SignedIn
 import zone.thewired.droid.core.testing.Fixtures
@@ -205,6 +206,67 @@ class OAuthSignInFlowTest {
             val state = start.state.values.getValue("state")
             val outcome = sut.finish(start.state, "$redirect?code=c&state=$state")
             assertEquals("tok", outcome.success().token)
+        }
+
+    private fun assertStarted(actual: Outcome<SignInStart>) = assertTrue(actual is Outcome.Success)
+
+    private fun appPosts(): Int = requests.count { it.url.encodedPath == APPS }
+
+    private fun clientIdOf(start: SignInStart): String? = Url(start.authorizeUrl).parameters["client_id"]
+
+    @Test
+    fun `starting twice for the same server and redirect registers once`() =
+        runTest {
+            val sut = flow(happy())
+            val first = sut.start(server, redirect).success()
+            val second = sut.start(server, redirect).success()
+            assertEquals(1, appPosts())
+            assertEquals("cid", clientIdOf(first))
+            assertEquals(clientIdOf(first), clientIdOf(second))
+            assertEquals(first.state.values["client_secret"], second.state.values["client_secret"])
+        }
+
+    @Test
+    fun `starting for another server or redirect registers again`() =
+        runTest {
+            val sut = flow(happy())
+            assertStarted(sut.start(server, redirect))
+            assertStarted(sut.start(ServerAddress("y.test"), redirect))
+            assertStarted(sut.start(server, "https://app.test/other"))
+            assertEquals(3, appPosts())
+        }
+
+    @Test
+    fun `a failed registration is not cached`() =
+        runTest {
+            val sut = flow(happy() - APPS)
+            assertFailure(SessionError.Server(status = 404, message = ""), sut.start(server, redirect))
+            assertFailure(SessionError.Server(status = 404, message = ""), sut.start(server, redirect))
+            assertEquals(2, appPosts())
+        }
+
+    @Test
+    fun `a rejected client drops the registration`() =
+        runTest {
+            val replies =
+                happy() +
+                    (TOKEN to Reply(body = """{"error":"invalid_client"}""", status = HttpStatusCode.Unauthorized))
+            val sut = flow(replies)
+            val start = sut.start(server, redirect).success()
+            val state = start.state.values.getValue("state")
+            assertFailure(SessionError.Unauthorized, sut.finish(start.state, "$redirect?code=c&state=$state"))
+            assertStarted(sut.start(server, redirect))
+            assertEquals(2, appPosts())
+        }
+
+    @Test
+    fun `a state mismatch keeps the registration`() =
+        runTest {
+            val sut = flow(happy())
+            val start = sut.start(server, redirect).success()
+            assertFailure(SessionError.Unauthorized, sut.finish(start.state, "$redirect?code=c&state=other"))
+            assertStarted(sut.start(server, redirect))
+            assertEquals(1, appPosts())
         }
 
     @Test
