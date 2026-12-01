@@ -1,6 +1,7 @@
 package zone.thewired.droid.core.protocol
 
 import zone.thewired.droid.core.model.ProtocolId
+import zone.thewired.droid.core.model.ServerAddress
 
 /** What one protocol adapter found when it probed a server. */
 public sealed interface Detection {
@@ -10,6 +11,11 @@ public sealed interface Detection {
     /** The server speaks [protocol] well enough to sign in. */
     public data class Supported(
         override val protocol: ProtocolId,
+        /**
+         * The server to sign in to and talk to: the one probed, or the host it delegates to
+         * when its discovery documents live elsewhere.
+         */
+        val server: ServerAddress,
         /** What the server reports running. */
         val software: ServerSoftware,
         /** What the server can do. */

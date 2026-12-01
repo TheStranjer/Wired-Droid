@@ -8,12 +8,16 @@ import zone.thewired.droid.core.data.signin.SignInDoubles.MemoryPendingStore
 import zone.thewired.droid.core.data.signin.SignInDoubles.ScriptedAdapter
 import zone.thewired.droid.core.data.signin.SignInDoubles.ScriptedFlow
 import zone.thewired.droid.core.model.ProtocolId
+import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.Detection
 import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.core.protocol.UnsupportedReason
+import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.signin.SignInStart
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 
 class SignInCoordinatorTest {
     private val flow = ScriptedFlow()
@@ -41,6 +45,21 @@ class SignInCoordinatorTest {
             assertEquals(BeginResult.OpenBrowser("https://example.social/authorize"), result)
             assertEquals(listOf(SignInDoubles.server to "app://oauth"), flow.startedWith)
             assertEquals(SignInDoubles.pending, pending.current)
+        }
+
+    @Test
+    fun `begin signs in to the server detection delegates to`() =
+        runTest {
+            val delegated = ServerAddress("fedi.example.social")
+            adapter.detection = SignInDoubles.supported(adapter.id, delegated)
+            flow.started =
+                Outcome.Success(
+                    SignInStart("https://fedi.example.social/authorize", SignInDoubles.state.copy(server = delegated)),
+                )
+            val result = coordinator().begin(ServerAddress("example.social"))
+            assertEquals(BeginResult.OpenBrowser("https://fedi.example.social/authorize"), result)
+            assertEquals(listOf(delegated to "app://oauth"), flow.startedWith)
+            assertEquals(delegated, assertNotNull(pending.current).state.server)
         }
 
     @Test

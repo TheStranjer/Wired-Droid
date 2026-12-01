@@ -35,18 +35,15 @@ public class SignInCoordinator(
         return if (supported == null) {
             BeginResult.Unsupported(detections.filterIsInstance<Detection.Unsupported>().map { it.reason })
         } else {
-            start(server, supported)
+            start(supported)
         }
     }
 
-    /** Starts signing in to [server] with the protocol [supported] detected, and stores the sign-in. */
-    private suspend fun start(
-        server: ServerAddress,
-        supported: Detection.Supported,
-    ): BeginResult {
+    /** Starts signing in to the server [supported] names, and stores the sign-in. */
+    private suspend fun start(supported: Detection.Supported): BeginResult {
         val adapter =
             registry.adapter(supported.protocol) ?: return BeginResult.Failed(SessionError.Unsupported(null))
-        return when (val outcome = adapter.signIn.start(server, redirectUri)) {
+        return when (val outcome = adapter.signIn.start(supported.server, redirectUri)) {
             is Outcome.Success -> {
                 pending.save(PendingSignIn(outcome.value.state, supported.capabilities, supported.limits))
                 BeginResult.OpenBrowser(outcome.value.authorizeUrl)
