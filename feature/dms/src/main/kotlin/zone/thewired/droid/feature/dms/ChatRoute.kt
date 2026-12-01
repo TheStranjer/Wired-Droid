@@ -34,7 +34,6 @@ public fun ChatRoute(
     val create = { factory: ChatViewModel.Factory -> factory.create(account, chatId) }
     val given = viewModelFactory?.let { viewModel<ChatViewModel>(factory = it) }
     val viewModel = given ?: hiltViewModel(creationCallback = create)
-    val draft by viewModel.draft.collectAsStateWithLifecycle()
     val isSending by viewModel.sending.collectAsStateWithLifecycle()
     val participant by viewModel.participant.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -45,13 +44,12 @@ public fun ChatRoute(
             ChatUiState(
                 ownId = viewModel.ownId.orEmpty(),
                 handle = participant?.run { handle.toString() },
-                draft = draft,
                 isSending = isSending,
             ),
         now = rememberNow(),
         actions =
             ChatActions(
-                onDraftChange = viewModel::onDraftChange,
+                draft = viewModel.draft,
                 onSend = viewModel::send,
                 onLinkClick = viewModel::onLinkClick,
                 onOpenAttachment = viewModel::onOpenAttachment,
