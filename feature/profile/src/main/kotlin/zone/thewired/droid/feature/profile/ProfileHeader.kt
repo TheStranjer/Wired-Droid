@@ -24,6 +24,8 @@ import zone.thewired.droid.core.richtext.RichTextParser
 import zone.thewired.droid.core.ui.post.label
 import zone.thewired.droid.core.ui.richtext.RichContent
 import zone.thewired.droid.core.ui.richtext.RichText
+import zone.thewired.droid.core.ui.text.EmojiSet
+import zone.thewired.droid.core.ui.text.EmojiText
 
 /** The space beside the header's text. */
 private val HEADER_PADDING = 12.dp
@@ -134,8 +136,9 @@ private fun ProfileNames(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        Text(
+        EmojiText(
             text = author.shownName(),
+            emojis = remember(author.emojis) { EmojiSet(author.emojis) },
             color = WiredTheme.colors.foreground,
             fontWeight = FontWeight.Bold,
             style = MaterialTheme.typography.bodyLarge,

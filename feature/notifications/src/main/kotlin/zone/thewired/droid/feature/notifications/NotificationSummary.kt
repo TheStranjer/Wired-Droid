@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -16,8 +17,12 @@ import zone.thewired.droid.core.designsystem.component.Avatar
 import zone.thewired.droid.core.designsystem.component.RelativeTime
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Author
+import zone.thewired.droid.core.model.CustomEmoji
 import zone.thewired.droid.core.model.Notification
 import zone.thewired.droid.core.model.NotificationType
+import zone.thewired.droid.core.model.Reaction
+import zone.thewired.droid.core.ui.text.EmojiSet
+import zone.thewired.droid.core.ui.text.EmojiText
 import kotlin.time.Instant
 
 /** The space around the summary line. */
@@ -81,15 +86,51 @@ internal fun Notification.glyph(): String =
         GLYPHS[type] ?: OTHER_GLYPH
     }
 
+/** What the sentence shows for [this] reaction: `:shortcode:` for a custom emoji, the emoji itself otherwise. */
+private fun Reaction.shown(): String = if (url != null) ":$emoji:" else emoji
+
+/** The custom emoji the sentence may show: the actor's, plus the reacted emoji when it is a custom one. */
+internal fun Notification.sentenceEmojis(): List<CustomEmoji> =
+    account.emojis +
+        listOfNotNull(
+            reaction?.takeIf { it.url != null }?.let { CustomEmoji(shortcode = it.emoji, url = it.url.orEmpty()) },
+        )
+
 /** The sentence that says what happened and who did it. */
 @Composable
 internal fun Notification.sentence(): String {
     val name = account.actorName()
     val res = SENTENCES[type] ?: R.string.notif_other
     return when {
-        type == NotificationType.Reaction -> stringResource(R.string.notif_reaction, name, reaction?.emoji.orEmpty())
+        type == NotificationType.Reaction -> stringResource(R.string.notif_reaction, name, reaction?.shown().orEmpty())
         type in ANONYMOUS_TYPES -> stringResource(res)
         else -> stringResource(res, name)
+    }
+}
+
+/** The decoration in front of the sentence: the emoji image of a custom reaction, else the type's glyph text. */
+@Composable
+private fun SummaryGlyph(
+    notification: Notification,
+    modifier: Modifier = Modifier,
+) {
+    val reaction = notification.reaction
+    val url = reaction?.url
+    if (reaction != null && url != null) {
+        EmojiText(
+            text = reaction.shown(),
+            emojis = remember(reaction) { EmojiSet(listOf(CustomEmoji(shortcode = reaction.emoji, url = url))) },
+            modifier = modifier.clearAndSetSemantics { },
+            color = WiredTheme.colors.accent,
+            style = MaterialTheme.typography.labelMedium,
+        )
+    } else {
+        Text(
+            text = notification.glyph(),
+            modifier = modifier.clearAndSetSemantics { },
+            color = WiredTheme.colors.accent,
+            style = MaterialTheme.typography.labelMedium,
+        )
     }
 }
 
@@ -110,12 +151,7 @@ internal fun NotificationSummary(
         horizontalArrangement = Arrangement.spacedBy(SUMMARY_GAP),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = notification.glyph(),
-            modifier = Modifier.clearAndSetSemantics { },
-            color = WiredTheme.colors.accent,
-            style = MaterialTheme.typography.labelMedium,
-        )
+        SummaryGlyph(notification = notification)
         if (isAvatarShown && notification.type !in ANONYMOUS_TYPES) {
             Avatar(
                 url = notification.account.avatarUrl,
@@ -124,8 +160,9 @@ internal fun NotificationSummary(
                 size = SUMMARY_AVATAR_SIZE,
             )
         }
-        Text(
+        EmojiText(
             text = notification.sentence(),
+            emojis = remember(notification) { EmojiSet(notification.sentenceEmojis()) },
             modifier = Modifier.weight(1f),
             color = WiredTheme.colors.foreground,
             style = MaterialTheme.typography.labelMedium,
