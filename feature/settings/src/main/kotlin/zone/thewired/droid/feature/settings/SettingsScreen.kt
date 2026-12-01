@@ -40,6 +40,7 @@ public fun SettingsScreen(
                 .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        PromptHeader(title = stringResource(R.string.settings_header))
         ThemeSection(selected = themeWithId(settings.themeId), onSelectTheme = actions.onSelectTheme)
         PromptHeader(title = stringResource(R.string.settings_display))
         SwitchRow(

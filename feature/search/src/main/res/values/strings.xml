@@ -5,6 +5,7 @@
 -->
 <resources>
     <string name="search_hint">accounts, #tags, posts…</string>
+    <string name="search_idle_hint">search for people by name or @handle, posts by their words, or a #hashtag; paste a post’s or profile’s link to open it here</string>
     <string name="search_accounts">accounts</string>
     <string name="search_hashtags">hashtags</string>
     <string name="search_posts">posts</string>

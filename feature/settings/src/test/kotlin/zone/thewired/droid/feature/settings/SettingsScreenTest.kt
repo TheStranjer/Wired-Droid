@@ -3,6 +3,9 @@ package zone.thewired.droid.feature.settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -86,6 +89,15 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun `starts with a settings heading`() {
+        show()
+        compose
+            .onNodeWithText("> settings")
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+    }
+
+    @Test
     fun `marks the stored theme as selected`() {
         show(AppSettings(themeId = "lain"))
         compose.onNodeWithText("> lain").assertIsSelected()
@@ -133,7 +145,7 @@ class SettingsScreenTest {
         compose.setContent {
             WiredTheme { SettingsScreen(settings = AppSettings(), pushStatus = status, actions = actions()) }
         }
-        compose.onNodeWithText("push is off").assertIsDisplayed()
+        compose.onNodeWithText("push is off; it needs a UnifiedPush distributor app, such as ntfy").assertIsDisplayed()
         status = PushStatus.On
         compose.onNodeWithText("push is on for every account").assertIsDisplayed()
         status = PushStatus.NoDistributor
