@@ -1,0 +1,15 @@
+{
+  "id": "115000000000000001",
+  "created_at": "2026-12-01T09:00:00.000Z",
+  "account": {"id": "1", "username": "quoter", "acct": "quoter"},
+  "content": "<p>Worth reading.</p>",
+  "quote": {
+    "state": "accepted",
+    "quoted_status": {
+      "id": "115000000000000002",
+      "created_at": "2026-12-01T08:00:00.000Z",
+      "account": {"id": "2", "username": "author", "acct": "author@social.example"},
+      "content": "<p>The original.</p>"
+    }
+  }
+}
