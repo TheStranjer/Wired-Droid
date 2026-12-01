@@ -1,0 +1,20 @@
+[
+  {
+    "shortcode": "mastofox",
+    "url": "https://mastodon.test/system/custom_emojis/images/mastofox.png",
+    "static_url": "https://mastodon.test/system/custom_emojis/images/mastofox_static.png",
+    "visible_in_picker": true
+  },
+  {
+    "shortcode": "mastohidden",
+    "url": "https://mastodon.test/system/custom_emojis/images/mastohidden.png",
+    "static_url": "https://mastodon.test/system/custom_emojis/images/mastohidden_static.png",
+    "visible_in_picker": false
+  },
+  {
+    "shortcode": "mastoowl",
+    "url": "https://mastodon.test/system/custom_emojis/images/mastoowl.png",
+    "static_url": "https://mastodon.test/system/custom_emojis/images/mastoowl_static.png",
+    "visible_in_picker": true
+  }
+]

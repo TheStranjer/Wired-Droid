@@ -3,6 +3,7 @@ package zone.thewired.droid.core.testing
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import zone.thewired.droid.core.model.CustomEmoji
 import zone.thewired.droid.core.model.Visibility
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
@@ -82,6 +83,18 @@ class FakeAccountSessionTest {
                 ),
                 session.publishing.calls,
             )
+        }
+
+    @Test
+    fun `emoji calls are unsupported and recorded by default and a test can answer them`() =
+        runTest {
+            assertEquals(unsupported, session.emojis.customEmojis())
+            assertEquals(listOf("customEmojis"), session.emojis.calls)
+
+            val emoji = CustomEmoji(shortcode = "blob", url = "https://x.example/blob.png")
+            session.emojis.customEmojis = { Outcome.Success(listOf(emoji)) }
+
+            assertEquals(Outcome.Success(listOf(emoji)), session.emojis.customEmojis())
         }
 
     @Test

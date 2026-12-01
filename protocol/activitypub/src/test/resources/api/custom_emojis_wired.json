@@ -1,0 +1,10 @@
+[
+  {
+    "shortcode": "wiredcat",
+    "url": "https://wired1.test/emoji/wired/wiredcat.png",
+    "static_url": "https://wired1.test/emoji/wired/wiredcat.png",
+    "visible_in_picker": true,
+    "category": "wired",
+    "tags": ["wired"]
+  }
+]
