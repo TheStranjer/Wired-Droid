@@ -8,4 +8,8 @@ public data class CustomEmoji(
     val shortcode: String,
     /** The URL of the emoji's image. */
     val url: String,
+    /** The group the server files it under, or null when it has none. */
+    val category: String? = null,
+    /** Whether the server wants it offered in pickers. */
+    val isVisibleInPicker: Boolean = true,
 )

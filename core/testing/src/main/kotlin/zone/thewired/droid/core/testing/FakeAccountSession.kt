@@ -4,6 +4,7 @@ import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.testing.session.FakeDirectMessageApi
+import zone.thewired.droid.core.testing.session.FakeEmojiApi
 import zone.thewired.droid.core.testing.session.FakeInteractionApi
 import zone.thewired.droid.core.testing.session.FakeNotificationApi
 import zone.thewired.droid.core.testing.session.FakeProfileApi
@@ -25,6 +26,7 @@ public class FakeAccountSession(
     override val profiles: FakeProfileApi = FakeProfileApi()
     override val notifications: FakeNotificationApi = FakeNotificationApi()
     override val search: FakeSearchApi = FakeSearchApi()
+    override val emojis: FakeEmojiApi = FakeEmojiApi()
     override val publishing: FakePublishingApi = FakePublishingApi()
     override val interactions: FakeInteractionApi = FakeInteractionApi()
     override val directMessages: FakeDirectMessageApi = FakeDirectMessageApi()

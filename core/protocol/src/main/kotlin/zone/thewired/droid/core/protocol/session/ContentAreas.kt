@@ -16,6 +16,9 @@ public interface ContentAreas {
     /** Searching. */
     public val search: SearchApi
 
+    /** Listing the server's custom emoji. */
+    public val emojis: EmojiApi
+
     /** Writing posts, uploading media and voting. */
     public val publishing: PublishingApi
 

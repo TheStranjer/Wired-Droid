@@ -1,0 +1,18 @@
+[
+  {
+    "category": "pack:fedlab",
+    "shortcode": "blob-cat",
+    "static_url": "https://pleroma.test/emoji/fedlab/blob-cat.png",
+    "tags": ["pack:fedlab"],
+    "url": "https://pleroma.test/emoji/fedlab/blob-cat.png",
+    "visible_in_picker": true
+  },
+  {
+    "category": "pack:fedlab",
+    "shortcode": "blob-dog",
+    "static_url": "https://pleroma.test/emoji/fedlab/blob-dog.png",
+    "tags": ["pack:fedlab"],
+    "url": "https://pleroma.test/emoji/fedlab/blob-dog.png",
+    "visible_in_picker": true
+  }
+]
