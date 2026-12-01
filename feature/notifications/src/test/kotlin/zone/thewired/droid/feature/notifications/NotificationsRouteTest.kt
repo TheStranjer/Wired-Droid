@@ -197,7 +197,7 @@ class NotificationsRouteTest {
     fun `says so when a favourite fails`() {
         session.interactions.setFavourite = { _, _ -> Outcome.Failure(SessionError.NotFound) }
         show(listOf(mention()), awaitedText = "Iwakura mentioned you")
-        compose.onNodeWithContentDescription("fav 3").performClick()
+        compose.onNodeWithContentDescription("favourite 3").performClick()
         compose.waitUntilAtLeastOneExists(hasText("that did not work"), timeoutMillis = WAIT_MILLIS)
         compose.onNodeWithText("that did not work").assertIsDisplayed()
     }

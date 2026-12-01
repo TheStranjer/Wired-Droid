@@ -71,8 +71,8 @@ class PostCardTest {
 
         compose.onNodeWithContentDescription("reply 2").performClick()
         compose.onNodeWithContentDescription("boost 3").performClick()
-        compose.onNodeWithContentDescription("fav 4").performClick()
-        compose.onNodeWithContentDescription("save").performClick()
+        compose.onNodeWithContentDescription("favourite 4").performClick()
+        compose.onNodeWithContentDescription("bookmark").performClick()
 
         assertEquals(
             listOf(PostAction.Reply, PostAction.ToggleBoost, PostAction.ToggleFavourite, PostAction.ToggleBookmark),
@@ -85,8 +85,8 @@ class PostCardTest {
         show(PostFixtures.post().copy(isBoosted = true, isFavourited = true, isBookmarked = true))
 
         compose.onNodeWithContentDescription("boost 3").assertIsSelected()
-        compose.onNodeWithContentDescription("fav 4").assertIsSelected()
-        compose.onNodeWithContentDescription("save").assertIsSelected()
+        compose.onNodeWithContentDescription("favourite 4").assertIsSelected()
+        compose.onNodeWithContentDescription("bookmark").assertIsSelected()
     }
 
     @Test
