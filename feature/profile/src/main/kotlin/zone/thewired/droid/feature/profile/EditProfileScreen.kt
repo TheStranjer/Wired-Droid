@@ -62,6 +62,7 @@ internal fun EditProfileScreen(
             BracketButton(label = stringResource(R.string.profile_edit_cancel), onClick = actions.onCancel)
         }
         if (state.isLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        EditProfileImages(state = state, actions = actions)
         EditField(
             state = fields.displayName,
             label = stringResource(R.string.profile_edit_name),

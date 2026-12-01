@@ -51,6 +51,7 @@ import zone.thewired.droid.feature.dms.MessagesViewModel
 import zone.thewired.droid.feature.media.MediaViewModel
 import zone.thewired.droid.feature.notifications.NotificationsViewModel
 import zone.thewired.droid.feature.profile.EditProfileViewModel
+import zone.thewired.droid.feature.profile.ImageReader
 import zone.thewired.droid.feature.profile.ProfileViewModel
 import zone.thewired.droid.feature.search.SearchViewModel
 import zone.thewired.droid.feature.settings.DeviceInfo
@@ -355,6 +356,7 @@ internal object TestDoubles {
             EditProfileViewModel(
                 account = owner.storageKey,
                 sessions = SessionProvider { session },
+                reader = ImageReader { null },
                 log = LogSink { _, _, _ -> },
             )
         return viewModelFactory {

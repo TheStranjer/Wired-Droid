@@ -18,7 +18,9 @@ import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.core.testing.SampleData
 import javax.inject.Inject
 import kotlin.test.Test
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -32,6 +34,9 @@ class ProfileInjectionTest {
 
     @Inject
     lateinit var log: LogSink
+
+    @Inject
+    lateinit var reader: ImageReader
 
     @Before
     fun setUp() {
@@ -48,6 +53,23 @@ class ProfileInjectionTest {
                 log = log,
             )
         assertNotNull(viewModel.header.value)
+    }
+
+    @Test
+    fun `hilt provides what the edit view model needs`() {
+        val viewModel =
+            EditProfileViewModel(
+                account = SampleData.accountKey().storageKey,
+                sessions = sessions,
+                reader = reader,
+                log = log,
+            )
+        assertTrue(viewModel.state.value.isLoading)
+    }
+
+    @Test
+    fun `hilt provides a reader that goes through the content resolver`() {
+        assertIs<ContentResolverImageReader>(reader)
     }
 
     /** What the app module provides and the library modules do not: the protocol registry and the log. */

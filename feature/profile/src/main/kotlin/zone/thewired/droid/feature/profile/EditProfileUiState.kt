@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.profile
 
+import zone.thewired.droid.core.protocol.session.MediaUpload
 import zone.thewired.droid.core.protocol.session.SessionError
 
 /** The most profile fields the editor lets someone add. */
@@ -15,4 +16,12 @@ public data class EditProfileUiState(
     val error: SessionError? = null,
     /** Whether another field row may be added. */
     val hasRoomForField: Boolean = true,
+    /** The avatar picked but not yet saved, or null to keep the current one. */
+    val pendingAvatar: MediaUpload? = null,
+    /** The header image picked but not yet saved, or null to keep the current one. */
+    val pendingHeader: MediaUpload? = null,
+    /** The URI of the picked avatar, else the URL of the current one, or null when there is none. */
+    val avatarPreview: String? = null,
+    /** The URI of the picked header image, else the URL of the current one, or null when there is none. */
+    val headerPreview: String? = null,
 )

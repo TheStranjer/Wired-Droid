@@ -6,6 +6,10 @@ internal data class EditProfileActions(
     val onAddField: () -> Unit,
     /** Removes the field row at the given index. */
     val onRemoveField: (index: Int) -> Unit,
+    /** Opens the picker for a new avatar. */
+    val onChangeAvatar: () -> Unit,
+    /** Opens the picker for a new header image. */
+    val onChangeHeader: () -> Unit,
     /** Saves the edit. */
     val onSave: () -> Unit,
     /** Leaves the form without saving. */
