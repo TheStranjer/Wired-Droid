@@ -2,6 +2,7 @@ package zone.thewired.droid.shell
 
 import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.designsystem.theme.ThemeName
+import zone.thewired.droid.core.model.CustomEmoji
 
 /** Everything the app's chrome needs to draw itself. */
 data class ShellUiState(
@@ -13,4 +14,6 @@ data class ShellUiState(
     val active: StoredAccount?,
     /** Whether the accounts and settings have not been read yet. */
     val isLoading: Boolean,
+    /** The active account's custom emoji; empty until loaded. */
+    val customEmojis: List<CustomEmoji> = emptyList(),
 )

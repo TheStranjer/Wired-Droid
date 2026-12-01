@@ -9,15 +9,25 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.junit.Rule
 import zone.thewired.droid.TestDoubles.FakeAccountRepository
 import zone.thewired.droid.TestDoubles.FakeSettingsRepository
 import zone.thewired.droid.TestDoubles.account
+import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.designsystem.theme.ThemeName
+import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.core.model.CustomEmoji
+import zone.thewired.droid.core.protocol.session.AccountSession
+import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.testing.FailureDiagnostics
+import zone.thewired.droid.core.testing.FakeAccountSession
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -28,6 +38,13 @@ class ShellViewModelTest {
     private val bob = account("2")
     private val accounts = FakeAccountRepository(listOf(alice, bob))
     private val settings = FakeSettingsRepository()
+    private val asked = mutableListOf<AccountKey>()
+    private val sessionsByAccount = mutableMapOf<AccountKey, AccountSession>()
+    private val wiredCat = CustomEmoji(shortcode = "wiredcat", url = "https://example.social/wiredcat.png")
+    private val blobCat = CustomEmoji(shortcode = "blobcat", url = "https://example.social/blobcat.png")
+
+    @get:Rule
+    val diagnostics = FailureDiagnostics()
 
     @BeforeTest
     fun setUp() {
@@ -39,6 +56,28 @@ class ShellViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private fun viewModel(): ShellViewModel =
+        ShellViewModel(
+            accounts = accounts,
+            settings = settings,
+            sessions =
+                SessionProvider { key ->
+                    asked += key
+                    sessionsByAccount[key]
+                },
+            log = diagnostics.log,
+        )
+
+    /** Gives [key]'s account a session whose custom emoji are [answer]. */
+    private fun answerEmojis(
+        key: AccountKey,
+        answer: Outcome<List<CustomEmoji>>,
+    ) {
+        val session = FakeAccountSession(account = key)
+        session.emojis.customEmojis = { answer }
+        sessionsByAccount[key] = session
+    }
+
     /** Starts collecting the view model's state, as a screen would, and lets the first values arrive. */
     private fun TestScope.subscribe(viewModel: ShellViewModel) {
         backgroundScope.launch { viewModel.state.collect {} }
@@ -48,7 +87,7 @@ class ShellViewModelTest {
     @Test
     fun `is loading with the default theme until the first values arrive`() =
         runTest(dispatcher) {
-            val viewModel = ShellViewModel(accounts, settings)
+            val viewModel = viewModel()
             assertTrue(viewModel.state.value.isLoading)
             assertEquals(ThemeName.Wired, viewModel.state.value.themeName)
             assertTrue(
@@ -63,7 +102,7 @@ class ShellViewModelTest {
         runTest(dispatcher) {
             accounts.activeAccount.value = bob
             settings.current.value = AppSettings(themeId = "lain")
-            val viewModel = ShellViewModel(accounts, settings)
+            val viewModel = viewModel()
             subscribe(viewModel)
             assertEquals(
                 ShellUiState(
@@ -79,7 +118,7 @@ class ShellViewModelTest {
     @Test
     fun `follows the active account`() =
         runTest(dispatcher) {
-            val viewModel = ShellViewModel(accounts, settings)
+            val viewModel = viewModel()
             subscribe(viewModel)
             assertEquals(alice, viewModel.state.value.active)
             accounts.activeAccount.value = null
@@ -90,7 +129,7 @@ class ShellViewModelTest {
     @Test
     fun `maps every theme id and falls back to the default for an unknown one`() =
         runTest(dispatcher) {
-            val viewModel = ShellViewModel(accounts, settings)
+            val viewModel = viewModel()
             subscribe(viewModel)
             val expected =
                 mapOf(
@@ -110,7 +149,7 @@ class ShellViewModelTest {
     @Test
     fun `switching to an account makes it active`() =
         runTest(dispatcher) {
-            val viewModel = ShellViewModel(accounts, settings)
+            val viewModel = viewModel()
             viewModel.switchTo(bob.key)
             runCurrent()
             assertEquals(listOf(bob.key), accounts.activated)
@@ -119,9 +158,84 @@ class ShellViewModelTest {
     @Test
     fun `signing out removes the account`() =
         runTest(dispatcher) {
-            val viewModel = ShellViewModel(accounts, settings)
+            val viewModel = viewModel()
             viewModel.signOut(alice.key)
             runCurrent()
             assertEquals(listOf(alice.key), accounts.removed)
+        }
+
+    @Test
+    fun `loads the active account's custom emoji`() =
+        runTest(dispatcher) {
+            answerEmojis(alice.key, Outcome.Success(listOf(wiredCat, blobCat)))
+            val viewModel = viewModel()
+            subscribe(viewModel)
+            assertEquals(listOf(wiredCat, blobCat), viewModel.state.value.customEmojis)
+            assertEquals(listOf(alice.key), asked)
+        }
+
+    @Test
+    fun `loads the new account's custom emoji when the active account changes`() =
+        runTest(dispatcher) {
+            answerEmojis(alice.key, Outcome.Success(listOf(wiredCat)))
+            answerEmojis(bob.key, Outcome.Success(listOf(blobCat)))
+            val viewModel = viewModel()
+            subscribe(viewModel)
+            assertEquals(listOf(wiredCat), viewModel.state.value.customEmojis)
+            accounts.activeAccount.value = bob
+            runCurrent()
+            assertEquals(listOf(blobCat), viewModel.state.value.customEmojis)
+            assertEquals(listOf(alice.key, bob.key), asked)
+        }
+
+    @Test
+    fun `loads the emoji once per account`() =
+        runTest(dispatcher) {
+            answerEmojis(alice.key, Outcome.Success(listOf(wiredCat)))
+            val viewModel = viewModel()
+            subscribe(viewModel)
+            settings.current.value = AppSettings(themeId = "lain")
+            runCurrent()
+            assertEquals(listOf(alice.key), asked)
+        }
+
+    @Test
+    fun `a failed emoji load leaves an empty list`() =
+        runTest(dispatcher) {
+            answerEmojis(alice.key, Outcome.Failure(SessionError.NotFound))
+            val viewModel = viewModel()
+            subscribe(viewModel)
+            assertTrue(
+                viewModel.state.value.customEmojis
+                    .isEmpty(),
+            )
+            assertFalse(viewModel.state.value.isLoading)
+        }
+
+    @Test
+    fun `an account without a session has no emoji`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            subscribe(viewModel)
+            assertTrue(
+                viewModel.state.value.customEmojis
+                    .isEmpty(),
+            )
+            assertEquals(listOf(alice.key), asked)
+        }
+
+    @Test
+    fun `no active account asks for no session and clears the emoji`() =
+        runTest(dispatcher) {
+            answerEmojis(alice.key, Outcome.Success(listOf(wiredCat)))
+            val viewModel = viewModel()
+            subscribe(viewModel)
+            accounts.activeAccount.value = null
+            runCurrent()
+            assertTrue(
+                viewModel.state.value.customEmojis
+                    .isEmpty(),
+            )
+            assertEquals(listOf(alice.key), asked)
         }
 }

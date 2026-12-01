@@ -1,0 +1,56 @@
+package zone.thewired.droid.navigation
+
+import android.app.Application
+import androidx.compose.material3.Text
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithText
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.TestDoubles.account
+import zone.thewired.droid.TestDoubles.shellState
+import zone.thewired.droid.core.composetesting.WiredComposeRule
+import zone.thewired.droid.core.model.CustomEmoji
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.protocol.has
+import zone.thewired.droid.core.ui.account.LocalAccountCapabilities
+import zone.thewired.droid.core.ui.account.LocalCustomEmojis
+import zone.thewired.droid.shell.ShellUiState
+import kotlin.test.Test
+
+@RunWith(AndroidJUnit4::class)
+@Config(application = Application::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class AccountLocalsProviderTest {
+    @get:Rule
+    val compose = WiredComposeRule()
+
+    private val wiredCat = CustomEmoji(shortcode = "wiredcat", url = "https://example.social/wiredcat.png")
+
+    /** Shows what a post card would read from the locals under [state]. */
+    private fun probe(state: ShellUiState) {
+        compose.setContent {
+            AccountLocalsProvider(state = state) {
+                val hasQuotes = LocalAccountCapabilities.current.has(Capability.QuotePosting)
+                val shortcodes = LocalCustomEmojis.current.joinToString { it.shortcode }
+                Text("quotes=$hasQuotes emoji=[$shortcodes]")
+            }
+        }
+    }
+
+    @Test
+    fun `hands the active account's capabilities and emoji to the content`() {
+        val active = account("1").copy(capabilities = Capabilities(setOf(Capability.QuotePosting)))
+        probe(shellState(listOf(active)).copy(customEmojis = listOf(wiredCat)))
+        compose.onNodeWithText("quotes=true emoji=[wiredcat]").assertIsDisplayed()
+    }
+
+    @Test
+    fun `hands over no capabilities and no emoji without an active account`() {
+        probe(shellState(accounts = emptyList()))
+        compose.onNodeWithText("quotes=false emoji=[]").assertIsDisplayed()
+    }
+}

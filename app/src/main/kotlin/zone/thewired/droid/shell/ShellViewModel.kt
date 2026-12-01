@@ -3,15 +3,26 @@ package zone.thewired.droid.shell
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.AccountRepository
+import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.datastore.AppSettingsRepository
 import zone.thewired.droid.core.designsystem.theme.ThemeName
+import zone.thewired.droid.core.logging.LogLevel
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.core.model.CustomEmoji
+import zone.thewired.droid.core.protocol.session.Outcome
 import javax.inject.Inject
 
 /** Holds what the app's chrome shows: the theme, the accounts and the active one. */
@@ -21,17 +32,35 @@ class ShellViewModel
     constructor(
         private val accounts: AccountRepository,
         settings: AppSettingsRepository,
+        private val sessions: SessionProvider,
+        private val log: LogSink,
     ) : ViewModel() {
+        /** The active account's custom emoji, loaded once per account; empty until then. */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        private val emojis: Flow<List<CustomEmoji>> =
+            accounts.activeAccount
+                .map { it?.key }
+                .distinctUntilChanged()
+                .mapLatest { key -> key?.let { loadEmojis(it) }.orEmpty() }
+                .onStart { emit(emptyList()) }
+
         /** The chrome's state; it starts out loading until the accounts and settings are read. */
         val state: StateFlow<ShellUiState> =
-            combine(accounts.accounts, accounts.activeAccount, settings.settings) { list, active, current ->
-                ShellUiState(
-                    themeName = themeNamed(current.themeId),
-                    accounts = list,
-                    active = active,
-                    isLoading = false,
-                )
-            }.stateIn(
+            combine(
+                flow = accounts.accounts,
+                flow2 = accounts.activeAccount,
+                flow3 = settings.settings,
+                flow4 = emojis,
+                transform = { list, active, current, loaded ->
+                    ShellUiState(
+                        themeName = themeNamed(current.themeId),
+                        accounts = list,
+                        active = active,
+                        isLoading = false,
+                        customEmojis = loaded,
+                    )
+                },
+            ).stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(stopTimeoutMillis = STOP_TIMEOUT_MILLIS),
                 initialValue =
@@ -53,7 +82,35 @@ class ShellViewModel
             viewModelScope.launch { accounts.remove(key) }
         }
 
+        /** The custom emoji of [key]'s server, or an empty list when there is no session or the call fails. */
+        private suspend fun loadEmojis(key: AccountKey): List<CustomEmoji> {
+            val session = sessions.session(key)
+            if (session == null) {
+                breadcrumb("emoji load failed: no session for ${key.server.origin}")
+                return emptyList()
+            }
+            return when (val outcome = session.emojis.customEmojis()) {
+                is Outcome.Success -> {
+                    breadcrumb("emoji load: ${outcome.value.size} for ${key.server.origin}")
+                    outcome.value
+                }
+
+                is Outcome.Failure -> {
+                    breadcrumb("emoji load failed: ${outcome.error}")
+                    emptyList()
+                }
+            }
+        }
+
+        /** Writes one step to the log. */
+        private fun breadcrumb(message: String) {
+            log.log(level = LogLevel.Debug, tag = LOG_TAG, message = message)
+        }
+
         private companion object {
+            /** The tag of this view model's log entries. */
+            const val LOG_TAG = "ShellViewModel"
+
             /** How long the state stays hot after the last collector leaves, so a rotation does not reload it. */
             const val STOP_TIMEOUT_MILLIS = 5_000L
 

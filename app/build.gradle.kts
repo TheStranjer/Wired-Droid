@@ -44,6 +44,7 @@ dependencies {
     implementation(projects.core.model)
     implementation(projects.core.protocol)
     implementation(projects.core.push)
+    implementation(projects.core.ui)
     implementation(projects.feature.compose)
     implementation(projects.feature.dms)
     implementation(projects.feature.media)
