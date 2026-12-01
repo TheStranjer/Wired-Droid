@@ -68,27 +68,29 @@ fun WiredDroidApp(
     } else {
         val start: NavKey = state.active?.let { Home(it.key.storageKey) } ?: SignIn
         key(start) {
-            ShellNavigation(
-                state = state,
-                start = start,
-                actions = AccountActions(onSwitchAccount = onSwitchAccount, onSignOut = onSignOut),
-                dependencies =
-                    EntryDependencies(
-                        browserLauncher = browserLauncher,
-                        composeViewModelFactory = composeViewModelFactory,
-                        settingsViewModelFactory = settingsViewModelFactory,
-                        signInViewModelFactory = signInViewModelFactory,
-                        mediaViewModelFactory = mediaViewModelFactory,
-                        timelineViewModelFactory = timelineViewModelFactory,
-                        searchViewModelFactory = searchViewModelFactory,
-                        messagesViewModelFactory = messagesViewModelFactory,
-                        chatViewModelFactory = chatViewModelFactory,
-                        threadViewModelFactory = threadViewModelFactory,
-                        notificationsViewModelFactory = notificationsViewModelFactory,
-                        profileViewModelFactory = profileViewModelFactory,
-                    ),
-                modifier = modifier,
-            )
+            AccountLocalsProvider(state = state) {
+                ShellNavigation(
+                    state = state,
+                    start = start,
+                    actions = AccountActions(onSwitchAccount = onSwitchAccount, onSignOut = onSignOut),
+                    dependencies =
+                        EntryDependencies(
+                            browserLauncher = browserLauncher,
+                            composeViewModelFactory = composeViewModelFactory,
+                            settingsViewModelFactory = settingsViewModelFactory,
+                            signInViewModelFactory = signInViewModelFactory,
+                            mediaViewModelFactory = mediaViewModelFactory,
+                            timelineViewModelFactory = timelineViewModelFactory,
+                            searchViewModelFactory = searchViewModelFactory,
+                            messagesViewModelFactory = messagesViewModelFactory,
+                            chatViewModelFactory = chatViewModelFactory,
+                            threadViewModelFactory = threadViewModelFactory,
+                            notificationsViewModelFactory = notificationsViewModelFactory,
+                            profileViewModelFactory = profileViewModelFactory,
+                        ),
+                    modifier = modifier,
+                )
+            }
         }
     }
 }

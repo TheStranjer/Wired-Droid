@@ -64,5 +64,6 @@ potential-bugs:
 
 Compose:
   CompositionLocalAllowlist:
-    # The theme's palette is the one CompositionLocal (decision 9), like MaterialTheme's.
-    allowedCompositionLocals: ['LocalWiredColors']
+    # The theme's palette (decision 9), like MaterialTheme's, and the active account's capabilities
+    # and custom emoji, which every post card reads without each screen threading them through.
+    allowedCompositionLocals: ['LocalWiredColors', 'LocalAccountCapabilities', 'LocalCustomEmojis']
