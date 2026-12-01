@@ -1,5 +1,7 @@
 package zone.thewired.droid.feature.search
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.snapshots.Snapshot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -78,12 +80,18 @@ class SearchViewModelTest {
         return events
     }
 
+    /** Types [text] into the field the way the keyboard does, and lets the view model notice. */
+    private fun SearchViewModel.type(text: String) {
+        query.setTextAndPlaceCursorAtEnd(text)
+        Snapshot.sendApplyNotifications()
+    }
+
     /** Types [text] and lets the debounce and the request run out. */
     private fun TestScope.typeAndSettle(
         viewModel: SearchViewModel,
         text: String,
     ) {
-        viewModel.onQueryChange(text)
+        viewModel.type(text)
         advanceTimeBy(DEBOUNCE_MILLIS)
         runCurrent()
     }
@@ -109,7 +117,7 @@ class SearchViewModelTest {
             val states = collectState(viewModel)
             advanceTimeBy(DEBOUNCE_MILLIS)
             runCurrent()
-            assertEquals("", viewModel.query.value)
+            assertEquals("", viewModel.query.text.toString())
             assertEquals(listOf(SearchUiState.Idle), states)
             assertEquals(emptyList(), session.search.calls)
         }
@@ -118,8 +126,8 @@ class SearchViewModelTest {
     fun `keeps the typed text as the query`() =
         runTest(dispatcher) {
             val viewModel = newViewModel()
-            viewModel.onQueryChange("cats")
-            assertEquals("cats", viewModel.query.value)
+            viewModel.type("cats")
+            assertEquals("cats", viewModel.query.text.toString())
         }
 
     @Test
@@ -127,7 +135,7 @@ class SearchViewModelTest {
         runTest(dispatcher) {
             val viewModel = newViewModel()
             val states = collectState(viewModel)
-            viewModel.onQueryChange("cats")
+            viewModel.type("cats")
             advanceTimeBy(DEBOUNCE_MILLIS - 1)
             runCurrent()
             assertEquals(emptyList(), session.search.calls)
@@ -143,11 +151,11 @@ class SearchViewModelTest {
         runTest(dispatcher) {
             val viewModel = newViewModel()
             observe(viewModel)
-            viewModel.onQueryChange("ca")
+            viewModel.type("ca")
             advanceTimeBy(200)
-            viewModel.onQueryChange("cat")
+            viewModel.type("cat")
             advanceTimeBy(200)
-            viewModel.onQueryChange("cats")
+            viewModel.type("cats")
             advanceTimeBy(DEBOUNCE_MILLIS)
             runCurrent()
             assertEquals(listOf("search cats"), session.search.calls)

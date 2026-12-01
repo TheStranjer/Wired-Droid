@@ -41,7 +41,7 @@ class SearchInjectionTest {
     @Test
     fun `hilt provides the session provider the view model needs`() {
         val viewModel = SearchViewModel(account = SampleData.accountKey().storageKey, sessions = sessions, log = log)
-        assertEquals("", viewModel.query.value)
+        assertEquals("", viewModel.query.text.toString())
     }
 
     /** What the app module provides and the library modules do not: the protocol registry and the log. */

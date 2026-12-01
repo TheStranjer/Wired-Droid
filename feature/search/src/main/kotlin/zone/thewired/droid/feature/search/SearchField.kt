@@ -2,8 +2,9 @@ package zone.thewired.droid.feature.search
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -29,21 +30,19 @@ private const val PROMPT_GLYPH = "> "
  */
 @Composable
 internal fun SearchField(
-    query: String,
-    onQueryChange: (String) -> Unit,
+    query: TextFieldState,
     modifier: Modifier = Modifier,
 ) {
     val focus = LocalFocusManager.current
     OutlinedTextField(
-        value = query,
-        onValueChange = onQueryChange,
+        state = query,
         modifier = modifier.fillMaxWidth().padding(FIELD_PADDING),
         textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = WiredFonts.mono),
         leadingIcon = { Text(text = PROMPT_GLYPH, color = WiredTheme.colors.accent) },
         placeholder = { Text(text = stringResource(R.string.search_hint)) },
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+        onKeyboardAction = { focus.clearFocus() },
         colors =
             OutlinedTextFieldDefaults.colors(
                 focusedTextColor = WiredTheme.colors.foreground,

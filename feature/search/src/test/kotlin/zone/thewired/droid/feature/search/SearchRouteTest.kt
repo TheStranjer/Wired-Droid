@@ -87,7 +87,7 @@ class SearchRouteTest {
         show()
         compose.onNode(hasSetTextAction()).performTextInput("cats")
         compose.onNodeWithText("cats").assertIsDisplayed()
-        assertEquals("cats", viewModel.query.value)
+        assertEquals("cats", viewModel.query.text.toString())
     }
 
     @Test

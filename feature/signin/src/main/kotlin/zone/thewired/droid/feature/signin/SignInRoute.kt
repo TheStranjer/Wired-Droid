@@ -28,7 +28,7 @@ public fun SignInRoute(
     }
     SignInScreen(
         state = state,
-        onAddressChange = viewModel::onAddressChange,
+        address = viewModel.address,
         onConnect = viewModel::connect,
         modifier = modifier,
     )

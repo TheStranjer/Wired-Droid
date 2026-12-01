@@ -1,5 +1,7 @@
 package zone.thewired.droid.feature.signin
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -40,10 +42,13 @@ public class SignInViewModel
         private val eventChannel = Channel<SignInEvent>(Channel.BUFFERED)
 
         /** The mutable state behind [state]. */
-        private val mutableState = MutableStateFlow(SignInUiState(address = savedState[KEY_ADDRESS] ?: ""))
+        private val mutableState = MutableStateFlow(SignInUiState())
 
         /** What the screen shows. */
         public val state: StateFlow<SignInUiState> = mutableState.asStateFlow()
+
+        /** The text of the field; the screen's text field edits it directly, so no keystroke is lost. */
+        public val address: TextFieldState = TextFieldState(initialText = savedState[KEY_ADDRESS] ?: "")
 
         /** What the screen should do once, such as opening the browser; each event arrives once. */
         public val events: Flow<SignInEvent> = eventChannel.receiveAsFlow()
@@ -51,17 +56,23 @@ public class SignInViewModel
         /** The check of the last connect, so that typing can drop an answer nobody waits for anymore. */
         private var check: Job? = null
 
-        /** Keeps [text] as the address and clears whatever was said about the previous one. */
-        public fun onAddressChange(text: String) {
-            check?.cancel()
-            savedState[KEY_ADDRESS] = text
-            mutableState.update { SignInUiState(address = text, status = SignInStatus.Idle) }
+        init {
+            var previous = address.text.toString()
+            viewModelScope.launch {
+                // The first emission is the text the field has when collecting starts; only a change is an edit.
+                snapshotFlow { address.text.toString() }.collect { text ->
+                    if (text != previous) {
+                        previous = text
+                        onAddressEdited(text)
+                    }
+                }
+            }
         }
 
         /** Checks the typed address and, when its server is supported, asks the screen to open the browser. */
         public fun connect() {
             if (mutableState.value.status == SignInStatus.Checking) return
-            val server = ServerAddress.parse(mutableState.value.address)
+            val server = ServerAddress.parse(address.text.toString())
             if (server == null) {
                 setStatus(SignInStatus.InvalidAddress)
             } else {
@@ -92,7 +103,15 @@ public class SignInViewModel
             }
         }
 
-        /** Replaces the status, keeping the address. */
+        /** Keeps [text] for a recreated view model and clears whatever was said about the previous address. */
+        private fun onAddressEdited(text: String) {
+            check?.cancel()
+            savedState[KEY_ADDRESS] = text
+            debug("address edited (${text.length} chars)")
+            setStatus(SignInStatus.Idle)
+        }
+
+        /** Replaces the status. */
         private fun setStatus(status: SignInStatus) {
             mutableState.update { it.copy(status = status) }
         }

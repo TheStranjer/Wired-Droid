@@ -5,8 +5,6 @@ import zone.thewired.droid.core.ui.post.PostAction
 
 /** What the search screen can ask for, bundled so the screen takes one parameter for them. */
 internal data class SearchActions(
-    /** Replaces the text of the query. */
-    val onQueryChange: (String) -> Unit,
     /** Opens the profile of the account with this id. */
     val onOpenAccount: (accountId: String) -> Unit,
     /** Opens the timeline of this hashtag, given without its leading `#`. */
