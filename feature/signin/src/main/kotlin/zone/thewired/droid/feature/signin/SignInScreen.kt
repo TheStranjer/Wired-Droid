@@ -8,8 +8,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -32,11 +33,11 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
 @Composable
 public fun SignInScreen(
     state: SignInUiState,
-    onAddressChange: (String) -> Unit,
+    address: TextFieldState,
     onConnect: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isConnectEnabled = state.status != SignInStatus.Checking && state.address.isNotBlank()
+    val isConnectEnabled = state.status != SignInStatus.Checking && address.text.isNotBlank()
     Column(
         modifier =
             modifier
@@ -49,9 +50,8 @@ public fun SignInScreen(
     ) {
         PromptHeader(title = stringResource(R.string.sign_in_header))
         AddressField(
-            address = state.address,
+            address = address,
             isInvalid = state.status == SignInStatus.InvalidAddress,
-            onAddressChange = onAddressChange,
             onGo = { if (isConnectEnabled) onConnect() },
         )
         BracketButton(
@@ -71,24 +71,22 @@ public fun SignInScreen(
 /** The field the server's address is typed in, in the monospace face; the keyboard's Go key calls [onGo]. */
 @Composable
 private fun AddressField(
-    address: String,
+    address: TextFieldState,
     isInvalid: Boolean,
-    onAddressChange: (String) -> Unit,
     onGo: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     OutlinedTextField(
-        value = address,
-        onValueChange = onAddressChange,
+        state = address,
         modifier = modifier.fillMaxWidth(),
         textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = WiredFonts.mono),
         label = { Text(text = stringResource(R.string.sign_in_address_label)) },
         placeholder = { Text(text = stringResource(R.string.sign_in_address_hint)) },
         supportingText = { Text(text = stringResource(R.string.sign_in_address_help)) },
         isError = isInvalid,
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
-        keyboardActions = KeyboardActions(onGo = { onGo() }),
+        onKeyboardAction = { onGo() },
         colors =
             OutlinedTextFieldDefaults.colors(
                 focusedTextColor = WiredTheme.colors.foreground,

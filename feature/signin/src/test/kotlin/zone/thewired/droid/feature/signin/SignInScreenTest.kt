@@ -1,9 +1,12 @@
 package zone.thewired.droid.feature.signin
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -32,7 +35,7 @@ class SignInScreenTest {
     @get:Rule
     val compose = WiredComposeRule()
 
-    private val addresses = mutableListOf<String>()
+    private val field = TextFieldState()
     private var connectCount = 0
 
     private fun show(
@@ -43,7 +46,7 @@ class SignInScreenTest {
             WiredTheme(theme) {
                 SignInScreen(
                     state = state,
-                    onAddressChange = { addresses += it },
+                    address = field,
                     onConnect = { connectCount++ },
                 )
             }
@@ -55,7 +58,17 @@ class SignInScreenTest {
         compose.onRoot().captureRoboImage()
     }
 
-    private fun typed(status: SignInStatus) = SignInUiState(address = "example.social", status = status)
+    /** Puts [text] in the field and returns the state with [status]. */
+    private fun blank(
+        text: String,
+        status: SignInStatus = SignInStatus.Idle,
+    ): SignInUiState {
+        field.setTextAndPlaceCursorAtEnd(text)
+        return SignInUiState(status = status)
+    }
+
+    /** Puts an address in the field and returns the state with [status]. */
+    private fun typed(status: SignInStatus): SignInUiState = blank(text = "example.social", status = status)
 
     @Test
     fun `draws the idle screen in the wired theme`() = capture(SignInUiState())
@@ -91,8 +104,7 @@ class SignInScreenTest {
     fun `draws checking`() = capture(typed(SignInStatus.Checking))
 
     @Test
-    fun `draws an invalid address`() =
-        capture(SignInUiState(address = "not a server!", status = SignInStatus.InvalidAddress))
+    fun `draws an invalid address`() = capture(blank(text = "not a server!", status = SignInStatus.InvalidAddress))
 
     @Test
     fun `draws an unsupported server for both reasons`() =
@@ -185,10 +197,13 @@ class SignInScreenTest {
     }
 
     @Test
-    fun `reports what is typed`() {
-        show()
-        compose.onNode(hasSetTextAction()).performTextInput("example.social")
-        assertEquals(listOf("example.social"), addresses)
+    fun `keeps exactly what is typed and enables connecting`() {
+        show(SignInUiState(status = SignInStatus.Idle))
+        compose.onNodeWithContentDescription("connect").assertIsNotEnabled()
+        compose.onNode(hasSetTextAction()).performTextInput("wired1.test")
+        assertEquals("wired1.test", field.text.toString())
+        compose.onNode(hasSetTextAction() and hasText("wired1.test")).assertIsDisplayed()
+        compose.onNodeWithContentDescription("connect").assertIsEnabled()
     }
 
     @Test
@@ -207,7 +222,7 @@ class SignInScreenTest {
 
     @Test
     fun `cannot connect without an address`() {
-        show(SignInUiState(address = "  "))
+        show(blank(text = "  "))
         compose.onNodeWithContentDescription("connect").assertIsNotEnabled()
         compose.onNode(hasSetTextAction()).performImeAction()
         assertEquals(0, connectCount)

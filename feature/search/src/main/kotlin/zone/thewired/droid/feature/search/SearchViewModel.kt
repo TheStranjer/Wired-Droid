@@ -1,5 +1,7 @@
 package zone.thewired.droid.feature.search
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.assisted.Assisted
@@ -15,7 +17,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -74,9 +75,6 @@ public class SearchViewModel
             public fun create(account: String): SearchViewModel
         }
 
-        /** The text in the search field. */
-        private val queryState = MutableStateFlow("")
-
         /** How many times the reader asked to run the current query again. */
         private val retries = MutableStateFlow(0)
 
@@ -94,8 +92,8 @@ public class SearchViewModel
         private val interactions: Deferred<PostInteractions?> =
             viewModelScope.async { sessionLookup.await()?.let { PostInteractions(it.interactions, viewModelScope) } }
 
-        /** The text in the search field. */
-        public val query: StateFlow<String> = queryState.asStateFlow()
+        /** The text of the search field; the screen's text field edits it directly, so no keystroke is lost. */
+        public val query: TextFieldState = TextFieldState()
 
         /** What the screen should do once, such as opening a thread; each event arrives once. */
         public val events: Flow<SearchEvent> = eventChannel.receiveAsFlow()
@@ -113,11 +111,6 @@ public class SearchViewModel
             viewModelScope.launch {
                 interactions.await()?.run { errors.collect { send(SearchEvent.ShowError(it)) } }
             }
-        }
-
-        /** Replaces the text in the search field with [text]. */
-        public fun onQueryChange(text: String) {
-            queryState.value = text
         }
 
         /** Runs the current query again, such as after a failure. */
@@ -152,7 +145,7 @@ public class SearchViewModel
         @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
         private fun searches(): Flow<SearchUiState> =
             combine(
-                queryState.debounce(DEBOUNCE).map { it.trim() }.distinctUntilChanged(),
+                snapshotFlow { query.text.toString() }.debounce(DEBOUNCE).map { it.trim() }.distinctUntilChanged(),
                 retries,
             ) { text, _ -> text }
                 .transformLatest { text ->

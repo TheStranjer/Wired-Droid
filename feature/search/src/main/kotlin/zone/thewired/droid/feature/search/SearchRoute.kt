@@ -37,18 +37,16 @@ public fun SearchRoute(
     val create = { factory: SearchViewModel.Factory -> factory.create(account) }
     val given = viewModelFactory?.let { viewModel<SearchViewModel>(factory = it) }
     val viewModel = given ?: hiltViewModel(creationCallback = create)
-    val query by viewModel.query.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     SearchEventEffect(events = viewModel.events, navigation = navigation, snackbar = snackbar)
     Box(modifier = modifier.fillMaxSize()) {
         SearchScreen(
-            query = query,
+            query = viewModel.query,
             state = state,
             now = rememberNow(),
             actions =
                 SearchActions(
-                    onQueryChange = viewModel::onQueryChange,
                     onOpenAccount = navigation.onOpenProfile,
                     onOpenHashtag = navigation.onOpenHashtag,
                     onAction = viewModel::onPostAction,

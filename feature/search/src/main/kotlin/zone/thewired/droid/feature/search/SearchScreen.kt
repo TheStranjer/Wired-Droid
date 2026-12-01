@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -28,14 +29,14 @@ private const val STATUS_KEY = "wired:search:status"
  */
 @Composable
 internal fun SearchScreen(
-    query: String,
+    query: TextFieldState,
     state: SearchUiState,
     now: Instant,
     actions: SearchActions,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(modifier = modifier.background(WiredTheme.colors.background)) {
-        item(key = FIELD_KEY) { SearchField(query = query, onQueryChange = actions.onQueryChange) }
+        item(key = FIELD_KEY) { SearchField(query = query) }
         if (state == SearchUiState.Searching) {
             item(key = STATUS_KEY) {
                 LinearProgressIndicator(

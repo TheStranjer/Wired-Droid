@@ -1,5 +1,7 @@
 package zone.thewired.droid.feature.signin
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -58,12 +60,22 @@ class SignInViewModelTest {
         return events
     }
 
+    /** Types [text] into the view model's field and lets the view model notice the edit. */
+    private fun TestScope.type(
+        viewModel: SignInViewModel,
+        text: String,
+    ) {
+        viewModel.address.setTextAndPlaceCursorAtEnd(text)
+        Snapshot.sendApplyNotifications()
+        runCurrent()
+    }
+
     /** Types [address], connects, and lets the check run to its end. */
     private fun TestScope.connectTo(
         viewModel: SignInViewModel,
         address: String = "example.social",
     ) {
-        viewModel.onAddressChange(address)
+        type(viewModel, address)
         viewModel.connect()
         runCurrent()
     }
@@ -71,7 +83,33 @@ class SignInViewModelTest {
     @Test
     fun `starts idle with an empty address`() =
         runTest(dispatcher) {
-            assertEquals(SignInUiState(), viewModelOf(FakeStarter()).state.value)
+            val viewModel = viewModelOf(FakeStarter())
+            assertEquals(SignInUiState(), viewModel.state.value)
+            assertEquals("", viewModel.address.text.toString())
+        }
+
+    @Test
+    fun `typing an address and connecting begins with that server`() =
+        runTest(dispatcher) {
+            val starter = FakeStarter()
+            val viewModel = viewModelOf(starter)
+            runCurrent()
+            connectTo(viewModel, address = "wired1.test")
+            assertEquals(listOf(ServerAddress("wired1.test")), starter.servers)
+        }
+
+    @Test
+    fun `the initial text is in the field and does not reset a status`() =
+        runTest(dispatcher) {
+            val savedState = SavedStateHandle(mapOf("address" to "not a server!"))
+            val viewModel = viewModelOf(FakeStarter(), savedState = savedState)
+            assertEquals("not a server!", viewModel.address.text.toString())
+            viewModel.connect()
+            runCurrent()
+            assertEquals(SignInStatus.InvalidAddress, viewModel.state.value.status)
+            Snapshot.sendApplyNotifications()
+            runCurrent()
+            assertEquals(SignInStatus.InvalidAddress, viewModel.state.value.status)
         }
 
     @Test
@@ -81,7 +119,7 @@ class SignInViewModelTest {
             val viewModel = viewModelOf(starter)
             connectTo(viewModel, address = "not a server!")
             assertEquals(SignInStatus.InvalidAddress, viewModel.state.value.status)
-            assertEquals("not a server!", viewModel.state.value.address)
+            assertEquals("not a server!", viewModel.address.text.toString())
             assertTrue(starter.servers.isEmpty())
         }
 
@@ -130,9 +168,11 @@ class SignInViewModelTest {
     fun `the typed address survives a new view model`() =
         runTest(dispatcher) {
             val savedState = SavedStateHandle()
-            viewModelOf(FakeStarter(), savedState = savedState).onAddressChange("example.social")
+            val first = viewModelOf(FakeStarter(), savedState = savedState)
+            runCurrent()
+            type(first, "example.social")
             val recreated = viewModelOf(FakeStarter(), savedState = savedState)
-            assertEquals("example.social", recreated.state.value.address)
+            assertEquals("example.social", recreated.address.text.toString())
         }
 
     @Test
@@ -163,8 +203,9 @@ class SignInViewModelTest {
         runTest(dispatcher) {
             val viewModel = viewModelOf(FakeStarter())
             connectTo(viewModel, address = "nope!")
-            viewModel.onAddressChange("nope!x")
-            assertEquals(SignInUiState(address = "nope!x", status = SignInStatus.Idle), viewModel.state.value)
+            type(viewModel, "nope!x")
+            assertEquals(SignInUiState(status = SignInStatus.Idle), viewModel.state.value)
+            assertEquals("nope!x", viewModel.address.text.toString())
         }
 
     @Test
@@ -175,10 +216,10 @@ class SignInViewModelTest {
             val viewModel = viewModelOf(starter)
             val events = collectEvents(viewModel)
             connectTo(viewModel)
-            viewModel.onAddressChange("other.example")
+            type(viewModel, "other.example")
             gate.complete(Unit)
             runCurrent()
-            assertEquals(SignInUiState(address = "other.example", status = SignInStatus.Idle), viewModel.state.value)
+            assertEquals(SignInUiState(status = SignInStatus.Idle), viewModel.state.value)
             assertTrue(events.isEmpty())
         }
 

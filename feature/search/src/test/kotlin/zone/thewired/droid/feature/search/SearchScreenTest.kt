@@ -1,6 +1,8 @@
 package zone.thewired.droid.feature.search
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
@@ -33,7 +35,7 @@ class SearchScreenTest {
     @get:Rule
     val compose = WiredComposeRule()
 
-    private val typed = mutableListOf<String>()
+    private val field = TextFieldState()
     private val accounts = mutableListOf<String>()
     private val hashtags = mutableListOf<String>()
     private val performed = mutableListOf<Pair<String, PostAction>>()
@@ -41,7 +43,6 @@ class SearchScreenTest {
 
     private val actions =
         SearchActions(
-            onQueryChange = { typed += it },
             onOpenAccount = { accounts += it },
             onOpenHashtag = { hashtags += it },
             onAction = { post: Post, action -> performed += post.id to action },
@@ -52,10 +53,11 @@ class SearchScreenTest {
         state: SearchUiState,
         query: String = "",
     ) {
+        field.setTextAndPlaceCursorAtEnd(query)
         compose.setContent {
             WiredTheme(ThemeName.Wired) {
                 SearchScreen(
-                    query = query,
+                    query = field,
                     state = state,
                     now = SearchFixtures.now,
                     actions = actions,
@@ -81,17 +83,18 @@ class SearchScreenTest {
     }
 
     @Test
-    fun `reports what is typed`() {
+    fun `keeps exactly what is typed in the field`() {
         show(SearchUiState.Idle)
-        compose.onNode(hasSetTextAction()).performTextInput("ca")
-        assertEquals(listOf("ca"), typed)
+        compose.onNode(hasSetTextAction()).performTextInput("wired1.test")
+        assertEquals("wired1.test", field.text.toString())
+        compose.onNodeWithText("wired1.test").assertIsDisplayed()
     }
 
     @Test
     fun `accepts the keyboard's search key`() {
         show(SearchUiState.Idle, query = "cats")
         compose.onNode(hasSetTextAction()).performImeAction()
-        assertEquals(emptyList(), typed)
+        assertEquals("cats", field.text.toString())
     }
 
     @Test
