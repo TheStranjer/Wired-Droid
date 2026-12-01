@@ -17,6 +17,7 @@ class ProfileNavigationTest {
             onCompose = { calls += "compose ${it ?: "new"}" },
             onQuote = { calls += "quote $it" },
             onOpenHashtag = { calls += "hashtag $it" },
+            onEditProfile = { calls += "edit" },
         )
 
     @Test
@@ -29,10 +30,11 @@ class ProfileNavigationTest {
                 ProfileEvent.Reply("5"),
                 ProfileEvent.Quote("9"),
                 ProfileEvent.OpenHashtag("wired"),
+                ProfileEvent.EditProfile,
             )
         assertTrue(events.all { navigation.handle(it) })
         assertEquals(
-            listOf("thread 1", "profile 2", "media 3 4", "compose 5", "quote 9", "hashtag wired"),
+            listOf("thread 1", "profile 2", "media 3 4", "compose 5", "quote 9", "hashtag wired", "edit"),
             calls,
         )
     }

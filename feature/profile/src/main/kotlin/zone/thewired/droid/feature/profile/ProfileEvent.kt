@@ -36,6 +36,9 @@ public sealed interface ProfileEvent {
         val postId: String,
     ) : ProfileEvent
 
+    /** Open the editor of the signed-in account's own profile. */
+    public data object EditProfile : ProfileEvent
+
     /** Open a web address outside the app. */
     public data class OpenUrl(
         /** The address to open. */

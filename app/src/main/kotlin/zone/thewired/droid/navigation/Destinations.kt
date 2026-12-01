@@ -64,6 +64,13 @@ data class Compose(
     val quoteId: String? = null,
 ) : NavKey
 
+/** The editor of an account's own profile. */
+@Serializable
+data class EditProfile(
+    /** The `storageKey` of the account. */
+    val account: String,
+) : NavKey
+
 /** The app's settings. */
 @Serializable
 data object Settings : NavKey

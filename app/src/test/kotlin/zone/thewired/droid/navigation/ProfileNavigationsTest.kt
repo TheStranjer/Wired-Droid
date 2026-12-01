@@ -45,6 +45,12 @@ class ProfileNavigationsTest {
     }
 
     @Test
+    fun `opens the profile editor as the account`() {
+        navigation.onEditProfile()
+        assertEquals(listOf(home, EditProfile(account = "account")), backStack)
+    }
+
+    @Test
     fun `opens the composer to quote a post`() {
         navigation.onQuote("p1")
         assertEquals(listOf(home, Compose(account = "account", quoteId = "p1")), backStack)

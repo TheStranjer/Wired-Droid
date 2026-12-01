@@ -49,6 +49,7 @@ class ProfileRouteTest {
             onCompose = { went += "compose ${it ?: "new"}" },
             onQuote = { went += "quote $it" },
             onOpenHashtag = { went += "hashtag $it" },
+            onEditProfile = { went += "edit" },
         )
 
     private fun show(
@@ -209,6 +210,43 @@ class ProfileRouteTest {
         compose.onNodeWithContentDescription("follow").assertDoesNotExist()
         assertTrue("profile ${key.userId}" in session.profiles.calls)
         assertTrue(session.profiles.calls.none { it.startsWith("relationship") })
+    }
+
+    @Test
+    fun `opens the editor from the own profile`() {
+        show(accountId = key.userId)
+        compose.onNodeWithContentDescription("edit profile").performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
+        assertEquals(listOf("edit"), went)
+    }
+
+    @Test
+    fun `marks the view model as shown so that showing it again loads the profile again`() {
+        session.profiles.profile = { Outcome.Success(ProfileFixtures.profile()) }
+        session.profiles.relationship = { Outcome.Success(ProfileFixtures.relationship(accountId = it)) }
+        session.profiles.posts = { _, _ -> Outcome.Success(Page(listOf(ProfileFixtures.post("1")), null, null)) }
+        val viewModel =
+            ProfileViewModel(
+                account = key.storageKey,
+                accountId = "7",
+                sessions = SessionProvider { session },
+                log = compose.log,
+            )
+        compose.setContent {
+            WiredTheme {
+                ProfileRoute(
+                    account = key.storageKey,
+                    accountId = "7",
+                    navigation = navigation,
+                    viewModelFactory = viewModelFactory { initializer { viewModel } },
+                )
+            }
+        }
+        compose.waitUntilAtLeastOneExists(hasText("Present day", substring = true), timeoutMillis = WAIT_MILLIS)
+        assertEquals(1, session.profiles.calls.count { it == "profile 7" })
+        compose.runOnIdle { viewModel.onShown() }
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { session.profiles.calls.count { it == "profile 7" } == 2 }
+        compose.waitUntilAtLeastOneExists(hasText("Present day", substring = true), timeoutMillis = WAIT_MILLIS)
     }
 }
 

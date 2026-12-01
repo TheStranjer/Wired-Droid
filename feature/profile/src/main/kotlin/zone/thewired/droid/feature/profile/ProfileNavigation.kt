@@ -14,6 +14,8 @@ public data class ProfileNavigation(
     val onQuote: (postId: String) -> Unit,
     /** Opens the timeline of this hashtag, given without its leading `#`. */
     val onOpenHashtag: (name: String) -> Unit,
+    /** Opens the editor of the signed-in account's own profile. */
+    val onEditProfile: () -> Unit,
 )
 
 /** Carries out [event] when it is about going somewhere, and says whether it was. */
@@ -25,6 +27,7 @@ internal fun ProfileNavigation.handle(event: ProfileEvent): Boolean {
         is ProfileEvent.Reply -> onCompose(event.postId)
         is ProfileEvent.Quote -> onQuote(event.postId)
         is ProfileEvent.OpenHashtag -> onOpenHashtag(event.name)
+        is ProfileEvent.EditProfile -> onEditProfile()
         is ProfileEvent.OpenUrl, is ProfileEvent.ShowError -> return false
     }
     return true

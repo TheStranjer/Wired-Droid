@@ -19,6 +19,7 @@ import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.navigation.entries.chatEntry
 import zone.thewired.droid.navigation.entries.composeEntry
 import zone.thewired.droid.navigation.entries.directMessagesEntry
+import zone.thewired.droid.navigation.entries.editProfileEntry
 import zone.thewired.droid.navigation.entries.hashtagEntry
 import zone.thewired.droid.navigation.entries.homeEntry
 import zone.thewired.droid.navigation.entries.mediaEntry
@@ -131,6 +132,7 @@ private fun ShellNavigation(
                     directMessagesEntry(navigator, dependencies.messagesViewModelFactory)
                     chatEntry(dependencies.chatViewModelFactory)
                     profileEntry(navigator, dependencies.profileViewModelFactory)
+                    editProfileEntry(navigator, dependencies.profileViewModelFactory)
                     threadEntry(navigator, dependencies.threadViewModelFactory)
                     composeEntry(navigator, dependencies.composeViewModelFactory)
                     settingsEntry(navigator, dependencies.settingsViewModelFactory)

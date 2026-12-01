@@ -29,7 +29,14 @@ class ProfileCountsTest {
                 isSelf = true,
                 isFollowBusy = false,
             )
-        val actions = ProfileActions(onToggleFollow = {}, onAction = { _, _ -> }, onRetry = {}, onLinkClick = {})
+        val actions =
+            ProfileActions(
+                onToggleFollow = {},
+                onEditProfile = {},
+                onAction = { _, _ -> },
+                onRetry = {},
+                onLinkClick = {},
+            )
         compose.setContent { WiredTheme(ThemeName.Wired) { ProfileHeader(state = state, actions = actions) } }
     }
 
