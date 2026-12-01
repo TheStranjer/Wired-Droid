@@ -21,22 +21,29 @@ import zone.thewired.droid.protocol.activitypub.api.entity.AppRegistrationEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.TokenEntity
 import zone.thewired.droid.protocol.activitypub.mapping.toAuthor
 import java.security.SecureRandom
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * OAuth 2 sign-in with PKCE against the Mastodon client API (decision 7).
  *
  * [start] registers this app with the server and builds the address to open in the browser;
  * [finish] trades the code the browser returned for a token and reads the account it belongs to.
+ * The registration is kept in memory per server and redirect address, so retries reuse one app.
  * The client secret and the token never appear in an error or a log.
  */
 internal class OAuthSignInFlow(
     private val http: HttpClient,
     private val random: SecureRandom = SecureRandom(),
 ) : SignInFlow {
+    /** The apps this flow registered, by server and redirect address, kept while the app runs. */
+    private val registrations = ConcurrentHashMap<Pair<ServerAddress, String>, AppRegistrationEntity>()
+
     override suspend fun start(
         server: ServerAddress,
         redirectUri: String,
     ): Outcome<SignInStart> {
+        val key = server to redirectUri
+        registrations[key]?.let { cached -> return Outcome.Success(begin(server, redirectUri, cached)) }
         val registration =
             mapOf(
                 "client_name" to CLIENT_NAME,
@@ -46,7 +53,10 @@ internal class OAuthSignInFlow(
             )
         return postForm(http = http, url = "${server.origin}$APPS_PATH", values = registration)
             .decoded<AppRegistrationEntity>()
-            .map { app -> begin(server, redirectUri, app) }
+            .map { app ->
+                registrations[key] = app
+                begin(server, redirectUri, app)
+            }
     }
 
     override suspend fun finish(
@@ -113,9 +123,14 @@ internal class OAuthSignInFlow(
                 KEY_CODE_VERIFIER to values[KEY_CODE_VERIFIER].orEmpty(),
                 PARAM_SCOPE to SCOPES,
             )
-        return postForm(http = http, url = "${state.server.origin}$TOKEN_PATH", values = grant)
-            .decoded<TokenEntity>()
-            .map { it.accessToken }
+        val outcome =
+            postForm(http = http, url = "${state.server.origin}$TOKEN_PATH", values = grant)
+                .decoded<TokenEntity>()
+                .map { it.accessToken }
+        if (outcome == Outcome.Failure(SessionError.Unauthorized)) {
+            registrations.remove(state.server to state.redirectUri)
+        }
+        return outcome
     }
 
     /** Reads the account [token] belongs to and completes the sign-in. */
