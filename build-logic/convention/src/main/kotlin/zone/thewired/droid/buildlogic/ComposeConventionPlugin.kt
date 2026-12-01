@@ -21,8 +21,9 @@ class ComposeConventionPlugin : Plugin<Project> {
             pluginManager.apply("io.github.takahirom.roborazzi")
             extensions.getByType(CommonExtension::class.java).buildFeatures.compose = true
             extensions.configure<RoborazziExtension> {
-                // Reference screenshots are committed next to the tests; the gate verifies against them.
-                outputDir.set(layout.projectDirectory.dir("src/test/screenshots"))
+                // Screenshots are build output, never part of the source tree: the gate re-records
+                // them so a screen that fails to render fails the build.
+                outputDir.set(layout.buildDirectory.dir("outputs/roborazzi"))
             }
             dependencies {
                 val bom = platform(library("compose-bom"))

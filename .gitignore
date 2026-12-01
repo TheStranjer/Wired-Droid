@@ -3,6 +3,8 @@ build/
 .gradle/
 .kotlin/
 captures/
+# Screenshot test images are build output; Roborazzi writes them under build/
+**/src/test/screenshots/
 
 # Machine-local configuration
 local.properties

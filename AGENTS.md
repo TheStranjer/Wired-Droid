@@ -188,7 +188,7 @@ Much Android training data predates these; follow the right-hand column.
 - Test behaviour through the public API or the rendered UI (`onNodeWithText`, semantics); never test private functions through reflection.
 - **Never wait on real time.** Use `runTest` and virtual time, an injected `Clock` and dispatcher. No `Thread.sleep`, no real `delay`.
 - **No real network.** HTTP tests use `mockHttpClient` from `core/testing` with fixtures recorded from real servers under `src/test/resources`; a protocol test covers each supported server family and asserts they map to the same internal shape.
-- **Screenshot tests** (Roborazzi) cover every screen and shared component, in every theme where colour matters. The gate re-records the images into `src/test/screenshots/`, so a screen that fails to render fails the gate and every changed image shows up in the diff for a person to review. Never edit, add or delete those images by hand, and say in your report which screens you changed on purpose.
+- **Screenshot tests** (Roborazzi) cover every screen and shared component, in every theme where colour matters. The gate re-records the images, so a screen that fails to render fails the gate. Say in your report which screens you changed on purpose.
 
 ### Breadcrumbs and failure diagnostics
 

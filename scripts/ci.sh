@@ -2,7 +2,7 @@
 # scripts/ci.sh — the whole gate in one command: Gradle wrapper validation,
 # file-length limits, ktlint, detekt (every rule, with type resolution),
 # unit, architecture and screenshot tests with coverage (screenshots are
-# re-recorded into src/test/screenshots/), the coverage
+# re-recorded into each module's build/outputs/roborazzi/), the coverage
 # thresholds, diff coverage (every changed production line must run in a
 # test), Android Lint on the app and every Android library module (every
 # check, warnings as errors), the dependency analysis and the minified
