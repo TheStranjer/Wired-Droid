@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.component.BracketButton
@@ -29,6 +30,12 @@ private val HEADER_PADDING = 12.dp
 
 /** The gap between the parts of the header. */
 private val HEADER_GAP = 8.dp
+
+/** The gap between a count and the separator beside it. */
+private val COUNT_GAP = 6.dp
+
+/** The decoration between two counts; layout, not a translated string. */
+private const val COUNT_SEPARATOR = "·"
 
 /** What to call [this] author: the display name, or the handle when there is none. */
 internal fun Author.shownName(): String = displayName.ifBlank { handle.toString() }
@@ -167,16 +174,36 @@ private fun ProfileCounts(
     profile: Profile,
     modifier: Modifier = Modifier,
 ) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(COUNT_GAP)) {
+        Count(plural = R.plurals.profile_posts, count = profile.postsCount)
+        CountSeparator()
+        Count(plural = R.plurals.profile_following, count = profile.followingCount)
+        CountSeparator()
+        Count(plural = R.plurals.profile_followers, count = profile.followersCount)
+    }
+}
+
+/** One count, worded by the plural resource [plural] for [count]. */
+@Composable
+private fun Count(
+    plural: Int,
+    count: Int,
+    modifier: Modifier = Modifier,
+) {
     Text(
-        text =
-            pluralStringResource(
-                id = R.plurals.profile_counts,
-                count = profile.postsCount,
-                profile.postsCount,
-                profile.followingCount,
-                profile.followersCount,
-            ),
+        text = pluralStringResource(id = plural, count = count, count),
         modifier = modifier,
+        color = WiredTheme.colors.dim,
+        style = MaterialTheme.typography.labelMedium,
+    )
+}
+
+/** The dot between two counts; decoration, so screen readers skip it. */
+@Composable
+private fun CountSeparator(modifier: Modifier = Modifier) {
+    Text(
+        text = COUNT_SEPARATOR,
+        modifier = modifier.clearAndSetSemantics { },
         color = WiredTheme.colors.dim,
         style = MaterialTheme.typography.labelMedium,
     )

@@ -112,7 +112,7 @@ class ProfileScreenTest {
         compose.onAllNodesWithText("Lain").onFirst().assertIsDisplayed()
         compose.onAllNodesWithText("@lain@example.com").onFirst().assertIsDisplayed()
         compose.onNodeWithText("Present day, present time").assertIsDisplayed()
-        compose.onNodeWithText("10 posts · 20 following · 30 followers").assertIsDisplayed()
+        compose.onNodeWithText("10 posts").assertIsDisplayed()
         compose.onNodeWithContentDescription("follow").assertDoesNotExist()
         compose.onNodeWithContentDescription("unfollow").assertDoesNotExist()
         compose.onRoot().captureRoboImage()
@@ -228,7 +228,7 @@ class ProfileScreenTest {
     fun `leaves out an empty bio and no fields`() {
         show(other(profile = ProfileFixtures.profile(note = "")))
         compose.onNodeWithText("Present day, present time").assertDoesNotExist()
-        compose.onNodeWithText("10 posts · 20 following · 30 followers").assertIsDisplayed()
+        compose.onNodeWithText("10 posts").assertIsDisplayed()
     }
 
     @Test

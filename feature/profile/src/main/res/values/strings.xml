@@ -10,9 +10,17 @@
     <string name="profile_bot">bot</string>
     <string name="profile_locked">locked</string>
     <string name="profile_verified">verified</string>
-    <plurals name="profile_counts">
-        <item quantity="one">%1$d post · %2$d following · %3$d followers</item>
-        <item quantity="other">%1$d posts · %2$d following · %3$d followers</item>
+    <plurals name="profile_posts">
+        <item quantity="one">%1$d post</item>
+        <item quantity="other">%1$d posts</item>
+    </plurals>
+    <plurals name="profile_following">
+        <item quantity="one">%1$d following</item>
+        <item quantity="other">%1$d following</item>
+    </plurals>
+    <plurals name="profile_followers">
+        <item quantity="one">%1$d follower</item>
+        <item quantity="other">%1$d followers</item>
     </plurals>
     <string name="profile_follow">follow</string>
     <string name="profile_unfollow">unfollow</string>
