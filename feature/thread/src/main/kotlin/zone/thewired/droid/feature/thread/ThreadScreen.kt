@@ -32,7 +32,7 @@ import zone.thewired.droid.core.ui.post.label
 import kotlin.time.Instant
 import zone.thewired.droid.core.ui.R as UiR
 
-/** The space beside the header and the reply button, and around the failure message. */
+/** The space beside the header, below the focus details, and around the failure message. */
 private val SCREEN_PADDING = 12.dp
 
 /** How far a reply to another reply is pushed in. */
@@ -46,9 +46,9 @@ private val FAILURE_GAP = 8.dp
 
 /**
  * A thread: a heading, then the posts the focus answers, the focus itself marked with a line along
- * its left edge, and the replies, with a button below to answer the focus. While [state] is loading
- * it shows a progress bar, and when it failed the reason with a retry button. [now] is a parameter so
- * the caller decides when ages tick; [onReply] gets the id of the post to reply to.
+ * its left edge and followed by its details, and the replies. While [state] is loading it shows a
+ * progress bar, and when it failed the reason with a retry button. [now] is a parameter so the caller
+ * decides when ages tick; a post's reply action reaches the caller through [onAction].
  */
 @Composable
 internal fun ThreadScreen(
@@ -56,7 +56,6 @@ internal fun ThreadScreen(
     now: Instant,
     onAction: (Post, PostAction) -> Unit,
     onRetry: () -> Unit,
-    onReply: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background)) {
@@ -66,11 +65,6 @@ internal fun ThreadScreen(
         )
         if (state is ThreadUiState.Loaded) {
             ThreadPosts(thread = state.thread, now = now, onAction = onAction, modifier = Modifier.weight(1f))
-            BracketButton(
-                label = stringResource(R.string.thread_reply),
-                onClick = { onReply(state.thread.focus.id) },
-                modifier = Modifier.padding(SCREEN_PADDING),
-            )
         } else if (state is ThreadUiState.Failed) {
             FailedThread(error = state.error, onRetry = onRetry)
         } else {
@@ -124,7 +118,10 @@ private fun ThreadPosts(
         }
         item(key = thread.focus.timelineKey) {
             FocusFrame {
-                PostCard(post = thread.focus, now = now, onAction = { action -> onAction(thread.focus, action) })
+                Column {
+                    PostCard(post = thread.focus, now = now, onAction = { action -> onAction(thread.focus, action) })
+                    FocusDetails(post = thread.focus, modifier = Modifier.padding(bottom = SCREEN_PADDING))
+                }
             }
         }
         items(items = thread.descendants, key = { it.timelineKey }) { post ->

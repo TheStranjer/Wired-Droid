@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -241,7 +242,7 @@ class EntriesTest {
     fun `replying in a thread opens the composer for the focus`() {
         showEntry(Thread("a", "11"))
         compose.onNodeWithText("Hello focus").assertIsDisplayed()
-        compose.onNodeWithContentDescription("reply").performClick()
+        compose.onAllNodesWithContentDescription("reply 1").onFirst().performClick()
         compose.onNodeWithText("> new post").assertIsDisplayed()
     }
 

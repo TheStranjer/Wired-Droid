@@ -1,10 +1,13 @@
 package zone.thewired.droid.feature.thread
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -34,7 +37,6 @@ class ThreadScreenTest {
 
     private val performed = mutableListOf<Pair<String, PostAction>>()
     private var retries = 0
-    private val replies = mutableListOf<String>()
 
     private fun show(state: ThreadUiState) {
         compose.setContent {
@@ -44,7 +46,6 @@ class ThreadScreenTest {
                     now = ThreadFixtures.now,
                     onAction = { post, action -> performed += post.id to action },
                     onRetry = { retries++ },
-                    onReply = { replies += it },
                 )
             }
         }
@@ -107,10 +108,20 @@ class ThreadScreenTest {
     }
 
     @Test
-    fun `replies to the focus from the button below the posts`() {
+    fun `has only the post card's reply action, which replies to the focus`() {
         show(ThreadUiState.Loaded(ThreadFixtures.thread()))
-        compose.onNodeWithContentDescription("reply").performClick()
-        assertEquals(listOf("3"), replies)
+        compose.onNodeWithText("[reply]").assertDoesNotExist()
+        compose.onAllNodesWithContentDescription("reply 3").assertCountEquals(1)
+        compose.onNodeWithContentDescription("reply 3").performClick()
+        assertEquals<List<Pair<String, PostAction>>>(listOf("3" to PostAction.Reply), performed)
+    }
+
+    @Test
+    fun `shows the details of the focus under it`() {
+        show(ThreadUiState.Loaded(ThreadFixtures.thread()))
+        compose.onNodeWithTag(DATE_TAG).assertIsDisplayed()
+        compose.onNodeWithText("public").assertIsDisplayed()
+        compose.onNodeWithText("3 replies").assertIsDisplayed()
     }
 }
 

@@ -111,7 +111,7 @@ class ThreadRouteTest {
     fun `opens the composer as a reply to the focus`() {
         show()
         awaitText("Hello focus")
-        compose.onNodeWithContentDescription("reply").performClick()
+        compose.onNodeWithContentDescription("reply 3").performClick()
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
         assertEquals(listOf("reply 3"), went)
     }
