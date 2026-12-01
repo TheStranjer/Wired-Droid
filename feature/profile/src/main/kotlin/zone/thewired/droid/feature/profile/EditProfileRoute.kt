@@ -30,6 +30,8 @@ public fun EditProfileRoute(
             }
         }
     }
+    val pickAvatar = rememberImagePicker(onPick = viewModel::onAvatarResult)
+    val pickHeader = rememberImagePicker(onPick = viewModel::onHeaderResult)
     EditProfileScreen(
         state = state,
         fields = EditProfileFields(displayName = viewModel.displayName, note = viewModel.note, rows = viewModel.fields),
@@ -37,6 +39,8 @@ public fun EditProfileRoute(
             EditProfileActions(
                 onAddField = viewModel::addField,
                 onRemoveField = viewModel::removeField,
+                onChangeAvatar = pickAvatar,
+                onChangeHeader = pickHeader,
                 onSave = viewModel::save,
                 onCancel = onDone,
             ),

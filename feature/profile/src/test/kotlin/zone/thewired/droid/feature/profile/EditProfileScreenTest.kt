@@ -51,6 +51,8 @@ class EditProfileScreenTest {
         EditProfileActions(
             onAddField = { events += "add" },
             onRemoveField = { events += "remove $it" },
+            onChangeAvatar = { events += "avatar" },
+            onChangeHeader = { events += "header" },
             onSave = { events += "save" },
             onCancel = { events += "cancel" },
         )
@@ -64,13 +66,37 @@ class EditProfileScreenTest {
     @Test
     fun `shows the name, the bio and both fields`() {
         show()
+        compose.onNodeWithText("> edit profile").assertIsDisplayed()
         compose.onNodeWithText("Lain").assertIsDisplayed()
         compose.onNodeWithText("Present day").assertIsDisplayed()
-        compose.onNodeWithText("Site").assertIsDisplayed()
-        compose.onNodeWithText("example.com").assertIsDisplayed()
-        compose.onNodeWithText("Lang").assertIsDisplayed()
-        compose.onNodeWithText("Kotlin").assertIsDisplayed()
-        compose.onNodeWithText("> edit profile").assertIsDisplayed()
+        compose.onNodeWithText("Site").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("example.com").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Lang").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Kotlin").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows both images and both buttons`() {
+        show(EditProfileUiState(isLoading = false, avatarPreview = IMAGE_URL, headerPreview = IMAGE_URL))
+        compose.onNodeWithContentDescription("header image").assertIsDisplayed()
+        compose.onNodeWithContentDescription("avatar").assertIsDisplayed()
+        compose.onNodeWithContentDescription("change header").assertIsDisplayed()
+        compose.onNodeWithContentDescription("change avatar").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows both images without a picture to load`() {
+        show()
+        compose.onNodeWithContentDescription("header image").assertIsDisplayed()
+        compose.onNodeWithContentDescription("avatar").assertIsDisplayed()
+    }
+
+    @Test
+    fun `reports the image buttons`() {
+        show()
+        compose.onNodeWithContentDescription("change avatar").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("change header").performScrollTo().performClick()
+        assertEquals(listOf("avatar", "header"), events)
     }
 
     @Test
@@ -134,7 +160,11 @@ class EditProfileScreenTest {
         var theme by mutableStateOf(ThemeName.Wired)
         compose.setContent {
             WiredTheme(theme) {
-                EditProfileScreen(state = EditProfileUiState(isLoading = false), fields = fields, actions = actions)
+                EditProfileScreen(
+                    state = EditProfileUiState(isLoading = false, avatarPreview = IMAGE_URL, headerPreview = IMAGE_URL),
+                    fields = fields,
+                    actions = actions,
+                )
             }
         }
         ThemeName.entries.forEach { next ->
@@ -144,3 +174,6 @@ class EditProfileScreenTest {
         }
     }
 }
+
+/** An image address the tests show; nothing is fetched from it. */
+private const val IMAGE_URL = "https://img.test/lain.png"

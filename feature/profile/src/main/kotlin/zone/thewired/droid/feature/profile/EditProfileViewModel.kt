@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.profile
 
+import android.net.Uri
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.mutableStateListOf
@@ -26,9 +27,9 @@ import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.EditableProfile
+import zone.thewired.droid.core.protocol.session.MediaUpload
 import zone.thewired.droid.core.protocol.session.Outcome
-import zone.thewired.droid.core.protocol.session.ProfileEdit
-import zone.thewired.droid.core.protocol.session.ProfileFieldEdit
+import zone.thewired.droid.core.protocol.session.ProfileApi
 import zone.thewired.droid.core.protocol.session.SessionError
 
 /** The name this view model writes its log lines under. */
@@ -37,7 +38,8 @@ private const val LOG_TAG = "EditProfileViewModel"
 /**
  * Holds the edit of the signed-in account's own profile: its name, bio and fields as the reader types
  * them, and whether it is loading or saving. It is built with the `storageKey` of the account. The text
- * lives in [TextFieldState]s that the screen's fields edit directly, so no keystroke is lost.
+ * lives in [TextFieldState]s that the screen's fields edit directly, so no keystroke is lost. It also
+ * keeps the avatar and header image the person picked until they save.
  */
 @HiltViewModel(assistedFactory = EditProfileViewModel.Factory::class)
 public class EditProfileViewModel
@@ -45,6 +47,8 @@ public class EditProfileViewModel
     constructor(
         @Assisted account: String,
         sessions: SessionProvider,
+        /** Reads the images the person picks. */
+        private val reader: ImageReader,
         /** Where the view model writes what it is doing, for failure reports. */
         private val log: LogSink,
     ) : ViewModel() {
@@ -60,6 +64,9 @@ public class EditProfileViewModel
 
         /** Where events wait until the screen collects them. */
         private val eventChannel = Channel<EditProfileEvent>(Channel.BUFFERED)
+
+        /** The id of the account on its server, or null when the key is malformed. */
+        private val ownId: String? = AccountKey.parse(account)?.userId
 
         /** The session of the account, or null when it is gone. */
         private val sessionLookup: Deferred<AccountSession?> =
@@ -98,6 +105,20 @@ public class EditProfileViewModel
             refreshCanAddField()
         }
 
+        /** Reads the avatar at [uri] and keeps it for the next save; a failure to read sets the error. */
+        public fun onAvatarPicked(uri: Uri) {
+            pick(uri = uri, name = "avatar") { upload, preview ->
+                copy(pendingAvatar = upload, avatarPreview = preview)
+            }
+        }
+
+        /** Reads the header image at [uri] and keeps it for the next save; a failure to read sets the error. */
+        public fun onHeaderPicked(uri: Uri) {
+            pick(uri = uri, name = "header") { upload, preview ->
+                copy(pendingHeader = upload, headerPreview = preview)
+            }
+        }
+
         /** Saves the edit; a success asks the screen to close, a failure keeps the edit and sets the error. */
         public fun save() {
             if (mutableState.value.isSaving) return
@@ -128,11 +149,49 @@ public class EditProfileViewModel
                 is Outcome.Success -> {
                     debug("profile arrived: ${outcome.value.fields.size} fields")
                     show(outcome.value)
+                    loadImages(api)
                 }
 
                 is Outcome.Failure -> {
                     debug("load failed: ${outcome.error}")
                     mutableState.update { it.copy(isLoading = false, error = outcome.error) }
+                }
+            }
+        }
+
+        /** Shows the current avatar and header image, unless the person already picked one; failing is fine. */
+        private suspend fun loadImages(api: ProfileApi?) {
+            val id = ownId ?: return
+            val outcome = api?.profile(id)
+            if (outcome !is Outcome.Success) {
+                debug("images not loaded")
+                return
+            }
+            debug("images arrived: header ${if (outcome.value.headerUrl == null) "absent" else "present"}")
+            mutableState.update { current ->
+                current.copy(
+                    avatarPreview = current.avatarPreview ?: outcome.value.author.avatarUrl,
+                    headerPreview = current.headerPreview ?: outcome.value.headerUrl,
+                )
+            }
+        }
+
+        /** Reads the image at [uri] and, if readable, stores it in the state with [change]; [name] is for the log. */
+        private fun pick(
+            uri: Uri,
+            name: String,
+            change: EditProfileUiState.(MediaUpload, String) -> EditProfileUiState,
+        ) {
+            val preview = uri.toString()
+            debug("$name read requested")
+            viewModelScope.launch {
+                val upload = reader.read(preview)
+                if (upload == null) {
+                    debug("read failed: $name unreadable")
+                    mutableState.update { it.copy(error = SessionError.NotFound) }
+                } else {
+                    debug("$name picked: ${upload.mimeType}, ${upload.bytes.size} bytes")
+                    mutableState.update { it.change(upload, preview).copy(error = null) }
                 }
             }
         }
@@ -147,17 +206,6 @@ public class EditProfileViewModel
             }
             mutableState.update { it.copy(isLoading = false, hasRoomForField = fields.size < MAX_FIELDS) }
         }
-
-        /** The edit as typed, without the field rows that are empty. */
-        private fun collectEdit(): ProfileEdit =
-            ProfileEdit(
-                displayName = displayName.text.toString(),
-                note = note.text.toString(),
-                fields =
-                    fields
-                        .map { ProfileFieldEdit(name = it.name.text.toString(), value = it.value.text.toString()) }
-                        .filterNot { it.name.isBlank() && it.value.isBlank() },
-            )
 
         /** Sets whether another field row may be added from the number of rows now. */
         private fun refreshCanAddField() {

@@ -1,6 +1,8 @@
 package zone.thewired.droid.feature.profile
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.core.net.toUri
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -12,6 +14,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Rule
+import org.junit.runner.RunWith
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.protocol.session.EditableProfile
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -30,6 +33,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(AndroidJUnit4::class)
 class EditProfileViewModelTest {
     @get:Rule
     val diagnostics = FailureDiagnostics()
@@ -37,6 +41,7 @@ class EditProfileViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val key = SampleData.accountKey()
     private val session = FakeAccountSession(account = key)
+    private val reader = FakeImageReader()
     private val editable =
         EditableProfile(
             displayName = "Lain",
@@ -57,7 +62,16 @@ class EditProfileViewModelTest {
     }
 
     private fun newViewModel(sessions: SessionProvider = SessionProvider { session }) =
-        EditProfileViewModel(account = key.storageKey, sessions = sessions, log = diagnostics.log)
+        EditProfileViewModel(account = key.storageKey, sessions = sessions, reader = reader, log = diagnostics.log)
+
+    /** Makes the account's profile have the avatar [avatarUrl] and the header [headerUrl]. */
+    private fun serveImages(
+        avatarUrl: String?,
+        headerUrl: String?,
+    ) {
+        val author = ProfileFixtures.author().copy(avatarUrl = avatarUrl)
+        session.profiles.profile = { Outcome.Success(ProfileFixtures.profile(author).copy(headerUrl = headerUrl)) }
+    }
 
     private fun TestScope.collectEvents(viewModel: EditProfileViewModel): List<EditProfileEvent> {
         val events = mutableListOf<EditProfileEvent>()
@@ -78,7 +92,155 @@ class EditProfileViewModelTest {
             assertEquals("Present day", viewModel.note.text.toString())
             assertEquals(listOf("Site" to "example.com", "Lang" to "Kotlin"), viewModel.contents())
             assertEquals(EditProfileUiState(isLoading = false, hasRoomForField = true), viewModel.state.value)
-            assertEquals(listOf("editableProfile"), session.profiles.calls)
+            assertEquals(listOf("editableProfile", "profile ${key.userId}"), session.profiles.calls)
+        }
+
+    @Test
+    fun `shows the current avatar and header image`() =
+        runTest(dispatcher) {
+            serveImages(avatarUrl = "https://x.test/a.png", headerUrl = "https://x.test/h.png")
+            val viewModel = newViewModel()
+            runCurrent()
+            assertEquals("https://x.test/a.png", viewModel.state.value.avatarPreview)
+            assertEquals("https://x.test/h.png", viewModel.state.value.headerPreview)
+            assertNull(viewModel.state.value.pendingAvatar)
+            assertNull(viewModel.state.value.pendingHeader)
+        }
+
+    @Test
+    fun `a picked image is not replaced by the current one arriving late`() =
+        runTest(dispatcher) {
+            val gate = CompletableDeferred<Unit>()
+            session.profiles.profile = {
+                gate.await()
+                Outcome.Success(ProfileFixtures.profile().copy(headerUrl = "https://x.test/h.png"))
+            }
+            val viewModel = newViewModel()
+            runCurrent()
+            viewModel.onAvatarPicked("content://media/picker/avatar".toUri())
+            runCurrent()
+            gate.complete(Unit)
+            runCurrent()
+            assertEquals("content://media/picker/avatar", viewModel.state.value.avatarPreview)
+            assertEquals("https://x.test/h.png", viewModel.state.value.headerPreview)
+        }
+
+    @Test
+    fun `picking an avatar keeps it and its preview`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            runCurrent()
+            viewModel.onAvatarPicked("content://media/picker/avatar.png".toUri())
+            runCurrent()
+            val state = viewModel.state.value
+            assertEquals(FakeImageReader.upload("content://media/picker/avatar.png"), state.pendingAvatar)
+            assertEquals("content://media/picker/avatar.png", state.avatarPreview)
+            assertNull(state.pendingHeader)
+            assertNull(state.headerPreview)
+            assertNull(state.error)
+        }
+
+    @Test
+    fun `picking a header image keeps it and its preview`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            runCurrent()
+            viewModel.onHeaderPicked("content://media/picker/header.png".toUri())
+            runCurrent()
+            val state = viewModel.state.value
+            assertEquals(FakeImageReader.upload("content://media/picker/header.png"), state.pendingHeader)
+            assertEquals("content://media/picker/header.png", state.headerPreview)
+            assertNull(state.pendingAvatar)
+            assertNull(state.avatarPreview)
+        }
+
+    @Test
+    fun `saves the picked avatar and no header`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            runCurrent()
+            viewModel.onAvatarPicked("content://media/picker/avatar.png".toUri())
+            runCurrent()
+            var sent: ProfileEdit? = null
+            session.profiles.updateProfile = { edit ->
+                sent = edit
+                Outcome.Success(ProfileFixtures.profile())
+            }
+            viewModel.save()
+            runCurrent()
+            assertEquals(FakeImageReader.upload("content://media/picker/avatar.png"), sent?.avatar)
+            assertNull(sent?.header)
+        }
+
+    @Test
+    fun `saves the picked header and no avatar`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            runCurrent()
+            viewModel.onHeaderPicked("content://media/picker/header.png".toUri())
+            runCurrent()
+            var sent: ProfileEdit? = null
+            session.profiles.updateProfile = { edit ->
+                sent = edit
+                Outcome.Success(ProfileFixtures.profile())
+            }
+            viewModel.save()
+            runCurrent()
+            assertNull(sent?.avatar)
+            assertEquals(FakeImageReader.upload("content://media/picker/header.png"), sent?.header)
+        }
+
+    @Test
+    fun `an image that cannot be read sets the error and keeps nothing`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            runCurrent()
+            reader.unreadable += "content://media/picker/gone.png"
+            viewModel.onAvatarPicked("content://media/picker/gone.png".toUri())
+            runCurrent()
+            assertEquals(SessionError.NotFound, viewModel.state.value.error)
+            assertNull(viewModel.state.value.pendingAvatar)
+            assertNull(viewModel.state.value.avatarPreview)
+        }
+
+    @Test
+    fun `a good pick clears an earlier read error`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            runCurrent()
+            reader.unreadable += "content://media/picker/gone.png"
+            viewModel.onHeaderPicked("content://media/picker/gone.png".toUri())
+            runCurrent()
+            viewModel.onHeaderPicked("content://media/picker/header.png".toUri())
+            runCurrent()
+            assertNull(viewModel.state.value.error)
+            assertEquals("content://media/picker/header.png", viewModel.state.value.headerPreview)
+        }
+
+    @Test
+    fun `a picker result without an image changes nothing`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            runCurrent()
+            viewModel.onAvatarResult(null)
+            viewModel.onHeaderResult(null)
+            runCurrent()
+            assertEquals(emptyList(), reader.reads)
+            assertNull(viewModel.state.value.pendingAvatar)
+            assertNull(viewModel.state.value.pendingHeader)
+        }
+
+    @Test
+    fun `a picker result with an image picks it`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            runCurrent()
+            viewModel.onAvatarResult("content://media/picker/a.png".toUri())
+            viewModel.onHeaderResult("content://media/picker/h.png".toUri())
+            runCurrent()
+            assertEquals(listOf("content://media/picker/a.png", "content://media/picker/h.png"), reader.reads)
+            assertEquals("content://media/picker/a.png", viewModel.state.value.avatarPreview)
+            assertEquals("content://media/picker/h.png", viewModel.state.value.headerPreview)
         }
 
     @Test
