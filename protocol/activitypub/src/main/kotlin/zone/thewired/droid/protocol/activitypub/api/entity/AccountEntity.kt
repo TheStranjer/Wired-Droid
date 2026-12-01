@@ -42,4 +42,6 @@ internal data class AccountEntity(
     val emojis: List<EmojiEntity> = emptyList(),
     /** The profile fields. */
     val fields: List<FieldEntity> = emptyList(),
+    /** The plain-text source of the profile; only the signed-in account's own answers carry it. */
+    val source: AccountSourceEntity? = null,
 )

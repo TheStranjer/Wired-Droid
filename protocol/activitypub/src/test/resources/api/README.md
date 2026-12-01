@@ -19,3 +19,4 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `quote-wired.json`: a status quoting another, with both Mastodon's `quote` (state `accepted`) and the Pleroma block's `quote`, `quote_id`, `quote_url` and `quote_visible`.
 - `quote-mastodon.json`: a status with only Mastodon's `quote` (state `accepted` with a `quoted_status`).
 - `quote-pleroma.json`: a status with only the `pleroma` block's quote keys.
+- `verify-credentials.json`: the signed-in account as `verify_credentials` and `update_credentials` answer it: HTML `note` and field values at the top level, and a `source` object with the plain-text `note` (two lines) and two plain-text fields, plus extra `source` keys the entity ignores.

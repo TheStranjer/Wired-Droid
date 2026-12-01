@@ -11,6 +11,7 @@ import zone.thewired.droid.core.protocol.session.MediaUpload
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.PostDraft
+import zone.thewired.droid.core.protocol.session.ProfileEdit
 import zone.thewired.droid.core.protocol.session.PushNotice
 import zone.thewired.droid.core.protocol.session.PushSubscription
 import zone.thewired.droid.core.protocol.session.SessionError
@@ -46,13 +47,23 @@ class FakeAccountSessionTest {
             assertEquals(unsupported, session.profiles.posts("7", Cursor("c2")))
             assertEquals(unsupported, session.profiles.relationship("7"))
             assertEquals(unsupported, session.profiles.setFollowing("7", true))
+            assertEquals(unsupported, session.profiles.editableProfile())
+            assertEquals(unsupported, session.profiles.updateProfile(ProfileEdit("Ada", "bio", emptyList())))
 
             assertEquals(
                 listOf("timeline Home null", "timeline Hashtag(name=cats) c1", "thread 7"),
                 session.timelines.calls,
             )
             assertEquals(
-                listOf("profile 7", "posts 7 null", "posts 7 c2", "relationship 7", "setFollowing 7 true"),
+                listOf(
+                    "profile 7",
+                    "posts 7 null",
+                    "posts 7 c2",
+                    "relationship 7",
+                    "setFollowing 7 true",
+                    "editableProfile",
+                    "updateProfile Ada",
+                ),
                 session.profiles.calls,
             )
         }

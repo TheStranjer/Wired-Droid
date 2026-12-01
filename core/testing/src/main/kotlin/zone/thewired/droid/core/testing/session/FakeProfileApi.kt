@@ -4,9 +4,11 @@ import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Profile
 import zone.thewired.droid.core.model.Relationship
 import zone.thewired.droid.core.protocol.session.Cursor
+import zone.thewired.droid.core.protocol.session.EditableProfile
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.ProfileApi
+import zone.thewired.droid.core.protocol.session.ProfileEdit
 import zone.thewired.droid.core.testing.session.FakeDefaults.UNSUPPORTED
 
 /** A [ProfileApi] whose answers a test sets and whose calls it can read back. */
@@ -26,9 +28,25 @@ public class FakeProfileApi : ProfileApi {
     /** The answer to [setFollowing]. */
     public var setFollowing: suspend (String, Boolean) -> Outcome<Relationship> = { _, _ -> UNSUPPORTED }
 
+    /** The answer to [editableProfile]. */
+    public var editableProfile: suspend () -> Outcome<EditableProfile> = { UNSUPPORTED }
+
+    /** The answer to [updateProfile]. */
+    public var updateProfile: suspend (ProfileEdit) -> Outcome<Profile> = { UNSUPPORTED }
+
     override suspend fun profile(accountId: String): Outcome<Profile> {
         calls += "profile $accountId"
         return profile.invoke(accountId)
+    }
+
+    override suspend fun editableProfile(): Outcome<EditableProfile> {
+        calls += "editableProfile"
+        return editableProfile.invoke()
+    }
+
+    override suspend fun updateProfile(edit: ProfileEdit): Outcome<Profile> {
+        calls += "updateProfile ${edit.displayName}"
+        return updateProfile.invoke(edit)
     }
 
     override suspend fun posts(
