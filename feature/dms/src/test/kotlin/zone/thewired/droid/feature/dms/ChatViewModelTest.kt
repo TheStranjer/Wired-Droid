@@ -1,5 +1,7 @@
 package zone.thewired.droid.feature.dms
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.paging.testing.ErrorRecovery
 import androidx.paging.testing.asSnapshot
 import kotlinx.coroutines.CompletableDeferred
@@ -78,6 +80,15 @@ class ChatViewModelTest {
         log = log,
     )
 
+    /** Types [text] into the draft as the screen's field would, and lets the snapshot's observers see it. */
+    private fun ChatViewModel.type(text: String) {
+        draft.setTextAndPlaceCursorAtEnd(text)
+        Snapshot.sendApplyNotifications()
+    }
+
+    /** What the draft holds now. */
+    private fun ChatViewModel.typed(): String = draft.text.toString()
+
     /** Collects the view model's events as a screen would; the list grows as events arrive. */
     private fun TestScope.collectEvents(viewModel: ChatViewModel): List<ChatEvent> {
         val events = mutableListOf<ChatEvent>()
@@ -147,8 +158,8 @@ class ChatViewModelTest {
     fun `keeps what is typed`() =
         runTest(dispatcher) {
             val viewModel = newViewModel()
-            viewModel.onDraftChange("hel")
-            assertEquals("hel", viewModel.draft.value)
+            viewModel.type("hel")
+            assertEquals("hel", viewModel.typed())
         }
 
     @Test
@@ -160,10 +171,10 @@ class ChatViewModelTest {
                 session.directMessages.chatMessages = { _, _ -> page(sent, newer, older) }
                 Outcome.Success(sent)
             }
-            viewModel.onDraftChange("  hello \n")
+            viewModel.type("  hello \n")
             viewModel.send()
             runCurrent()
-            assertEquals("", viewModel.draft.value)
+            assertEquals("", viewModel.typed())
             assertEquals(false, viewModel.sending.value)
             assertEquals(listOf(sent, newer, older), viewModel.messages.asSnapshot())
             assertEquals(1, session.directMessages.calls.count { it == "sendChatMessage c1 hello" })
@@ -175,11 +186,11 @@ class ChatViewModelTest {
         runTest(dispatcher) {
             val viewModel = newViewModel()
             session.directMessages.sendChatMessage = { _, _ -> Outcome.Success(sent) }
-            viewModel.onDraftChange("hello")
+            viewModel.type("hello")
             viewModel.send()
-            viewModel.onDraftChange("hello again")
+            viewModel.type("hello again")
             runCurrent()
-            assertEquals("hello again", viewModel.draft.value)
+            assertEquals("hello again", viewModel.typed())
         }
 
     @Test
@@ -188,10 +199,10 @@ class ChatViewModelTest {
             session.directMessages.sendChatMessage = { _, _ -> Outcome.Failure(SessionError.Unauthorized) }
             val viewModel = newViewModel()
             val events = collectEvents(viewModel)
-            viewModel.onDraftChange("hello")
+            viewModel.type("hello")
             viewModel.send()
             runCurrent()
-            assertEquals("hello", viewModel.draft.value)
+            assertEquals("hello", viewModel.typed())
             assertEquals(false, viewModel.sending.value)
             assertEquals(listOf<ChatEvent>(ChatEvent.ShowError(SessionError.Unauthorized)), events)
         }
@@ -202,11 +213,11 @@ class ChatViewModelTest {
             val lines = mutableListOf<String>()
             val viewModel = newViewModel(log = LogSink { _, _, message -> lines += message })
             session.directMessages.sendChatMessage = { _, _ -> Outcome.Success(sent) }
-            viewModel.onDraftChange("hello")
+            viewModel.type("hello")
             viewModel.send()
             runCurrent()
             session.directMessages.sendChatMessage = { _, _ -> Outcome.Failure(SessionError.Unauthorized) }
-            viewModel.onDraftChange("hello again")
+            viewModel.type("hello again")
             viewModel.send()
             runCurrent()
             assertEquals(listOf("send requested (5 chars)", "message sent"), lines.take(2))
@@ -250,10 +261,10 @@ class ChatViewModelTest {
         runTest(dispatcher) {
             val viewModel = newViewModel(sessions = SessionProvider { null })
             val events = collectEvents(viewModel)
-            viewModel.onDraftChange("hello")
+            viewModel.type("hello")
             viewModel.send()
             runCurrent()
-            assertEquals("hello", viewModel.draft.value)
+            assertEquals("hello", viewModel.typed())
             assertEquals(listOf<ChatEvent>(ChatEvent.ShowError(SessionError.Unauthorized)), events)
         }
 
@@ -262,7 +273,7 @@ class ChatViewModelTest {
         runTest(dispatcher) {
             val viewModel = newViewModel()
             viewModel.send()
-            viewModel.onDraftChange(" \n\t ")
+            viewModel.type(" \n\t ")
             viewModel.send()
             runCurrent()
             assertEquals(emptyList(), session.directMessages.calls.filter { it.startsWith("sendChatMessage") })
@@ -275,7 +286,7 @@ class ChatViewModelTest {
             val answer = CompletableDeferred<Outcome<ChatMessage>>()
             session.directMessages.sendChatMessage = { _, _ -> answer.await() }
             val viewModel = newViewModel()
-            viewModel.onDraftChange("hello")
+            viewModel.type("hello")
             viewModel.send()
             viewModel.send()
             runCurrent()

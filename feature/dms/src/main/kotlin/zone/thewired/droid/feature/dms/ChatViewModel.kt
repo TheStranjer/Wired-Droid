@@ -1,5 +1,7 @@
 package zone.thewired.droid.feature.dms
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
@@ -79,9 +81,6 @@ public class ChatViewModel
         /** Counts the times the messages must be loaded again; each change starts a new load. */
         private val refreshTrigger = MutableStateFlow(0)
 
-        /** The text typed but not sent yet. */
-        private val draftState = MutableStateFlow("")
-
         /** Whether a message is on its way. */
         private val sendingState = MutableStateFlow(false)
 
@@ -94,8 +93,8 @@ public class ChatViewModel
         /** The server's id of the account this view model acts as, to tell its messages from the others'. */
         public val ownId: String? = AccountKey.parse(account)?.userId
 
-        /** The text typed but not sent yet. */
-        public val draft: StateFlow<String> = draftState.asStateFlow()
+        /** The next message as it is typed; the screen's field edits it directly, so no keystroke is lost. */
+        public val draft: TextFieldState = TextFieldState()
 
         /** Whether a message is on its way; sending is off meanwhile. */
         public val sending: StateFlow<Boolean> = sendingState.asStateFlow()
@@ -125,17 +124,12 @@ public class ChatViewModel
             }
         }
 
-        /** Replaces the draft with [text]. */
-        public fun onDraftChange(text: String) {
-            draftState.value = text
-        }
-
         /**
          * Sends the draft, without the whitespace around it, unless there is nothing else or a message
          * is on its way. A sent draft is cleared and the messages are loaded again; a failed one stays.
          */
         public fun send() {
-            val text = draftState.value.trim()
+            val text = draft.text.toString().trim()
             if (text.isEmpty() || sendingState.value) return
             sendingState.value = true
             debug("send requested (${text.length} chars)")
@@ -145,7 +139,7 @@ public class ChatViewModel
                 when (outcome) {
                     is Outcome.Success -> {
                         debug("message sent")
-                        draftState.update { current -> if (current.trim() == text) "" else current }
+                        if (draft.text.toString().trim() == text) draft.clearText()
                         refreshTrigger.update { it + 1 }
                     }
 

@@ -82,8 +82,7 @@ private fun InputRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         OutlinedTextField(
-            value = state.draft,
-            onValueChange = actions.onDraftChange,
+            state = actions.draft,
             modifier = Modifier.weight(1f),
             placeholder = { Text(text = stringResource(R.string.dms_message_hint)) },
             colors =
@@ -100,7 +99,7 @@ private fun InputRow(
         BracketButton(
             label = stringResource(R.string.dms_send),
             onClick = actions.onSend,
-            enabled = !state.isSending && state.draft.isNotBlank(),
+            enabled = !state.isSending && actions.draft.text.isNotBlank(),
         )
     }
 }

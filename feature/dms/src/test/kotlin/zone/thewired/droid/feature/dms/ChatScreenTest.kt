@@ -2,6 +2,8 @@ package zone.thewired.droid.feature.dms
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -9,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -45,14 +48,14 @@ class ChatScreenTest {
     @get:Rule
     val compose = WiredComposeRule()
 
-    private val drafts = mutableListOf<String>()
+    private val field = TextFieldState()
     private var sends = 0
     private val links = mutableListOf<RichLink>()
     private val attachments = mutableListOf<MediaAttachment>()
 
     private val actions =
         ChatActions(
-            onDraftChange = { drafts += it },
+            draft = field,
             onSend = { sends++ },
             onLinkClick = { links += it },
             onOpenAttachment = { attachments += it },
@@ -77,6 +80,7 @@ class ChatScreenTest {
         refresh: LoadState = LoadState.NotLoading(endOfPaginationReached = false),
         notice: String? = null,
     ) {
+        field.setTextAndPlaceCursorAtEnd(draft)
         val states =
             LoadStates(
                 refresh = refresh,
@@ -95,7 +99,6 @@ class ChatScreenTest {
                             ChatUiState(
                                 ownId = DmsFixtures.OWN_ID,
                                 handle = handle,
-                                draft = draft,
                                 isSending = isSending,
                             ),
                         now = DmsFixtures.now,
@@ -160,10 +163,12 @@ class ChatScreenTest {
     }
 
     @Test
-    fun `reports what is typed`() {
+    fun `keeps exactly what is typed in the field`() {
         show()
-        compose.onNode(hasSetTextAction()).performTextInput("hi")
-        assertEquals(listOf("hi"), drafts)
+        compose.onNode(hasSetTextAction()).performTextInput("hello there")
+        compose.onNode(hasSetTextAction()).assertTextEquals("hello there")
+        assertEquals("hello there", field.text.toString())
+        compose.onNodeWithContentDescription("send").assertIsEnabled()
     }
 
     @Test

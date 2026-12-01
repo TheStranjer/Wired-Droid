@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.dms
 
+import androidx.compose.foundation.text.input.TextFieldState
 import zone.thewired.droid.core.model.MediaAttachment
 import zone.thewired.droid.core.ui.richtext.RichLink
 
@@ -9,16 +10,14 @@ internal data class ChatUiState(
     val ownId: String,
     /** The other account's handle, or null when it is not known. */
     val handle: String?,
-    /** The text typed but not sent yet. */
-    val draft: String,
     /** Whether a message is on its way. */
     val isSending: Boolean,
 )
 
 /** What the chat screen can ask for, bundled so the screen takes one parameter for them. */
 internal data class ChatActions(
-    /** Replaces the draft. */
-    val onDraftChange: (String) -> Unit,
+    /** The field the next message is typed in. */
+    val draft: TextFieldState,
     /** Sends the draft. */
     val onSend: () -> Unit,
     /** Opens a link of a message. */
