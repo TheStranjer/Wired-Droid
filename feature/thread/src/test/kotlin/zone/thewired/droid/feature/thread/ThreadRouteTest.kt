@@ -190,7 +190,7 @@ class ThreadRouteTest {
         session.interactions.setFavourite = { _, _ -> Outcome.Failure(SessionError.NotFound) }
         show()
         awaitText("Hello focus")
-        compose.onNodeWithContentDescription("fav 103").performClick()
+        compose.onNodeWithContentDescription("favourite 103").performClick()
         compose.waitUntilAtLeastOneExists(hasText("that did not work"), timeoutMillis = WAIT_MILLIS)
         compose.onNodeWithText("that did not work").assertIsDisplayed()
     }

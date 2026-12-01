@@ -148,11 +148,11 @@ class TimelineScreenTest {
         val posts = List(MANY_POSTS) { TimelineFixtures.post("${it + 1}") }
         show(posts = posts)
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(MANY_POSTS)
-        val lastSave = compose.onAllNodesWithContentDescription("save").onLast()
-        lastSave.assertIsDisplayed()
-        val save = lastSave.getBoundsInRoot()
+        val lastBookmark = compose.onAllNodesWithContentDescription("bookmark").onLast()
+        lastBookmark.assertIsDisplayed()
+        val bookmark = lastBookmark.getBoundsInRoot()
         val button = compose.onNodeWithContentDescription("post").getBoundsInRoot()
-        assertTrue(save.bottom <= button.top, "save ends at ${save.bottom}, button starts at ${button.top}")
+        assertTrue(bookmark.bottom <= button.top, "bookmark ends ${bookmark.bottom}, button starts ${button.top}")
     }
 
     @Test

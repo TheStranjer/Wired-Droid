@@ -6,13 +6,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import zone.thewired.droid.core.designsystem.component.BracketButton
+import zone.thewired.droid.core.designsystem.component.GlyphButton
+import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Visibility
 import zone.thewired.droid.core.ui.R
 
 /**
- * The row of buttons under a post: reply, boost, favourite and bookmark.
+ * The row of icon buttons under a post: reply, boost, favourite and bookmark.
  * Boosting is off for posts that are not meant to be passed on.
  */
 @Composable
@@ -25,25 +26,29 @@ internal fun PostActions(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        BracketButton(
+        GlyphButton(
+            glyph = Glyph.Reply,
             label = stringResource(R.string.post_reply),
             onClick = { onAction(PostAction.Reply) },
             count = post.repliesCount,
         )
-        BracketButton(
+        GlyphButton(
+            glyph = Glyph.Boost,
             label = stringResource(R.string.post_boost),
             onClick = { onAction(PostAction.ToggleBoost) },
             count = post.boostsCount,
             isActive = post.isBoosted,
             enabled = post.isBoostable(),
         )
-        BracketButton(
+        GlyphButton(
+            glyph = Glyph.Favourite,
             label = stringResource(R.string.post_favourite),
             onClick = { onAction(PostAction.ToggleFavourite) },
             count = post.favouritesCount,
             isActive = post.isFavourited,
         )
-        BracketButton(
+        GlyphButton(
+            glyph = Glyph.Bookmark,
             label = stringResource(R.string.post_bookmark),
             onClick = { onAction(PostAction.ToggleBookmark) },
             isActive = post.isBookmarked,
