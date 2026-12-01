@@ -24,6 +24,10 @@ public data class ComposeUiState(
     val isSending: Boolean = false,
     /** Whether the post being replied to is still loading. */
     val isLoadingReply: Boolean = false,
+    /** The post being quoted, or null for a post that quotes none or while it loads. */
+    val quoteOf: Post? = null,
+    /** Whether the post being quoted is still loading. */
+    val isLoadingQuote: Boolean = false,
     /** The server's limits on media and polls; [maxCharacters] is the one for text. */
     val limits: ServerLimits = ServerLimits.DEFAULT,
     /** The files attached to the post, in the order they are shown and sent. */
@@ -40,12 +44,13 @@ public val ComposeUiState.remaining: Int
 
 /**
  * Whether the post may be sent now: it has text (or media), fits the limit, is not already being sent,
- * every file is uploaded and every poll option has text.
+ * the quoted post is known, every file is uploaded and every poll option has text.
  */
 public fun ComposeUiState.canSend(): Boolean =
     hasContent() &&
         remaining >= 0 &&
         !isSending &&
+        !isLoadingQuote &&
         attachments.all { it.status is AttachmentStatus.Uploaded } &&
         poll?.isComplete() != false
 

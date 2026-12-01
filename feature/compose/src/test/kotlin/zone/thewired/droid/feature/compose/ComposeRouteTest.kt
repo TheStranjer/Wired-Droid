@@ -71,6 +71,7 @@ class ComposeRouteTest {
             ComposeViewModel(
                 account = key.storageKey,
                 replyToId = replyToId,
+                quoteId = null,
                 sessions = SessionProvider { session },
                 accounts = ComposeTestDoubles.FakeAccountRepository(listOf(account(limits = limits))),
                 reader = ComposeTestDoubles.FakeMediaReader(),

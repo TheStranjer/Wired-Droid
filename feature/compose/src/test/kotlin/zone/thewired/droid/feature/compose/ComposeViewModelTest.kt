@@ -69,6 +69,7 @@ class ComposeViewModelTest {
     ) = ComposeViewModel(
         account = accountKey,
         replyToId = replyToId,
+        quoteId = null,
         sessions = sessions,
         accounts = ComposeTestDoubles.FakeAccountRepository(listOfNotNull(stored)),
         reader = ComposeTestDoubles.FakeMediaReader(),

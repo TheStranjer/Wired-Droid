@@ -55,6 +55,7 @@ class ComposePollTest {
             ComposeViewModel(
                 account = key.storageKey,
                 replyToId = null,
+                quoteId = null,
                 sessions = { session },
                 accounts = ComposeTestDoubles.FakeAccountRepository(listOf(account(limits = limits))),
                 reader = ComposeTestDoubles.FakeMediaReader(),

@@ -53,13 +53,15 @@ data class Thread(
     val postId: String,
 ) : NavKey
 
-/** The composer, for a new post or a reply. */
+/** The composer, for a new post, a reply or a quote. */
 @Serializable
 data class Compose(
     /** The `storageKey` of the account that writes. */
     val account: String,
     /** The id of the post being replied to, or null for a new post. */
     val replyToId: String? = null,
+    /** The id of the post being quoted, or null. */
+    val quoteId: String? = null,
 ) : NavKey
 
 /** The app's settings. */

@@ -52,6 +52,7 @@ class ComposeInjectionTest {
             ComposeViewModel(
                 account = SampleData.accountKey().storageKey,
                 replyToId = null,
+                quoteId = null,
                 sessions = sessions,
                 accounts = accounts,
                 reader = reader,

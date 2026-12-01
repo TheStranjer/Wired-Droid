@@ -133,6 +133,22 @@ class ComposeScreenTest {
     }
 
     @Test
+    fun `shows the quoted post under the quote heading`() {
+        show(ComposeUiState(text = "look", quoteOf = target()))
+        compose.onNodeWithText("> quote").assertIsDisplayed()
+        compose.onNodeWithText("Lain", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Hello target", useUnmergedTree = true).assertIsDisplayed()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `says quote while the quoted post loads`() {
+        show(ComposeUiState(isLoadingQuote = true))
+        compose.onNodeWithText("> quote").assertIsDisplayed()
+        compose.onNodeWithContentDescription("send").assertIsNotEnabled()
+    }
+
+    @Test
     fun `shows that the post is being sent`() {
         show(ComposeUiState(text = "Hello world", isSending = true))
         compose.onNodeWithContentDescription("sending…").assertIsNotEnabled()

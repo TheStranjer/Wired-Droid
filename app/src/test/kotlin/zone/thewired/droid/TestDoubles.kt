@@ -270,16 +270,24 @@ internal object TestDoubles {
 
     /**
      * A factory of a composer view model of the first test account whose sends are answered with [sent],
-     * for tests that open the Compose destination.
+     * for tests that open the Compose destination; it quotes the post [quoteId], which its thread serves.
      */
-    fun composeViewModelFactory(sent: Outcome<Post> = Outcome.Success(timelinePost())): ViewModelProvider.Factory {
+    fun composeViewModelFactory(
+        sent: Outcome<Post> = Outcome.Success(timelinePost()),
+        quoteId: String? = null,
+    ): ViewModelProvider.Factory {
         val owner = account("1")
         val session = FakeAccountSession(account = owner.key)
         session.publishing.publish = { sent }
+        val quoted = threadPost(id = "q1", text = "Hello quoted")
+        session.timelines.thread = {
+            Outcome.Success(PostThread(ancestors = emptyList(), focus = quoted, descendants = emptyList()))
+        }
         val viewModel =
             ComposeViewModel(
                 account = owner.key.storageKey,
                 replyToId = null,
+                quoteId = quoteId,
                 sessions = SessionProvider { session },
                 accounts = FakeAccountRepository(listOf(owner)),
                 reader = MediaReader { null },

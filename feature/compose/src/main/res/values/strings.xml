@@ -6,6 +6,7 @@
 <resources>
     <string name="compose_header">new post</string>
     <string name="compose_reply_header">reply</string>
+    <string name="compose_quote_header">quote</string>
     <string name="compose_close">close</string>
     <string name="compose_spoiler_hint">content warning</string>
     <string name="compose_text_hint">what’s happening?</string>
