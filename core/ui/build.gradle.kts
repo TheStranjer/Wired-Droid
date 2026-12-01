@@ -15,11 +15,11 @@ dependencies {
     api(projects.core.richtext)
     api(libs.androidx.paging.compose)
     api(libs.compose.foundation)
+    api(libs.compose.material3)
     api(libs.compose.runtime)
     api(libs.compose.ui)
     api(libs.compose.ui.text)
     implementation(libs.coil.compose)
-    implementation(libs.compose.material3)
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.ui.unit)
 }

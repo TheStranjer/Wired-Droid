@@ -33,4 +33,9 @@
     <string name="error_unsupported">unsupported</string>
     <string name="error_server">server</string>
     <string name="error_rate_limited">rate limited</string>
+    <string name="emoji_picker_title">pick an emoji</string>
+    <string name="emoji_picker_search">search emoji</string>
+    <string name="emoji_picker_custom">custom</string>
+    <string name="emoji_picker_standard">standard</string>
+    <string name="emoji_picker_none">no emoji match</string>
 </resources>
