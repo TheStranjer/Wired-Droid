@@ -338,6 +338,17 @@ class ProfileViewModelTest {
         }
 
     @Test
+    fun `reacts to a post through the interactions`() =
+        runTest(dispatcher) {
+            session.interactions.setReaction = { _, _, _ -> Outcome.Success(first) }
+            val viewModel = newViewModel()
+            runCurrent()
+            viewModel.onPostAction(first, PostAction.ToggleReaction("👍", null))
+            runCurrent()
+            assertEquals(listOf("setReaction 1 👍 true"), session.interactions.calls)
+        }
+
+    @Test
     fun `reports a failed toggle`() =
         runTest(dispatcher) {
             session.interactions.setFavourite = { _, _ -> Outcome.Failure(SessionError.NotFound) }

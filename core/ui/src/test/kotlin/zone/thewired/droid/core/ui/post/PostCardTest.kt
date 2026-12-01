@@ -246,7 +246,7 @@ class PostCardTest {
     fun `shows the reactions with their counts`() {
         show(PostFixtures.post().copy(reactions = PostFixtures.reactions()))
 
-        compose.onNodeWithText("🔥 3", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithText("👍 1", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("🔥, 3").assertIsDisplayed()
+        compose.onNodeWithContentDescription("👍, 1").assertIsDisplayed()
     }
 }
