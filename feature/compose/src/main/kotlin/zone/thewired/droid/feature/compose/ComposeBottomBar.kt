@@ -13,7 +13,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import zone.thewired.droid.core.designsystem.component.BracketButton
+import zone.thewired.droid.core.designsystem.component.GlyphButton
+import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 
 /** The space between the bar's controls. */
@@ -35,18 +36,21 @@ internal fun ComposeBottomBar(
 ) {
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = BAR_PADDING)) {
         Row(horizontalArrangement = Arrangement.spacedBy(BAR_GAP), verticalAlignment = Alignment.CenterVertically) {
-            BracketButton(
+            GlyphButton(
+                glyph = Glyph.ContentWarning,
                 label = stringResource(R.string.compose_cw),
                 onClick = actions.onToggleSpoiler,
                 isActive = state.isSpoilerShown,
             )
             VisibilityPicker(state = state, onSelect = actions.onSelectVisibility)
-            BracketButton(
+            GlyphButton(
+                glyph = Glyph.Media,
                 label = stringResource(R.string.compose_add_media),
                 onClick = actions.media.onAdd,
                 enabled = state.mediaSlots > 0,
             )
-            BracketButton(
+            GlyphButton(
+                glyph = Glyph.Poll,
                 label = stringResource(R.string.compose_add_poll),
                 onClick = actions.poll.onAdd,
                 enabled = state.isPollAllowed,
@@ -58,7 +62,8 @@ internal fun ComposeBottomBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (state.attachments.isNotEmpty()) {
-                BracketButton(
+                GlyphButton(
+                    glyph = if (state.isSensitive) Glyph.MediaHidden else Glyph.MediaShown,
                     label = stringResource(R.string.compose_sensitive),
                     onClick = actions.media.onToggleSensitive,
                     isActive = state.isSensitive,
@@ -66,7 +71,8 @@ internal fun ComposeBottomBar(
             }
             Spacer(modifier = Modifier.weight(1f))
             RemainingCount(remaining = state.remaining)
-            BracketButton(
+            GlyphButton(
+                glyph = Glyph.Send,
                 label = stringResource(if (state.isSending) R.string.compose_sending else R.string.compose_send),
                 onClick = actions.onSend,
                 enabled = state.canSend(),

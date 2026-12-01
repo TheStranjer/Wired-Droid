@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import zone.thewired.droid.core.designsystem.component.BracketButton
+import zone.thewired.droid.core.designsystem.component.GlyphButton
+import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.TimelineKind
@@ -76,7 +78,8 @@ internal fun TimelineScreen(
                 modifier = Modifier.align(Alignment.TopCenter),
             )
         }
-        BracketButton(
+        GlyphButton(
+            glyph = Glyph.Compose,
             label = stringResource(R.string.timeline_compose),
             onClick = actions.onCompose,
             modifier =

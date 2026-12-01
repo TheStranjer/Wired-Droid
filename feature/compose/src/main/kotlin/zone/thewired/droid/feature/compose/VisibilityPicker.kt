@@ -13,7 +13,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import zone.thewired.droid.core.designsystem.component.BracketButton
+import zone.thewired.droid.core.designsystem.component.GlyphButton
+import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Visibility
 
@@ -31,6 +32,16 @@ internal fun Visibility.label(): String =
         },
     )
 
+/** The glyph that stands for this visibility on the picker. */
+internal fun Visibility.glyph(): Glyph =
+    when (this) {
+        Visibility.Public -> Glyph.VisibilityPublic
+        Visibility.Unlisted -> Glyph.VisibilityUnlisted
+        Visibility.FollowersOnly -> Glyph.VisibilityPrivate
+        Visibility.Direct -> Glyph.VisibilityDirect
+        Visibility.LocalOnly -> Glyph.Home
+    }
+
 /**
  * A button showing the chosen visibility of [state] that opens a menu of the visibilities the server
  * offers; picking one calls [onSelect] and closes the menu.
@@ -43,7 +54,7 @@ internal fun VisibilityPicker(
 ) {
     var isOpen by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
-        BracketButton(label = state.visibility.label(), onClick = { isOpen = true })
+        GlyphButton(glyph = state.visibility.glyph(), label = state.visibility.label(), onClick = { isOpen = true })
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
             state.availableVisibilities.forEach { option ->
                 val color = if (option == state.visibility) WiredTheme.colors.accent else WiredTheme.colors.foreground

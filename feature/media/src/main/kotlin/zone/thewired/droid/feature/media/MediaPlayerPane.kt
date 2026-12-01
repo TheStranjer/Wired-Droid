@@ -16,7 +16,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.ui.PlayerView
-import zone.thewired.droid.core.designsystem.component.BracketButton
+import zone.thewired.droid.core.designsystem.component.GlyphButton
+import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.model.MediaAttachment
 import zone.thewired.droid.core.model.MediaType
 
@@ -37,7 +38,11 @@ internal fun MediaPlayerPane(
             StartedPlayer(media = media, playerFactory = playerFactory)
         } else {
             media.previewUrl?.let { MediaPicture(media = media, url = it) }
-            BracketButton(label = stringResource(R.string.media_play), onClick = { isStarted = true })
+            GlyphButton(
+                glyph = Glyph.Play,
+                label = stringResource(R.string.media_play),
+                onClick = { isStarted = true },
+            )
         }
     }
 }

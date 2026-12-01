@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.component.BracketButton
+import zone.thewired.droid.core.designsystem.component.GlyphButton
+import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 
 /** The space beside the top bar's content. */
@@ -77,7 +79,7 @@ internal fun MediaTopBar(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BracketButton(label = stringResource(R.string.media_close), onClick = onClose)
+        GlyphButton(glyph = Glyph.Close, label = stringResource(R.string.media_close), onClick = onClose)
         position?.let {
             Text(text = it, color = WiredTheme.colors.accent, style = MaterialTheme.typography.labelLarge)
         }

@@ -28,8 +28,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import zone.thewired.droid.core.designsystem.component.BracketButton
+import zone.thewired.droid.core.designsystem.component.GlyphButton
 import zone.thewired.droid.core.designsystem.component.PromptHeader
+import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.ui.post.PostCard
 import kotlin.time.Instant
@@ -111,6 +112,6 @@ private fun ComposeTopRow(
             title = stringResource(if (isReply) R.string.compose_reply_header else R.string.compose_header),
             modifier = Modifier.weight(1f),
         )
-        BracketButton(label = stringResource(R.string.compose_close), onClick = onClose)
+        GlyphButton(glyph = Glyph.Close, label = stringResource(R.string.compose_close), onClick = onClose)
     }
 }
