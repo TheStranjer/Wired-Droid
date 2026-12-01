@@ -90,6 +90,29 @@ class AccountMappingTest {
     }
 
     @Test
+    fun `uses the fqn domain for a local account on a split-domain server`() {
+        val entity = account(acct = "neetzsche").copy(fqn = "neetzsche@hyperborea.news")
+        assertEquals(Handle("neetzsche", "hyperborea.news"), entity.toHandle("fedi.hyperborea.news"))
+    }
+
+    @Test
+    fun `uses the fqn of a remote account`() {
+        val entity = account(acct = "erin@pleroma.test").copy(fqn = "erin@pleroma.test")
+        assertEquals(Handle("erin", "pleroma.test"), entity.toHandle(host))
+    }
+
+    @Test
+    fun `uses acct on the local host when there is no fqn`() {
+        assertEquals(Handle("ada", host), account(acct = "ada").copy(fqn = "").toHandle(host))
+    }
+
+    @Test
+    fun `ignores a malformed fqn`() {
+        assertEquals(Handle("neetzsche", host), account(acct = "neetzsche").copy(fqn = "neetzsche").toHandle(host))
+        assertEquals(Handle("bob", host), account(acct = "bob").copy(fqn = "a@b@c").toHandle(host))
+    }
+
+    @Test
     fun `falls back to unknown when nothing usable is left`() {
         assertEquals(Handle("unknown", host), account(acct = "!", username = "").toHandle(host))
     }
