@@ -4,6 +4,7 @@
   (decision 10); never edit a values-xx/strings.xml by hand.
 -->
 <resources>
+    <string name="settings_header">settings</string>
     <string name="settings_theme">theme</string>
     <string name="settings_theme_wired">wired</string>
     <string name="settings_theme_lain">lain</string>
@@ -14,7 +15,7 @@
     <string name="settings_media">show media previews</string>
     <string name="settings_push">notifications</string>
     <string name="settings_push_switch">push notifications</string>
-    <string name="settings_push_off">push is off</string>
+    <string name="settings_push_off">push is off; it needs a UnifiedPush distributor app, such as ntfy</string>
     <string name="settings_push_on">push is on for every account</string>
     <string name="settings_push_no_distributor">install a UnifiedPush distributor app, such as ntfy, to get push notifications</string>
     <string name="settings_push_failed">push failed: %1$s</string>

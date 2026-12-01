@@ -28,6 +28,10 @@ import zone.thewired.droid.core.ui.post.PostAction
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+private const val HINT =
+    "search for people by name or @handle, posts by their words, or a #hashtag; " +
+        "paste a post’s or profile’s link to open it here"
+
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w360dp-h800dp")
@@ -68,9 +72,10 @@ class SearchScreenTest {
     }
 
     @Test
-    fun `shows only the field while idle`() {
+    fun `shows the field and a hint of what to try while idle`() {
         show(SearchUiState.Idle)
         compose.onNodeWithText("accounts, #tags, posts…").assertIsDisplayed()
+        compose.onNodeWithText(HINT).assertIsDisplayed()
         compose.onNodeWithText("no results").assertDoesNotExist()
         compose.onRoot().captureRoboImage()
     }
@@ -100,6 +105,7 @@ class SearchScreenTest {
     @Test
     fun `shows no results or errors while searching`() {
         show(SearchUiState.Searching, query = "cats")
+        compose.onNodeWithText(HINT).assertDoesNotExist()
         compose.onNodeWithText("no results").assertDoesNotExist()
         compose.onNodeWithText("accounts, #tags, posts…").assertDoesNotExist()
     }
@@ -107,6 +113,7 @@ class SearchScreenTest {
     @Test
     fun `shows accounts, hashtags and posts under their headings`() {
         show(SearchUiState.Results(SearchFixtures.results()), query = "lain")
+        compose.onNodeWithText(HINT).assertDoesNotExist()
         compose.onNodeWithText("> accounts").assertIsDisplayed()
         compose.onNodeWithText("Lain 1").assertIsDisplayed()
         compose.onNodeWithText("@user1@example.com").assertIsDisplayed()
