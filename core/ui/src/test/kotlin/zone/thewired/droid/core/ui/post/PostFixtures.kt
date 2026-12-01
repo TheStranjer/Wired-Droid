@@ -9,6 +9,7 @@ import zone.thewired.droid.core.model.MediaType
 import zone.thewired.droid.core.model.Poll
 import zone.thewired.droid.core.model.PollOption
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.model.Quote
 import zone.thewired.droid.core.model.Reaction
 import zone.thewired.droid.core.model.Visibility
 import kotlin.time.Duration.Companion.minutes
@@ -70,6 +71,13 @@ object PostFixtures {
             reactions = emptyList(),
             boost = null,
         )
+
+    /** A post by [erin], with the id "q1", for a quote to show. */
+    fun quoted(): Post =
+        post().copy(id = "q1", author = erin, createdAt = now - 2.minutes, content = "<p>Quoted body</p>")
+
+    /** A post that carries [quote]. */
+    fun quoting(quote: Quote): Post = post().copy(quote = quote)
 
     /** [post] boosted by [booster]. */
     fun boosted(booster: Author = nameless): Post =

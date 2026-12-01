@@ -189,8 +189,8 @@ public class ProfileViewModel
                     vote(post, action.choices)
                 }
 
-                PostAction.OpenThread, is PostAction.OpenAuthor, PostAction.Reply, is PostAction.OpenMedia,
-                is PostAction.OpenLink,
+                PostAction.OpenThread, is PostAction.OpenQuoted, is PostAction.OpenAuthor, PostAction.Reply,
+                is PostAction.OpenMedia, is PostAction.OpenLink,
                 -> {
                     action.toNavigationEvent(post)?.let(::send)
                 }

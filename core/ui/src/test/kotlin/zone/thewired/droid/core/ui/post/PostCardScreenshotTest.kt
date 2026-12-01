@@ -15,6 +15,7 @@ import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.model.Quote
 import kotlin.test.Test
 
 @RunWith(AndroidJUnit4::class)
@@ -100,4 +101,24 @@ class PostCardScreenshotTest {
 
     @Test
     fun `draws reactions`() = capture(PostFixtures.post().copy(reactions = PostFixtures.reactions()))
+
+    @Test
+    fun `draws a quote post`() = capture(PostFixtures.quoting(Quote.Shown(PostFixtures.quoted())))
+
+    @Test
+    fun `draws a quote of a post with a warning and media`() =
+        capture(
+            PostFixtures.quoting(
+                Quote.Shown(PostFixtures.quoted().copy(spoilerText = "spoilers ahead", media = PostFixtures.media(2))),
+            ),
+        )
+
+    @Test
+    fun `draws a quote that is waiting for approval`() = capture(PostFixtures.quoting(Quote.Pending))
+
+    @Test
+    fun `draws a quote that was removed`() = capture(PostFixtures.quoting(Quote.Removed))
+
+    @Test
+    fun `draws a quote that is hidden`() = capture(PostFixtures.quoting(Quote.Hidden))
 }

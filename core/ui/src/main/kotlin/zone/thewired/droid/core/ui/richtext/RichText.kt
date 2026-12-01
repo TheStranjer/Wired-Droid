@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 
 /**
@@ -15,7 +16,8 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
  *
  * Links, mentions and hashtags are clickable and exposed to TalkBack as links;
  * each one calls [onLinkClick] with what was tapped. Custom emoji are drawn
- * inline as images.
+ * inline as images. The text stops after [maxLines] lines and shows [overflow]
+ * where it was cut.
  */
 @Composable
 public fun RichText(
@@ -23,6 +25,8 @@ public fun RichText(
     onLinkClick: (RichLink) -> Unit,
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.bodyLarge,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Clip,
 ) {
     val linkColor = WiredTheme.colors.accent
     val currentOnLinkClick by rememberUpdatedState(onLinkClick)
@@ -34,6 +38,8 @@ public fun RichText(
         inlineContent = inlineContent,
         style = style,
         color = WiredTheme.colors.foreground,
+        maxLines = maxLines,
+        overflow = overflow,
         modifier = modifier,
     )
 }

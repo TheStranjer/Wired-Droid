@@ -12,6 +12,8 @@ internal fun PostAction.toNavigationEvent(post: Post): TimelineEvent? =
     when (this) {
         PostAction.OpenThread -> TimelineEvent.OpenThread(postId = post.id)
 
+        is PostAction.OpenQuoted -> TimelineEvent.OpenThread(postId = postId)
+
         is PostAction.OpenAuthor -> TimelineEvent.OpenProfile(accountId = author.id)
 
         PostAction.Reply -> TimelineEvent.Reply(postId = post.id)

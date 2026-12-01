@@ -14,6 +14,12 @@ public sealed interface PostAction {
         val author: Author,
     ) : PostAction
 
+    /** Open the thread of the post this one quotes. */
+    public data class OpenQuoted(
+        /** The quoted post's id. */
+        val postId: String,
+    ) : PostAction
+
     /** Start a reply to the post. */
     public data object Reply : PostAction
 

@@ -12,6 +12,8 @@ internal fun PostAction.toNavigationEvent(post: Post): ProfileEvent? =
     when (this) {
         PostAction.OpenThread -> ProfileEvent.OpenThread(postId = post.id)
 
+        is PostAction.OpenQuoted -> ProfileEvent.OpenThread(postId = postId)
+
         is PostAction.OpenAuthor -> ProfileEvent.OpenProfile(accountId = author.id)
 
         PostAction.Reply -> ProfileEvent.Reply(postId = post.id)
