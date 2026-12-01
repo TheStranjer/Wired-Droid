@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.core.view.WindowCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -16,6 +17,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import kotlin.test.Test
+import kotlin.test.assertFalse
 
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -33,6 +35,13 @@ class MainActivityTest {
         compose.waitUntilAtLeastOneExists(hasText("> connect to your server"), timeoutMillis = SIGN_IN_TIMEOUT_MILLIS)
         compose.onNodeWithText("> connect to your server").assertIsDisplayed()
         compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    @Config(qualifiers = "notnight")
+    fun `keeps the status bar icons light when the system is in light mode`() {
+        val window = compose.activity.window
+        assertFalse(WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars)
     }
 
     private companion object {

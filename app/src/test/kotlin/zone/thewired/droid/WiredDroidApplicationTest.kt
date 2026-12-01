@@ -3,6 +3,8 @@ package zone.thewired.droid
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
 import dagger.hilt.android.EntryPointAccessors
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -25,6 +27,12 @@ class WiredDroidApplicationTest {
         val application = ApplicationProvider.getApplicationContext<Context>()
         val sync = EntryPointAccessors.fromApplication(application, SettingsSyncEntryPoint::class.java).settingsSync()
         assertTrue(sync.isStarted)
+    }
+
+    @Test
+    fun `starting the application installs the image loader`() {
+        val application = ApplicationProvider.getApplicationContext<Context>()
+        assertIs<ImageLoader>(SingletonImageLoader.get(application))
     }
 
     @Test
