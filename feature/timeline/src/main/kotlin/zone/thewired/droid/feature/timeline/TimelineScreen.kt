@@ -3,6 +3,7 @@ package zone.thewired.droid.feature.timeline
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
@@ -31,6 +32,9 @@ private val FLOATING_MARGIN = 16.dp
 
 /** The width of the line around the floating compose button. */
 private val FLOATING_BORDER = 1.dp
+
+/** Room below the last post so it can scroll clear of the floating post button: a 48dp target and its margins. */
+private val FLOATING_CLEARANCE = 48.dp + FLOATING_MARGIN * 2
 
 /**
  * A timeline: its posts under a header that switches between timelines, pulled down to refresh, with
@@ -62,6 +66,7 @@ internal fun TimelineScreen(
                 onAction = actions.onAction,
                 header = { TimelineHeader(kind = kind, onSelectKind = actions.onSelectKind) },
                 listState = listState,
+                contentPadding = PaddingValues(bottom = FLOATING_CLEARANCE),
             )
         }
         if (newCount > 0) {

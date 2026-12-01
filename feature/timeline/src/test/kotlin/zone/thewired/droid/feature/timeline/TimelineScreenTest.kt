@@ -9,10 +9,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
 import androidx.paging.PagingData
@@ -31,6 +36,10 @@ import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.ui.post.PostAction
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** Enough posts that the list is longer than the screen and has to scroll. */
+private const val MANY_POSTS = 30
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -132,6 +141,18 @@ class TimelineScreenTest {
         show()
         compose.onNodeWithContentDescription("post").performClick()
         assertEquals(1, composes)
+    }
+
+    @Test
+    fun `scrolls the last post clear of the floating button`() {
+        val posts = List(MANY_POSTS) { TimelineFixtures.post("${it + 1}") }
+        show(posts = posts)
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(MANY_POSTS)
+        val lastSave = compose.onAllNodesWithContentDescription("save").onLast()
+        lastSave.assertIsDisplayed()
+        val save = lastSave.getBoundsInRoot()
+        val button = compose.onNodeWithContentDescription("post").getBoundsInRoot()
+        assertTrue(save.bottom <= button.top, "save ends at ${save.bottom}, button starts at ${button.top}")
     }
 
     @Test
