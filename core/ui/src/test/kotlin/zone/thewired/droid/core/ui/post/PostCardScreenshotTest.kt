@@ -2,6 +2,10 @@ package zone.thewired.droid.core.ui.post
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
@@ -16,6 +20,9 @@ import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Quote
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.ui.account.LocalAccountCapabilities
 import kotlin.test.Test
 
 @RunWith(AndroidJUnit4::class)
@@ -101,6 +108,27 @@ class PostCardScreenshotTest {
 
     @Test
     fun `draws reactions`() = capture(PostFixtures.post().copy(reactions = PostFixtures.reactions()))
+
+    @Test
+    fun `draws the react button in every theme`() {
+        var theme by mutableStateOf(ThemeName.Wired)
+        compose.setContent {
+            WiredTheme(theme) {
+                Box(Modifier.background(WiredTheme.colors.background)) {
+                    CompositionLocalProvider(
+                        LocalAccountCapabilities provides Capabilities(setOf(Capability.EmojiReactions)),
+                    ) {
+                        PostCard(post = PostFixtures.post(), now = PostFixtures.now, onAction = {})
+                    }
+                }
+            }
+        }
+        ThemeName.entries.forEach { next ->
+            theme = next
+            compose.waitForIdle()
+            compose.onRoot().captureRoboImage("build/outputs/roborazzi/PostCardReact_${next.name}.png")
+        }
+    }
 
     @Test
     fun `draws a quote post`() = capture(PostFixtures.quoting(Quote.Shown(PostFixtures.quoted())))
