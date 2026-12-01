@@ -11,6 +11,9 @@ public sealed interface SignInStatus {
     /** The server is being checked. */
     public data object Checking : SignInStatus
 
+    /** The browser is open on the server's sign-in page. */
+    public data object WaitingForBrowser : SignInStatus
+
     /** The text is not a server address. */
     public data object InvalidAddress : SignInStatus
 

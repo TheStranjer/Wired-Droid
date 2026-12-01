@@ -31,6 +31,9 @@ internal fun SignInStatusLine(
                 trackColor = WiredTheme.colors.borderIdle,
             )
         }
+        if (status == SignInStatus.WaitingForBrowser) {
+            StatusText(text = stringResource(R.string.sign_in_waiting), color = WiredTheme.colors.dim)
+        }
         if (status == SignInStatus.InvalidAddress) {
             StatusText(text = stringResource(R.string.sign_in_invalid), color = WiredTheme.colors.error)
         }

@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.signin
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.Module
 import dagger.Provides
@@ -42,7 +43,7 @@ class SignInInjectionTest {
 
     @Test
     fun `hilt provides what the view model needs`() {
-        val viewModel = SignInViewModel(starter, log)
+        val viewModel = SignInViewModel(starter, log, SavedStateHandle())
         assertEquals(SignInUiState(), viewModel.state.value)
     }
 

@@ -7,6 +7,9 @@
     <string name="sign_in_header">connect to your server</string>
     <string name="sign_in_address_label">server</string>
     <string name="sign_in_address_hint">example.social</string>
+    <string name="sign_in_address_help">the address of the server your account is on, like example.social</string>
+    <string name="sign_in_new_here">new to the fediverse? create an account on a server’s website first, then connect to it here</string>
+    <string name="sign_in_waiting">finish signing in with your browser; if it doesn’t bring you back, connect again</string>
     <string name="sign_in_connect">connect</string>
     <string name="sign_in_checking">checking what the server runs…</string>
     <string name="sign_in_invalid">that doesn’t look like a server address</string>

@@ -1,5 +1,6 @@
 package zone.thewired.droid
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -375,7 +376,12 @@ internal object TestDoubles {
     fun signInViewModelFactory(
         result: BeginResult = BeginResult.Unsupported(reasons = emptyList()),
     ): ViewModelProvider.Factory {
-        val viewModel = SignInViewModel(starter = SignInStarter { result }, log = LogSink { _, _, _ -> })
+        val viewModel =
+            SignInViewModel(
+                starter = SignInStarter { result },
+                log = LogSink { _, _, _ -> },
+                savedState = SavedStateHandle(),
+            )
         return viewModelFactory { initializer { viewModel } }
     }
 
