@@ -219,6 +219,17 @@ class ApiClientTest {
         }
 
     @Test
+    fun `patchMultipart sends the parts with patch and returns the json`() =
+        runTest {
+            val parts = formData { append("note", "hello") }
+            val outcome = answering(body = """{"id":"5"}""").patchMultipart(PATH, parts)
+            val expected: JsonElement = JsonObject(mapOf("id" to JsonPrimitive("5")))
+            assertEquals(Outcome.Success(Response(expected, null, null)), outcome)
+            assertIs<MultiPartFormDataContent>(requests.single().body)
+            assertEquals(HttpMethod.Patch, requests.single().method)
+        }
+
+    @Test
     fun `postMultipart reports an unreadable answer`() =
         runTest {
             val outcome = answering(body = "<html>").postMultipart(PATH, emptyList())
