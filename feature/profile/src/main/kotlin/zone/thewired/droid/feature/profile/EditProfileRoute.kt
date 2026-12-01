@@ -1,0 +1,45 @@
+package zone.thewired.droid.feature.profile
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+
+/** The edit profile screen for [account] (its storage key); calls [onDone] once saved or cancelled. */
+@Composable
+public fun EditProfileRoute(
+    account: String,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModelFactory: ViewModelProvider.Factory? = null,
+) {
+    val create = { factory: EditProfileViewModel.Factory -> factory.create(account) }
+    val given = viewModelFactory?.let { viewModel<EditProfileViewModel>(factory = it) }
+    val viewModel = given ?: hiltViewModel(creationCallback = create)
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val currentOnDone by rememberUpdatedState(onDone)
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                EditProfileEvent.Saved -> currentOnDone()
+            }
+        }
+    }
+    EditProfileScreen(
+        state = state,
+        fields = EditProfileFields(displayName = viewModel.displayName, note = viewModel.note, rows = viewModel.fields),
+        actions =
+            EditProfileActions(
+                onAddField = viewModel::addField,
+                onRemoveField = viewModel::removeField,
+                onSave = viewModel::save,
+                onCancel = onDone,
+            ),
+        modifier = modifier,
+    )
+}

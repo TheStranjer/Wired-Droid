@@ -27,4 +27,16 @@
     <string name="profile_requested">requested</string>
     <string name="profile_follows_you">follows you</string>
     <string name="profile_error">that did not work</string>
+    <string name="profile_edit_header">edit profile</string>
+    <string name="profile_edit_cancel">cancel edit</string>
+    <string name="profile_edit_name">display name</string>
+    <string name="profile_edit_bio">bio</string>
+    <string name="profile_edit_fields">fields</string>
+    <string name="profile_edit_field_name">label</string>
+    <string name="profile_edit_field_value">content</string>
+    <string name="profile_edit_field_remove">remove</string>
+    <string name="profile_edit_field_add">add field</string>
+    <string name="profile_edit_failed">couldn’t save: %1$s</string>
+    <string name="profile_edit_save">save</string>
+    <string name="profile_edit_saving">saving…</string>
 </resources>
