@@ -79,6 +79,13 @@ class AccountEntityTest {
     }
 
     @Test
+    fun `reads the fqn when the server sends it and defaults it when absent`() {
+        val json = """{"id":"1","username":"erin","acct":"erin","fqn":"erin@pleroma.test"}"""
+        assertEquals("erin@pleroma.test", ApiJson.decodeFromString<AccountEntity>(json).fqn)
+        assertEquals("", account.fqn)
+    }
+
+    @Test
     fun `defaults an emoji without a static url`() {
         val emoji = ApiJson.decodeFromString<EmojiEntity>("""{"shortcode":"a","url":"https://x.test/a.png"}""")
         assertEquals("", emoji.staticUrl)

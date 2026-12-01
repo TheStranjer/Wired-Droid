@@ -12,6 +12,8 @@ internal data class AccountEntity(
     val username: String,
     /** The handle: `username` for local accounts, `username@domain` for remote ones. */
     val acct: String,
+    /** The full `user@domain` handle; Pleroma-dialect servers send it, Mastodon leaves it out. */
+    val fqn: String = "",
     /** The display name; empty when unset. */
     @SerialName("display_name") val displayName: String = "",
     /** Whether follows need approval. */

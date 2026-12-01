@@ -28,8 +28,9 @@ internal fun handleFromAcct(
     return Handle(user = user, host = host)
 }
 
-/** Maps this account's `acct` to a [Handle], using [localHost] for local accounts. */
-internal fun AccountEntity.toHandle(localHost: String): Handle = handleFromAcct(acct, username, localHost)
+/** Maps this account to a [Handle]: its `fqn` when the server sent a usable one, else `acct` on [localHost]. */
+internal fun AccountEntity.toHandle(localHost: String): Handle =
+    Handle.parse(fqn) ?: handleFromAcct(acct, username, localHost)
 
 /** Maps this mention's `acct` to a [Handle], using [localHost] for local accounts. */
 internal fun MentionEntity.toHandle(localHost: String): Handle = handleFromAcct(acct, username, localHost)
