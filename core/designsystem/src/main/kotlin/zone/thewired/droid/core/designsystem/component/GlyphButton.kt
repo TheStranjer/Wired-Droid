@@ -1,6 +1,6 @@
 package zone.thewired.droid.core.designsystem.component
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -37,7 +37,8 @@ private val GLYPH_SIZE = 24.dp
 /**
  * An icon button: [glyph] tinted [WiredColors.iconIdle] at rest and [WiredColors.borderFocus] when [isActive],
  * dim when not [enabled], with an optional [count] beside it. Screen readers hear [label] (and the count)
- * and whether it is selected. The touch target is at least 48dp.
+ * and whether it is selected. The touch target is at least 48dp. [onLongClick], when given, runs on a
+ * long press; screen readers offer it as an action named [longClickLabel].
  */
 @Composable
 public fun GlyphButton(
@@ -48,6 +49,8 @@ public fun GlyphButton(
     count: Int? = null,
     isActive: Boolean = false,
     enabled: Boolean = true,
+    onLongClick: (() -> Unit)? = null,
+    longClickLabel: String? = null,
 ) {
     val shownCount = count?.takeIf { it > 0 }
     val spoken = if (shownCount == null) label else "$label $shownCount"
@@ -55,7 +58,14 @@ public fun GlyphButton(
     Row(
         modifier =
             modifier
-                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .combinedClickable(
+                    enabled = enabled,
+                    role = Role.Button,
+                    onLongClickLabel = longClickLabel,
+                    onLongClick = onLongClick,
+                    onClick = onClick,
+                )
+                // After the click modifier, so the click and long-click actions are kept.
                 .glyphSemantics(spoken = spoken, isActive = isActive, enabled = enabled)
                 .minimumInteractiveComponentSize()
                 .padding(horizontal = GLYPH_PADDING),
