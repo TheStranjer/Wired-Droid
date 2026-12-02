@@ -1,14 +1,20 @@
 package zone.thewired.droid.core.designsystem.component
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -73,6 +79,78 @@ class GlyphButtonTest {
             }
         }
         compose.onNodeWithContentDescription("boost").assertIsNotEnabled().performClick()
+        assertEquals(0, clicks)
+    }
+
+    @Test
+    fun `a long press calls onLongClick only, and a tap calls onClick only`() {
+        var clicks = 0
+        var longClicks = 0
+        compose.setContent {
+            WiredTheme {
+                GlyphButton(
+                    glyph = Glyph.Boost,
+                    label = "boost",
+                    onClick = { clicks++ },
+                    onLongClick = { longClicks++ },
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("boost").performTouchInput { longClick() }
+        assertEquals(1, longClicks)
+        assertEquals(0, clicks)
+        compose.onNodeWithContentDescription("boost").performClick()
+        assertEquals(1, clicks)
+        assertEquals(1, longClicks)
+    }
+
+    @Test
+    fun `offers the long press to screen readers under longClickLabel`() {
+        compose.setContent {
+            WiredTheme {
+                GlyphButton(
+                    glyph = Glyph.Boost,
+                    label = "boost",
+                    onClick = {},
+                    onLongClick = {},
+                    longClickLabel = "who boosted",
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("boost").assert(
+            SemanticsMatcher("long click is labelled 'who boosted'") {
+                it.config.getOrNull(SemanticsActions.OnLongClick)?.label == "who boosted"
+            },
+        )
+    }
+
+    @Test
+    fun `has no long click action without onLongClick`() {
+        compose.setContent {
+            WiredTheme { GlyphButton(glyph = Glyph.Boost, label = "boost", onClick = {}) }
+        }
+        compose
+            .onNodeWithContentDescription("boost")
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnLongClick))
+    }
+
+    @Test
+    fun `ignores a long press when disabled`() {
+        var clicks = 0
+        var longClicks = 0
+        compose.setContent {
+            WiredTheme {
+                GlyphButton(
+                    glyph = Glyph.Boost,
+                    label = "boost",
+                    onClick = { clicks++ },
+                    enabled = false,
+                    onLongClick = { longClicks++ },
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("boost").performTouchInput { longClick() }
+        assertEquals(0, longClicks)
         assertEquals(0, clicks)
     }
 
