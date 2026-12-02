@@ -8,4 +8,10 @@ import zone.thewired.droid.core.model.Notification
 public interface NotificationApi {
     /** One page of notifications, starting at [cursor] or at the newest when null. */
     public suspend fun notifications(cursor: Cursor?): Outcome<Page<Notification>>
+
+    /** How many notifications the account has not read yet, as the server counts them. */
+    public suspend fun unreadCount(): Outcome<Int>
+
+    /** Tells the server the account has read every notification up to and including [notificationId]. */
+    public suspend fun markRead(notificationId: String): Outcome<Unit>
 }
