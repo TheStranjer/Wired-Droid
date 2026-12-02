@@ -15,8 +15,24 @@ public class FakeNotificationApi : NotificationApi {
     /** The answer to [notifications]. */
     public var notifications: suspend (Cursor?) -> Outcome<Page<Notification>> = { UNSUPPORTED }
 
+    /** The answer to [unreadCount]. */
+    public var unreadCount: suspend () -> Outcome<Int> = { UNSUPPORTED }
+
+    /** The answer to [markRead]. */
+    public var markRead: suspend (String) -> Outcome<Unit> = { UNSUPPORTED }
+
     override suspend fun notifications(cursor: Cursor?): Outcome<Page<Notification>> {
         calls += "notifications ${FakeDefaults.label(cursor)}"
         return notifications.invoke(cursor)
+    }
+
+    override suspend fun unreadCount(): Outcome<Int> {
+        calls += "unreadCount"
+        return unreadCount.invoke()
+    }
+
+    override suspend fun markRead(notificationId: String): Outcome<Unit> {
+        calls += "markRead $notificationId"
+        return markRead.invoke(notificationId)
     }
 }

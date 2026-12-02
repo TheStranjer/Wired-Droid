@@ -1,0 +1,10 @@
+{
+  "notifications": {
+    "last_read_id": "35",
+    "version": 2,
+    "updated_at": "2026-12-01T12:00:00.000Z",
+    "pleroma": {
+      "unread_count": 5
+    }
+  }
+}

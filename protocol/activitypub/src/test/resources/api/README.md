@@ -11,6 +11,9 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `chat-messages.json`: three chat messages, the last with `content: null` and an image attachment.
 - `status-reactions.json`: a status whose `pleroma.emoji_reactions` holds `🔥` (count 3, mine) and a custom `blobcat` reaction with a `url`, plus other `pleroma` keys that are ignored.
 - `notifications.json`: five notifications: `mention`, `reblog` and `favourite` with a status, a `follow` without one, and a `pleroma:emoji_reaction` with a status and `"emoji": "🔥"`.
+- `unread-count.json`: the unread notification count, three.
+- `markers-pleroma.json`: a notifications read marker with a `last_read_id` and the Pleroma block's `unread_count: 5`.
+- `markers-mastodon.json`: the same marker without the `pleroma` block.
 - `conversations.json`: two conversations: an unread one with two accounts and a `direct` `last_status`, and a read one with a null `last_status`.
 - `relationships.json`: one relationship (following and followed back) with extra keys the entity ignores.
 - `context.json`: a thread with two ancestors and one descendant.

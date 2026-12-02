@@ -3,6 +3,7 @@ package zone.thewired.droid.protocol.activitypub.session
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
@@ -29,6 +30,9 @@ import kotlin.test.assertEquals
 class ActivityPubNotificationsTest {
     private val account = AccountKey(ActivityPub.ID, ServerAddress("example.social"), "1")
     private val requests = mutableListOf<HttpRequestData>()
+    private val missing = MockServer.MockAnswer(body = "", status = HttpStatusCode.NotFound)
+    private val broken = MockServer.MockAnswer(body = "", status = HttpStatusCode.InternalServerError)
+    private val serverError = Outcome.Failure(SessionError.Server(500, "Internal Server Error"))
 
     /** Notifications over a server that answers only the notifications path. */
     private fun notifications(
@@ -107,4 +111,99 @@ class ActivityPubNotificationsTest {
             val outcome = notifications(status = HttpStatusCode.InternalServerError, body = "").notifications(null)
             assertEquals(Outcome.Failure(SessionError.Server(500, "Internal Server Error")), outcome)
         }
+
+    @Test
+    fun `reads the unread count without asking for markers`() =
+        runTest {
+            val server = MockServer.MockApi(mapOf(UNREAD_COUNT_PATH to fixture("api/unread-count.json")))
+            assertEquals(Outcome.Success(3), over(server).unreadCount())
+            assertEquals(UNREAD_COUNT_PATH, server.path())
+        }
+
+    @Test
+    fun `takes the count from the marker when the server has no unread count`() =
+        runTest {
+            val server =
+                MockServer.MockApi(
+                    mapOf(UNREAD_COUNT_PATH to missing, MARKERS_PATH to fixture("api/markers-pleroma.json")),
+                )
+            assertEquals(Outcome.Success(5), over(server).unreadCount())
+            assertEquals(listOf(UNREAD_COUNT_PATH, MARKERS_PATH), server.requests.map { it.url.encodedPath })
+            val request = server.requests.last()
+            assertEquals("notifications", request.url.parameters["timeline[]"])
+        }
+
+    @Test
+    fun `counts the notifications since the marker when it carries no count`() =
+        runTest {
+            val server =
+                MockServer.MockApi(
+                    mapOf(
+                        UNREAD_COUNT_PATH to missing,
+                        MARKERS_PATH to fixture("api/markers-mastodon.json"),
+                        LIST_PATH to fixture("api/notifications.json"),
+                    ),
+                )
+            assertEquals(Outcome.Success(5), over(server).unreadCount())
+            val request = server.requests.last()
+            assertEquals(LIST_PATH, request.url.encodedPath)
+            assertEquals("35", request.url.parameters["since_id"])
+            assertEquals("40", request.url.parameters["limit"])
+        }
+
+    @Test
+    fun `counts nothing when the marker was never set`() =
+        runTest {
+            val server =
+                MockServer.MockApi(
+                    mapOf(UNREAD_COUNT_PATH to missing, MARKERS_PATH to MockServer.MockAnswer(body = "{}")),
+                )
+            assertEquals(Outcome.Success(0), over(server).unreadCount())
+            assertEquals(2, server.requests.size)
+        }
+
+    @Test
+    fun `passes an unread count server error through`() =
+        runTest {
+            val server = MockServer.MockApi(mapOf(UNREAD_COUNT_PATH to broken))
+            assertEquals(serverError, over(server).unreadCount())
+            assertEquals(UNREAD_COUNT_PATH, server.path())
+        }
+
+    @Test
+    fun `passes a failing markers call through`() =
+        runTest {
+            val server = MockServer.MockApi(mapOf(UNREAD_COUNT_PATH to missing, MARKERS_PATH to broken))
+            assertEquals(serverError, over(server).unreadCount())
+        }
+
+    @Test
+    fun `marks notifications read by posting the marker`() =
+        runTest {
+            val server = MockServer.MockApi(mapOf(MARKERS_PATH to MockServer.MockAnswer(body = "{}")))
+            assertEquals(Outcome.Success(Unit), over(server).markRead("9"))
+            val request = server.requests.single()
+            assertEquals(HttpMethod.Post, request.method)
+            assertEquals(MARKERS_PATH, request.url.encodedPath)
+            assertEquals("notifications%5Blast_read_id%5D=9", request.body.toByteArray().decodeToString())
+        }
+
+    @Test
+    fun `passes a failing mark through`() =
+        runTest {
+            val server = MockServer.MockApi(mapOf(MARKERS_PATH to broken))
+            assertEquals(serverError, over(server).markRead("9"))
+        }
+
+    /** Notifications over [server]. */
+    private fun over(server: MockServer.MockApi) = ActivityPubNotifications(server.client, server.account)
+
+    /** A successful answer holding the fixture at [path]. */
+    private fun fixture(path: String) = MockServer.MockAnswer(body = Fixtures.read(path))
+
+    private companion object {
+        const val LIST_PATH = "/api/v1/notifications"
+        const val UNREAD_COUNT_PATH = "/api/v1/notifications/unread_count"
+        const val MARKERS_PATH = "/api/v1/markers"
+    }
 }

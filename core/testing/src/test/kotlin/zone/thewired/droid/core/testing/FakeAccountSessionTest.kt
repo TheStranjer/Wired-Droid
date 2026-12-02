@@ -97,6 +97,20 @@ class FakeAccountSessionTest {
         }
 
     @Test
+    fun `unread calls are unsupported and recorded by default and a test can answer them`() =
+        runTest {
+            assertEquals(unsupported, session.notifications.unreadCount())
+            assertEquals(unsupported, session.notifications.markRead("9"))
+            assertEquals(listOf("unreadCount", "markRead 9"), session.notifications.calls)
+
+            session.notifications.unreadCount = { Outcome.Success(3) }
+            session.notifications.markRead = { Outcome.Success(Unit) }
+
+            assertEquals(Outcome.Success(3), session.notifications.unreadCount())
+            assertEquals(Outcome.Success(Unit), session.notifications.markRead("9"))
+        }
+
+    @Test
     fun `emoji calls are unsupported and recorded by default and a test can answer them`() =
         runTest {
             assertEquals(unsupported, session.emojis.customEmojis())
