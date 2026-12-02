@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.component.PromptHeader
 import zone.thewired.droid.core.protocol.session.SearchResults
+import zone.thewired.droid.core.ui.account.AccountRow
 import zone.thewired.droid.core.ui.post.PostCard
 import kotlin.time.Instant
 
