@@ -3,6 +3,7 @@ package zone.thewired.droid.feature.profile
 import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.core.ui.post.PostAction
+import zone.thewired.droid.core.ui.richtext.RichLink
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -19,6 +20,11 @@ class PostActionEventsTest {
             PostAction.ToggleReaction(emoji = "👍", url = null),
             PostAction.Vote(choices = listOf(0)),
         ).forEach { action -> assertNull(action.toNavigationEvent(post)) }
+    }
+
+    @Test
+    fun `links are answered elsewhere`() {
+        assertNull(PostAction.OpenLink(RichLink.Url(url = "https://x.example/p")).toNavigationEvent(post))
     }
 
     @Test

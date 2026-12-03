@@ -222,18 +222,26 @@ public class ProfileViewModel
                     vote(post, action.choices)
                 }
 
+                is PostAction.OpenLink -> {
+                    viewModelScope.launch {
+                        send(
+                            action.link.toEvent(search = sessionLookup.await()?.search, log = log),
+                        )
+                    }
+                }
+
                 PostAction.OpenThread, is PostAction.OpenQuoted, is PostAction.OpenAuthor, PostAction.Reply,
                 PostAction.Quote, is PostAction.OpenEngagement,
-                is PostAction.OpenMedia, is PostAction.OpenLink,
+                is PostAction.OpenMedia,
                 -> {
                     action.toNavigationEvent(post)?.let(::send)
                 }
             }
         }
 
-        /** Answers a tap on a link of the bio or of a field. */
+        /** Answers a tap on a link of the bio or of a field; a mention asks the server which profile it is. */
         public fun onLinkClick(link: RichLink) {
-            send(link.toEvent())
+            viewModelScope.launch { send(link.toEvent(search = sessionLookup.await()?.search, log = log)) }
         }
 
         /** One page of the account's posts at [cursor]; without a session the account counts as signed out. */

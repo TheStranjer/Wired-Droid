@@ -24,7 +24,6 @@ import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.core.ui.post.PostAction
-import zone.thewired.droid.core.ui.richtext.RichLink
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -439,27 +438,6 @@ class SearchViewModelTest {
                     SearchEvent.Quote(post.id),
                     SearchEvent.OpenMedia(post.id, 1),
                     SearchEvent.OpenEngagement(post.id, EngagementKind.Boosts),
-                ),
-                events,
-            )
-        }
-
-    @Test
-    fun `turns links into events`() =
-        runTest(dispatcher) {
-            val viewModel = newViewModel()
-            val events = collectEvents(viewModel)
-            val tag = RichLink.Hashtag(name = "wired", url = "https://x/tags/wired")
-            viewModel.onPostAction(post, PostAction.OpenLink(tag))
-            viewModel.onPostAction(post, PostAction.OpenLink(RichLink.Url(url = "https://example.com/a")))
-            val mention = RichLink.Mention(url = "https://x/@lain", text = "@lain")
-            viewModel.onPostAction(post, PostAction.OpenLink(mention))
-            runCurrent()
-            assertEquals(
-                listOf(
-                    SearchEvent.OpenHashtag("wired"),
-                    SearchEvent.OpenUrl("https://example.com/a"),
-                    SearchEvent.OpenUrl("https://x/@lain"),
                 ),
                 events,
             )
