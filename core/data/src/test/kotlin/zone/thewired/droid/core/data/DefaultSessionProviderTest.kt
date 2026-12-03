@@ -5,6 +5,8 @@ import zone.thewired.droid.core.data.TestDoubles.FakeAdapter
 import zone.thewired.droid.core.data.TestDoubles.MemoryAccountRepository
 import zone.thewired.droid.core.data.TestDoubles.RecordingTokenStore
 import zone.thewired.droid.core.data.TestDoubles.account
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.ProtocolRegistry
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -57,6 +59,22 @@ class DefaultSessionProviderTest {
             tokens.save(stranger.key, "token-b")
             assertNull(provider.session(stranger.key))
             assertEquals(0, adapter.opened)
+        }
+
+    @Test
+    fun `reopens the session when the stored capabilities change`() =
+        runTest {
+            accounts.add(alice, "token-a")
+            tokens.save(alice.key, "token-a")
+            val first = provider.session(alice.key)
+            val capabilities = Capabilities(setOf(Capability.Streaming))
+            accounts.replace(alice.copy(capabilities = capabilities))
+            val second = provider.session(alice.key)
+            assertNotSame(first, second)
+            assertEquals(2, adapter.opened)
+            assertEquals(capabilities, adapter.lastCapabilities)
+            assertSame(second, provider.session(alice.key))
+            assertEquals(2, adapter.opened)
         }
 
     @Test

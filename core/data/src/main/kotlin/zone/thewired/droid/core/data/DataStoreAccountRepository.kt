@@ -13,6 +13,9 @@ import kotlinx.serialization.json.Json
 import zone.thewired.droid.core.datastore.AppSettingsRepository
 import zone.thewired.droid.core.datastore.TokenStore
 import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.ServerLimits
+import kotlin.time.Instant
 
 /**
  * An [AccountRepository] that keeps the accounts as JSON in [dataStore], their tokens in [tokens]
@@ -25,7 +28,8 @@ internal class DataStoreAccountRepository(
     private val tokens: TokenStore,
     /** Where the active account is remembered. */
     private val settings: AppSettingsRepository,
-) : AccountRepository {
+) : AccountRepository,
+    AccountServerUpdates {
     override val accounts: Flow<List<StoredAccount>> = dataStore.data.map { it.toAccounts() }
 
     override val activeAccount: Flow<StoredAccount?> =
@@ -67,6 +71,23 @@ internal class DataStoreAccountRepository(
         settings.update { it.copy(activeAccount = key.storageKey) }
     }
 
+    override suspend fun updateServer(
+        key: AccountKey,
+        capabilities: Capabilities,
+        limits: ServerLimits,
+        checkedAt: Instant,
+    ) {
+        dataStore.edit { preferences ->
+            val list = preferences.toAccounts()
+            if (list.any { it.key == key }) {
+                preferences[ACCOUNTS] =
+                    list
+                        .map { if (it.key == key) it.withServer(capabilities, limits, checkedAt) else it }
+                        .toJson()
+            }
+        }
+    }
+
     /** The accounts these preferences hold; none when nothing is stored or the JSON is corrupt. */
     private fun Preferences.toAccounts(): List<StoredAccount> {
         val text = this[ACCOUNTS] ?: return emptyList()
@@ -91,3 +112,10 @@ internal class DataStoreAccountRepository(
         val LIST = ListSerializer(StoredAccountDto.serializer())
     }
 }
+
+/** This account with [capabilities] and [limits] found by a check at [checkedAt]. */
+internal fun StoredAccount.withServer(
+    capabilities: Capabilities,
+    limits: ServerLimits,
+    checkedAt: Instant,
+): StoredAccount = copy(capabilities = capabilities, limits = limits, serverCheckedAt = checkedAt)
