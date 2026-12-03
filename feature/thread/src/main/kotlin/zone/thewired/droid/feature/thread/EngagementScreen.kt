@@ -27,6 +27,7 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.CustomEmoji
 import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.model.Reaction
+import zone.thewired.droid.core.model.spokenName
 import zone.thewired.droid.core.ui.account.AccountRow
 import zone.thewired.droid.core.ui.post.ListFailure
 import zone.thewired.droid.core.ui.text.EmojiSet
@@ -129,7 +130,7 @@ private fun ReactionHeading(
     reaction: Reaction,
     modifier: Modifier = Modifier,
 ) {
-    val description = stringResource(R.string.engagement_reaction, reaction.emoji, reaction.count)
+    val description = stringResource(R.string.engagement_reaction, reaction.spokenName, reaction.count)
     Box(
         modifier =
             modifier

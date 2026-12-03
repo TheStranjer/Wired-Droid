@@ -13,3 +13,7 @@ public data class Reaction(
     /** Whether the signed-in account reacted with it. */
     val isMine: Boolean,
 )
+
+/** What to call this reaction's emoji aloud: the emoji, or a remote custom emoji's shortcode without its `@host`. */
+public val Reaction.spokenName: String
+    get() = emoji.substringBefore('@')

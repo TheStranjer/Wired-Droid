@@ -28,6 +28,7 @@ import zone.thewired.droid.core.model.CustomEmoji
 import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Reaction
+import zone.thewired.droid.core.model.spokenName
 import zone.thewired.droid.core.ui.R
 import zone.thewired.droid.core.ui.text.EmojiSet
 import zone.thewired.droid.core.ui.text.EmojiText
@@ -75,7 +76,7 @@ private fun ReactionChip(
     modifier: Modifier = Modifier,
 ) {
     val color = if (reaction.isMine) WiredTheme.colors.accent else WiredTheme.colors.borderIdle
-    val description = stringResource(R.string.post_reaction, reaction.emoji, reaction.count)
+    val description = stringResource(R.string.post_reaction, reaction.spokenName, reaction.count)
     val toggle = { onAction(PostAction.ToggleReaction(emoji = reaction.emoji, url = reaction.url)) }
     val whoLabel = stringResource(R.string.post_reacted_by)
     Row(
