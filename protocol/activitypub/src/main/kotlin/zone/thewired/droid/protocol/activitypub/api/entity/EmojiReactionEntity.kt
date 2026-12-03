@@ -14,4 +14,6 @@ internal data class EmojiReactionEntity(
     @SerialName("me") val isMine: Boolean = false,
     /** The image URL of a custom emoji, or null for a Unicode emoji. */
     val url: String? = null,
+    /** The accounts that reacted, when the server lists them. */
+    val accounts: List<AccountEntity> = emptyList(),
 )
