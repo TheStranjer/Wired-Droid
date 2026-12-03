@@ -41,6 +41,10 @@ public data class ComposeUiState(
     val addressed: List<Handle> = emptyList(),
     /** Every account a reply addressed outside its text may go to, in order; [addressed] is the ticked part of it. */
     val replyRecipients: List<Handle> = emptyList(),
+    /** Whether the account's server formats posts written in Markdown, so the switch is offered. */
+    val isMarkdownAvailable: Boolean = false,
+    /** Whether the text is Markdown; on by default, and sent as such only where [isMarkdownAvailable]. */
+    val isMarkdown: Boolean = true,
 )
 
 /** How many more characters the post may hold: the limit minus the text and the shown warning, in code points. */

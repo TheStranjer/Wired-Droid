@@ -4,7 +4,8 @@ import zone.thewired.droid.core.protocol.session.PostDraft
 
 /**
  * This state as the draft the server takes, a reply to [replyToId] when it is set: the warning only while
- * it is shown, the ids of the uploaded files in order, the poll and the id of the quoted post.
+ * it is shown, the ids of the uploaded files in order, the poll, the id of the quoted post, and whether the
+ * text is Markdown where the server formats it.
  */
 internal fun ComposeUiState.toPostDraft(replyToId: String?): PostDraft =
     PostDraft(
@@ -17,4 +18,5 @@ internal fun ComposeUiState.toPostDraft(replyToId: String?): PostDraft =
         replyToId = replyToId,
         quoteId = quoteOf?.id,
         addressed = addressed,
+        isMarkdown = isMarkdown && isMarkdownAvailable,
     )

@@ -2,6 +2,7 @@ package zone.thewired.droid.feature.compose
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,9 +31,9 @@ private val BAR_GAP = 4.dp
 private val BAR_PADDING = 12.dp
 
 /**
- * The composer's bottom bar: on one row the content warning switch, the visibility picker and the media
- * and poll buttons, on the next how many characters are left and the send button, all driven by [state]
- * and [actions].
+ * The composer's bottom bar: on one row the content warning switch, the Markdown switch where the server
+ * formats Markdown, the visibility picker and the media and poll buttons, on the next how many characters
+ * are left and the send button, all driven by [state] and [actions].
  */
 @Composable
 internal fun ComposeBottomBar(
@@ -41,28 +42,7 @@ internal fun ComposeBottomBar(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = BAR_PADDING)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(BAR_GAP), verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton(
-                glyph = Glyph.ContentWarning,
-                label = stringResource(R.string.compose_cw),
-                onClick = actions.onToggleSpoiler,
-                isActive = state.isSpoilerShown,
-            )
-            VisibilityPicker(state = state, onSelect = actions.onSelectVisibility)
-            GlyphButton(
-                glyph = Glyph.Media,
-                label = stringResource(R.string.compose_add_media),
-                onClick = actions.media.onAdd,
-                enabled = state.mediaSlots > 0,
-            )
-            GlyphButton(
-                glyph = Glyph.Poll,
-                label = stringResource(R.string.compose_add_poll),
-                onClick = actions.poll.onAdd,
-                enabled = state.isPollAllowed,
-            )
-            EmojiTool(text = actions.fields.text)
-        }
+        ToolRow(state = state, actions = actions)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(BAR_GAP),
@@ -85,6 +65,48 @@ internal fun ComposeBottomBar(
                 enabled = state.canSend(),
             )
         }
+    }
+}
+
+/**
+ * The buttons that shape the post, driven by [state] and [actions]; on a screen too narrow for all of
+ * them they wrap, so each keeps its full touch target.
+ */
+@Composable
+private fun ToolRow(
+    state: ComposeUiState,
+    actions: ComposeActions,
+    modifier: Modifier = Modifier,
+) {
+    FlowRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(BAR_GAP)) {
+        GlyphButton(
+            glyph = Glyph.ContentWarning,
+            label = stringResource(R.string.compose_cw),
+            onClick = actions.onToggleSpoiler,
+            isActive = state.isSpoilerShown,
+        )
+        if (state.isMarkdownAvailable) {
+            GlyphButton(
+                glyph = Glyph.Markdown,
+                label = stringResource(R.string.compose_markdown),
+                onClick = actions.onToggleMarkdown,
+                isActive = state.isMarkdown,
+            )
+        }
+        VisibilityPicker(state = state, onSelect = actions.onSelectVisibility)
+        GlyphButton(
+            glyph = Glyph.Media,
+            label = stringResource(R.string.compose_add_media),
+            onClick = actions.media.onAdd,
+            enabled = state.mediaSlots > 0,
+        )
+        GlyphButton(
+            glyph = Glyph.Poll,
+            label = stringResource(R.string.compose_add_poll),
+            onClick = actions.poll.onAdd,
+            enabled = state.isPollAllowed,
+        )
+        EmojiTool(text = actions.fields.text)
     }
 }
 

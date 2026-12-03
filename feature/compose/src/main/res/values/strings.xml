@@ -16,6 +16,7 @@
     <string name="compose_spoiler_hint">content warning</string>
     <string name="compose_text_hint">what’s happening?</string>
     <string name="compose_cw">cw</string>
+    <string name="compose_markdown">markdown</string>
     <string name="compose_send">send</string>
     <string name="compose_sending">sending…</string>
     <string name="compose_failed">that did not work</string>
