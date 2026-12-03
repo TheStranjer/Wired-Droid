@@ -18,10 +18,13 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import zone.thewired.droid.core.data.TestDoubles.FakeAdapter
 import zone.thewired.droid.core.data.TestDoubles.account
+import zone.thewired.droid.core.data.notifications.UnreadNotifications
 import zone.thewired.droid.core.data.signin.CompleteResult
 import zone.thewired.droid.core.data.signin.RedirectUri
 import zone.thewired.droid.core.data.signin.SignInCoordinator
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.ProtocolRegistry
+import zone.thewired.droid.core.testing.SampleData
 import javax.inject.Inject
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,6 +44,9 @@ class DataInjectionTest {
 
     @Inject
     lateinit var coordinator: SignInCoordinator
+
+    @Inject
+    lateinit var unread: UnreadNotifications
 
     @Before
     fun setUp() {
@@ -62,9 +68,18 @@ class DataInjectionTest {
             assertEquals(alice.key, provider.session(alice.key)?.account)
         }
 
+    @Test
+    fun `hilt provides unread counts that start at zero`() =
+        runTest {
+            assertEquals(0, unread.count(SampleData.accountKey()).first())
+        }
+
     @Module
     @InstallIn(SingletonComponent::class)
     object RegistryModule {
+        @Provides
+        fun logSink(): LogSink = LogSink { _, _, _ -> }
+
         @Provides
         fun registry(): ProtocolRegistry = ProtocolRegistry(setOf(FakeAdapter()))
 
