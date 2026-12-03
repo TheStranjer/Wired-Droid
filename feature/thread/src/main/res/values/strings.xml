@@ -24,4 +24,11 @@
         <item quantity="one">%1$d favourite</item>
         <item quantity="other">%1$d favourites</item>
     </plurals>
+    <string name="engagement_favourites">favourited by</string>
+    <string name="engagement_boosts">boosted by</string>
+    <string name="engagement_quotes">quoted by</string>
+    <string name="engagement_reactions">reactions</string>
+    <string name="engagement_empty">nobody yet</string>
+    <string name="engagement_more">more</string>
+    <string name="engagement_reaction">%1$s, %2$d</string>
 </resources>

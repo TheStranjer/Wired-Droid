@@ -1,0 +1,207 @@
+package zone.thewired.droid.feature.thread
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.unit.dp
+import zone.thewired.droid.core.designsystem.component.BracketButton
+import zone.thewired.droid.core.designsystem.component.PromptHeader
+import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.CustomEmoji
+import zone.thewired.droid.core.model.EngagementKind
+import zone.thewired.droid.core.model.Reaction
+import zone.thewired.droid.core.ui.account.AccountRow
+import zone.thewired.droid.core.ui.post.ListFailure
+import zone.thewired.droid.core.ui.text.EmojiSet
+import zone.thewired.droid.core.ui.text.EmojiText
+
+/** The space beside the header, around the progress bar and beside an emoji heading. */
+private val SCREEN_PADDING = 12.dp
+
+/** The space above and below an emoji heading. */
+private val HEADING_PADDING = 8.dp
+
+/** The key of the row below the accounts. */
+private const val FOOTER_KEY = "footer"
+
+/**
+ * The accounts behind one [kind] of engagement with a post: a heading, then the accounts, those of a
+ * reaction list under a heading per emoji. While [state] is loading it shows a progress bar, and when
+ * it failed the reason with a button that calls [onRetry]. Tapping an account calls [onOpenProfile]
+ * with its id, and the button below a list that has more calls [onLoadMore].
+ */
+@Composable
+public fun EngagementScreen(
+    state: EngagementUiState,
+    kind: EngagementKind,
+    onOpenProfile: (accountId: String) -> Unit,
+    onRetry: () -> Unit,
+    onLoadMore: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background)) {
+        PromptHeader(
+            title = stringResource(kind.titleRes()),
+            modifier = Modifier.padding(horizontal = SCREEN_PADDING),
+        )
+        if (state is EngagementUiState.Loaded) {
+            EngagementList(
+                state = state,
+                onOpenProfile = onOpenProfile,
+                onLoadMore = onLoadMore,
+                modifier = Modifier.weight(1f),
+            )
+        } else if (state is EngagementUiState.Failed) {
+            ListFailure(error = state.error, onRetry = onRetry)
+        } else {
+            LoadingBar()
+        }
+    }
+}
+
+/** The title of the list of this kind of engagement. */
+@StringRes
+private fun EngagementKind.titleRes(): Int =
+    when (this) {
+        EngagementKind.Favourites -> R.string.engagement_favourites
+        EngagementKind.Boosts -> R.string.engagement_boosts
+        EngagementKind.Quotes -> R.string.engagement_quotes
+        EngagementKind.Reactions -> R.string.engagement_reactions
+    }
+
+/** The accounts that arrived, or a line saying there are none. */
+@Composable
+private fun EngagementList(
+    state: EngagementUiState.Loaded,
+    onOpenProfile: (accountId: String) -> Unit,
+    onLoadMore: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (state.groups.all { it.accounts.isEmpty() }) {
+        Text(
+            text = stringResource(R.string.engagement_empty),
+            modifier = modifier.padding(horizontal = SCREEN_PADDING),
+            color = WiredTheme.colors.dim,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    } else {
+        LazyColumn(modifier = modifier.fillMaxWidth()) {
+            state.groups.forEach { engagementGroup(group = it, onOpenProfile = onOpenProfile) }
+            item(key = FOOTER_KEY) { EngagementFooter(state = state, onLoadMore = onLoadMore) }
+        }
+    }
+}
+
+/** Adds the rows of [group]: the heading of its emoji, if it has one, then a row per account. */
+private fun LazyListScope.engagementGroup(
+    group: EngagementGroup,
+    onOpenProfile: (accountId: String) -> Unit,
+) {
+    val reaction = group.reaction
+    if (reaction != null) {
+        item(key = "h:${reaction.emoji}") { ReactionHeading(reaction = reaction) }
+    }
+    items(items = group.accounts, key = { "${reaction?.emoji.orEmpty()}:${it.id}" }) { account ->
+        AccountRow(account = account, onClick = { onOpenProfile(account.id) })
+    }
+}
+
+/** The emoji and count of [reaction] above its accounts; a screen reader hears them as one heading. */
+@Composable
+private fun ReactionHeading(
+    reaction: Reaction,
+    modifier: Modifier = Modifier,
+) {
+    val description = stringResource(R.string.engagement_reaction, reaction.emoji, reaction.count)
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = SCREEN_PADDING, vertical = HEADING_PADDING)
+                .clearAndSetSemantics {
+                    contentDescription = description
+                    heading()
+                },
+    ) {
+        ReactionHeadingLabel(reaction = reaction)
+    }
+}
+
+/** A Unicode emoji as text, a custom emoji as its image, then the count. */
+@Composable
+private fun ReactionHeadingLabel(
+    reaction: Reaction,
+    modifier: Modifier = Modifier,
+) {
+    val url = reaction.url
+    if (url == null) {
+        Text(
+            text = "${reaction.emoji} ${reaction.count}",
+            modifier = modifier,
+            color = WiredTheme.colors.accent,
+            style = MaterialTheme.typography.labelLarge,
+        )
+    } else {
+        val emojis =
+            remember(key1 = reaction.emoji, key2 = url) {
+                EmojiSet(listOf(CustomEmoji(shortcode = reaction.emoji, url = url)))
+            }
+        EmojiText(
+            text = ":${reaction.emoji}: ${reaction.count}",
+            emojis = emojis,
+            modifier = modifier,
+            style = MaterialTheme.typography.labelLarge,
+            color = WiredTheme.colors.accent,
+        )
+    }
+}
+
+/** What follows the accounts: the next page on its way, why it failed, or a button asking for it. */
+@Composable
+private fun EngagementFooter(
+    state: EngagementUiState.Loaded,
+    onLoadMore: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val error = state.moreError
+    Box(modifier = modifier.fillMaxWidth()) {
+        if (state.isLoadingMore) {
+            LoadingBar()
+        } else if (error != null) {
+            ListFailure(error = error, onRetry = onLoadMore)
+        } else if (state.hasMore) {
+            BracketButton(
+                label = stringResource(R.string.engagement_more),
+                onClick = onLoadMore,
+                modifier = Modifier.padding(horizontal = SCREEN_PADDING),
+            )
+        }
+    }
+}
+
+/** A progress bar across the screen. */
+@Composable
+private fun LoadingBar(modifier: Modifier = Modifier) {
+    LinearProgressIndicator(
+        modifier = modifier.fillMaxWidth().padding(SCREEN_PADDING),
+        color = WiredTheme.colors.accent,
+        trackColor = WiredTheme.colors.borderIdle,
+    )
+}
