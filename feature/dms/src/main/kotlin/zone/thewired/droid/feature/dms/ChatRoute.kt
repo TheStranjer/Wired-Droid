@@ -20,14 +20,15 @@ import zone.thewired.droid.core.ui.time.rememberNow
 
 /**
  * The chat [chatId] of the account whose `storageKey` is [account], wired to its view model: it shows
- * the messages, sends the draft, opens addresses outside the app and tells about failures. The view model
- * comes from Hilt, with [account] and [chatId] as its arguments, unless [viewModelFactory] is given;
- * tests pass a factory of fakes.
+ * the messages, sends the draft, opens addresses outside the app and tells about failures. Hashtags and
+ * profiles open through [navigation]. The view model comes from Hilt, with [account] and [chatId] as its
+ * arguments, unless [viewModelFactory] is given; tests pass a factory of fakes.
  */
 @Composable
 public fun ChatRoute(
     account: String,
     chatId: String,
+    navigation: ChatNavigation,
     modifier: Modifier = Modifier,
     viewModelFactory: ViewModelProvider.Factory? = null,
 ) {
@@ -37,7 +38,7 @@ public fun ChatRoute(
     val isSending by viewModel.sending.collectAsStateWithLifecycle()
     val participant by viewModel.participant.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    ChatEventEffect(events = viewModel.events, snackbar = snackbar)
+    ChatEventEffect(events = viewModel.events, navigation = navigation, snackbar = snackbar)
     ChatScreen(
         messages = viewModel.messages.collectAsLazyPagingItems(),
         state =
@@ -53,23 +54,30 @@ public fun ChatRoute(
                 onSend = viewModel::send,
                 onLinkClick = viewModel::onLinkClick,
                 onOpenAttachment = viewModel::onOpenAttachment,
+                onOpenParticipant = viewModel::onOpenParticipant,
             ),
         snackbar = snackbar,
         modifier = modifier,
     )
 }
 
-/** Carries out the view model's [events]: web addresses open outside the app, failures show in [snackbar]. */
+/**
+ * Carries out the view model's [events]: hashtags and profiles open through [navigation], web addresses
+ * open outside the app, failures show in [snackbar].
+ */
 @Composable
 private fun ChatEventEffect(
     events: Flow<ChatEvent>,
+    navigation: ChatNavigation,
     snackbar: SnackbarHostState,
 ) {
     val uriHandler = LocalUriHandler.current
     val failureMessage = stringResource(R.string.dms_failed)
     LaunchedEffect(events) {
         events.collect { event ->
-            if (!uriHandler.tryOpen(event)) launch { snackbar.showSnackbar(failureMessage) }
+            if (!navigation.handle(event) && !uriHandler.tryOpen(event)) {
+                launch { snackbar.showSnackbar(failureMessage) }
+            }
         }
     }
 }

@@ -159,9 +159,17 @@ public class NotificationsViewModel
 
                 PostAction.OpenThread, is PostAction.OpenQuoted, is PostAction.OpenAuthor, PostAction.Reply,
                 PostAction.Quote, is PostAction.OpenEngagement,
-                is PostAction.OpenMedia, is PostAction.OpenLink,
+                is PostAction.OpenMedia,
                 -> {
                     action.toNavigationEvent(post)?.let(::send)
+                }
+
+                is PostAction.OpenLink -> {
+                    viewModelScope.launch {
+                        send(
+                            action.link.toEvent(search = sessionLookup.await()?.search, log = log),
+                        )
+                    }
                 }
             }
         }

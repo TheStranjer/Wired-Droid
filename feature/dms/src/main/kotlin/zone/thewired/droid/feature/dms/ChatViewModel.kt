@@ -36,8 +36,10 @@ import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
+import zone.thewired.droid.core.protocol.session.ProfileLinkTarget
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.StreamEvent
+import zone.thewired.droid.core.protocol.session.profileLinkTarget
 import zone.thewired.droid.core.ui.richtext.RichLink
 
 /** The identifier of the assisted account argument, which Dagger needs to tell two strings apart. */
@@ -156,15 +158,33 @@ public class ChatViewModel
             }
         }
 
-        /** Opens the address behind [link] outside the app. */
+        /**
+         * Answers a tap on [link]: a web link opens outside the app, a hashtag opens its timeline, and a mention
+         * opens the profile the server resolves it to, or its web page when the server knows no such account.
+         */
         public fun onLinkClick(link: RichLink) {
-            val url =
-                when (link) {
-                    is RichLink.Url -> link.url
-                    is RichLink.Mention -> link.url
-                    is RichLink.Hashtag -> link.url
-                }
-            eventChannel.trySend(ChatEvent.OpenUrl(url))
+            when (link) {
+                is RichLink.Url -> eventChannel.trySend(ChatEvent.OpenUrl(url = link.url))
+                is RichLink.Hashtag -> eventChannel.trySend(ChatEvent.OpenHashtag(name = link.name))
+                is RichLink.Mention -> viewModelScope.launch { eventChannel.trySend(resolve(link.url)) }
+            }
+        }
+
+        /** Opens the profile of the other account of the chat, once it is known. */
+        public fun onOpenParticipant() {
+            participantState.value?.let { eventChannel.trySend(ChatEvent.OpenProfile(accountId = it.id)) }
+        }
+
+        /** The event a tap on a mention of the profile at [url] leads to. */
+        private suspend fun resolve(url: String): ChatEvent {
+            debug("mention tapped, resolving")
+            val target = sessionLookup.await()?.search.profileLinkTarget(url)
+            debug("mention resolved: $target")
+            return when (target) {
+                is ProfileLinkTarget.Account -> ChatEvent.OpenProfile(accountId = target.accountId)
+                is ProfileLinkTarget.Web -> ChatEvent.OpenUrl(url = target.url)
+                is ProfileLinkTarget.Failed -> ChatEvent.ShowError(error = target.error)
+            }
         }
 
         /** Opens the file [attachment] outside the app. */

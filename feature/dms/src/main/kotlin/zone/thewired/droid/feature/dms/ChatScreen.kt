@@ -1,6 +1,7 @@
 package zone.thewired.droid.feature.dms
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,7 +52,17 @@ internal fun ChatScreen(
 ) {
     Box(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background)) {
         Column(modifier = Modifier.fillMaxSize()) {
-            state.handle?.let { PromptHeader(title = it, modifier = Modifier.padding(horizontal = HEADER_PADDING)) }
+            state.handle?.let { handle ->
+                val openLabel = stringResource(R.string.dms_open_profile)
+                PromptHeader(
+                    title = handle,
+                    modifier =
+                        Modifier
+                            .clickable(onClickLabel = openLabel, onClick = actions.onOpenParticipant)
+                            .minimumInteractiveComponentSize()
+                            .padding(horizontal = HEADER_PADDING),
+                )
+            }
             LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth(), reverseLayout = true) {
                 items(count = messages.itemCount, key = messages.itemKey { it.id }) { index ->
                     messages[index]?.let { message ->
