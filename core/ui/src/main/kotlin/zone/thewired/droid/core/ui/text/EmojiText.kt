@@ -16,8 +16,8 @@ import zone.thewired.droid.core.model.CustomEmoji
 import zone.thewired.droid.core.ui.richtext.EMOJI_ID_PREFIX
 import zone.thewired.droid.core.ui.richtext.emojiContent
 
-/** What a `:shortcode:` looks like: letters, digits, underscore, plus and minus between two colons. */
-private val SHORTCODE = Regex(":([A-Za-z0-9_+-]+):")
+/** A `:shortcode:` in text; group 1 is the shortcode, which may be a remote one, `name@host`. */
+private val SHORTCODE = Regex(":([A-Za-z0-9_+-]+(?:@[A-Za-z0-9.-]+)?):")
 
 /**
  * [text] with every `:shortcode:` found in [emojis] drawn as that emoji's image, inline and sized to the

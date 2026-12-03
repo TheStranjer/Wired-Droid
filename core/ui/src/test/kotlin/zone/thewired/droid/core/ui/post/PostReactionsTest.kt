@@ -91,6 +91,28 @@ class PostReactionsTest {
     }
 
     @Test
+    fun `draws a remote custom chip as an inline image and names it without the host`() {
+        show(Reaction(emoji = "foxtan@poster.place", url = url, count = 3, isMine = false))
+
+        compose.onNodeWithContentDescription(":foxtan@poster.place:", useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("foxtan, 3").assertExists()
+        // The merged tree: the unmerged text node keeps the shortcode as the image's alternate text.
+        compose.onNode(hasText("foxtan@poster.place", substring = true)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `tapping a remote custom chip toggles it by its full name`() {
+        show(Reaction(emoji = "foxtan@poster.place", url = url, count = 3, isMine = false))
+
+        compose.onNodeWithContentDescription("foxtan, 3").performClick()
+
+        assertEquals(
+            listOf<PostAction>(PostAction.ToggleReaction(emoji = "foxtan@poster.place", url = url)),
+            actions,
+        )
+    }
+
+    @Test
     fun `marks the chip of the reader as selected`() {
         show(
             Reaction(emoji = "👍", url = null, count = 2, isMine = true),

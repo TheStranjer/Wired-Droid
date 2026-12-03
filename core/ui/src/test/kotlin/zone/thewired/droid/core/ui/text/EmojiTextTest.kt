@@ -32,6 +32,7 @@ class EmojiTextTest {
 
     private val blobCat = CustomEmoji(shortcode = "blob-cat", url = "https://x.example/blob-cat.png")
     private val fox = CustomEmoji(shortcode = "mastofox", url = "https://x.example/fox.png")
+    private val remoteFox = CustomEmoji(shortcode = "foxtan@poster.place", url = "https://p/f.png")
 
     @Test
     fun `a known shortcode becomes an inline slot with its image`() {
@@ -46,6 +47,22 @@ class EmojiTextTest {
         val (text, urls) = buildEmojiText("Erin :nope:", listOf(blobCat))
 
         assertEquals("Erin :nope:", text.text)
+        assertTrue(urls.isEmpty())
+    }
+
+    @Test
+    fun `a remote shortcode becomes an inline slot with its image`() {
+        val (text, urls) = buildEmojiText("liked :foxtan@poster.place:", listOf(remoteFox))
+
+        assertEquals("liked :foxtan@poster.place:", text.text)
+        assertEquals(mapOf("emoji:foxtan@poster.place" to "https://p/f.png"), urls)
+    }
+
+    @Test
+    fun `an at sign without a host part stays text`() {
+        val (text, urls) = buildEmojiText(":foxtan@:", listOf(remoteFox))
+
+        assertEquals(":foxtan@:", text.text)
         assertTrue(urls.isEmpty())
     }
 

@@ -132,6 +132,15 @@ class EngagementScreenTest {
     }
 
     @Test
+    fun `names a remote emoji heading without its host`() {
+        val remote = Reaction(emoji = "foxtan@poster.place", url = "https://p/f.png", count = 1, isMine = false)
+        val groups = listOf(EngagementGroup(reaction = remote, accounts = listOf(carol)))
+        kind = EngagementKind.Reactions
+        show(EngagementUiState.Loaded(groups = groups, hasMore = false))
+        compose.onNodeWithContentDescription("foxtan, 1").assertIsDisplayed().assert(headingMatcher)
+    }
+
+    @Test
     fun `says so when nobody is in any group`() {
         val groups = listOf(EngagementGroup(reaction = null, accounts = emptyList()))
         show(EngagementUiState.Loaded(groups = groups, hasMore = false))
