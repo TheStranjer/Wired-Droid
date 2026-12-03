@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
@@ -22,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.PromptHeader
@@ -117,6 +119,7 @@ private fun FieldRows(
                     label = stringResource(R.string.profile_edit_field_value),
                     lineLimits = TextFieldLineLimits.SingleLine,
                     modifier = Modifier.weight(1f),
+                    capitalization = KeyboardCapitalization.None,
                 )
                 BracketButton(
                     label = stringResource(R.string.profile_edit_field_remove),
@@ -132,19 +135,24 @@ private fun FieldRows(
     }
 }
 
-/** A text field in the Wired colours that edits [state] and is named [label]. */
+/**
+ * A text field in the Wired colours that edits [state] and is named [label]; the keyboard capitalises as
+ * [capitalization] says.
+ */
 @Composable
 private fun EditField(
     state: TextFieldState,
     label: String,
     lineLimits: TextFieldLineLimits,
     modifier: Modifier = Modifier,
+    capitalization: KeyboardCapitalization = KeyboardCapitalization.Sentences,
 ) {
     OutlinedTextField(
         state = state,
         modifier = modifier,
         label = { Text(text = label) },
         lineLimits = lineLimits,
+        keyboardOptions = KeyboardOptions(capitalization = capitalization),
         colors =
             OutlinedTextFieldDefaults.colors(
                 focusedTextColor = WiredTheme.colors.foreground,
