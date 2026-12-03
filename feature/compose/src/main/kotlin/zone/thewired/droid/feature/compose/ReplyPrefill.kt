@@ -44,6 +44,7 @@ internal fun ComposeUiState.replyingTo(
         replyTo = target,
         text = if (isAddressedOutsideText) text else text.ifEmpty { handles.joinToString(separator = "") { "$it " } },
         addressed = if (isAddressedOutsideText) handles else emptyList(),
+        replyRecipients = if (isAddressedOutsideText) handles else emptyList(),
         visibility = if (restricted in availableVisibilities) restricted else Visibility.FollowersOnly,
         spoilerText = if (hasWarning) target.spoilerText else spoilerText,
         isSpoilerShown = isSpoilerShown || hasWarning,

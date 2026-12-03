@@ -239,7 +239,14 @@ public class ComposeViewModel
         }
 
         /** Writes [message] to the log at the debug level. */
-        private fun debug(message: String) {
+        internal fun debug(message: String) {
             log.log(LogLevel.Debug, LOG_TAG, message)
         }
     }
+
+/** Drops [handle] from the reply's recipients, or adds it back. */
+public fun ComposeViewModel.toggleRecipient(handle: Handle) {
+    mutableState.update { it.togglingRecipient(handle) }
+    val state = mutableState.value
+    debug("recipients changed: ${state.addressed.size} of ${state.replyRecipients.size}")
+}
