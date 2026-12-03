@@ -22,6 +22,9 @@ internal object DataStoreModule {
     /** The name of the file, inside the app's DataStore directory, that holds the app settings. */
     private const val SETTINGS_FILE = "settings"
 
+    /** The name of the file, inside the app's DataStore directory, that holds the push marks. */
+    private const val PUSH_MARKS_FILE = "push_marks"
+
     /** The DataStore file that holds the encrypted tokens. */
     @Provides
     @Singleton
@@ -44,6 +47,21 @@ internal object DataStoreModule {
     fun appSettingsRepository(
         @SettingsPreferences dataStore: DataStore<Preferences>,
     ): AppSettingsRepository = DataStoreAppSettingsRepository(dataStore)
+
+    /** The DataStore file that holds the newest notification push has shown per account. */
+    @Provides
+    @Singleton
+    @PushMarkPreferences
+    fun pushMarkPreferences(
+        @ApplicationContext context: Context,
+    ): DataStore<Preferences> = PreferenceDataStoreFactory.create { context.preferencesDataStoreFile(PUSH_MARKS_FILE) }
+
+    /** The store push reads and records what it has shown through. */
+    @Provides
+    @Singleton
+    fun pushMarkStore(
+        @PushMarkPreferences dataStore: DataStore<Preferences>,
+    ): PushMarkStore = DataStorePushMarkStore(dataStore)
 
     /** The cipher backed by the Android Keystore. */
     @Provides
