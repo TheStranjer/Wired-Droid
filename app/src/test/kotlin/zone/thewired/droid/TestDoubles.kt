@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.StoredAccount
+import zone.thewired.droid.core.data.notifications.UnreadNotifications
 import zone.thewired.droid.core.data.signin.BeginResult
 import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.datastore.AppSettings
@@ -384,12 +385,16 @@ internal object TestDoubles {
         val session = FakeAccountSession(account = owner)
         val page = Outcome.Success(Page(items = notifications, next = null, previous = null))
         session.notifications.notifications = { page }
+        val sessions = SessionProvider { session }
+        val hub = hubOf(session)
+        val log = LogSink { _, _, _ -> }
         val viewModel =
             NotificationsViewModel(
                 account = owner.storageKey,
-                sessions = SessionProvider { session },
-                hub = hubOf(session),
-                log = LogSink { _, _, _ -> },
+                sessions = sessions,
+                hub = hub,
+                unread = UnreadNotifications(sessions = sessions, hub = hub, log = log),
+                log = log,
             )
         return viewModelFactory { initializer { viewModel } }
     }

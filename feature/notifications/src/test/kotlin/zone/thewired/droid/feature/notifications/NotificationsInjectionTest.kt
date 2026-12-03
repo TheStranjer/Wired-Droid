@@ -13,6 +13,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.notifications.UnreadNotifications
 import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.ProtocolRegistry
@@ -35,6 +36,9 @@ class NotificationsInjectionTest {
     lateinit var hub: StreamHub
 
     @Inject
+    lateinit var unread: UnreadNotifications
+
+    @Inject
     lateinit var log: LogSink
 
     @Before
@@ -49,6 +53,7 @@ class NotificationsInjectionTest {
                 account = SampleData.accountKey().storageKey,
                 sessions = sessions,
                 hub = hub,
+                unread = unread,
                 log = log,
             )
         assertSame(viewModel.notifications, viewModel.notifications)

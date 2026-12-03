@@ -19,11 +19,13 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.notifications.UnreadNotifications
 import zone.thewired.droid.core.data.paging.SessionErrorException
 import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.Notification
 import zone.thewired.droid.core.model.NotificationType
+import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
@@ -75,12 +77,19 @@ class NotificationsViewModelTest {
         sessions: SessionProvider = SessionProvider { session },
         account: String = key.storageKey,
         log: LogSink = diagnostics.log,
-    ) = NotificationsViewModel(
-        account = account,
-        sessions = sessions,
-        hub = StreamHub(sessions = sessions, scope = hubScope),
-        log = log,
-    )
+    ): NotificationsViewModel {
+        val hub = StreamHub(sessions = sessions, scope = hubScope)
+        return NotificationsViewModel(
+            account = account,
+            sessions = sessions,
+            hub = hub,
+            unread = UnreadNotifications(sessions = sessions, hub = hub, log = log),
+            log = log,
+        )
+    }
+
+    /** The calls that marked notifications read, in order. */
+    private fun markReadCalls(): List<String> = session.notifications.calls.filter { it.startsWith("markRead") }
 
     /** Collects the view model's events as a screen would; the list grows as events arrive. */
     private fun TestScope.collectEvents(viewModel: NotificationsViewModel): List<NotificationsEvent> {
@@ -107,7 +116,66 @@ class NotificationsViewModelTest {
         runTest(dispatcher) {
             val viewModel = newViewModel()
             assertEquals(listOf(mention, follow, boost), viewModel.notifications.asSnapshot())
-            assertEquals(listOf("notifications null"), session.notifications.calls)
+            assertEquals(listOf("notifications null", "markRead n1"), session.notifications.calls)
+        }
+
+    @Test
+    fun `does not mark read again when an older page loads`() =
+        runTest(dispatcher) {
+            session.notifications.notifications = { cursor ->
+                if (cursor == null) {
+                    Outcome.Success(Page(listOf(mention, follow), next = Cursor("older"), previous = null))
+                } else {
+                    page(boost)
+                }
+            }
+            val shown = newViewModel().notifications.asSnapshot { scrollTo(index = 2) }
+            assertEquals(listOf(mention, follow, boost), shown)
+            assertEquals(
+                listOf("notifications null", "markRead n1", "notifications older"),
+                session.notifications.calls,
+            )
+        }
+
+    @Test
+    fun `marks nothing read when the first page is empty`() =
+        runTest(dispatcher) {
+            session.notifications.notifications = { page() }
+            assertEquals(emptyList(), newViewModel().notifications.asSnapshot())
+            assertEquals(emptyList(), markReadCalls())
+        }
+
+    @Test
+    fun `marks nothing read when the first page fails`() =
+        runTest(dispatcher) {
+            session.notifications.notifications = { Outcome.Failure(SessionError.NotFound) }
+            assertIs<SessionErrorException>(loadError(newViewModel()))
+            assertEquals(emptyList(), markReadCalls())
+        }
+
+    @Test
+    fun `marks the newer notifications read when they are shown`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            viewModel.notifications.asSnapshot()
+            val newest = NotificationFixtures.notification(NotificationType.Follow, id = "n4", post = null)
+            session.notifications.notifications = { page(newest, mention) }
+            viewModel.showNew()
+            assertEquals(listOf(newest, mention), viewModel.notifications.asSnapshot { refresh() })
+            assertEquals(listOf("markRead n1", "markRead n4"), markReadCalls())
+        }
+
+    @Test
+    fun `shows the same notifications when marking them read fails`() =
+        runTest(dispatcher) {
+            session.notifications.markRead = { Outcome.Failure(SessionError.NotFound) }
+            val lines = mutableListOf<String>()
+            val viewModel = newViewModel(log = LogSink { _, _, message -> lines += message })
+            val events = collectEvents(viewModel)
+            assertEquals(listOf(mention, follow, boost), viewModel.notifications.asSnapshot())
+            assertEquals(emptyList(), events)
+            assertEquals(listOf("markRead n1"), markReadCalls())
+            assertEquals(1, lines.count { it == "marked read up to n1" })
         }
 
     @Test
