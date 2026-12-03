@@ -130,6 +130,32 @@ class ActivityPubPublishingTest {
         }
 
     @Test
+    fun `a markdown draft says so to a server that formats markdown`() =
+        runTest {
+            val publishing = answering(capabilities = Capabilities(setOf(Capability.MarkdownPosts)))
+            val draft = PostDraft(text = "**hi**", visibility = Visibility.Public, isMarkdown = true)
+            assertIs<Outcome.Success<*>>(publishing.publish(draft))
+            assertEquals(JsonPrimitive("text/markdown"), (sentJson() as JsonObject)["content_type"])
+        }
+
+    @Test
+    fun `a markdown draft goes as plain text to a server without markdown`() =
+        runTest {
+            val draft = PostDraft(text = "**hi**", visibility = Visibility.Public, isMarkdown = true)
+            assertIs<Outcome.Success<*>>(answering().publish(draft))
+            assertEquals(false, (sentJson() as JsonObject).containsKey("content_type"))
+        }
+
+    @Test
+    fun `a plain draft sends no content type even where markdown is possible`() =
+        runTest {
+            val publishing = answering(capabilities = Capabilities(setOf(Capability.MarkdownPosts)))
+            val draft = PostDraft(text = "**hi**", visibility = Visibility.Public, isMarkdown = false)
+            assertIs<Outcome.Success<*>>(publishing.publish(draft))
+            assertEquals(false, (sentJson() as JsonObject).containsKey("content_type"))
+        }
+
+    @Test
     fun `a blank warning is left out`() =
         runTest {
             val draft = PostDraft(text = "x", visibility = Visibility.Public, spoilerText = "  ")

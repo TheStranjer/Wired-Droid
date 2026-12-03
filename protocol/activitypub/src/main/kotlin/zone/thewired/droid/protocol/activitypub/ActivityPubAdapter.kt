@@ -93,7 +93,13 @@ public class ActivityPubAdapter(
             protocol = id,
             server = server,
             software = software,
-            capabilities = CapabilityMap.capabilitiesOf(family, version, document.features),
+            capabilities =
+                CapabilityMap.capabilitiesOf(
+                    family = family,
+                    version = version,
+                    features = document.features,
+                    postFormats = document.postFormats,
+                ),
             limits = instance.limits(server),
         )
     }

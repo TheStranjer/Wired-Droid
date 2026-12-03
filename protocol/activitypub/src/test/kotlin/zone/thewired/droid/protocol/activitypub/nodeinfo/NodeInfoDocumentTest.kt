@@ -18,6 +18,7 @@ class NodeInfoDocumentTest {
         assertEquals("2.1", document.version)
         assertEquals("wired", document.software.name)
         assertEquals(true, "pleroma_chat_messages" in document.features)
+        assertEquals(setOf("text/plain", "text/html", "text/markdown"), document.postFormats)
     }
 
     @Test
@@ -29,6 +30,9 @@ class NodeInfoDocumentTest {
         assertEquals(emptySet(), json.decodeFromString<NodeInfoDocument>(notList).features)
         assertEquals(setOf("polls"), json.decodeFromString<NodeInfoDocument>(mixed).features)
         assertEquals("", json.decodeFromString<NodeInfoDocument>(bare).software.version)
+        val formats = """{"version":"2.0","software":{"name":"x"},"metadata":{"postFormats":["text/plain",1]}}"""
+        assertEquals(emptySet(), json.decodeFromString<NodeInfoDocument>(bare).postFormats)
+        assertEquals(setOf("text/plain"), json.decodeFromString<NodeInfoDocument>(formats).postFormats)
     }
 
     @Test

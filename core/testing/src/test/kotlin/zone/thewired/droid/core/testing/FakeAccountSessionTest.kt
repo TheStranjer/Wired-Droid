@@ -88,7 +88,7 @@ class FakeAccountSessionTest {
             assertEquals(
                 listOf(
                     "publish PostDraft(text=hi, visibility=Public, spoilerText=, isSensitive=false, " +
-                        "mediaIds=[], poll=null, replyToId=null, quoteId=null, addressed=[])",
+                        "mediaIds=[], poll=null, replyToId=null, quoteId=null, addressed=[], isMarkdown=false)",
                     "delete 7",
                     "upload a.png",
                     "vote p1 [0, 1]",

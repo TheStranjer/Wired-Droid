@@ -53,6 +53,9 @@ private const val IDEMPOTENCY_HEADER = "Idempotency-Key"
 /** The status an unreadable upload answer is reported with; uploads answer 200 or 202. */
 private const val UPLOAD_STATUS = 200
 
+/** The content type that asks the server to format the text as Markdown. */
+private const val MARKDOWN_CONTENT_TYPE = "text/markdown"
+
 /**
  * A handle typed into a post's text, `@user` or `@user@host`, at the start or after whitespace and without
  * trailing punctuation; group 1 is the handle without its leading `@`.
@@ -76,7 +79,9 @@ internal class ActivityPubPublishing(
             return Outcome.Failure(SessionError.Unsupported(capability = Capability.QuotePosting))
         }
         val headers = mapOf(IDEMPOTENCY_HEADER to UUID.randomUUID().toString())
-        val body = draft.toJson(quoteParameter = capabilities.quoteParameter()).withRecipients(recipientsOf(draft))
+        val isMarkdownSent = draft.isMarkdown && capabilities.has(Capability.MarkdownPosts)
+        val json = draft.toJson(quoteParameter = capabilities.quoteParameter(), isMarkdownSent = isMarkdownSent)
+        val body = json.withRecipients(recipientsOf(draft))
         return api
             .postJson<StatusEntity>(path = STATUSES_PATH, body = body, headers = headers)
             .map { it.body.toPost(localHost = account.server.host) }
@@ -124,11 +129,18 @@ internal class ActivityPubPublishing(
 private fun Capabilities.quoteParameter(): String =
     if (has(Capability.LocalOnlyPosts)) "quote_id" else "quoted_status_id"
 
-/** The JSON body that creates the post this draft describes, naming a quoted post's id [quoteParameter]. */
-private fun PostDraft.toJson(quoteParameter: String): JsonObject =
+/**
+ * The JSON body that creates the post this draft describes, naming a quoted post's id [quoteParameter] and
+ * marking the text as Markdown when [isMarkdownSent].
+ */
+private fun PostDraft.toJson(
+    quoteParameter: String,
+    isMarkdownSent: Boolean,
+): JsonObject =
     buildJsonObject {
         put(key = "status", value = text)
         put(key = "visibility", value = visibility.toWire())
+        if (isMarkdownSent) put(key = "content_type", value = MARKDOWN_CONTENT_TYPE)
         if (spoilerText.isNotBlank()) put(key = "spoiler_text", value = spoilerText)
         if (isSensitive) put(key = "sensitive", value = true)
         if (mediaIds.isNotEmpty()) {
