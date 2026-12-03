@@ -61,7 +61,9 @@ public fun PostCard(
             modifier = Modifier.padding(CARD_PADDING),
             verticalArrangement = Arrangement.spacedBy(CARD_GAP),
         ) {
-            post.boost?.let { BoostLine(booster = it.by) }
+            post.boost?.let { boost ->
+                BoostLine(booster = boost.by, onClick = { onAction(PostAction.OpenAuthor(boost.by)) })
+            }
             if (post.replyToId != null) ReplyLine(target = post.replyTo)
             PostHeader(post = post, now = now, areAvatarsShown = areAvatarsShown, onAction = onAction)
             if (hasWarning) {

@@ -118,6 +118,42 @@ class PostCardTest {
     }
 
     @Test
+    fun `clicking the name opens the author`() {
+        show()
+
+        compose.onNodeWithText("Lain", useUnmergedTree = true).performClick()
+
+        assertEquals(listOf<PostAction>(PostAction.OpenAuthor(PostFixtures.lain)), actions)
+    }
+
+    @Test
+    fun `clicking the handle opens the author`() {
+        show()
+
+        compose.onNodeWithText(PostFixtures.lain.handle.toString(), useUnmergedTree = true).performClick()
+
+        assertEquals(listOf<PostAction>(PostAction.OpenAuthor(PostFixtures.lain)), actions)
+    }
+
+    @Test
+    fun `opens the author by name when avatars are off`() {
+        show(areAvatarsShown = false)
+
+        compose.onNodeWithText("Lain", useUnmergedTree = true).performClick()
+
+        assertEquals(listOf<PostAction>(PostAction.OpenAuthor(PostFixtures.lain)), actions)
+    }
+
+    @Test
+    fun `clicking the boost line opens the booster`() {
+        show(PostFixtures.boosted(PostFixtures.lain))
+
+        compose.onNodeWithText("↻ Lain boosted", useUnmergedTree = true).performClick()
+
+        assertEquals(listOf<PostAction>(PostAction.OpenAuthor(PostFixtures.lain)), actions)
+    }
+
+    @Test
     fun `clicking a link in the body opens it`() {
         show(PostFixtures.post().copy(content = """<p>See <a href="https://x.example/p">this page</a></p>"""))
 
