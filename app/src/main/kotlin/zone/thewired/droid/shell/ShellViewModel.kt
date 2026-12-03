@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.notifications.UnreadNotifications
 import zone.thewired.droid.core.datastore.AppSettingsRepository
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.logging.LogLevel
@@ -34,6 +37,7 @@ class ShellViewModel
         settings: AppSettingsRepository,
         private val sessions: SessionProvider,
         private val log: LogSink,
+        private val unread: UnreadNotifications,
     ) : ViewModel() {
         /** The active account's custom emoji, loaded once per account; empty until then. */
         @OptIn(ExperimentalCoroutinesApi::class)
@@ -44,6 +48,15 @@ class ShellViewModel
                 .mapLatest { key -> key?.let { loadEmojis(it) }.orEmpty() }
                 .onStart { emit(emptyList()) }
 
+        /** The active account's unread notifications; 0 without an account. */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        private val unreadCount: Flow<Int> =
+            accounts.activeAccount
+                .map { it?.key }
+                .distinctUntilChanged()
+                .flatMapLatest { key -> key?.let { unreadOf(it) } ?: flowOf(0) }
+                .onStart { emit(0) }
+
         /** The chrome's state; it starts out loading until the accounts and settings are read. */
         val state: StateFlow<ShellUiState> =
             combine(
@@ -51,13 +64,15 @@ class ShellViewModel
                 flow2 = accounts.activeAccount,
                 flow3 = settings.settings,
                 flow4 = emojis,
-                transform = { list, active, current, loaded ->
+                flow5 = unreadCount,
+                transform = { list, active, current, loaded, unseen ->
                     ShellUiState(
                         themeName = themeNamed(current.themeId),
                         accounts = list,
                         active = active,
                         isLoading = false,
                         customEmojis = loaded,
+                        unreadNotifications = unseen,
                     )
                 },
             ).stateIn(
@@ -81,6 +96,12 @@ class ShellViewModel
         fun signOut(key: AccountKey) {
             viewModelScope.launch { accounts.remove(key) }
         }
+
+        /**
+         * The live unread notification count of [key]. A function, because inside an initializer `unread`
+         * names the constructor parameter, which leaves the property unused.
+         */
+        private fun unreadOf(key: AccountKey): Flow<Int> = unread.count(key)
 
         /** The custom emoji of [key]'s server, or an empty list when there is no session or the call fails. */
         private suspend fun loadEmojis(key: AccountKey): List<CustomEmoji> {

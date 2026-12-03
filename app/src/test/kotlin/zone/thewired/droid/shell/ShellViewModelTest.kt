@@ -14,6 +14,8 @@ import zone.thewired.droid.TestDoubles.FakeAccountRepository
 import zone.thewired.droid.TestDoubles.FakeSettingsRepository
 import zone.thewired.droid.TestDoubles.account
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.notifications.UnreadNotifications
+import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.model.AccountKey
@@ -56,8 +58,10 @@ class ShellViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(): ShellViewModel =
-        ShellViewModel(
+    private fun TestScope.viewModel(): ShellViewModel {
+        // Not recorded in [asked], which counts the view model's own session lookups.
+        val unreadSessions = SessionProvider { key -> sessionsByAccount[key] }
+        return ShellViewModel(
             accounts = accounts,
             settings = settings,
             sessions =
@@ -66,7 +70,24 @@ class ShellViewModelTest {
                     sessionsByAccount[key]
                 },
             log = diagnostics.log,
+            unread =
+                UnreadNotifications(
+                    sessions = unreadSessions,
+                    hub = StreamHub(sessions = unreadSessions, scope = backgroundScope),
+                    log = diagnostics.log,
+                ),
         )
+    }
+
+    /** Gives [key]'s account a session whose server counts [count] unread notifications. */
+    private fun answerUnread(
+        key: AccountKey,
+        count: Int,
+    ) {
+        val session = FakeAccountSession(account = key)
+        session.notifications.unreadCount = { Outcome.Success(count) }
+        sessionsByAccount[key] = session
+    }
 
     /** Gives [key]'s account a session whose custom emoji are [answer]. */
     private fun answerEmojis(
@@ -222,6 +243,38 @@ class ShellViewModelTest {
                     .isEmpty(),
             )
             assertEquals(listOf(alice.key), asked)
+        }
+
+    @Test
+    fun `carries the active account's unread notifications`() =
+        runTest(dispatcher) {
+            answerUnread(alice.key, count = 3)
+            val viewModel = viewModel()
+            subscribe(viewModel)
+            assertEquals(3, viewModel.state.value.unreadNotifications)
+        }
+
+    @Test
+    fun `shows the other account's unread notifications after a switch`() =
+        runTest(dispatcher) {
+            answerUnread(alice.key, count = 3)
+            answerUnread(bob.key, count = 7)
+            val viewModel = viewModel()
+            subscribe(viewModel)
+            accounts.activeAccount.value = bob
+            runCurrent()
+            assertEquals(7, viewModel.state.value.unreadNotifications)
+        }
+
+    @Test
+    fun `no active account has no unread notifications`() =
+        runTest(dispatcher) {
+            answerUnread(alice.key, count = 3)
+            val viewModel = viewModel()
+            subscribe(viewModel)
+            accounts.activeAccount.value = null
+            runCurrent()
+            assertEquals(0, viewModel.state.value.unreadNotifications)
         }
 
     @Test

@@ -18,5 +18,8 @@
     <string name="tab_messages">私信（DM）</string>
     <string name="tab_notifications">提醒</string>
     <string name="tab_search">搜索</string>
+    <plurals name="tab_unread">
+        <item quantity="other">%1$d 条未读</item>
+    </plurals>
     <string name="thread_title">主题</string>
 </resources>

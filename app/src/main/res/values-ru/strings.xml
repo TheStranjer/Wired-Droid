@@ -18,5 +18,11 @@
     <string name="tab_messages">прямые сообщения (DM)</string>
     <string name="tab_notifications">оповещения</string>
     <string name="tab_search">поиск</string>
+    <plurals name="tab_unread">
+        <item quantity="one">%1$d непрочитанное</item>
+        <item quantity="few">%1$d непрочитанных</item>
+        <item quantity="many">%1$d непрочитанных</item>
+        <item quantity="other">%1$d непрочитанных</item>
+    </plurals>
     <string name="thread_title">тема</string>
 </resources>

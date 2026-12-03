@@ -9,11 +9,18 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
@@ -50,13 +57,22 @@ class ShellScaffoldTest {
 
     private val backStack = mutableListOf<NavKey>(Home(storageKey))
 
-    private fun show(fontScale: Float = 1f) {
+    /** Matches whatever is drawn inside the notifications tab, in the unmerged tree. */
+    private val inNotificationsTab =
+        hasAnyAncestor(
+            SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab) and hasAnyDescendant(hasText("notifs")),
+        )
+
+    private fun show(
+        fontScale: Float = 1f,
+        unread: Int = 0,
+    ) {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                 WiredTheme {
                     ShellScaffold(
-                        state = shellState(listOf(active)),
+                        state = shellState(listOf(active)).copy(unreadNotifications = unread),
                         navigator = Navigator(backStack),
                         currentKey = currentKey.value,
                         actions = AccountActions(onSwitchAccount = {}, onSignOut = {}),
@@ -98,6 +114,39 @@ class ShellScaffoldTest {
     fun `shows all five tab labels at 130 percent font scale`() {
         show(fontScale = 1.3f)
         tabLabels.forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+    }
+
+    private fun assertNoOtherBadge(description: String) {
+        compose.onAllNodesWithContentDescription(description, useUnmergedTree = true).assertCountEquals(1)
+        compose
+            .onAllNodes(hasContentDescription("unread", substring = true), useUnmergedTree = true)
+            .assertCountEquals(1)
+    }
+
+    @Test
+    fun `badges only the notifications tab with the unread count`() {
+        show(unread = 3)
+        compose.onNodeWithText("3", useUnmergedTree = true).assertIsDisplayed().assert(inNotificationsTab)
+        compose.onNodeWithContentDescription("3 unread", useUnmergedTree = true).assert(inNotificationsTab)
+        compose.onNodeWithText("notifs").assertContentDescriptionEquals("3 unread")
+        assertNoOtherBadge("3 unread")
+    }
+
+    @Test
+    fun `caps the badge above ninety nine`() {
+        show(unread = 120)
+        compose.onNodeWithText("99+", useUnmergedTree = true).assertIsDisplayed().assert(inNotificationsTab)
+        compose.onNodeWithText("120", useUnmergedTree = true).assertDoesNotExist()
+        assertNoOtherBadge("120 unread")
+    }
+
+    @Test
+    fun `shows no badge without unread notifications`() {
+        show(unread = 0)
+        compose.onNodeWithText("0", useUnmergedTree = true).assertDoesNotExist()
+        compose
+            .onAllNodes(hasContentDescription("unread", substring = true), useUnmergedTree = true)
+            .assertCountEquals(0)
     }
 
     @Test

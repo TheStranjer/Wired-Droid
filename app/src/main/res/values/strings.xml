@@ -11,6 +11,11 @@
     <string name="tab_search">search</string>
     <string name="tab_messages">dms</string>
     <string name="tab_me">me</string>
+    <string name="tab_badge_overflow" translatable="false">99+</string>
+    <plurals name="tab_unread">
+        <item quantity="one">%1$d unread</item>
+        <item quantity="other">%1$d unread</item>
+    </plurals>
     <string name="account_add">add account</string>
     <string name="account_sign_out">sign out</string>
     <string name="settings_title">settings</string>

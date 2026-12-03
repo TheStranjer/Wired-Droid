@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -26,6 +27,7 @@ import zone.thewired.droid.TestDoubles.shellState
 import zone.thewired.droid.TestDoubles.signInViewModelFactory
 import zone.thewired.droid.TestDoubles.timelineViewModelFactory
 import zone.thewired.droid.core.composetesting.WiredComposeRule
+import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.navigation.Compose
@@ -81,6 +83,16 @@ class ShellScreenshotTest {
             compose.onAllNodesWithText(it).onLast().assertIsDisplayed()
         }
         compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `badges the notifications tab in every theme`() {
+        show(shellState(listOf(account("1"))).copy(unreadNotifications = 3))
+        ThemeName.entries.forEach { theme ->
+            compose.runOnIdle { state.value = state.value.copy(themeName = theme) }
+            compose.onNodeWithContentDescription("3 unread", useUnmergedTree = true).assertIsDisplayed()
+            compose.onRoot().captureRoboImage()
+        }
     }
 
     @Test

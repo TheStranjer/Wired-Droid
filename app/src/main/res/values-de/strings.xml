@@ -18,5 +18,9 @@
     <string name="tab_messages">Direktnachrichten (DM)</string>
     <string name="tab_notifications">Mitteilungen</string>
     <string name="tab_search">suchen</string>
+    <plurals name="tab_unread">
+        <item quantity="one">%1$d ungelesen</item>
+        <item quantity="other">%1$d ungelesen</item>
+    </plurals>
     <string name="thread_title">Thema</string>
 </resources>
