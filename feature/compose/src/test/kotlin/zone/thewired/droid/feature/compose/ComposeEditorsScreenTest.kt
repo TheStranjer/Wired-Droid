@@ -49,6 +49,7 @@ class ComposeEditorsScreenTest {
         ComposeActions(
             fields = ComposeFields(text = TextFieldState(), spoiler = TextFieldState()),
             onToggleSpoiler = {},
+            onToggleMarkdown = {},
             onSelectVisibility = {},
             onToggleRecipient = {},
             onSend = {},

@@ -9,6 +9,8 @@ internal data class ComposeActions(
     val fields: ComposeFields,
     /** Shows or hides the content warning field. */
     val onToggleSpoiler: () -> Unit,
+    /** Switches the text between Markdown and plain text. */
+    val onToggleMarkdown: () -> Unit,
     /** Picks who may see the post. */
     val onSelectVisibility: (Visibility) -> Unit,
     /** Drops an account from the reply's recipients, or adds it back. */
@@ -31,6 +33,7 @@ internal fun ComposeViewModel.toActions(
     ComposeActions(
         fields = ComposeFields(text = textField, spoiler = spoilerField),
         onToggleSpoiler = this::toggleSpoiler,
+        onToggleMarkdown = this::toggleMarkdown,
         onSelectVisibility = this::selectVisibility,
         onToggleRecipient = this::toggleRecipient,
         onSend = this::send,

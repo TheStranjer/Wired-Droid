@@ -159,6 +159,7 @@ public class ComposeViewModel
                         maxCharacters = stored.limits.maxCharacters,
                         limits = stored.limits,
                         availableVisibilities = stored.capabilities.postVisibilities(),
+                        isMarkdownAvailable = stored.capabilities.has(Capability.MarkdownPosts),
                     )
                 }
             }

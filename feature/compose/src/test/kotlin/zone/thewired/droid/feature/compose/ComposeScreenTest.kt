@@ -20,6 +20,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
@@ -30,6 +31,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -57,6 +59,7 @@ class ComposeScreenTest {
 
     private val picked = mutableListOf<Visibility>()
     private var toggles = 0
+    private var markdownToggles = 0
     private var sends = 0
     private var closes = 0
     private val toggled = mutableListOf<Handle>()
@@ -67,6 +70,7 @@ class ComposeScreenTest {
         ComposeActions(
             fields = ComposeFields(text = TextFieldState(), spoiler = TextFieldState()),
             onToggleSpoiler = { toggles++ },
+            onToggleMarkdown = { markdownToggles++ },
             onSelectVisibility = { picked += it },
             onToggleRecipient = { toggled += it },
             onSend = { sends++ },
@@ -314,6 +318,25 @@ class ComposeScreenTest {
         compose.onNodeWithContentDescription("send").performClick()
         compose.onNodeWithContentDescription("close").performClick()
         assertEquals(listOf(1, 1, 1), listOf(toggles, sends, closes))
+    }
+
+    @Test
+    fun `offers the markdown switch only where the server formats markdown`() {
+        show(ComposeUiState())
+        compose.onNodeWithContentDescription("markdown").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the markdown switch shows its state and switches`() {
+        show(ComposeUiState(isMarkdownAvailable = true))
+        compose.onNodeWithContentDescription("markdown").assertIsSelected()
+        compose.onNodeWithContentDescription("emoji").assertWidthIsAtLeast(48.dp)
+        compose.onRoot().captureRoboImage()
+        compose.onNodeWithContentDescription("markdown").performClick()
+        assertEquals(1, markdownToggles)
+        shown.value = ComposeUiState(isMarkdownAvailable = true, isMarkdown = false)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("markdown").assertIsNotSelected()
     }
 
     @Test
