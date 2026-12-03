@@ -32,4 +32,6 @@ internal data class EntryDependencies(
     val notificationsViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the view model of a profile, or null to let Hilt do it. */
     val profileViewModelFactory: ViewModelProvider.Factory?,
+    /** Builds the view model of the engagement list, or null to let Hilt do it. */
+    val engagementViewModelFactory: ViewModelProvider.Factory?,
 )

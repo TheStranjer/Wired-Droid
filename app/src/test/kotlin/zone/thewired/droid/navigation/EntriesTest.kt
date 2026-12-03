@@ -25,6 +25,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.TestDoubles.chatViewModelFactory
 import zone.thewired.droid.TestDoubles.composeViewModelFactory
+import zone.thewired.droid.TestDoubles.engagementViewModelFactory
 import zone.thewired.droid.TestDoubles.mediaViewModelFactory
 import zone.thewired.droid.TestDoubles.messagesViewModelFactory
 import zone.thewired.droid.TestDoubles.notificationsViewModelFactory
@@ -37,6 +38,7 @@ import zone.thewired.droid.TestDoubles.timelineViewModelFactory
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.data.signin.BeginResult
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
@@ -46,6 +48,7 @@ import zone.thewired.droid.navigation.entries.chatEntry
 import zone.thewired.droid.navigation.entries.composeEntry
 import zone.thewired.droid.navigation.entries.directMessagesEntry
 import zone.thewired.droid.navigation.entries.editProfileEntry
+import zone.thewired.droid.navigation.entries.engagementEntry
 import zone.thewired.droid.navigation.entries.hashtagEntry
 import zone.thewired.droid.navigation.entries.homeEntry
 import zone.thewired.droid.navigation.entries.mediaEntry
@@ -87,6 +90,7 @@ class EntriesTest {
         val chatFactory = chatViewModelFactory()
         val mediaFactory = mediaViewModelFactory()
         val threadFactory = threadViewModelFactory()
+        val engagementFactory = engagementViewModelFactory()
         val searchFactory = searchViewModelFactory()
         val notificationsFactory = notificationsViewModelFactory()
         val profileFactory = profileViewModelFactory(profileAccountId)
@@ -110,6 +114,7 @@ class EntriesTest {
                             profileEntry(navigator, profileFactory)
                             editProfileEntry(navigator, profileFactory)
                             threadEntry(navigator, threadFactory)
+                            engagementEntry(navigator, engagementFactory)
                             composeEntry(navigator, composeFactory)
                             settingsEntry(navigator, settingsFactory)
                             mediaEntry(navigator, mediaFactory)
@@ -266,6 +271,22 @@ class EntriesTest {
         compose.onNodeWithText("Hello focus").assertIsDisplayed()
         compose.onAllNodesWithContentDescription("reply 1").onFirst().performClick()
         compose.onNodeWithText("> new post").assertIsDisplayed()
+    }
+
+    @Test
+    fun `engagement shows who favourited the post`() {
+        showEntry(Engagement("a", "11", EngagementKind.Favourites))
+        compose.waitUntilAtLeastOneExists(hasText("Ada"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("> favourited by").assertIsDisplayed()
+        compose.onNodeWithText("Ada").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an account of the engagement list opens its profile`() {
+        showEntry(Engagement("a", "11", EngagementKind.Favourites))
+        compose.waitUntilAtLeastOneExists(hasText("Ada"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("Ada").performClick()
+        compose.onNodeWithText("About me").assertIsDisplayed()
     }
 
     @Test

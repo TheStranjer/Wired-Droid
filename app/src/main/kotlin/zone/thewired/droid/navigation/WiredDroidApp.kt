@@ -20,6 +20,7 @@ import zone.thewired.droid.navigation.entries.chatEntry
 import zone.thewired.droid.navigation.entries.composeEntry
 import zone.thewired.droid.navigation.entries.directMessagesEntry
 import zone.thewired.droid.navigation.entries.editProfileEntry
+import zone.thewired.droid.navigation.entries.engagementEntry
 import zone.thewired.droid.navigation.entries.hashtagEntry
 import zone.thewired.droid.navigation.entries.homeEntry
 import zone.thewired.droid.navigation.entries.mediaEntry
@@ -42,8 +43,9 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * [composeViewModelFactory], [settingsViewModelFactory], [signInViewModelFactory],
  * [timelineViewModelFactory], [searchViewModelFactory], [messagesViewModelFactory],
  * [chatViewModelFactory], [mediaViewModelFactory], [threadViewModelFactory],
- * [notificationsViewModelFactory] and [profileViewModelFactory] build those screens' view models
- * when they are not null; Hilt does otherwise. The sign-in page opens through [browserLauncher].
+ * [notificationsViewModelFactory], [profileViewModelFactory] and [engagementViewModelFactory] build
+ * those screens' view models when they are not null; Hilt does otherwise. The sign-in page opens
+ * through [browserLauncher].
  */
 @Composable
 fun WiredDroidApp(
@@ -63,6 +65,7 @@ fun WiredDroidApp(
     threadViewModelFactory: ViewModelProvider.Factory? = null,
     notificationsViewModelFactory: ViewModelProvider.Factory? = null,
     profileViewModelFactory: ViewModelProvider.Factory? = null,
+    engagementViewModelFactory: ViewModelProvider.Factory? = null,
 ) {
     if (state.isLoading) {
         Box(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background))
@@ -88,6 +91,7 @@ fun WiredDroidApp(
                             threadViewModelFactory = threadViewModelFactory,
                             notificationsViewModelFactory = notificationsViewModelFactory,
                             profileViewModelFactory = profileViewModelFactory,
+                            engagementViewModelFactory = engagementViewModelFactory,
                         ),
                     modifier = modifier,
                 )
@@ -134,6 +138,7 @@ private fun ShellNavigation(
                     profileEntry(navigator, dependencies.profileViewModelFactory)
                     editProfileEntry(navigator, dependencies.profileViewModelFactory)
                     threadEntry(navigator, dependencies.threadViewModelFactory)
+                    engagementEntry(navigator, dependencies.engagementViewModelFactory)
                     composeEntry(navigator, dependencies.composeViewModelFactory)
                     settingsEntry(navigator, dependencies.settingsViewModelFactory)
                     mediaEntry(navigator, dependencies.mediaViewModelFactory)
