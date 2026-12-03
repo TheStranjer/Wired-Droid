@@ -37,17 +37,22 @@ private const val REPLY_GLYPH = "↳"
 /** What to call [this] author: the display name, or the handle when there is none. */
 internal fun Author.shownName(): String = displayName.ifBlank { handle.toString() }
 
-/** The line above a boosted post that says who boosted it. */
+/** The line above a boosted post that says who boosted it; tapping it calls [onClick] to open the booster. */
 @Composable
 internal fun BoostLine(
     booster: Author,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val label = stringResource(R.string.post_boosted_by, booster.shownName())
+    val openLabel = stringResource(R.string.post_open_profile)
     EmojiText(
         text = "$BOOST_GLYPH $label",
         emojis = EmojiSet(booster.emojis),
-        modifier = modifier,
+        modifier =
+            modifier
+                .minimumInteractiveComponentSize()
+                .clickable(onClickLabel = openLabel, role = Role.Button, onClick = onClick),
         color = WiredTheme.colors.dim,
         style = MaterialTheme.typography.labelMedium,
     )
@@ -77,7 +82,7 @@ internal fun ReplyLine(
 
 /**
  * The author's avatar (when [areAvatarsShown]), name and handle, and the age
- * of [post]. Tapping the avatar sends [PostAction.OpenAuthor].
+ * of [post]. Tapping the avatar, the name or the handle sends [PostAction.OpenAuthor].
  */
 @Composable
 internal fun PostHeader(
@@ -102,7 +107,16 @@ internal fun PostHeader(
                         .clickable(role = Role.Button) { onAction(PostAction.OpenAuthor(author)) },
             )
         }
-        Column(modifier = Modifier.weight(1f)) {
+        val openLabel = stringResource(R.string.post_open_profile)
+        Column(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .clickable(
+                        onClickLabel = openLabel,
+                        role = Role.Button,
+                    ) { onAction(PostAction.OpenAuthor(author)) },
+        ) {
             EmojiText(
                 text = author.shownName(),
                 emojis = EmojiSet(author.emojis),
