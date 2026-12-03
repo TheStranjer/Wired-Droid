@@ -327,6 +327,7 @@ class ThreadViewModelTest {
     @Test
     fun `turns links into events`() =
         runTest(dispatcher) {
+            session.search.resolveAccount = { Outcome.Success(focus.author.copy(id = "9")) }
             val viewModel = newViewModel()
             val events = collectEvents(viewModel)
             val tag = RichLink.Hashtag(name = "wired", url = "https://x/tags/wired")
@@ -339,9 +340,42 @@ class ThreadViewModelTest {
                 listOf(
                     ThreadEvent.OpenHashtag("wired"),
                     ThreadEvent.OpenUrl("https://example.com/a"),
-                    ThreadEvent.OpenUrl("https://x/@lain"),
+                    ThreadEvent.OpenProfile("9"),
                 ),
                 events,
             )
+            assertEquals(listOf("resolveAccount https://x/@lain"), session.search.calls)
+        }
+
+    /** The events that a tap on a mention of `@lain` gives. */
+    private fun TestScope.tapMention(viewModel: ThreadViewModel): List<ThreadEvent> {
+        val events = collectEvents(viewModel)
+        val mention = RichLink.Mention(url = "https://x/@lain", text = "@lain")
+        viewModel.onPostAction(focus, PostAction.OpenLink(mention))
+        runCurrent()
+        return events
+    }
+
+    @Test
+    fun `a mention the server does not know opens its page`() =
+        runTest(dispatcher) {
+            session.search.resolveAccount = { Outcome.Failure(SessionError.NotFound) }
+            val events = tapMention(newViewModel())
+            assertEquals(listOf<ThreadEvent>(ThreadEvent.OpenUrl("https://x/@lain")), events)
+        }
+
+    @Test
+    fun `a mention that fails to resolve shows the error`() =
+        runTest(dispatcher) {
+            session.search.resolveAccount = { Outcome.Failure(SessionError.Network("down")) }
+            val events = tapMention(newViewModel())
+            assertEquals(listOf<ThreadEvent>(ThreadEvent.ShowError(SessionError.Network("down"))), events)
+        }
+
+    @Test
+    fun `a mention without a session shows signed out`() =
+        runTest(dispatcher) {
+            val events = tapMention(newViewModel(sessions = SessionProvider { null }))
+            assertEquals(listOf<ThreadEvent>(ThreadEvent.ShowError(SessionError.Unauthorized)), events)
         }
 }
