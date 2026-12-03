@@ -92,6 +92,7 @@ core/datastore/         Android: DataStore-backed storage; the encrypted token s
 core/designsystem/      Android: the Wired themes, fonts and shared Compose components
 core/ui/                Android: Compose components that know about content (rich text, posts)
 core/testing/           pure Kotlin: test helpers (fixtures, mock HTTP, FailureDiagnostics); used only by tests
+core/trackinfo/         pure Kotlin: looks up what a link plays (title, artist, length) for scrobbles
 core/composetesting/    Android: WiredComposeRule, the Compose test rule every UI test uses; used only by tests
 protocol/activitypub/   pure Kotlin: the fediverse through the Mastodon client API
 feature/<name>/         Android: one vertical slice per screen or flow (added by tickets)
@@ -103,7 +104,7 @@ scripts/                the gate
 
 - **Every module applies exactly one base convention plugin** (`wired.android.application`, `wired.android.library` or `wired.kotlin.library`) plus the feature plugins it needs (`wired.compose`, `wired.hilt`, `wired.serialization`), all by alias from `gradle/libs.versions.toml`. Never configure Android, Kotlin, detekt, Lint or Kover in a module's own build file; that belongs in `build-logic/`.
 - **Dependencies flow downward only**: `app` → `feature/*` → `core/*`; `app` → `protocol/*` → `core/protocol` → `core/model`. A feature never imports a protocol module, a protocol module never imports another, and core never imports `protocol/` (decision 3).
-- **Pure modules** (`core/model`, `core/protocol`, `core/testing`, `protocol/*`) never import `android.*` or `androidx.*` (decision 2).
+- **Pure modules** (`core/model`, `core/protocol`, `core/testing`, `core/trackinfo`, `protocol/*`) never import `android.*` or `androidx.*` (decision 2).
 - **Core never names a protocol or a server brand**, not even in comments (decision 3). Brand names live only in the protocol module that handles them.
 - **Packages** are `zone.thewired.droid.<module path with dots>`, e.g. `zone.thewired.droid.core.designsystem.theme`; every file's package matches its directory.
 - **Sources** live in `src/main/kotlin` and `src/test/kotlin`, never `java/`.
