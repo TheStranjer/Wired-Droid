@@ -39,7 +39,11 @@ class NotificationMappingTest {
                 author = sampleBob,
                 createdAt = "2026-11-25T10:00:00Z",
                 content = "<p>@ada the build is green again</p>",
-            ).copy(mentions = listOf(Handle("ada", SAMPLE_HOST)), replyToId = "111222333444555666")
+            ).copy(
+                mentions = listOf(Handle("ada", SAMPLE_HOST)),
+                replyToId = "111222333444555666",
+                replyTo = Handle("ada", SAMPLE_HOST),
+            )
         val compilers = sampleCompilersPost()
         val expected =
             listOf(

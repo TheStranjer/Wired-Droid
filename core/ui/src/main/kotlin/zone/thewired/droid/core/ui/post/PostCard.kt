@@ -36,9 +36,9 @@ private val CARD_GAP = 8.dp
 private val DIVIDER_THICKNESS = 1.dp
 
 /**
- * One post as a card: who boosted it, who wrote it and when, the text behind
- * its content warning, the media, the poll, the quoted post, the action buttons and the
- * reactions. The whole card is tappable ([PostAction.OpenThread]); every other
+ * One post as a card: who boosted it, whom it replies to, who wrote it and when,
+ * the text behind its content warning, the media, the poll, the quoted post, the
+ * action buttons and the reactions. The whole card is tappable ([PostAction.OpenThread]); every other
  * tap is reported through [onAction] and the screen decides what happens.
  *
  * [now] is a parameter so the caller decides when ages tick. Set
@@ -62,6 +62,7 @@ public fun PostCard(
             verticalArrangement = Arrangement.spacedBy(CARD_GAP),
         ) {
             post.boost?.let { BoostLine(booster = it.by) }
+            if (post.replyToId != null) ReplyLine(target = post.replyTo)
             PostHeader(post = post, now = now, areAvatarsShown = areAvatarsShown, onAction = onAction)
             if (hasWarning) {
                 ContentWarning(

@@ -1,6 +1,7 @@
 package zone.thewired.droid.protocol.activitypub.mapping
 
 import zone.thewired.droid.core.model.Boost
+import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Reaction
 import zone.thewired.droid.core.model.Visibility
@@ -51,6 +52,7 @@ private fun StatusEntity.toUnboostedPost(localHost: String): Post =
         tags = tags.map { it.name },
         emojis = emojis.map { it.toCustomEmoji() },
         replyToId = inReplyToId,
+        replyTo = replyTarget(localHost),
         repliesCount = repliesCount,
         boostsCount = reblogsCount,
         favouritesCount = favouritesCount,
@@ -61,3 +63,26 @@ private fun StatusEntity.toUnboostedPost(localHost: String): Post =
         boost = null,
         quote = toQuote(localHost),
     )
+
+/**
+ * The handle of the account this status replies to: the author's own on a self-reply, else the mentioned
+ * account with that id, else the dialect's `in_reply_to_account_acct`; null when it is not a reply or none
+ * of them names the account.
+ */
+private fun StatusEntity.replyTarget(localHost: String): Handle? =
+    when (val targetId = inReplyToAccountId) {
+        null -> {
+            null
+        }
+
+        account.id -> {
+            account.toHandle(localHost)
+        }
+
+        else -> {
+            mentions.firstOrNull { it.id == targetId }?.toHandle(localHost)
+                ?: pleroma?.inReplyToAccountAcct?.let { acct ->
+                    handleFromAcct(acct = acct, username = acct.substringBefore('@'), localHost = localHost)
+                }
+        }
+    }

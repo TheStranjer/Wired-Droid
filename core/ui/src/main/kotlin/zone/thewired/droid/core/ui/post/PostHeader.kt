@@ -18,6 +18,7 @@ import zone.thewired.droid.core.designsystem.component.Avatar
 import zone.thewired.droid.core.designsystem.component.RelativeTime
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Author
+import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.ui.R
 import zone.thewired.droid.core.ui.text.EmojiSet
@@ -29,6 +30,9 @@ private val HEADER_GAP = 8.dp
 
 /** The glyph that marks a boost. */
 private const val BOOST_GLYPH = "↻"
+
+/** The glyph that marks a reply. */
+private const val REPLY_GLYPH = "↳"
 
 /** What to call [this] author: the display name, or the handle when there is none. */
 internal fun Author.shownName(): String = displayName.ifBlank { handle.toString() }
@@ -45,6 +49,28 @@ internal fun BoostLine(
         emojis = EmojiSet(booster.emojis),
         modifier = modifier,
         color = WiredTheme.colors.dim,
+        style = MaterialTheme.typography.labelMedium,
+    )
+}
+
+/** The line above a reply that says whom it answers: [target]'s handle, or only that it is a reply when null. */
+@Composable
+internal fun ReplyLine(
+    target: Handle?,
+    modifier: Modifier = Modifier,
+) {
+    val label =
+        if (target == null) {
+            stringResource(R.string.post_replying)
+        } else {
+            stringResource(R.string.post_replying_to, target.toString())
+        }
+    Text(
+        text = "$REPLY_GLYPH $label",
+        modifier = modifier,
+        color = WiredTheme.colors.dim,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         style = MaterialTheme.typography.labelMedium,
     )
 }
