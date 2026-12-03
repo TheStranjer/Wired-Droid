@@ -16,4 +16,5 @@ internal fun ComposeUiState.toPostDraft(replyToId: String?): PostDraft =
         poll = poll?.toDraft(),
         replyToId = replyToId,
         quoteId = quoteOf?.id,
+        addressed = addressed,
     )

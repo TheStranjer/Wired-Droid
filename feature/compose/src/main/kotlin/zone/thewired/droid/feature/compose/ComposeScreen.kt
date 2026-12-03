@@ -82,6 +82,7 @@ internal fun ComposeScreen(
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
             state.replyTo?.let { target -> PostCard(post = target, now = now, onAction = {}) }
+            if (state.addressed.isNotEmpty()) ReplyRecipients(handles = state.addressed.joinToString(separator = " "))
             if (state.isSpoilerShown) {
                 OutlinedTextField(
                     state = actions.fields.spoiler,
@@ -124,6 +125,20 @@ private fun ComposeTopRow(
         )
         GlyphButton(glyph = Glyph.Close, label = stringResource(R.string.compose_close), onClick = onClose)
     }
+}
+
+/** The line that says who a reply goes to when their handles are not in its text. */
+@Composable
+private fun ReplyRecipients(
+    handles: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = stringResource(R.string.compose_replying_to, handles),
+        modifier = modifier.fillMaxWidth(),
+        style = MaterialTheme.typography.labelLarge,
+        color = WiredTheme.colors.accent,
+    )
 }
 
 /** The heading that says whether this draft is a quote, a reply or a new post. */

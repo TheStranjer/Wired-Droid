@@ -75,6 +75,7 @@ class ActivityPubAdapterTest {
                         Capability.GroupedNotifications,
                         Capability.LocalOnlyPosts,
                         Capability.SettingsStore,
+                        Capability.ExplicitAddressing,
                     ),
                 ),
                 detection.capabilities,
@@ -92,6 +93,7 @@ class ActivityPubAdapterTest {
             val pleroma = assertIs<Detection.Supported>(detect(pleromaHttp, "pleroma.test"))
             val akkoma = assertIs<Detection.Supported>(detect(akkomaHttp, "akkoma.test"))
             assertTrue(pleroma.capabilities.has(Capability.ChatMessages))
+            assertTrue(pleroma.capabilities.has(Capability.ExplicitAddressing))
             assertEquals(pleroma.capabilities, akkoma.capabilities)
             assertEquals(pleroma.limits, akkoma.limits)
             assertEquals(5000, pleroma.limits.maxCharacters)
@@ -121,6 +123,7 @@ class ActivityPubAdapterTest {
             assertTrue(detection.capabilities.has(Capability.QuotePosting))
             assertTrue(detection.capabilities.has(Capability.GroupedNotifications))
             assertTrue(!detection.capabilities.has(Capability.ChatMessages))
+            assertTrue(!detection.capabilities.has(Capability.ExplicitAddressing))
         }
 
     @Test

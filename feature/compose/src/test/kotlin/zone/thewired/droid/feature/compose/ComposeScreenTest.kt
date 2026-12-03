@@ -33,6 +33,7 @@ import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.CustomEmoji
+import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.Visibility
 import zone.thewired.droid.core.ui.account.LocalCustomEmojis
 import zone.thewired.droid.feature.compose.ComposeTestDoubles.now
@@ -132,7 +133,16 @@ class ComposeScreenTest {
         show(ComposeUiState(text = "@lain@wired.example ", replyTo = target(), visibility = Visibility.Unlisted))
         compose.onNodeWithText("> reply").assertIsDisplayed()
         compose.onNodeWithText("Hello target").assertIsDisplayed()
+        compose.onNodeWithText("replying to", substring = true).assertDoesNotExist()
         compose.onNodeWithContentDescription("unlisted").assertIsDisplayed()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `lists who an addressed reply goes to`() {
+        val addressed = listOf(Handle("lain", "wired.example"), Handle("alice", "a.example"))
+        show(ComposeUiState(replyTo = target(), addressed = addressed))
+        compose.onNodeWithText("replying to @lain@wired.example @alice@a.example").assertIsDisplayed()
         compose.onRoot().captureRoboImage()
     }
 
