@@ -24,6 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.notifications.UnreadNotifications
 import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Notification
@@ -72,11 +73,14 @@ class NotificationsRouteTest {
     ) {
         session.notifications.notifications = { Outcome.Success(Page(notifications, next = null, previous = null)) }
         session.streaming.events = { stream }
+        val sessions = SessionProvider { session }
+        val hub = StreamHub(sessions = sessions, scope = hubScope)
         val viewModel =
             NotificationsViewModel(
                 account = key.storageKey,
-                sessions = SessionProvider { session },
-                hub = StreamHub(sessions = SessionProvider { session }, scope = hubScope),
+                sessions = sessions,
+                hub = hub,
+                unread = UnreadNotifications(sessions = sessions, hub = hub, log = compose.log),
                 log = compose.log,
             )
         val uriHandler =
@@ -107,7 +111,7 @@ class NotificationsRouteTest {
     fun `shows the notifications of the account`() {
         show(listOf(mention()), awaitedText = "Iwakura mentioned you")
         compose.onNodeWithText("Hello notification 1").assertIsDisplayed()
-        assertEquals(listOf("notifications null"), session.notifications.calls)
+        assertEquals(listOf("notifications null", "markRead n-Mention"), session.notifications.calls)
     }
 
     @Test

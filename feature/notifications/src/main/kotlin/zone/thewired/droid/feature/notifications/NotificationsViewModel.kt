@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.interactions.PostInteractions
+import zone.thewired.droid.core.data.notifications.UnreadNotifications
 import zone.thewired.droid.core.data.paging.sessionPager
 import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.logging.LogLevel
@@ -57,6 +58,8 @@ public class NotificationsViewModel
         @Assisted account: String,
         sessions: SessionProvider,
         hub: StreamHub,
+        /** The unread counts, cleared when the newest notifications are loaded. */
+        private val unread: UnreadNotifications,
         private val log: LogSink,
     ) : ViewModel() {
         /** Builds a view model for an account; Hilt implements it. */
@@ -78,9 +81,12 @@ public class NotificationsViewModel
         /** Where events wait until the screen collects them. */
         private val eventChannel = Channel<NotificationsEvent>(Channel.BUFFERED)
 
+        /** The key of the account, or null when [account] does not parse. */
+        private val accountKey: AccountKey? = AccountKey.parse(account)
+
         /** The session of the account, or null when it is gone. */
         private val sessionLookup: Deferred<AccountSession?> =
-            viewModelScope.async { AccountKey.parse(account)?.let { sessions.session(it) } }
+            viewModelScope.async { accountKey?.let { sessions.session(it) } }
 
         /** The optimistic interactions, created once the session is known. */
         private val interactions: Deferred<PostInteractions?> =
@@ -107,7 +113,7 @@ public class NotificationsViewModel
             viewModelScope.launch {
                 interactions.await()?.run { errors.collect { send(NotificationsEvent.ShowError(it)) } }
             }
-            AccountKey.parse(account)?.let { key ->
+            accountKey?.let { key ->
                 viewModelScope.launch {
                     hub
                         .events(key)
@@ -165,7 +171,10 @@ public class NotificationsViewModel
             send(NotificationsEvent.OpenProfile(accountId = author.id))
         }
 
-        /** One page of notifications at [cursor]; without a session the account counts as signed out. */
+        /**
+         * One page of notifications at [cursor]; without a session the account counts as signed out.
+         * Loading the newest page marks its notifications read.
+         */
         private suspend fun load(cursor: Cursor?): Outcome<Page<Notification>> {
             debug("page requested (${if (cursor == null) "first" else "next"})")
             val session = sessionLookup.await()
@@ -173,7 +182,9 @@ public class NotificationsViewModel
                 debug("no session for the account")
                 return Outcome.Failure(SessionError.Unauthorized)
             }
-            return session.notifications.notifications(cursor).also(::notePage)
+            val outcome = session.notifications.notifications(cursor).also(::notePage)
+            if (cursor == null) unread.markNewestRead(key = accountKey, outcome = outcome, note = ::debug)
+            return outcome
         }
 
         /** The locally changed posts; empty when there is no session. */
@@ -252,3 +263,19 @@ public class NotificationsViewModel
             log.log(level = LogLevel.Debug, tag = LOG_TAG, message = message)
         }
     }
+
+/**
+ * Marks everything up to the first notification of [outcome], the newest page of the account [key], as
+ * read, and tells [note]. A failed or empty page marks nothing.
+ */
+internal suspend fun UnreadNotifications.markNewestRead(
+    key: AccountKey?,
+    outcome: Outcome<Page<Notification>>,
+    note: (String) -> Unit,
+) {
+    val newest = (outcome as? Outcome.Success)?.run { value.items.firstOrNull() } ?: return
+    key?.let { reader ->
+        markRead(key = reader, newestId = newest.id)
+        note("marked read up to ${newest.id}")
+    }
+}
