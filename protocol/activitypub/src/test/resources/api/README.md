@@ -23,3 +23,5 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `notification-quote.json`: one `quote` notification with the quoting status.
 - `notification-chat-mention.json`: one `pleroma:chat_mention` notification without a status.
 - `verify-credentials.json`: the signed-in account as `verify_credentials` and `update_credentials` answer it: HTML `note` and field values at the top level, and a `source` object with the plain-text `note` (two lines) and two plain-text fields, plus extra `source` keys the entity ignores.
+- `favourited-by.json`: a `favourited_by` answer of two accounts: the local `ada` and the remote `bob@social.example`.
+- `reactions-pleroma.json`: a status's reaction list: `🔥` (count 2, mine) with two accounts and a custom `blobcat` with a `url` and one account.

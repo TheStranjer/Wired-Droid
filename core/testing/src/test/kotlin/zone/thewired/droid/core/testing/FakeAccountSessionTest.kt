@@ -138,6 +138,20 @@ class FakeAccountSessionTest {
         }
 
     @Test
+    fun `engagement calls are unsupported and recorded by default`() =
+        runTest {
+            assertEquals(unsupported, session.interactions.favouritedBy("7", null))
+            assertEquals(unsupported, session.interactions.boostedBy("7", Cursor("c4")))
+            assertEquals(unsupported, session.interactions.quotedBy("7", null))
+            assertEquals(unsupported, session.interactions.reactionAccounts("7"))
+
+            assertEquals(
+                listOf("favouritedBy 7 null", "boostedBy 7 c4", "quotedBy 7 null", "reactionAccounts 7"),
+                session.interactions.calls,
+            )
+        }
+
+    @Test
     fun `push and settings calls are unsupported and recorded by default`() =
         runTest {
             val subscription = PushSubscription("https://push.example/1", "key", "secret")

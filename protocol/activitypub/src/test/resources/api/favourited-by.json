@@ -1,0 +1,33 @@
+[
+  {
+    "id": "109301234567890123",
+    "username": "ada",
+    "acct": "ada",
+    "display_name": "Ada :wave:",
+    "locked": true,
+    "bot": false,
+    "url": "https://wired.example/@ada",
+    "avatar": "https://wired.example/system/accounts/avatars/109/301/ada.png",
+    "avatar_static": "https://wired.example/system/accounts/avatars/109/301/ada_static.png",
+    "emojis": [
+      {
+        "shortcode": "wave",
+        "url": "https://wired.example/system/emojis/wave.png",
+        "static_url": "https://wired.example/system/emojis/wave_static.png",
+        "visible_in_picker": true
+      }
+    ]
+  },
+  {
+    "id": "109301234567890456",
+    "username": "bob",
+    "acct": "bob@social.example",
+    "display_name": "Bob",
+    "locked": false,
+    "bot": false,
+    "url": "https://social.example/@bob",
+    "avatar": "https://social.example/avatars/bob.png",
+    "avatar_static": "https://social.example/avatars/bob.png",
+    "emojis": []
+  }
+]

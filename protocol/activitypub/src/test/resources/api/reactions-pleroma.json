@@ -1,0 +1,21 @@
+[
+  {
+    "name": "🔥",
+    "count": 2,
+    "me": true,
+    "url": null,
+    "accounts": [
+      {"id": "109301234567890123", "username": "ada", "acct": "ada", "display_name": "Ada"},
+      {"id": "109301234567890456", "username": "bob", "acct": "bob@social.example", "display_name": "Bob"}
+    ]
+  },
+  {
+    "name": "blobcat",
+    "count": 1,
+    "me": false,
+    "url": "https://wired.example/emoji/blobcat.png",
+    "accounts": [
+      {"id": "109777888999000111", "username": "grace", "acct": "grace@social.example", "display_name": "Grace"}
+    ]
+  }
+]
