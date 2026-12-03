@@ -23,6 +23,7 @@ import zone.thewired.droid.core.model.Profile
 import zone.thewired.droid.core.richtext.RichTextParser
 import zone.thewired.droid.core.ui.post.label
 import zone.thewired.droid.core.ui.richtext.RichContent
+import zone.thewired.droid.core.ui.richtext.RichLink
 import zone.thewired.droid.core.ui.richtext.RichText
 import zone.thewired.droid.core.ui.text.EmojiSet
 import zone.thewired.droid.core.ui.text.EmojiText
@@ -93,7 +94,10 @@ private fun ProfileFailure(
     }
 }
 
-/** The loaded profile of [state]: the banner, then the details under it and a divider. */
+/**
+ * The loaded profile of [state]: the banner, then the details under it and a divider and, when the
+ * account has a web address, a button that opens it in the browser.
+ */
 @Composable
 private fun ProfileLoaded(
     state: ProfileHeaderState.Loaded,
@@ -126,6 +130,12 @@ private fun ProfileLoaded(
             }
             if (state.isSelf) {
                 BracketButton(label = stringResource(R.string.profile_edit), onClick = actions.onEditProfile)
+            }
+            profile.url?.let { url ->
+                BracketButton(
+                    label = stringResource(R.string.profile_open_in_browser),
+                    onClick = { actions.onLinkClick(RichLink.Url(url = url)) },
+                )
             }
         }
         HorizontalDivider(color = WiredTheme.colors.borderIdle)

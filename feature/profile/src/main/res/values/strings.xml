@@ -27,6 +27,7 @@
     <string name="profile_requested">requested</string>
     <string name="profile_follows_you">follows you</string>
     <string name="profile_edit">edit profile</string>
+    <string name="profile_open_in_browser">open in browser</string>
     <string name="profile_error">that did not work</string>
     <string name="profile_edit_cancel">cancel edit</string>
     <string name="profile_edit_header_image">header image</string>
