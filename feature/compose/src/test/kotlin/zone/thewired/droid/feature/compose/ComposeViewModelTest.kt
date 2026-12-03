@@ -215,9 +215,43 @@ class ComposeViewModelTest {
             advanceUntilIdle()
             val state = viewModel.state.value
             assertEquals("@lain@wired.example @alice@a.example @Bob@b.example ", state.text)
+            assertEquals(emptyList(), state.addressed)
             assertEquals(target().id, state.replyTo?.id)
             assertFalse(state.isLoadingReply)
             assertEquals(listOf("thread 7"), session.timelines.calls)
+        }
+
+    @Test
+    fun `where the server addresses replies the text starts empty and the accounts are listed`() =
+        runTest(dispatcher) {
+            val alice = Handle("alice", "a.example")
+            val lain = Handle("lain", "wired.example")
+            val bob = Handle("Bob", "b.example")
+            answerThread(target(mentions = listOf(ComposeTestDoubles.me, alice, lain, alice, bob)))
+            val stored = account(features = setOf(Capability.ExplicitAddressing))
+            val viewModel = newViewModel(replyToId = "7", stored = stored)
+            advanceUntilIdle()
+            assertEquals("", viewModel.state.value.text)
+            assertEquals("", viewModel.textField.text.toString())
+            assertEquals(listOf(lain, alice, bob), viewModel.state.value.addressed)
+        }
+
+    @Test
+    fun `an addressed reply sends its accounts with the draft`() =
+        runTest(dispatcher) {
+            val alice = Handle("alice", "a.example")
+            val lain = Handle("lain", "wired.example")
+            answerThread(target(mentions = listOf(alice)))
+            val stored = account(features = setOf(Capability.ExplicitAddressing))
+            val viewModel = newViewModel(replyToId = "7", stored = stored)
+            advanceUntilIdle()
+            typeInto(viewModel.textField, "hi")
+            viewModel.send()
+            advanceUntilIdle()
+            val draft = drafts.single()
+            assertEquals("hi", draft.text)
+            assertEquals("7", draft.replyToId)
+            assertEquals(listOf(lain, alice), draft.addressed)
         }
 
     @Test

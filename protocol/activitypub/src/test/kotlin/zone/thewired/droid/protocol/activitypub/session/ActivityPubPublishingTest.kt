@@ -22,6 +22,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.MediaAttachment
 import zone.thewired.droid.core.model.MediaType
 import zone.thewired.droid.core.model.Poll
@@ -232,6 +233,65 @@ class ActivityPubPublishingTest {
         }
 
     @Test
+    fun `a reply sends its addressed accounts as to, local ones by nickname`() =
+        runTest {
+            val draft =
+                PostDraft(
+                    text = "hi",
+                    visibility = Visibility.Public,
+                    replyToId = "42",
+                    addressed = listOf(Handle("lain", "example.social"), Handle("alice", "a.example")),
+                )
+            assertIs<Outcome.Success<*>>(answering(capabilities = addressing).publish(draft))
+            val expected =
+                buildJsonObject {
+                    put("status", "hi")
+                    put("visibility", "public")
+                    put("in_reply_to_id", "42")
+                    putJsonArray("to") { listOf("lain", "alice@a.example").forEach { add(JsonPrimitive(it)) } }
+                }
+            assertEquals(expected, sentJson())
+        }
+
+    @Test
+    fun `handles typed in the text join the addressed ones`() =
+        runTest {
+            val draft =
+                PostDraft(
+                    text = "thanks @bob@b.example and @carol, mail me@x.example or see @alice@a.example.",
+                    visibility = Visibility.Public,
+                    addressed = listOf(Handle("alice", "a.example")),
+                )
+            assertIs<Outcome.Success<*>>(answering(capabilities = addressing).publish(draft))
+            val expected =
+                buildJsonArray {
+                    listOf("alice@a.example", "bob@b.example", "carol").forEach { add(JsonPrimitive(it)) }
+                }
+            assertEquals(expected, (sentJson() as JsonObject)["to"])
+        }
+
+    @Test
+    fun `a draft that addresses nobody sends no to`() =
+        runTest {
+            val draft = PostDraft(text = "@bob@b.example hi", visibility = Visibility.Public)
+            assertIs<Outcome.Success<*>>(answering(capabilities = addressing).publish(draft))
+            assertEquals(false, (sentJson() as JsonObject).containsKey("to"))
+        }
+
+    @Test
+    fun `a server without explicit addressing gets no to`() =
+        runTest {
+            val draft =
+                PostDraft(
+                    text = "hi",
+                    visibility = Visibility.Public,
+                    addressed = listOf(Handle("alice", "a.example")),
+                )
+            assertIs<Outcome.Success<*>>(answering().publish(draft))
+            assertEquals(false, (sentJson() as JsonObject).containsKey("to"))
+        }
+
+    @Test
     fun `a rejected post reports the server's message`() =
         runTest {
             val outcome =
@@ -373,6 +433,7 @@ class ActivityPubPublishingTest {
         }
 
     private companion object {
+        val addressing = Capabilities(setOf(Capability.ExplicitAddressing))
         val cat =
             MediaUpload(
                 fileName = "cat.png",

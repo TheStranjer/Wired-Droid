@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.compose
 
+import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Visibility
 import zone.thewired.droid.core.protocol.ServerLimits
@@ -36,6 +37,8 @@ public data class ComposeUiState(
     val isSensitive: Boolean = false,
     /** The poll being written, or null when the post has none; a post holds a poll or media, never both. */
     val poll: PollEditorState? = null,
+    /** The accounts a reply is addressed to outside its text, listed above it; empty when the text names them. */
+    val addressed: List<Handle> = emptyList(),
 )
 
 /** How many more characters the post may hold: the limit minus the text and the shown warning, in code points. */

@@ -1,5 +1,6 @@
 package zone.thewired.droid.core.protocol.session
 
+import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.Visibility
 
 /**
@@ -22,4 +23,9 @@ public data class PostDraft(
     val replyToId: String? = null,
     /** The id of the post this one quotes, or null when it quotes none. */
     val quoteId: String? = null,
+    /**
+     * The accounts a reply is addressed to without their handles in [text]; empty addresses only the handles
+     * written in [text]. Sent only where the server has `Capability.ExplicitAddressing`.
+     */
+    val addressed: List<Handle> = emptyList(),
 )

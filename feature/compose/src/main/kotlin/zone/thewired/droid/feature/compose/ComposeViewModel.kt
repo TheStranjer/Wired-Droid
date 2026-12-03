@@ -29,6 +29,8 @@ import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Visibility
+import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.protocol.has
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
@@ -160,20 +162,30 @@ public class ComposeViewModel
                     )
                 }
             }
-            if (replyToId != null) loadReply(replyToId, stored?.handle)
+            if (replyToId != null) {
+                loadReply(
+                    postId = replyToId,
+                    own = stored?.handle,
+                    isAddressedOutsideText = stored?.run { capabilities.has(Capability.ExplicitAddressing) } == true,
+                )
+            }
             if (quoteId != null) loadQuote(quoteId)
         }
 
-        /** Loads the post [postId] and starts the draft as a reply to it, leaving [own] out of the mentions. */
+        /**
+         * Loads the post [postId] and starts the draft as a reply to it, leaving [own] out of the mentions,
+         * which go outside the text when [isAddressedOutsideText].
+         */
         private suspend fun loadReply(
             postId: String,
             own: Handle?,
+            isAddressedOutsideText: Boolean,
         ) {
             debug("reply target requested ($postId)")
             when (val outcome = fetchPost(postId)) {
                 is Outcome.Success -> {
-                    debug("reply target arrived")
-                    mutableState.update { it.replyingTo(outcome.value, own) }
+                    debug("reply target arrived, addressed outside the text: $isAddressedOutsideText")
+                    mutableState.update { it.replyingTo(outcome.value, own, isAddressedOutsideText) }
                     prefillFields(mutableState.value)
                 }
 

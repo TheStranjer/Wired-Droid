@@ -4,6 +4,7 @@ import io.ktor.client.request.forms.formData
 import io.ktor.http.content.PartData
 import io.ktor.http.encodeURLPathPart
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -12,6 +13,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.MediaAttachment
 import zone.thewired.droid.core.model.Poll
 import zone.thewired.droid.core.model.Post
@@ -51,6 +53,12 @@ private const val IDEMPOTENCY_HEADER = "Idempotency-Key"
 /** The status an unreadable upload answer is reported with; uploads answer 200 or 202. */
 private const val UPLOAD_STATUS = 200
 
+/**
+ * A handle typed into a post's text, `@user` or `@user@host`, at the start or after whitespace and without
+ * trailing punctuation; group 1 is the handle without its leading `@`.
+ */
+private val TYPED_MENTION = Regex("""(?:^|\s)@(\w(?:[\w.-]*\w)?(?:@[\w-]+(?:\.[\w-]+)+)?)""")
+
 /** Writing posts, uploading media and voting through the Mastodon client API. */
 internal class ActivityPubPublishing(
     /** The client every call goes through. */
@@ -68,10 +76,22 @@ internal class ActivityPubPublishing(
             return Outcome.Failure(SessionError.Unsupported(capability = Capability.QuotePosting))
         }
         val headers = mapOf(IDEMPOTENCY_HEADER to UUID.randomUUID().toString())
-        val body = draft.toJson(quoteParameter = capabilities.quoteParameter())
+        val body = draft.toJson(quoteParameter = capabilities.quoteParameter()).withRecipients(recipientsOf(draft))
         return api
             .postJson<StatusEntity>(path = STATUSES_PATH, body = body, headers = headers)
             .map { it.body.toPost(localHost = account.server.host) }
+    }
+
+    /**
+     * The `to` list of [draft] in the nickname form the server looks accounts up by (`user` on this server,
+     * `user@host` elsewhere): the addressed accounts, then the handles typed into the text. Empty, so not
+     * sent, when nothing is addressed or the server cannot address outside the text.
+     */
+    private fun recipientsOf(draft: PostDraft): List<String> {
+        if (draft.addressed.isEmpty() || !capabilities.has(Capability.ExplicitAddressing)) return emptyList()
+        val addressed = draft.addressed.map { it.toNickname(localHost = account.server.host) }
+        val typed = TYPED_MENTION.findAll(draft.text).map { it.groupValues[1] }.toList()
+        return (addressed + typed).distinct()
     }
 
     override suspend fun delete(postId: String): Outcome<Unit> =
@@ -128,6 +148,14 @@ private fun PostDraft.toJson(quoteParameter: String): JsonObject =
             )
         }
     }
+
+/** This handle as the server's nickname for the account: `user` on [localHost], `user@host` anywhere else. */
+private fun Handle.toNickname(localHost: String): String =
+    if (host.equals(localHost, ignoreCase = true)) user else "$user@$host"
+
+/** This body with a `to` list of [recipients], or unchanged when there are none. */
+private fun JsonObject.withRecipients(recipients: List<String>): JsonObject =
+    if (recipients.isEmpty()) this else JsonObject(this + ("to" to JsonArray(recipients.map { JsonPrimitive(it) })))
 
 /** The name the Mastodon client API gives this visibility. */
 private fun Visibility.toWire(): String =

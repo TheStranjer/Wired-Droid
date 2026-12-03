@@ -37,4 +37,7 @@ public enum class Capability {
 
     /** A per-app settings store on the server, used to sync settings across devices. */
     SettingsStore,
+
+    /** Addressing a reply's recipients alongside its text, so their handles need not be written into it. */
+    ExplicitAddressing,
 }
