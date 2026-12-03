@@ -11,11 +11,13 @@ import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.ScrobbleApi
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.protocol.activitypub.ActivityPub
 import zone.thewired.droid.protocol.activitypub.api.ApiClient
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertSame
 
 class ActivityPubSessionTest {
@@ -38,6 +40,12 @@ class ActivityPubSessionTest {
     fun `it keeps the account and its capabilities`() {
         assertSame(account, session.account)
         assertEquals(capabilities, session.capabilities)
+    }
+
+    @Test
+    fun `listens go through the scrobble endpoints`() {
+        val scrobbles: ScrobbleApi = session.scrobbles
+        assertIs<ActivityPubScrobbles>(scrobbles)
     }
 
     @Test

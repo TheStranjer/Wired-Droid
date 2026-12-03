@@ -43,4 +43,7 @@ public enum class Capability {
 
     /** Posts written in Markdown, which the server turns into formatted text. */
     MarkdownPosts,
+
+    /** Posting and listing what an account listened to. */
+    Scrobbles,
 }

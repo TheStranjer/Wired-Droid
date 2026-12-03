@@ -15,6 +15,7 @@ import zone.thewired.droid.core.protocol.session.PostDraft
 import zone.thewired.droid.core.protocol.session.ProfileEdit
 import zone.thewired.droid.core.protocol.session.PushNotice
 import zone.thewired.droid.core.protocol.session.PushSubscription
+import zone.thewired.droid.core.protocol.session.ScrobbleDraft
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.core.protocol.session.TimelineKind
@@ -183,6 +184,28 @@ class FakeAccountSessionTest {
             )
             assertEquals(listOf("read droid", "write droid {}"), session.settingsStore.calls)
         }
+
+    @Test
+    fun `scrobble calls are unsupported and recorded by default`() =
+        runTest {
+            assertEquals(unsupported, session.scrobbles.scrobble(ScrobbleDraft("Duvet")))
+            assertEquals(unsupported, session.scrobbles.scrobbles("1", null))
+
+            assertEquals(listOf("scrobble Duvet", "scrobbles 1 null"), session.scrobbles.calls)
+        }
+
+    @Test
+    fun `a sample listen is by the sample author and dated like the sample post`() {
+        val listen = SampleData.scrobble()
+        val other = SampleData.scrobble("s2", "Twilight")
+
+        assertEquals("s1", listen.id)
+        assertEquals("Duvet", listen.title)
+        assertEquals(SampleData.author(), listen.account)
+        assertEquals(SampleData.post().createdAt, listen.createdAt)
+        assertEquals("s2", other.id)
+        assertEquals("Twilight", other.title)
+    }
 
     @Test
     fun `push decoding can be set by a test`() {

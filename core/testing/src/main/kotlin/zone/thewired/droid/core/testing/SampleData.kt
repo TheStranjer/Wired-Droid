@@ -11,6 +11,7 @@ import zone.thewired.droid.core.model.PollOption
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.ProtocolId
 import zone.thewired.droid.core.model.Reaction
+import zone.thewired.droid.core.model.Scrobble
 import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.model.Visibility
 import kotlin.time.Instant
@@ -22,6 +23,7 @@ public object SampleData {
     private const val CREATED_AT_SECONDS = 1_700_000_000L
     private const val EDITED_AT_SECONDS = 1_700_000_600L
     private const val EXPIRES_AT_SECONDS = 1_700_086_400L
+    private const val SCROBBLE_LENGTH_MILLIS = 205_000L
 
     /** An author with the server id [id]; its handle is `@user<id>@example.com`. */
     public fun author(id: String = "1"): Author =
@@ -64,6 +66,22 @@ public object SampleData {
             isBookmarked = false,
             reactions = listOf(Reaction(emoji = "🔥", url = null, count = 1, isMine = false)),
             boost = null,
+        )
+
+    /** A listen with the server id [id] of the track [title], posted by [author], with no album or link. */
+    public fun scrobble(
+        id: String = "s1",
+        title: String = "Duvet",
+    ): Scrobble =
+        Scrobble(
+            id = id,
+            account = author(),
+            title = title,
+            artist = "bôa",
+            album = null,
+            lengthMillis = SCROBBLE_LENGTH_MILLIS,
+            externalLink = null,
+            createdAt = Instant.fromEpochSeconds(epochSeconds = CREATED_AT_SECONDS),
         )
 
     /** The key of a signed-in account on `example.com`, with the user id `1`. */
