@@ -85,6 +85,7 @@ Everything else is forbidden. In particular, never run:
 ```text
 app/                    the application: MainActivity, Hilt wiring, navigation, screens until they move to feature/
 core/model/             pure Kotlin: protocol-neutral types (Handle, ServerAddress, ProtocolId, ...)
+core/nowplaying/        pure Kotlin: turns what music players report into listens (auto-scrobble)
 core/protocol/          pure Kotlin: ProtocolAdapter, ProtocolRegistry, Capabilities, Detection
 core/richtext/          pure Kotlin: parses post HTML into a safe RichNode tree (the one sanitizer)
 core/push/              Android: push notifications through UnifiedPush (decision 14)
@@ -104,7 +105,7 @@ scripts/                the gate
 
 - **Every module applies exactly one base convention plugin** (`wired.android.application`, `wired.android.library` or `wired.kotlin.library`) plus the feature plugins it needs (`wired.compose`, `wired.hilt`, `wired.serialization`), all by alias from `gradle/libs.versions.toml`. Never configure Android, Kotlin, detekt, Lint or Kover in a module's own build file; that belongs in `build-logic/`.
 - **Dependencies flow downward only**: `app` → `feature/*` → `core/*`; `app` → `protocol/*` → `core/protocol` → `core/model`. A feature never imports a protocol module, a protocol module never imports another, and core never imports `protocol/` (decision 3).
-- **Pure modules** (`core/model`, `core/protocol`, `core/testing`, `core/trackinfo`, `protocol/*`) never import `android.*` or `androidx.*` (decision 2).
+- **Pure modules** (`core/model`, `core/nowplaying`, `core/protocol`, `core/testing`, `core/trackinfo`, `protocol/*`) never import `android.*` or `androidx.*` (decision 2).
 - **Core never names a protocol or a server brand**, not even in comments (decision 3). Brand names live only in the protocol module that handles them.
 - **Packages** are `zone.thewired.droid.<module path with dots>`, e.g. `zone.thewired.droid.core.designsystem.theme`; every file's package matches its directory.
 - **Sources** live in `src/main/kotlin` and `src/test/kotlin`, never `java/`.
