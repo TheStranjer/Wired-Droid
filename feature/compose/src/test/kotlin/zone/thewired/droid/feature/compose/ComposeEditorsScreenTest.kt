@@ -50,6 +50,7 @@ class ComposeEditorsScreenTest {
             fields = ComposeFields(text = TextFieldState(), spoiler = TextFieldState()),
             onToggleSpoiler = {},
             onSelectVisibility = {},
+            onToggleRecipient = {},
             onSend = {},
             onClose = {},
             media = ComposeTestDoubles.mediaActions(calls),

@@ -39,6 +39,8 @@ public data class ComposeUiState(
     val poll: PollEditorState? = null,
     /** The accounts a reply is addressed to outside its text, listed above it; empty when the text names them. */
     val addressed: List<Handle> = emptyList(),
+    /** Every account a reply addressed outside its text may go to, in order; [addressed] is the ticked part of it. */
+    val replyRecipients: List<Handle> = emptyList(),
 )
 
 /** How many more characters the post may hold: the limit minus the text and the shown warning, in code points. */

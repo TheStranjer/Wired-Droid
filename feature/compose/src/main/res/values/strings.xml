@@ -7,6 +7,10 @@
     <string name="compose_header">new post</string>
     <string name="compose_reply_header">reply</string>
     <string name="compose_replying_to">replying to %1$s</string>
+    <string name="compose_replying_to_post">replying to the post only</string>
+    <string name="compose_recipients_edit">choose who the reply goes to</string>
+    <string name="compose_recipients_title">recipients</string>
+    <string name="compose_recipients_done">done</string>
     <string name="compose_quote_header">quote</string>
     <string name="compose_close">close</string>
     <string name="compose_spoiler_hint">content warning</string>

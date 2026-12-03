@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.compose
 
+import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.Visibility
 
 /** What the composer screen can ask for, bundled so the screen takes one parameter for them. */
@@ -10,6 +11,8 @@ internal data class ComposeActions(
     val onToggleSpoiler: () -> Unit,
     /** Picks who may see the post. */
     val onSelectVisibility: (Visibility) -> Unit,
+    /** Drops an account from the reply's recipients, or adds it back. */
+    val onToggleRecipient: (Handle) -> Unit,
     /** Publishes the post. */
     val onSend: () -> Unit,
     /** Leaves the composer without sending. */
@@ -29,6 +32,7 @@ internal fun ComposeViewModel.toActions(
         fields = ComposeFields(text = textField, spoiler = spoilerField),
         onToggleSpoiler = this::toggleSpoiler,
         onSelectVisibility = this::selectVisibility,
+        onToggleRecipient = this::toggleRecipient,
         onSend = this::send,
         onClose = onClose,
         media =

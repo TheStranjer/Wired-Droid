@@ -11,21 +11,29 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
@@ -51,12 +59,16 @@ class ComposeScreenTest {
     private var toggles = 0
     private var sends = 0
     private var closes = 0
+    private val toggled = mutableListOf<Handle>()
+    private val lain = Handle("lain", "wired.example")
+    private val alice = Handle("alice", "a.example")
 
     private val actions =
         ComposeActions(
             fields = ComposeFields(text = TextFieldState(), spoiler = TextFieldState()),
             onToggleSpoiler = { toggles++ },
             onSelectVisibility = { picked += it },
+            onToggleRecipient = { toggled += it },
             onSend = { sends++ },
             onClose = { closes++ },
             media = ComposeTestDoubles.mediaActions(),
@@ -140,11 +152,52 @@ class ComposeScreenTest {
 
     @Test
     fun `lists who an addressed reply goes to`() {
-        val addressed = listOf(Handle("lain", "wired.example"), Handle("alice", "a.example"))
-        show(ComposeUiState(replyTo = target(), addressed = addressed))
-        compose.onNodeWithText("replying to @lain@wired.example @alice@a.example").assertIsDisplayed()
+        val addressed = listOf(lain, alice)
+        show(ComposeUiState(replyTo = target(), replyRecipients = addressed, addressed = addressed))
+        compose
+            .onNodeWithText("replying to @lain@wired.example @alice@a.example")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assertHasClickAction()
         compose.onRoot().captureRoboImage()
     }
+
+    @OptIn(ExperimentalRoborazziApi::class)
+    @Test
+    fun `an addressed reply opens its recipients and drops one`() {
+        val addressed = listOf(lain, alice)
+        show(ComposeUiState(replyTo = target(), replyRecipients = addressed, addressed = addressed))
+        openRecipients("replying to @lain@wired.example @alice@a.example")
+        compose.onNodeWithText("recipients").assertIsDisplayed()
+        recipient("@lain@wired.example").assertIsOn()
+        recipient("@alice@a.example").performClick()
+        assertEquals(listOf(alice), toggled)
+        captureScreenRoboImage()
+        compose.onNodeWithText("done").performClick()
+        compose.onNodeWithText("recipients").assertDoesNotExist()
+    }
+
+    @Test
+    fun `an unticked recipient shows unticked`() {
+        show(ComposeUiState(replyTo = target(), replyRecipients = listOf(lain, alice), addressed = listOf(lain)))
+        openRecipients("replying to @lain@wired.example")
+        recipient("@alice@a.example").assertIsOff()
+    }
+
+    @Test
+    fun `a reply with every recipient dropped says it goes to the post only`() {
+        show(ComposeUiState(replyTo = target(), replyRecipients = listOf(lain), addressed = emptyList()))
+        compose.onNodeWithText("replying to the post only").performScrollTo().assertIsDisplayed()
+        compose.onRoot().captureRoboImage()
+    }
+
+    /** Taps the line [summary] that says who the reply goes to. */
+    private fun openRecipients(summary: String) {
+        compose.onNodeWithText(summary).performScrollTo().performClick()
+    }
+
+    /** The tickable row of [handle], apart from the same handle on the post being answered. */
+    private fun recipient(handle: String) = compose.onNode(hasText(handle) and isToggleable())
 
     @Test
     fun `says reply while the post being answered loads`() {
