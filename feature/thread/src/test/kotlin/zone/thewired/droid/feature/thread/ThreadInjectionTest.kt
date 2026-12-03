@@ -14,6 +14,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.logging.LogSink
+import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.core.testing.SampleData
 import javax.inject.Inject
@@ -48,6 +49,19 @@ class ThreadInjectionTest {
                 log = log,
             )
         assertEquals(ThreadUiState.Loading, viewModel.state.value)
+    }
+
+    @Test
+    fun `hilt provides what the engagement view model needs`() {
+        val viewModel =
+            EngagementViewModel(
+                account = SampleData.accountKey().storageKey,
+                postId = "3",
+                kind = EngagementKind.Favourites,
+                sessions = sessions,
+                log = log,
+            )
+        assertEquals(EngagementUiState.Loading, viewModel.state.value)
     }
 
     /** What the app module provides and the library modules do not: the protocol registry and the log. */
