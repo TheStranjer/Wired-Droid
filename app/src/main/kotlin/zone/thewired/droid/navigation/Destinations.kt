@@ -2,6 +2,7 @@ package zone.thewired.droid.navigation
 
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
+import zone.thewired.droid.core.model.EngagementKind
 
 /** The sign-in flow: the first screen when no account exists, and the way to add another. */
 @Serializable
@@ -51,6 +52,17 @@ data class Thread(
     val account: String,
     /** The server's id for the post the thread is opened at. */
     val postId: String,
+) : NavKey
+
+/** Who favourited, boosted, quoted or reacted to a post, seen as an account. */
+@Serializable
+data class Engagement(
+    /** The `storageKey` of the account that looks. */
+    val account: String,
+    /** The server's id for the post. */
+    val postId: String,
+    /** Which engagement to list. */
+    val kind: EngagementKind,
 ) : NavKey
 
 /** The composer, for a new post, a reply or a quote. */

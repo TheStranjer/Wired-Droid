@@ -23,6 +23,7 @@ import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Chat
 import zone.thewired.droid.core.model.ChatMessage
 import zone.thewired.droid.core.model.ConversationSummary
+import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.MediaType
 import zone.thewired.droid.core.model.Notification
@@ -59,6 +60,7 @@ import zone.thewired.droid.feature.settings.DeviceInfo
 import zone.thewired.droid.feature.settings.SettingsViewModel
 import zone.thewired.droid.feature.signin.SignInStarter
 import zone.thewired.droid.feature.signin.SignInViewModel
+import zone.thewired.droid.feature.thread.EngagementViewModel
 import zone.thewired.droid.feature.thread.ThreadViewModel
 import zone.thewired.droid.feature.timeline.TimelineViewModel
 import zone.thewired.droid.shell.ShellUiState
@@ -256,6 +258,25 @@ internal object TestDoubles {
         id: String,
         text: String,
     ): Post = timelinePost().copy(id = id, content = "<p>$text</p>")
+
+    /** A factory of an engagement view model of the first test account whose post "11" "Ada" favourited. */
+    fun engagementViewModelFactory(): ViewModelProvider.Factory {
+        val owner = account("1").key
+        val session = FakeAccountSession(account = owner)
+        val ada = SampleData.author("2").copy(displayName = "Ada", avatarUrl = null, emojis = emptyList())
+        session.interactions.favouritedBy = { _, _ ->
+            Outcome.Success(Page(items = listOf(ada), next = null, previous = null))
+        }
+        val viewModel =
+            EngagementViewModel(
+                account = owner.storageKey,
+                postId = "11",
+                kind = EngagementKind.Favourites,
+                sessions = SessionProvider { session },
+                log = LogSink { _, _, _ -> },
+            )
+        return viewModelFactory { initializer { viewModel } }
+    }
 
     /** A factory of a search view model of the first test account whose every search finds nothing. */
     fun searchViewModelFactory(): ViewModelProvider.Factory {

@@ -25,6 +25,7 @@
     <string name="messages_title">messages</string>
     <string name="profile_title">profile</string>
     <string name="thread_title">thread</string>
+    <string name="engagement_title">who interacted</string>
     <string name="compose_title">compose</string>
     <string name="edit_profile_title">edit profile</string>
     <string name="media_title">media</string>
