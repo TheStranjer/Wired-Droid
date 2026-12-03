@@ -10,6 +10,7 @@ import zone.thewired.droid.core.testing.session.FakeNotificationApi
 import zone.thewired.droid.core.testing.session.FakeProfileApi
 import zone.thewired.droid.core.testing.session.FakePublishingApi
 import zone.thewired.droid.core.testing.session.FakePushApi
+import zone.thewired.droid.core.testing.session.FakeScrobbleApi
 import zone.thewired.droid.core.testing.session.FakeSearchApi
 import zone.thewired.droid.core.testing.session.FakeSettingsStoreApi
 import zone.thewired.droid.core.testing.session.FakeStreamingApi
@@ -29,6 +30,7 @@ public class FakeAccountSession(
     override val emojis: FakeEmojiApi = FakeEmojiApi()
     override val publishing: FakePublishingApi = FakePublishingApi()
     override val interactions: FakeInteractionApi = FakeInteractionApi()
+    override val scrobbles: FakeScrobbleApi = FakeScrobbleApi()
     override val directMessages: FakeDirectMessageApi = FakeDirectMessageApi()
     override val streaming: FakeStreamingApi = FakeStreamingApi()
     override val push: FakePushApi = FakePushApi()

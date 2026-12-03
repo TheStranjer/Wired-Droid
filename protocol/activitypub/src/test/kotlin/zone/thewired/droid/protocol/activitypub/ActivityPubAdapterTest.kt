@@ -77,6 +77,7 @@ class ActivityPubAdapterTest {
                         Capability.SettingsStore,
                         Capability.ExplicitAddressing,
                         Capability.MarkdownPosts,
+                        Capability.Scrobbles,
                     ),
                 ),
                 detection.capabilities,
@@ -96,6 +97,7 @@ class ActivityPubAdapterTest {
             assertTrue(pleroma.capabilities.has(Capability.ChatMessages))
             assertTrue(pleroma.capabilities.has(Capability.ExplicitAddressing))
             assertTrue(pleroma.capabilities.has(Capability.MarkdownPosts))
+            assertTrue(pleroma.capabilities.has(Capability.Scrobbles))
             assertEquals(pleroma.capabilities, akkoma.capabilities)
             assertEquals(pleroma.limits, akkoma.limits)
             assertEquals(5000, pleroma.limits.maxCharacters)
@@ -127,6 +129,7 @@ class ActivityPubAdapterTest {
             assertTrue(!detection.capabilities.has(Capability.ChatMessages))
             assertTrue(!detection.capabilities.has(Capability.ExplicitAddressing))
             assertTrue(!detection.capabilities.has(Capability.MarkdownPosts))
+            assertTrue(!detection.capabilities.has(Capability.Scrobbles))
         }
 
     @Test

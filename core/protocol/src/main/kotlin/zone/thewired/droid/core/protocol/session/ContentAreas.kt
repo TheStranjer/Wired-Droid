@@ -24,4 +24,7 @@ public interface ContentAreas {
 
     /** Favouriting, boosting, bookmarking and reacting. */
     public val interactions: InteractionApi
+
+    /** Posting and listing what the account listened to. */
+    public val scrobbles: ScrobbleApi
 }

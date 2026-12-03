@@ -1,0 +1,4 @@
+[
+  {"id":"BD5MK95xELQiz2I7f6","length":205000,"title":"Duvet","created_at":"2026-12-03T20:34:04.000Z","account":{"id":"BCmW4CkoUvZOga1NLM","username":"erin","acct":"erin","display_name":"Erin","url":"https://pleroma.test/users/erin"},"artist":"bôa","album":"Twilight","external_link":"https://www.youtube.com/watch?v=yhZm0OvWb_s","externalLink":"https://www.youtube.com/watch?v=yhZm0OvWb_s"},
+  {"id":"BCnB17XOHHPz0gfiLY","length":null,"title":"Untitled","created_at":"2026-11-25T02:02:34.000Z","account":{"id":"BCmW4CkoUvZOga1NLM","username":"erin","acct":"erin","display_name":"Erin","url":"https://pleroma.test/users/erin"},"artist":null,"album":null,"external_link":null,"externalLink":"https://example.com/song"}
+]

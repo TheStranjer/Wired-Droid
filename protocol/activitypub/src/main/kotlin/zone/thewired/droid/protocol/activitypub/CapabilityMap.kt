@@ -23,7 +23,7 @@ internal object CapabilityMap {
         )
 
     /** Every Pleroma-dialect server has these, advertised or not. */
-    private val PLEROMA_ALWAYS = setOf(Capability.LocalOnlyPosts, Capability.SettingsStore)
+    private val PLEROMA_ALWAYS = setOf(Capability.LocalOnlyPosts, Capability.SettingsStore, Capability.Scrobbles)
 
     /** Every supported Mastodon has these. */
     private val MASTODON_ALWAYS = setOf(Capability.Editing, Capability.Polls, Capability.Streaming)

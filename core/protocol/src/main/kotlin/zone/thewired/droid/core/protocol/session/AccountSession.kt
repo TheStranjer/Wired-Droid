@@ -6,7 +6,7 @@ package zone.thewired.droid.core.protocol.session
  * A protocol module implements it; features only ever see this interface.
  * The members come from three parts: [AccountIdentity] (`account`,
  * `capabilities`), [ContentAreas] (`timelines`, `profiles`, `notifications`,
- * `search`, `publishing`, `interactions`) and [ServiceAreas]
+ * `search`, `publishing`, `interactions`, `scrobbles`) and [ServiceAreas]
  * (`directMessages`, `streaming`, `push`, `settingsStore`). An area the
  * server cannot serve answers with [SessionError.Unsupported].
  */

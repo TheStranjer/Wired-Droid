@@ -1,6 +1,6 @@
 # Mastodon API fixtures
 
-All files are hand-written in the shape of the Mastodon API documentation, not recorded from a server.
+All files are hand-written in the shape of the Mastodon API documentation, not recorded from a server, except where an entry says it was.
 
 - `account.json`: a locked account with a custom emoji, all counts, and two profile fields (one verified).
 - `status-plain.json`: a public reply with HTML content holding a mention link and a hashtag link, one custom emoji and no media, plus an unknown extra key.
@@ -28,3 +28,5 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `verify-credentials.json`: the signed-in account as `verify_credentials` and `update_credentials` answer it: HTML `note` and field values at the top level, and a `source` object with the plain-text `note` (two lines) and two plain-text fields, plus extra `source` keys the entity ignores.
 - `favourited-by.json`: a `favourited_by` answer of two accounts: the local `ada` and the remote `bob@social.example`.
 - `reactions-pleroma.json`: a status's reaction list: `🔥` (count 2, mine) with two accounts and a custom `blobcat` with a `url` and one account.
+- `scrobble.json`: the `POST /api/v1/pleroma/scrobble` answer, recorded from FedLab's Pleroma with the account trimmed: a listen with every field set and both link spellings.
+- `scrobbles.json`: an account's scrobble list, recorded from FedLab's Pleroma with the accounts trimmed: the listen above, then one edited by hand to test the null and camel-case paths (null `artist`, `album`, `length` and `external_link`, only `externalLink` set).
