@@ -77,13 +77,14 @@ class FakeAccountSessionTest {
 
             assertEquals(unsupported, session.notifications.notifications(null))
             assertEquals(unsupported, session.search.search("cats"))
+            assertEquals(unsupported, session.search.resolveAccount("https://x.example/@a"))
             assertEquals(unsupported, session.publishing.publish(PostDraft("hi", Visibility.Public)))
             assertEquals(unsupported, session.publishing.delete("7"))
             assertEquals(unsupported, session.publishing.upload(upload))
             assertEquals(unsupported, session.publishing.vote("p1", listOf(0, 1)))
 
             assertEquals(listOf("notifications null"), session.notifications.calls)
-            assertEquals(listOf("search cats"), session.search.calls)
+            assertEquals(listOf("search cats", "resolveAccount https://x.example/@a"), session.search.calls)
             assertEquals(
                 listOf(
                     "publish PostDraft(text=hi, visibility=Public, spoilerText=, isSensitive=false, " +
