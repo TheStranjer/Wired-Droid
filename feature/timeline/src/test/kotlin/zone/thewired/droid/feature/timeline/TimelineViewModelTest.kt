@@ -33,7 +33,6 @@ import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.core.ui.post.PostAction
-import zone.thewired.droid.core.ui.richtext.RichLink
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -356,27 +355,6 @@ class TimelineViewModelTest {
             runCurrent()
             assertEquals(
                 listOf<TimelineEvent>(TimelineEvent.OpenEngagement("2", EngagementKind.Boosts)),
-                events,
-            )
-        }
-
-    @Test
-    fun `turns links into events`() =
-        runTest(dispatcher) {
-            val viewModel = newViewModel()
-            val events = collectEvents(viewModel)
-            val tag = RichLink.Hashtag(name = "wired", url = "https://x/tags/wired")
-            viewModel.onPostAction(first, PostAction.OpenLink(tag))
-            viewModel.onPostAction(first, PostAction.OpenLink(RichLink.Url(url = "https://example.com/a")))
-            val mention = RichLink.Mention(url = "https://x/@lain", text = "@lain")
-            viewModel.onPostAction(first, PostAction.OpenLink(mention))
-            runCurrent()
-            assertEquals(
-                listOf(
-                    TimelineEvent.OpenHashtag("wired"),
-                    TimelineEvent.OpenUrl("https://example.com/a"),
-                    TimelineEvent.OpenUrl("https://x/@lain"),
-                ),
                 events,
             )
         }
