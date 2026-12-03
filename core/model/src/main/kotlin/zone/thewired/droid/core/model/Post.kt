@@ -40,6 +40,11 @@ public data class Post(
     val emojis: List<CustomEmoji>,
     /** The id of the post this one replies to, or null when it is not a reply. */
     val replyToId: String?,
+    /**
+     * The handle of the account this post replies to, or null when it is not a reply or the server did not
+     * say whom it answers.
+     */
+    val replyTo: Handle? = null,
     /** The number of replies. */
     val repliesCount: Int,
     /** The number of boosts. */

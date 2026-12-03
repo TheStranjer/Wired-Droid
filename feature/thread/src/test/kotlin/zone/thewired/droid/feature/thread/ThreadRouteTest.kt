@@ -4,6 +4,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -140,6 +142,8 @@ class ThreadRouteTest {
     fun `opens the profile of an author`() {
         show()
         awaitText("Hello focus")
+        // The list opens at the focus, which can leave the first avatar cut off above the screen.
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
         compose.onAllNodesWithContentDescription("Lain").onFirst().performClick()
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
         assertEquals(listOf("profile 1"), went)

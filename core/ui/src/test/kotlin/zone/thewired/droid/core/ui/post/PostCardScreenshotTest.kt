@@ -18,6 +18,7 @@ import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Quote
 import zone.thewired.droid.core.protocol.Capabilities
@@ -57,6 +58,10 @@ class PostCardScreenshotTest {
 
     @Test
     fun `draws a boosted post`() = capture(PostFixtures.boosted())
+
+    @Test
+    fun `draws a reply`() =
+        capture(PostFixtures.post().copy(replyToId = "p0", replyTo = Handle(user = "bob", host = "far.example")))
 
     // The emoji image does not load under Robolectric; the picture shows the space reserved for it.
     @Test

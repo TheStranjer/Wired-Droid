@@ -112,6 +112,7 @@ class StatusMappingTest {
                 tags = listOf("kotlin"),
                 emojis = listOf(CustomEmoji("blobcat", "https://wired.example/system/emojis/blobcat.png")),
                 replyToId = "111222333444555000",
+                replyTo = Handle("bob", host),
                 repliesCount = 2,
                 boostsCount = 5,
                 favouritesCount = 17,
@@ -302,6 +303,40 @@ class StatusMappingTest {
         assertEquals(listOf(Handle("bob", host), Handle("eve", "far.example")), post.mentions)
         assertEquals(listOf("kotlin", "android"), post.tags)
         assertEquals("77", post.replyToId)
+    }
+
+    @Test
+    fun `a self-reply names its own author`() {
+        val entity = status().copy(inReplyToId = "9", inReplyToAccountId = "2")
+        assertEquals(Handle("u", host), entity.toPost(host).replyTo)
+    }
+
+    @Test
+    fun `a reply to an unmentioned account takes the dialect's acct`() {
+        val entity =
+            status().copy(
+                inReplyToId = "9",
+                inReplyToAccountId = "7",
+                pleroma = PleromaStatusEntity(inReplyToAccountAcct = "carol@far.example"),
+            )
+        assertEquals(Handle("carol", "far.example"), entity.toPost(host).replyTo)
+    }
+
+    @Test
+    fun `a local dialect acct lands on the local host`() {
+        val entity =
+            status().copy(
+                inReplyToId = "9",
+                inReplyToAccountId = "7",
+                pleroma = PleromaStatusEntity(inReplyToAccountAcct = "dave"),
+            )
+        assertEquals(Handle("dave", host), entity.toPost(host).replyTo)
+    }
+
+    @Test
+    fun `a reply whose target nobody names has no handle`() {
+        val entity = status().copy(inReplyToId = "9", inReplyToAccountId = "7")
+        assertNull(entity.toPost(host).replyTo)
     }
 
     @Test

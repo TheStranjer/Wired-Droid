@@ -16,6 +16,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Quote
 import zone.thewired.droid.core.model.Visibility
@@ -130,6 +131,27 @@ class PostCardTest {
         show(PostFixtures.boosted(PostFixtures.lain))
 
         compose.onNodeWithText("↻ Lain boosted", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `says whom a reply answers`() {
+        show(PostFixtures.post().copy(replyToId = "p0", replyTo = Handle(user = "bob", host = "far.example")))
+
+        compose.onNodeWithText("↳ replying to @bob@far.example", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `says a post is a reply even when the target is unknown`() {
+        show(PostFixtures.post().copy(replyToId = "p0", replyTo = null))
+
+        compose.onNodeWithText("↳ replying to a post", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a post that is not a reply has no reply line`() {
+        show()
+
+        compose.onNodeWithText("replying", substring = true, useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
