@@ -38,4 +38,11 @@ internal object PushModule {
     fun notifier(
         @ApplicationContext context: Context,
     ): PushNotifier = SystemPushNotifier(context)
+
+    /** The wake lock push work holds; one, so that its count spans every message. */
+    @Provides
+    @Singleton
+    fun keepAwake(
+        @ApplicationContext context: Context,
+    ): KeepAwake = WakeLockKeepAwake(context)
 }
