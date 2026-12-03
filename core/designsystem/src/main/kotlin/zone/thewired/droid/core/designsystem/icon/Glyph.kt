@@ -88,4 +88,10 @@ public enum class Glyph(
 
     /** Play media: a triangle pointing forward. */
     Play(R.drawable.ic_play),
+
+    /** Write in Markdown: an M beside an arrow pointing down. */
+    Markdown(R.drawable.ic_markdown),
+
+    /** Post what is playing: a musical note. */
+    Scrobble(R.drawable.ic_scrobble),
 }
