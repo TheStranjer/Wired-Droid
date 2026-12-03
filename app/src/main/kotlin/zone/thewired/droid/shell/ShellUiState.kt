@@ -16,4 +16,6 @@ data class ShellUiState(
     val isLoading: Boolean,
     /** The active account's custom emoji; empty until loaded. */
     val customEmojis: List<CustomEmoji> = emptyList(),
+    /** How many notifications the active account has not read. */
+    val unreadNotifications: Int = 0,
 )

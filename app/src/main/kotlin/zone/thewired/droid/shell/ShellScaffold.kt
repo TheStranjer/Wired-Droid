@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,8 +35,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import zone.thewired.droid.R
@@ -63,6 +68,9 @@ private val TAB_ICON_SIZE = 24.dp
 /** The height every touch target has at least. */
 private val TARGET_HEIGHT = 48.dp
 
+/** The largest unread count a badge spells out; above it the badge says there are more. */
+private const val MAX_SHOWN = 99
+
 /** One button of the bottom bar: its label and the destination it opens. */
 private data class ShellTab(
     /** The button's label. */
@@ -71,6 +79,8 @@ private data class ShellTab(
     val glyph: Glyph,
     /** Where the button leads; the tab is current when this is the screen shown. */
     val target: NavKey,
+    /** How many unread items the tab has; 0 hides the badge. */
+    val badge: Int = 0,
 )
 
 /** Whether [this] screen shows the shell's top and bottom bars; full-screen screens draw their own. */
@@ -101,7 +111,14 @@ fun ShellScaffold(
             account?.let { ShellTopBar(account = it, state = state, navigator = navigator, actions = actions) }
         },
         bottomBar = {
-            account?.let { ShellBottomBar(account = it, navigator = navigator, currentKey = currentKey) }
+            account?.let { signedIn ->
+                ShellBottomBar(
+                    account = signedIn,
+                    navigator = navigator,
+                    currentKey = currentKey,
+                    unread = state.unreadNotifications,
+                )
+            }
         },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) { content() }
@@ -153,12 +170,16 @@ private fun ShellTopBar(
     }
 }
 
-/** The bottom bar: five tabs under a thin line, the one that leads to [currentKey] marked. */
+/**
+ * The bottom bar: five tabs under a thin line, the one that leads to [currentKey] marked
+ * and the notifications tab badged with the [unread] count.
+ */
 @Composable
 private fun ShellBottomBar(
     account: StoredAccount,
     navigator: Navigator,
     currentKey: NavKey,
+    unread: Int,
     modifier: Modifier = Modifier,
 ) {
     val storageKey = account.key.storageKey
@@ -169,6 +190,7 @@ private fun ShellBottomBar(
                 label = R.string.tab_notifications,
                 glyph = Glyph.Notifications,
                 target = Notifications(storageKey),
+                badge = unread,
             ),
             ShellTab(label = R.string.tab_search, glyph = Glyph.Search, target = Search(storageKey)),
             ShellTab(label = R.string.tab_messages, glyph = Glyph.Messages, target = DirectMessages(storageKey)),
@@ -217,17 +239,38 @@ private fun TabButton(
                 .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(
-            painter = painterResource(tab.glyph.drawable),
-            contentDescription = null,
-            modifier = Modifier.size(TAB_ICON_SIZE),
-            tint = if (isCurrent) WiredTheme.colors.borderFocus else WiredTheme.colors.iconIdle,
-        )
+        BadgedBox(badge = { if (tab.badge > 0) UnreadBadge(count = tab.badge) }) {
+            Icon(
+                painter = painterResource(tab.glyph.drawable),
+                contentDescription = null,
+                modifier = Modifier.size(TAB_ICON_SIZE),
+                tint = if (isCurrent) WiredTheme.colors.borderFocus else WiredTheme.colors.iconIdle,
+            )
+        }
         Text(
             text = stringResource(tab.label),
             style = MaterialTheme.typography.labelSmall,
             color = if (isCurrent) WiredTheme.colors.borderFocus else WiredTheme.colors.barForeground,
             maxLines = 1,
+        )
+    }
+}
+
+/** The number [count] of unread items on a tab's icon, read out as such. */
+@Composable
+private fun UnreadBadge(
+    count: Int,
+    modifier: Modifier = Modifier,
+) {
+    val described = pluralStringResource(R.plurals.tab_unread, count, count)
+    Badge(
+        modifier = modifier.clearAndSetSemantics { contentDescription = described },
+        containerColor = WiredTheme.colors.accent,
+        contentColor = WiredTheme.colors.background,
+    ) {
+        Text(
+            text = if (count > MAX_SHOWN) stringResource(R.string.tab_badge_overflow) else count.toString(),
+            style = MaterialTheme.typography.labelSmall,
         )
     }
 }
