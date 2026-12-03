@@ -28,6 +28,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.coil.compose)
+    implementation(libs.compose.ui.text)
     implementation(libs.compose.ui.unit)
 
     testImplementation(projects.core.testing)

@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.component.GlyphButton
 import zone.thewired.droid.core.designsystem.component.PromptHeader
@@ -86,18 +89,14 @@ internal fun ComposeScreen(
                 ReplyRecipients(state = state, onToggle = actions.onToggleRecipient)
             }
             if (state.isSpoilerShown) {
-                OutlinedTextField(
-                    state = actions.fields.spoiler,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.compose_spoiler_hint)) },
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                )
+                SpoilerField(state = actions.fields.spoiler)
             }
             OutlinedTextField(
                 state = actions.fields.text,
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 label = { Text(stringResource(R.string.compose_text_hint)) },
                 textStyle = MaterialTheme.typography.bodyLarge,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = MIN_LINES),
             )
             state.quoteOf?.let { quoted -> QuotedPostPreview(post = quoted, now = now) }
@@ -127,6 +126,21 @@ private fun ComposeTopRow(
         )
         GlyphButton(glyph = Glyph.Close, label = stringResource(R.string.compose_close), onClick = onClose)
     }
+}
+
+/** The one-line field for the content warning, which edits [state]. */
+@Composable
+private fun SpoilerField(
+    state: TextFieldState,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedTextField(
+        state = state,
+        modifier = modifier.fillMaxWidth(),
+        label = { Text(stringResource(R.string.compose_spoiler_hint)) },
+        lineLimits = TextFieldLineLimits.SingleLine,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+    )
 }
 
 /** The heading that says whether this draft is a quote, a reply or a new post. */
