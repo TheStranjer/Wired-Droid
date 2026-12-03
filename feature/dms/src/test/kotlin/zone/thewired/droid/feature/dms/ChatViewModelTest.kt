@@ -298,8 +298,9 @@ class ChatViewModelTest {
         }
 
     @Test
-    fun `opens the address of each kind of link`() =
+    fun `answers each kind of link`() =
         runTest(dispatcher) {
+            session.search.resolveAccount = { Outcome.Success(DmsFixtures.author(id = "9", name = "Lain")) }
             val viewModel = newViewModel()
             val events = collectEvents(viewModel)
             viewModel.onLinkClick(RichLink.Url(url = "https://x.example/p"))
@@ -307,13 +308,68 @@ class ChatViewModelTest {
             viewModel.onLinkClick(RichLink.Hashtag(name = "wired", url = "https://x.example/tags/wired"))
             runCurrent()
             assertEquals(
-                listOf<ChatEvent>(
+                listOf(
                     ChatEvent.OpenUrl("https://x.example/p"),
-                    ChatEvent.OpenUrl("https://x.example/@lain"),
-                    ChatEvent.OpenUrl("https://x.example/tags/wired"),
+                    ChatEvent.OpenHashtag("wired"),
+                    ChatEvent.OpenProfile("9"),
                 ),
                 events,
             )
+            assertEquals(listOf("resolveAccount https://x.example/@lain"), session.search.calls)
+        }
+
+    /** The events a tap on a mention of `https://x.example/@lain` leads to. */
+    private fun TestScope.tapMention(sessions: SessionProvider = SessionProvider { session }): List<ChatEvent> {
+        val viewModel = newViewModel(sessions = sessions)
+        val events = collectEvents(viewModel)
+        viewModel.onLinkClick(RichLink.Mention(url = "https://x.example/@lain", text = "@lain"))
+        runCurrent()
+        return events
+    }
+
+    @Test
+    fun `a mention the server does not know opens its page`() =
+        runTest(dispatcher) {
+            session.search.resolveAccount = { Outcome.Failure(SessionError.NotFound) }
+            assertEquals(listOf<ChatEvent>(ChatEvent.OpenUrl("https://x.example/@lain")), tapMention())
+        }
+
+    @Test
+    fun `a mention that fails to resolve shows the error`() =
+        runTest(dispatcher) {
+            session.search.resolveAccount = { Outcome.Failure(SessionError.Network("down")) }
+            assertEquals(listOf<ChatEvent>(ChatEvent.ShowError(SessionError.Network("down"))), tapMention())
+        }
+
+    @Test
+    fun `a mention without a session shows signed out`() =
+        runTest(dispatcher) {
+            val events = tapMention(sessions = SessionProvider { null })
+            assertEquals(listOf<ChatEvent>(ChatEvent.ShowError(SessionError.Unauthorized)), events)
+        }
+
+    @Test
+    fun `opens the profile of the other account`() =
+        runTest(dispatcher) {
+            val lain = DmsFixtures.author(id = "2", name = "Lain")
+            session.directMessages.chats = {
+                Outcome.Success(Page(listOf(DmsFixtures.chat(id = "c1", participant = lain)), null, null))
+            }
+            val viewModel = newViewModel()
+            val events = collectEvents(viewModel)
+            viewModel.onOpenParticipant()
+            runCurrent()
+            assertEquals(listOf<ChatEvent>(ChatEvent.OpenProfile("2")), events)
+        }
+
+    @Test
+    fun `does nothing for the other account while it is unknown`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel(sessions = SessionProvider { null })
+            val events = collectEvents(viewModel)
+            viewModel.onOpenParticipant()
+            runCurrent()
+            assertEquals(emptyList(), events)
         }
 
     @Test

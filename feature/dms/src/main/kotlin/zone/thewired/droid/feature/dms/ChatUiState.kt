@@ -24,4 +24,6 @@ internal data class ChatActions(
     val onLinkClick: (RichLink) -> Unit,
     /** Opens the file attached to a message. */
     val onOpenAttachment: (MediaAttachment) -> Unit,
+    /** Opens the profile of the other account. */
+    val onOpenParticipant: () -> Unit,
 )

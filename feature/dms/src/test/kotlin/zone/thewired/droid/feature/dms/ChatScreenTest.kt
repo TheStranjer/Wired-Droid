@@ -52,6 +52,7 @@ class ChatScreenTest {
     private var sends = 0
     private val links = mutableListOf<RichLink>()
     private val attachments = mutableListOf<MediaAttachment>()
+    private var participantOpens = 0
 
     private val actions =
         ChatActions(
@@ -59,6 +60,7 @@ class ChatScreenTest {
             onSend = { sends++ },
             onLinkClick = { links += it },
             onOpenAttachment = { attachments += it },
+            onOpenParticipant = { participantOpens++ },
         )
 
     private val newest = DmsFixtures.message(id = "m3", authorId = DmsFixtures.OWN_ID, content = "<p>Mine, newest</p>")
@@ -145,6 +147,13 @@ class ChatScreenTest {
         show(handle = null)
         compose.onNodeWithText("> @user2@example.com").assertDoesNotExist()
         compose.onNodeWithText("Mine, newest").assertIsDisplayed()
+    }
+
+    @Test
+    fun `opens the profile from the header`() {
+        show()
+        compose.onNodeWithText("> @user2@example.com").performClick()
+        assertEquals(1, participantOpens)
     }
 
     @Test

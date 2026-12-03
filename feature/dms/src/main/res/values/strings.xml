@@ -15,4 +15,5 @@
     <string name="dms_message_hint">message</string>
     <string name="dms_send">send</string>
     <string name="dms_failed">that did not work</string>
+    <string name="dms_open_profile">open profile</string>
 </resources>

@@ -10,6 +10,18 @@ public sealed interface ChatEvent {
         val url: String,
     ) : ChatEvent
 
+    /** Open the profile of the account with [accountId]. */
+    public data class OpenProfile(
+        /** The server's id of the account. */
+        val accountId: String,
+    ) : ChatEvent
+
+    /** Open the timeline of the hashtag [name], given without its leading `#`. */
+    public data class OpenHashtag(
+        /** The tag. */
+        val name: String,
+    ) : ChatEvent
+
     /** Tell the reader that something failed. */
     public data class ShowError(
         /** Why it failed. */

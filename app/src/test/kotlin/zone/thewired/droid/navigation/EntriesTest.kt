@@ -110,7 +110,7 @@ class EntriesTest {
                             notificationsEntry(navigator, notificationsFactory)
                             searchEntry(navigator, searchFactory)
                             directMessagesEntry(navigator, messagesFactory)
-                            chatEntry(chatFactory)
+                            chatEntry(navigator, chatFactory)
                             profileEntry(navigator, profileFactory)
                             editProfileEntry(navigator, profileFactory)
                             threadEntry(navigator, threadFactory)

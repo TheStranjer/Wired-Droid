@@ -134,7 +134,7 @@ private fun ShellNavigation(
                     notificationsEntry(navigator, dependencies.notificationsViewModelFactory)
                     searchEntry(navigator, dependencies.searchViewModelFactory)
                     directMessagesEntry(navigator, dependencies.messagesViewModelFactory)
-                    chatEntry(dependencies.chatViewModelFactory)
+                    chatEntry(navigator, dependencies.chatViewModelFactory)
                     profileEntry(navigator, dependencies.profileViewModelFactory)
                     editProfileEntry(navigator, dependencies.profileViewModelFactory)
                     threadEntry(navigator, dependencies.threadViewModelFactory)

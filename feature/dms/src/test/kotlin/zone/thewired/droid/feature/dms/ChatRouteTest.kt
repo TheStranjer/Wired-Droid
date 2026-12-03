@@ -44,6 +44,8 @@ class ChatRouteTest {
     private val key = SampleData.accountKey()
     private val session = FakeAccountSession(account = key)
     private val opened = mutableListOf<String>()
+    private val profiles = mutableListOf<String>()
+    private val tags = mutableListOf<String>()
     private val hubScope = CoroutineScope(SupervisorJob())
 
     @After
@@ -81,6 +83,7 @@ class ChatRouteTest {
                     ChatRoute(
                         account = key.storageKey,
                         chatId = "c1",
+                        navigation = ChatNavigation(onOpenProfile = { profiles += it }, onOpenHashtag = { tags += it }),
                         viewModelFactory = viewModelFactory { initializer { viewModel } },
                     )
                 }
@@ -97,6 +100,16 @@ class ChatRouteTest {
         compose.waitUntilAtLeastOneExists(hasText("> @user2@example.com"), timeoutMillis = WAIT_MILLIS)
         compose.onNodeWithText("Hello chat").assertIsDisplayed()
         compose.onNodeWithContentDescription("send").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `opens the profile of the other account from the header`() {
+        show()
+        compose.waitUntilAtLeastOneExists(hasText("> @user2@example.com"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("> @user2@example.com").performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { profiles.isNotEmpty() }
+        assertEquals(listOf("2"), profiles)
+        assertEquals(emptyList(), tags)
     }
 
     @Test
