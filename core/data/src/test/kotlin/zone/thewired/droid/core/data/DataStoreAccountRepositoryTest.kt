@@ -19,6 +19,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Instant
 
 class DataStoreAccountRepositoryTest {
     @get:Rule
@@ -166,6 +167,54 @@ class DataStoreAccountRepositoryTest {
             val repository = openRepository(accounts)
             assertEquals(emptyList(), repository.accounts.first())
             assertNull(repository.activeAccount.first())
+        }
+
+    @Test
+    fun `updateServer replaces the capabilities and limits and stamps the check`() =
+        runTest {
+            val accounts = openStore("accounts")
+            val repository = openRepository(accounts)
+            repository.add(alice, "token-a")
+            repository.add(bob, "token-b")
+            val capabilities = Capabilities(setOf(Capability.Streaming))
+            val limits = alice.limits.copy(maxCharacters = 5_000)
+            val checkedAt = Instant.fromEpochMilliseconds(1_000)
+            repository.updateServer(
+                key = alice.key,
+                capabilities = capabilities,
+                limits = limits,
+                checkedAt = checkedAt,
+            )
+            val updated = alice.copy(capabilities = capabilities, limits = limits, serverCheckedAt = checkedAt)
+            assertEquals(listOf(updated, bob), openRepository(accounts).accounts.first())
+        }
+
+    @Test
+    fun `updateServer leaves the list alone for an unknown account`() =
+        runTest {
+            val repository = openRepository()
+            repository.add(alice, "token-a")
+            repository.updateServer(
+                key = bob.key,
+                capabilities = Capabilities.NONE,
+                limits = bob.limits,
+                checkedAt = Instant.fromEpochMilliseconds(1_000),
+            )
+            assertEquals(listOf(alice), repository.accounts.first())
+        }
+
+    @Test
+    fun `an account stored without a check time reads as never checked`() =
+        runTest {
+            val accounts = openStore("accounts")
+            accounts.store("[${storedJson(key = alice.key.storageKey, handle = "@user1@example.social")}]")
+            assertNull(
+                openRepository(accounts)
+                    .accounts
+                    .first()
+                    .single()
+                    .serverCheckedAt,
+            )
         }
 
     private fun storedJson(

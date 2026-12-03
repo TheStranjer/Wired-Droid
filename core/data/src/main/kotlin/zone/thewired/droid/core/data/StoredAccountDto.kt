@@ -6,6 +6,7 @@ import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.ServerLimits
+import kotlin.time.Instant
 
 /** The stored form of a [StoredAccount], which the core types cannot be serialized as directly. */
 @Serializable
@@ -22,6 +23,8 @@ internal data class StoredAccountDto(
     val capabilities: List<String> = emptyList(),
     /** The server's limits. */
     val limits: ServerLimitsDto,
+    /** When the server was last detected, in epoch milliseconds, or null. */
+    val serverCheckedAt: Long? = null,
 )
 
 /** The stored form of a [ServerLimits], field by field. */
@@ -50,6 +53,7 @@ internal fun StoredAccount.toDto(): StoredAccountDto =
         avatarUrl = avatarUrl,
         capabilities = capabilities.toNames(),
         limits = limits.toDto(),
+        serverCheckedAt = serverCheckedAt?.toEpochMilliseconds(),
     )
 
 /**
@@ -66,6 +70,7 @@ internal fun StoredAccountDto.toAccount(): StoredAccount? {
         avatarUrl = avatarUrl,
         capabilities = capabilities.toCapabilities(),
         limits = limits.toLimits(),
+        serverCheckedAt = serverCheckedAt?.let { Instant.fromEpochMilliseconds(it) },
     )
 }
 

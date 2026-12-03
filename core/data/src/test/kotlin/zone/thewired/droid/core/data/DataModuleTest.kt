@@ -22,6 +22,7 @@ import zone.thewired.droid.core.protocol.ProtocolRegistry
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 
 @RunWith(AndroidJUnit4::class)
 class DataModuleTest {
@@ -40,7 +41,9 @@ class DataModuleTest {
                         File(folder.root, "settings.preferences_pb")
                     },
                 )
-            val repository = DataModule.accountRepository(dataStore, tokens, settings)
+            val stored = DataModule.dataStoreAccountRepository(dataStore, tokens, settings)
+            val repository = DataModule.accountRepository(stored)
+            assertSame<Any>(repository, DataModule.accountServerUpdates(stored))
             val provider = DataModule.sessionProvider(ProtocolRegistry(setOf(FakeAdapter())), tokens, repository)
             val alice = account("1")
             repository.add(alice, "token-a")

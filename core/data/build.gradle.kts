@@ -10,6 +10,7 @@ android {
 
 dependencies {
     api(projects.core.datastore)
+    api(projects.core.logging)
     api(projects.core.model)
     api(projects.core.protocol)
     api(libs.androidx.paging.common)

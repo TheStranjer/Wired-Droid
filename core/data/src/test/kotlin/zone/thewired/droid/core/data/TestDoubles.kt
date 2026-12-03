@@ -89,6 +89,11 @@ internal object TestDoubles {
         }
 
         override suspend fun setActive(key: AccountKey) = Unit
+
+        /** Puts [account] in the place of the stored account with the same key. */
+        fun replace(account: StoredAccount) {
+            list.value = list.value.map { if (it.key == account.key) account else it }
+        }
     }
 
     /** An adapter for the protocol [name] that opens fake sessions and counts them. */
@@ -98,6 +103,8 @@ internal object TestDoubles {
         var opened = 0
         var lastCapabilities: Capabilities? = null
         var lastToken: String? = null
+        var detected: Detection? = null
+        var detections = 0
 
         override val id = ProtocolId(name)
 
@@ -114,8 +121,10 @@ internal object TestDoubles {
                 ): Outcome<SignedIn> = Outcome.Failure(SessionError.Unauthorized)
             }
 
-        override suspend fun detect(server: ServerAddress): Detection =
-            Detection.Unsupported(id, UnsupportedReason.Unreachable(server.host))
+        override suspend fun detect(server: ServerAddress): Detection {
+            detections += 1
+            return detected ?: Detection.Unsupported(id, UnsupportedReason.Unreachable(server.host))
+        }
 
         override fun openSession(
             account: AccountKey,

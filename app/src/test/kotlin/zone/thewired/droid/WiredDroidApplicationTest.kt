@@ -9,6 +9,7 @@ import dagger.hilt.android.EntryPointAccessors
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import zone.thewired.droid.di.PushEntryPoint
+import zone.thewired.droid.di.ServerRefreshEntryPoint
 import zone.thewired.droid.di.SettingsSyncEntryPoint
 import kotlin.test.Test
 import kotlin.test.assertIs
@@ -27,6 +28,14 @@ class WiredDroidApplicationTest {
         val application = ApplicationProvider.getApplicationContext<Context>()
         val sync = EntryPointAccessors.fromApplication(application, SettingsSyncEntryPoint::class.java).settingsSync()
         assertTrue(sync.isStarted)
+    }
+
+    @Test
+    fun `starting the application starts the server refresh`() {
+        val application = ApplicationProvider.getApplicationContext<Context>()
+        val refresh =
+            EntryPointAccessors.fromApplication(application, ServerRefreshEntryPoint::class.java).serverRefresh()
+        assertTrue(refresh.isStarted)
     }
 
     @Test

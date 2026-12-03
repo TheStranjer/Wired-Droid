@@ -4,6 +4,7 @@ import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.ServerLimits
+import kotlin.time.Instant
 
 /** A signed-in account as the app remembers it; its token is kept apart, in the token store. */
 public data class StoredAccount(
@@ -19,4 +20,6 @@ public data class StoredAccount(
     val capabilities: Capabilities,
     /** The limits the account's server puts on what the composer may send. */
     val limits: ServerLimits,
+    /** When the server's capabilities and limits were last detected, or null when only sign-in detected them. */
+    val serverCheckedAt: Instant? = null,
 )

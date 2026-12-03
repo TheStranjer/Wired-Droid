@@ -37,14 +37,22 @@ internal object DataModule {
         @ApplicationContext context: Context,
     ): DataStore<Preferences> = PreferenceDataStoreFactory.create { context.preferencesDataStoreFile(ACCOUNTS_FILE) }
 
-    /** The repository every feature lists and changes the accounts through. */
+    /** The repository that keeps the accounts in the DataStore file; the one instance behind both interfaces. */
     @Provides
     @Singleton
-    fun accountRepository(
+    fun dataStoreAccountRepository(
         @AccountPreferences dataStore: DataStore<Preferences>,
         tokens: TokenStore,
         settings: AppSettingsRepository,
-    ): AccountRepository = DataStoreAccountRepository(dataStore, tokens, settings)
+    ): DataStoreAccountRepository = DataStoreAccountRepository(dataStore, tokens, settings)
+
+    /** The repository every feature lists and changes the accounts through. */
+    @Provides
+    fun accountRepository(repository: DataStoreAccountRepository): AccountRepository = repository
+
+    /** Where server checks store what they found. */
+    @Provides
+    fun accountServerUpdates(repository: DataStoreAccountRepository): AccountServerUpdates = repository
 
     /** The DataStore file that holds the sign-in waiting for the browser. */
     @Provides
