@@ -1,5 +1,7 @@
 package zone.thewired.droid.feature.timeline
 
+import zone.thewired.droid.core.model.EngagementKind
+
 /** Where a timeline can send the reader; the app shell decides what each destination is. */
 public data class TimelineNavigation(
     /** Opens the thread of the post with this id. */
@@ -12,6 +14,8 @@ public data class TimelineNavigation(
     val onCompose: (replyToId: String?) -> Unit,
     /** Opens the composer to quote the post with this id. */
     val onQuote: (postId: String) -> Unit,
+    /** Opens the list of who favourited, boosted, quoted or reacted to the post. */
+    val onOpenEngagement: (postId: String, kind: EngagementKind) -> Unit,
     /** Opens the timeline of this hashtag, given without its leading `#`. */
     val onOpenHashtag: (name: String) -> Unit,
 )
@@ -24,6 +28,7 @@ internal fun TimelineNavigation.handle(event: TimelineEvent): Boolean {
         is TimelineEvent.OpenMedia -> onOpenMedia(event.postId, event.index)
         is TimelineEvent.Reply -> onCompose(event.postId)
         is TimelineEvent.Quote -> onQuote(event.postId)
+        is TimelineEvent.OpenEngagement -> onOpenEngagement(event.postId, event.kind)
         is TimelineEvent.OpenHashtag -> onOpenHashtag(event.name)
         is TimelineEvent.OpenUrl, is TimelineEvent.ShowError -> return false
     }

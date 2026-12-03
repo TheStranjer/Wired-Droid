@@ -22,6 +22,7 @@ import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.paging.SessionErrorException
 import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.logging.LogSink
+import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
@@ -342,6 +343,19 @@ class TimelineViewModelTest {
                     TimelineEvent.Quote("2"),
                     TimelineEvent.OpenMedia("2", 1),
                 ),
+                events,
+            )
+        }
+
+    @Test
+    fun `turns a request for who engaged into an event`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            val events = collectEvents(viewModel)
+            viewModel.onPostAction(second, PostAction.OpenEngagement(EngagementKind.Boosts))
+            runCurrent()
+            assertEquals(
+                listOf<TimelineEvent>(TimelineEvent.OpenEngagement("2", EngagementKind.Boosts)),
                 events,
             )
         }

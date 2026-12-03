@@ -1,5 +1,7 @@
 package zone.thewired.droid.feature.thread
 
+import zone.thewired.droid.core.model.EngagementKind
+
 /** Where a thread can send the reader; the app shell decides what each destination is. */
 public data class ThreadNavigation(
     /** Opens the thread of the post with this id. */
@@ -12,6 +14,8 @@ public data class ThreadNavigation(
     val onReply: (postId: String) -> Unit,
     /** Opens the composer to quote the post with this id. */
     val onQuote: (postId: String) -> Unit,
+    /** Opens the list of who favourited, boosted, quoted or reacted to the post. */
+    val onOpenEngagement: (postId: String, kind: EngagementKind) -> Unit,
     /** Opens the timeline of this hashtag, given without its leading `#`. */
     val onOpenHashtag: (name: String) -> Unit,
 )
@@ -24,6 +28,7 @@ internal fun ThreadNavigation.handle(event: ThreadEvent): Boolean {
         is ThreadEvent.OpenMedia -> onOpenMedia(event.postId, event.index)
         is ThreadEvent.Reply -> onReply(event.postId)
         is ThreadEvent.Quote -> onQuote(event.postId)
+        is ThreadEvent.OpenEngagement -> onOpenEngagement(event.postId, event.kind)
         is ThreadEvent.OpenHashtag -> onOpenHashtag(event.name)
         is ThreadEvent.OpenUrl, is ThreadEvent.ShowError -> return false
     }

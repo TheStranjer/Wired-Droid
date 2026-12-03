@@ -1,5 +1,7 @@
 package zone.thewired.droid.feature.profile
 
+import zone.thewired.droid.core.model.EngagementKind
+
 /** Where a profile can send the reader; the app shell decides what each destination is. */
 public data class ProfileNavigation(
     /** Opens the thread of the post with this id. */
@@ -12,6 +14,8 @@ public data class ProfileNavigation(
     val onCompose: (replyToId: String?) -> Unit,
     /** Opens the composer to quote the post with this id. */
     val onQuote: (postId: String) -> Unit,
+    /** Opens the list of who favourited, boosted, quoted or reacted to the post. */
+    val onOpenEngagement: (postId: String, kind: EngagementKind) -> Unit,
     /** Opens the timeline of this hashtag, given without its leading `#`. */
     val onOpenHashtag: (name: String) -> Unit,
     /** Opens the editor of the signed-in account's own profile. */
@@ -26,6 +30,7 @@ internal fun ProfileNavigation.handle(event: ProfileEvent): Boolean {
         is ProfileEvent.OpenMedia -> onOpenMedia(event.postId, event.index)
         is ProfileEvent.Reply -> onCompose(event.postId)
         is ProfileEvent.Quote -> onQuote(event.postId)
+        is ProfileEvent.OpenEngagement -> onOpenEngagement(event.postId, event.kind)
         is ProfileEvent.OpenHashtag -> onOpenHashtag(event.name)
         is ProfileEvent.EditProfile -> onEditProfile()
         is ProfileEvent.OpenUrl, is ProfileEvent.ShowError -> return false

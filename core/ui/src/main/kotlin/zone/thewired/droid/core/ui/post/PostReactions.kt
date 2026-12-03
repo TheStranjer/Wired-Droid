@@ -1,7 +1,7 @@
 package zone.thewired.droid.core.ui.post
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.CustomEmoji
+import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Reaction
 import zone.thewired.droid.core.ui.R
@@ -43,7 +44,10 @@ private val CHIP_PADDING = 4.dp
 /** The gap between chips. */
 private val CHIP_GAP = 4.dp
 
-/** The emoji reactions of [post] as a scrolling row of small chips; tapping one asks [onAction] to toggle it. */
+/**
+ * The emoji reactions of [post] as a scrolling row of small chips; tapping one asks [onAction] to toggle it,
+ * a long press asks who reacted.
+ */
 @Composable
 internal fun PostReactions(
     post: Post,
@@ -61,7 +65,8 @@ internal fun PostReactions(
 /**
  * One chip, `emoji count`, with an accent border when the signed-in account reacted.
  *
- * The outer row is the touch target: at least 48dp, one screen-reader node, the click action inside it.
+ * The outer row is the touch target: at least 48dp, one screen-reader node, the click and long-click actions
+ * inside it.
  */
 @Composable
 private fun ReactionChip(
@@ -72,10 +77,18 @@ private fun ReactionChip(
     val color = if (reaction.isMine) WiredTheme.colors.accent else WiredTheme.colors.borderIdle
     val description = stringResource(R.string.post_reaction, reaction.emoji, reaction.count)
     val toggle = { onAction(PostAction.ToggleReaction(emoji = reaction.emoji, url = reaction.url)) }
+    val whoLabel = stringResource(R.string.post_reacted_by)
     Row(
         modifier =
             modifier
-                .clickable(role = Role.Button, onClick = toggle)
+                .combinedClickable(
+                    role = Role.Button,
+                    onClickLabel = null,
+                    onLongClickLabel = whoLabel,
+                    onLongClick = { onAction(PostAction.OpenEngagement(kind = EngagementKind.Reactions)) },
+                    onClick = toggle,
+                )
+                // After the click modifier, so the click and long-click actions are kept.
                 .chipSemantics(description = description, isSelected = reaction.isMine)
                 .minimumInteractiveComponentSize(),
         verticalAlignment = Alignment.CenterVertically,

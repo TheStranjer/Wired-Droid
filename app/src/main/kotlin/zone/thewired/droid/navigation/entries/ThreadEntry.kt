@@ -11,6 +11,7 @@ import zone.thewired.droid.R
 import zone.thewired.droid.feature.thread.ThreadNavigation
 import zone.thewired.droid.feature.thread.ThreadRoute
 import zone.thewired.droid.navigation.Compose
+import zone.thewired.droid.navigation.Engagement
 import zone.thewired.droid.navigation.Hashtag
 import zone.thewired.droid.navigation.Media
 import zone.thewired.droid.navigation.Navigator
@@ -49,5 +50,8 @@ internal fun threadNavigation(
         onOpenMedia = { postId, index -> navigator.open(Media(account = account, postId = postId, index = index)) },
         onReply = { postId -> navigator.open(Compose(account = account, replyToId = postId)) },
         onQuote = { postId -> navigator.open(Compose(account = account, quoteId = postId)) },
+        onOpenEngagement = { postId, kind ->
+            navigator.open(Engagement(account = account, postId = postId, kind = kind))
+        },
         onOpenHashtag = { name -> navigator.open(Hashtag(account = account, name = name)) },
     )

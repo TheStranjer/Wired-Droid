@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.thread
 
+import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.protocol.session.SessionError
 
 /** Something the thread's view model asks the screen to do once. */
@@ -34,6 +35,14 @@ public sealed interface ThreadEvent {
     public data class Quote(
         /** The server's id for the post to quote. */
         val postId: String,
+    ) : ThreadEvent
+
+    /** Show who favourited, boosted, quoted or reacted to a post. */
+    public data class OpenEngagement(
+        /** The post. */
+        val postId: String,
+        /** Which list to show. */
+        val kind: EngagementKind,
     ) : ThreadEvent
 
     /** Open a web address outside the app. */

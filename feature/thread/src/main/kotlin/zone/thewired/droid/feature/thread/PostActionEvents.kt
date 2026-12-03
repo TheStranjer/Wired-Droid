@@ -20,6 +20,8 @@ internal fun PostAction.toNavigationEvent(post: Post): ThreadEvent? =
 
         PostAction.Quote -> ThreadEvent.Quote(postId = post.id)
 
+        is PostAction.OpenEngagement -> ThreadEvent.OpenEngagement(postId = post.id, kind = kind)
+
         is PostAction.OpenMedia -> ThreadEvent.OpenMedia(postId = post.id, index = index)
 
         is PostAction.OpenLink -> link.toEvent()

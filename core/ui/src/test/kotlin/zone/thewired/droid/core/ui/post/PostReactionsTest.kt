@@ -1,11 +1,17 @@
 package zone.thewired.droid.core.ui.post
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -13,6 +19,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.model.Reaction
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -53,6 +60,26 @@ class PostReactionsTest {
         compose.onNodeWithContentDescription("wiredcat, 2").performClick()
 
         assertEquals(listOf<PostAction>(PostAction.ToggleReaction(emoji = "wiredcat", url = url)), actions)
+    }
+
+    @Test
+    fun `long pressing a chip asks who reacted instead of toggling`() {
+        show(Reaction(emoji = "👍", url = null, count = 2, isMine = false))
+
+        compose.onNodeWithContentDescription("👍, 2").performTouchInput { longClick() }
+
+        assertEquals(listOf<PostAction>(PostAction.OpenEngagement(EngagementKind.Reactions)), actions)
+    }
+
+    @Test
+    fun `names the long press of a chip for screen readers`() {
+        show(Reaction(emoji = "👍", url = null, count = 2, isMine = false))
+
+        compose.onNodeWithContentDescription("👍, 2").assert(
+            SemanticsMatcher("long click is labelled 'who reacted'") {
+                it.config.getOrNull(SemanticsActions.OnLongClick)?.label == "who reacted"
+            },
+        )
     }
 
     @Test

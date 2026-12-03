@@ -23,6 +23,7 @@ import zone.thewired.droid.core.data.notifications.UnreadNotifications
 import zone.thewired.droid.core.data.paging.SessionErrorException
 import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.logging.LogSink
+import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.model.Notification
 import zone.thewired.droid.core.model.NotificationType
 import zone.thewired.droid.core.protocol.session.Cursor
@@ -342,6 +343,19 @@ class NotificationsViewModelTest {
                     NotificationsEvent.Quote("2"),
                     NotificationsEvent.OpenMedia("2", 1),
                 ),
+                events,
+            )
+        }
+
+    @Test
+    fun `turns a request for who engaged into an event`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            val events = collectEvents(viewModel)
+            viewModel.onPostAction(second, PostAction.OpenEngagement(EngagementKind.Boosts))
+            runCurrent()
+            assertEquals(
+                listOf<NotificationsEvent>(NotificationsEvent.OpenEngagement("2", EngagementKind.Boosts)),
                 events,
             )
         }

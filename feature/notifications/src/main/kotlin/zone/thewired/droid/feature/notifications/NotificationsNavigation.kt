@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.notifications
 
+import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.ui.post.PostAction
 import zone.thewired.droid.core.ui.richtext.RichLink
@@ -16,6 +17,8 @@ public data class NotificationsNavigation(
     val onReply: (postId: String) -> Unit,
     /** Opens the composer to quote the post with this id. */
     val onQuote: (postId: String) -> Unit,
+    /** Opens the list of who favourited, boosted, quoted or reacted to the post. */
+    val onOpenEngagement: (postId: String, kind: EngagementKind) -> Unit,
     /** Opens the timeline of this hashtag, given without its leading `#`. */
     val onOpenHashtag: (name: String) -> Unit,
 )
@@ -28,6 +31,7 @@ internal fun NotificationsNavigation.handle(event: NotificationsEvent): Boolean 
         is NotificationsEvent.OpenMedia -> onOpenMedia(event.postId, event.index)
         is NotificationsEvent.Reply -> onReply(event.postId)
         is NotificationsEvent.Quote -> onQuote(event.postId)
+        is NotificationsEvent.OpenEngagement -> onOpenEngagement(event.postId, event.kind)
         is NotificationsEvent.OpenHashtag -> onOpenHashtag(event.name)
         is NotificationsEvent.OpenUrl, is NotificationsEvent.ShowError -> return false
     }
@@ -49,6 +53,8 @@ internal fun PostAction.toNavigationEvent(post: Post): NotificationsEvent? =
         PostAction.Reply -> NotificationsEvent.Reply(postId = post.id)
 
         PostAction.Quote -> NotificationsEvent.Quote(postId = post.id)
+
+        is PostAction.OpenEngagement -> NotificationsEvent.OpenEngagement(postId = post.id, kind = kind)
 
         is PostAction.OpenMedia -> NotificationsEvent.OpenMedia(postId = post.id, index = index)
 

@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import zone.thewired.droid.core.designsystem.component.GlyphButton
 import zone.thewired.droid.core.designsystem.icon.Glyph
+import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Visibility
 import zone.thewired.droid.core.protocol.Capability
@@ -23,7 +24,8 @@ import zone.thewired.droid.core.ui.emoji.EmojiPickerSheet
 /**
  * The row of icon buttons under a post: reply, boost, quote, favourite, react and bookmark.
  * Boosting is off for posts that are not meant to be passed on; quote shows only for such posts on servers
- * that take quotes, and react only on servers that take reactions.
+ * that take quotes, and react only on servers that take reactions. A long press on boost, quote or favourite
+ * asks who did it.
  */
 @Composable
 internal fun PostActions(
@@ -49,12 +51,16 @@ internal fun PostActions(
             count = post.boostsCount,
             isActive = post.isBoosted,
             enabled = post.isBoostable(),
+            onLongClick = { onAction(PostAction.OpenEngagement(kind = EngagementKind.Boosts)) },
+            longClickLabel = stringResource(R.string.post_who_boosted),
         )
         if (capabilities.has(Capability.QuotePosting) && post.isBoostable()) {
             GlyphButton(
                 glyph = Glyph.Quote,
                 label = stringResource(R.string.post_quote),
                 onClick = { onAction(PostAction.Quote) },
+                onLongClick = { onAction(PostAction.OpenEngagement(kind = EngagementKind.Quotes)) },
+                longClickLabel = stringResource(R.string.post_quoted_by),
             )
         }
         GlyphButton(
@@ -63,6 +69,8 @@ internal fun PostActions(
             onClick = { onAction(PostAction.ToggleFavourite) },
             count = post.favouritesCount,
             isActive = post.isFavourited,
+            onLongClick = { onAction(PostAction.OpenEngagement(kind = EngagementKind.Favourites)) },
+            longClickLabel = stringResource(R.string.post_favourited_by),
         )
         if (capabilities.has(Capability.EmojiReactions)) {
             ReactButton(

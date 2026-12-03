@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.profile
 
+import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.protocol.session.SessionError
 
 /** Something the profile's view model asks the screen to do once. */
@@ -34,6 +35,14 @@ public sealed interface ProfileEvent {
     public data class Quote(
         /** The server's id for the post to quote. */
         val postId: String,
+    ) : ProfileEvent
+
+    /** Show who favourited, boosted, quoted or reacted to a post. */
+    public data class OpenEngagement(
+        /** The post. */
+        val postId: String,
+        /** Which list to show. */
+        val kind: EngagementKind,
     ) : ProfileEvent
 
     /** Open the editor of the signed-in account's own profile. */
