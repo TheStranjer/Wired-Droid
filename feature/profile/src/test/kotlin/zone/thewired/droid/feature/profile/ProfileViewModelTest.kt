@@ -17,6 +17,7 @@ import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.paging.SessionErrorException
 import zone.thewired.droid.core.logging.LogSink
+import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Relationship
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -434,6 +435,16 @@ class ProfileViewModelTest {
                 ),
                 events,
             )
+        }
+
+    @Test
+    fun `turns a request for who engaged into an event`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            val events = collectEvents(viewModel)
+            viewModel.onPostAction(second, PostAction.OpenEngagement(EngagementKind.Boosts))
+            runCurrent()
+            assertEquals(listOf<ProfileEvent>(ProfileEvent.OpenEngagement("2", EngagementKind.Boosts)), events)
         }
 
     @Test

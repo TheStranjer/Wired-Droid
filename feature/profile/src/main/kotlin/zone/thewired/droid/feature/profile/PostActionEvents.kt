@@ -20,6 +20,8 @@ internal fun PostAction.toNavigationEvent(post: Post): ProfileEvent? =
 
         PostAction.Quote -> ProfileEvent.Quote(postId = post.id)
 
+        is PostAction.OpenEngagement -> ProfileEvent.OpenEngagement(postId = post.id, kind = kind)
+
         is PostAction.OpenMedia -> ProfileEvent.OpenMedia(postId = post.id, index = index)
 
         is PostAction.OpenLink -> link.toEvent()

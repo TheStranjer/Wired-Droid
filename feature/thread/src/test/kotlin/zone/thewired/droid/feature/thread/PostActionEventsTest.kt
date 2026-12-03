@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.thread
 
+import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.core.ui.post.PostAction
 import kotlin.test.Test
@@ -33,6 +34,14 @@ class PostActionEventsTest {
         assertEquals(
             ThreadEvent.Quote(postId = "1"),
             PostAction.Quote.toNavigationEvent(SampleData.post("1")),
+        )
+    }
+
+    @Test
+    fun `asking who engaged with a post opens that list`() {
+        assertEquals(
+            ThreadEvent.OpenEngagement(postId = "1", kind = EngagementKind.Reactions),
+            PostAction.OpenEngagement(EngagementKind.Reactions).toNavigationEvent(post),
         )
     }
 }

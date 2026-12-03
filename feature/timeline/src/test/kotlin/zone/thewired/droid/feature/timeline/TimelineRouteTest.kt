@@ -58,6 +58,7 @@ class TimelineRouteTest {
             onOpenMedia = { postId, index -> went += "media $postId $index" },
             onCompose = { went += "compose ${it ?: "new"}" },
             onQuote = { went += "quote $it" },
+            onOpenEngagement = { postId, kind -> went += "engagement $postId $kind" },
             onOpenHashtag = { went += "hashtag $it" },
         )
 

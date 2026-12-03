@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.logging.LogSink
+import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SearchResults
 import zone.thewired.droid.core.protocol.session.SessionError
@@ -428,6 +429,7 @@ class SearchViewModelTest {
             viewModel.onPostAction(post, PostAction.Reply)
             viewModel.onPostAction(post, PostAction.Quote)
             viewModel.onPostAction(post, PostAction.OpenMedia(index = 1))
+            viewModel.onPostAction(post, PostAction.OpenEngagement(EngagementKind.Boosts))
             runCurrent()
             assertEquals(
                 listOf(
@@ -436,6 +438,7 @@ class SearchViewModelTest {
                     SearchEvent.Reply(post.id),
                     SearchEvent.Quote(post.id),
                     SearchEvent.OpenMedia(post.id, 1),
+                    SearchEvent.OpenEngagement(post.id, EngagementKind.Boosts),
                 ),
                 events,
             )

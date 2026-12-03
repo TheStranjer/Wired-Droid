@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.logging.LogSink
+import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.PostThread
@@ -311,6 +312,16 @@ class ThreadViewModelTest {
                 ),
                 events,
             )
+        }
+
+    @Test
+    fun `turns a request for who engaged into an event`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            val events = collectEvents(viewModel)
+            viewModel.onPostAction(reply, PostAction.OpenEngagement(EngagementKind.Boosts))
+            runCurrent()
+            assertEquals(listOf<ThreadEvent>(ThreadEvent.OpenEngagement("3", EngagementKind.Boosts)), events)
         }
 
     @Test

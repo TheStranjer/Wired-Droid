@@ -1,5 +1,7 @@
 package zone.thewired.droid.feature.search
 
+import zone.thewired.droid.core.model.EngagementKind
+
 /** Where the search can send the reader; the app shell decides what each destination is. */
 public data class SearchNavigation(
     /** Opens the thread of the post with this id. */
@@ -12,6 +14,8 @@ public data class SearchNavigation(
     val onCompose: (replyToId: String?) -> Unit,
     /** Opens the composer to quote the post with this id. */
     val onQuote: (postId: String) -> Unit,
+    /** Opens the list of who favourited, boosted, quoted or reacted to the post. */
+    val onOpenEngagement: (postId: String, kind: EngagementKind) -> Unit,
     /** Opens the timeline of this hashtag, given without its leading `#`. */
     val onOpenHashtag: (name: String) -> Unit,
 )
@@ -24,6 +28,7 @@ internal fun SearchNavigation.handle(event: SearchEvent): Boolean {
         is SearchEvent.OpenMedia -> onOpenMedia(event.postId, event.index)
         is SearchEvent.Reply -> onCompose(event.postId)
         is SearchEvent.Quote -> onQuote(event.postId)
+        is SearchEvent.OpenEngagement -> onOpenEngagement(event.postId, event.kind)
         is SearchEvent.OpenHashtag -> onOpenHashtag(event.name)
         is SearchEvent.OpenUrl, is SearchEvent.ShowError -> return false
     }

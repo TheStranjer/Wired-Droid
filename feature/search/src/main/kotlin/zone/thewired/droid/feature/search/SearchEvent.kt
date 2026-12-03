@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.search
 
+import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.protocol.session.SessionError
 
 /** Something the search view model asks the screen to do once. */
@@ -34,6 +35,14 @@ public sealed interface SearchEvent {
     public data class Quote(
         /** The server's id for the post to quote. */
         val postId: String,
+    ) : SearchEvent
+
+    /** Show who favourited, boosted, quoted or reacted to a post. */
+    public data class OpenEngagement(
+        /** The post. */
+        val postId: String,
+        /** Which list to show. */
+        val kind: EngagementKind,
     ) : SearchEvent
 
     /** Open a web address outside the app. */

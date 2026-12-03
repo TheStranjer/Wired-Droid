@@ -58,6 +58,7 @@ class NotificationsRouteTest {
             onOpenMedia = { postId, index -> went += "media $postId $index" },
             onReply = { went += "reply $it" },
             onQuote = { went += "quote $it" },
+            onOpenEngagement = { postId, kind -> went += "engagement $postId $kind" },
             onOpenHashtag = { went += "hashtag $it" },
         )
 

@@ -1,6 +1,7 @@
 package zone.thewired.droid.navigation
 
 import androidx.navigation3.runtime.NavKey
+import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.navigation.entries.searchNavigation
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,5 +53,14 @@ class SearchNavigationsTest {
     fun `opens the composer to quote a post`() {
         navigation.onQuote("p1")
         assertEquals(listOf(start, Compose(account = "account", quoteId = "p1")), backStack)
+    }
+
+    @Test
+    fun `opens who engaged with a post`() {
+        navigation.onOpenEngagement("p1", EngagementKind.Boosts)
+        assertEquals(
+            listOf(start, Engagement(account = "account", postId = "p1", kind = EngagementKind.Boosts)),
+            backStack,
+        )
     }
 }

@@ -126,7 +126,7 @@ public class ThreadViewModel
                 }
 
                 PostAction.OpenThread, is PostAction.OpenQuoted, is PostAction.OpenAuthor, PostAction.Reply,
-                PostAction.Quote,
+                PostAction.Quote, is PostAction.OpenEngagement,
                 is PostAction.OpenMedia, is PostAction.OpenLink,
                 -> {
                     action.toNavigationEvent(post)?.let(::send)

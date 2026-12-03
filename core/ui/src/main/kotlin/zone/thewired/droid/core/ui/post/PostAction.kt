@@ -1,6 +1,7 @@
 package zone.thewired.droid.core.ui.post
 
 import zone.thewired.droid.core.model.Author
+import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.ui.richtext.RichLink
 
 /** Something the reader asked for on a post card; the screen decides what to do about it. */
@@ -41,6 +42,12 @@ public sealed interface PostAction {
         val emoji: String,
         /** The custom emoji's image, or null for a Unicode emoji. */
         val url: String?,
+    ) : PostAction
+
+    /** Show who favourited, boosted, quoted or reacted to the post. */
+    public data class OpenEngagement(
+        /** Which of them to show. */
+        val kind: EngagementKind,
     ) : PostAction
 
     /** Open the media viewer. */

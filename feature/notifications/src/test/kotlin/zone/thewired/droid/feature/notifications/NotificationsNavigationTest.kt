@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.notifications
 
+import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.core.ui.post.PostAction
@@ -19,6 +20,7 @@ class NotificationsNavigationTest {
             onOpenMedia = { postId, index -> went += "media $postId $index" },
             onReply = { went += "reply $it" },
             onQuote = { went += "quote $it" },
+            onOpenEngagement = { postId, kind -> went += "engagement $postId $kind" },
             onOpenHashtag = { went += "hashtag $it" },
         )
 
@@ -70,5 +72,19 @@ class NotificationsNavigationTest {
             NotificationsEvent.Quote(postId = "1"),
             PostAction.Quote.toNavigationEvent(SampleData.post("1")),
         )
+    }
+
+    @Test
+    fun `asking who engaged with a post opens that list`() {
+        assertEquals(
+            NotificationsEvent.OpenEngagement(postId = "1", kind = EngagementKind.Reactions),
+            PostAction.OpenEngagement(EngagementKind.Reactions).toNavigationEvent(SampleData.post("1")),
+        )
+    }
+
+    @Test
+    fun `opens who engaged with a post`() {
+        assertTrue(navigation.handle(NotificationsEvent.OpenEngagement("p1", EngagementKind.Boosts)))
+        assertEquals(listOf("engagement p1 Boosts"), went)
     }
 }

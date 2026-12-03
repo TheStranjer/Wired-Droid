@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.profile
 
+import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.protocol.session.SessionError
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,6 +17,7 @@ class ProfileNavigationTest {
             onOpenMedia = { postId, index -> calls += "media $postId $index" },
             onCompose = { calls += "compose ${it ?: "new"}" },
             onQuote = { calls += "quote $it" },
+            onOpenEngagement = { postId, kind -> calls += "engagement $postId $kind" },
             onOpenHashtag = { calls += "hashtag $it" },
             onEditProfile = { calls += "edit" },
         )
@@ -37,6 +39,12 @@ class ProfileNavigationTest {
             listOf("thread 1", "profile 2", "media 3 4", "compose 5", "quote 9", "hashtag wired", "edit"),
             calls,
         )
+    }
+
+    @Test
+    fun `opens who engaged with a post`() {
+        assertTrue(navigation.handle(ProfileEvent.OpenEngagement("p1", EngagementKind.Boosts)))
+        assertEquals(listOf("engagement p1 Boosts"), calls)
     }
 
     @Test

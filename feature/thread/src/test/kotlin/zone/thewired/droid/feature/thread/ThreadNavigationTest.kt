@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.thread
 
+import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.protocol.session.SessionError
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,6 +17,7 @@ class ThreadNavigationTest {
             onOpenMedia = { postId, index -> went += "media $postId $index" },
             onReply = { went += "reply $it" },
             onQuote = { went += "quote $it" },
+            onOpenEngagement = { postId, kind -> went += "engagement $postId $kind" },
             onOpenHashtag = { went += "hashtag $it" },
         )
 
@@ -32,6 +34,12 @@ class ThreadNavigationTest {
             )
         assertTrue(events.all { navigation.handle(it) })
         assertEquals(listOf("thread 1", "profile 2", "media 3 1", "reply 4", "quote 9", "hashtag wired"), went)
+    }
+
+    @Test
+    fun `opens who engaged with a post`() {
+        assertTrue(navigation.handle(ThreadEvent.OpenEngagement("p1", EngagementKind.Boosts)))
+        assertEquals(listOf("engagement p1 Boosts"), went)
     }
 
     @Test
