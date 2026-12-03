@@ -26,12 +26,19 @@ internal data class NodeInfoDocument(
 
     /** The feature strings in `metadata.features`; empty when absent or not a list of strings. */
     val features: Set<String>
-        get() =
-            (metadata?.get("features") as? JsonArray)
-                .orEmpty()
-                .mapNotNull { (it as? JsonPrimitive)?.takeIf { primitive -> primitive.isString }?.content }
-                .toSet()
+        get() = metadataStrings(key = "features")
+
+    /** The formats posts may be written in, from `metadata.postFormats` (e.g. `text/markdown`); empty when absent. */
+    val postFormats: Set<String>
+        get() = metadataStrings(key = "postFormats")
 }
+
+/** The strings in the list at [key] of the metadata block, skipping anything else; empty when absent. */
+private fun NodeInfoDocument.metadataStrings(key: String): Set<String> =
+    (metadata?.get(key) as? JsonArray)
+        .orEmpty()
+        .mapNotNull { (it as? JsonPrimitive)?.takeIf { primitive -> primitive.isString }?.content }
+        .toSet()
 
 /** The answer of `/.well-known/nodeinfo`: one link per schema version the server serves. */
 @Serializable

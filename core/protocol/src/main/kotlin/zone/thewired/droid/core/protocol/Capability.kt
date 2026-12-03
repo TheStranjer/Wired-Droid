@@ -40,4 +40,7 @@ public enum class Capability {
 
     /** Addressing a reply's recipients alongside its text, so their handles need not be written into it. */
     ExplicitAddressing,
+
+    /** Posts written in Markdown, which the server turns into formatted text. */
+    MarkdownPosts,
 }

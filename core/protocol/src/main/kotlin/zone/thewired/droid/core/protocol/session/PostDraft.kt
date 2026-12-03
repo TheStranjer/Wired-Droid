@@ -28,4 +28,9 @@ public data class PostDraft(
      * written in [text]. Sent only where the server has `Capability.ExplicitAddressing`.
      */
     val addressed: List<Handle> = emptyList(),
+    /**
+     * Whether [text] is Markdown for the server to format. Sent only where the server has
+     * `Capability.MarkdownPosts`.
+     */
+    val isMarkdown: Boolean = false,
 )

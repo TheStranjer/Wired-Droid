@@ -34,15 +34,22 @@ internal object CapabilityMap {
     /** The first Mastodon that accepts quote posts. */
     private val MASTODON_QUOTES = SoftwareVersion(major = 4, minor = 5, patch = 0)
 
+    /** The post format that means Markdown. */
+    private const val MARKDOWN_FORMAT = "text/markdown"
+
     /**
-     * The capabilities of a [family] server at [version] (null when its version
-     * string could not be read, which counts as current) advertising [features].
+     * The capabilities of a [family] server at [version] (null when its version string could not be read,
+     * which counts as current) advertising [features] and accepting posts in [postFormats].
      */
     fun capabilitiesOf(
         family: BackendFamily,
         version: SoftwareVersion?,
         features: Set<String>,
-    ): Capabilities = if (family.isPleromaDialect) pleroma(features) else mastodon(version)
+        postFormats: Set<String> = emptySet(),
+    ): Capabilities {
+        val base = if (family.isPleromaDialect) pleroma(features) else mastodon(version)
+        return if (MARKDOWN_FORMAT in postFormats) Capabilities(base.features + Capability.MarkdownPosts) else base
+    }
 
     private fun pleroma(features: Set<String>): Capabilities =
         Capabilities(features.mapNotNull { PLEROMA_FEATURES[it] }.toSet() + PLEROMA_ALWAYS)
