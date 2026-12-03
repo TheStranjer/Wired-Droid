@@ -145,6 +145,34 @@ class ProfileScreenTest {
     }
 
     @Test
+    fun `opens the account's web page in the browser`() {
+        show(
+            ProfileHeaderState.Loaded(
+                profile = ProfileFixtures.profile().copy(url = "https://x.example/@lain"),
+                relationship = null,
+                isSelf = false,
+                isFollowBusy = false,
+            ),
+        )
+        compose.onRoot().captureRoboImage()
+        compose.onNodeWithContentDescription("open in browser").performClick()
+        assertEquals<List<RichLink>>(listOf(RichLink.Url("https://x.example/@lain")), links)
+    }
+
+    @Test
+    fun `offers no browser button without a web address`() {
+        show(
+            ProfileHeaderState.Loaded(
+                profile = ProfileFixtures.profile().copy(url = null),
+                relationship = null,
+                isSelf = false,
+                isFollowBusy = false,
+            ),
+        )
+        compose.onNodeWithContentDescription("open in browser").assertDoesNotExist()
+    }
+
+    @Test
     fun `offers to follow an account that is not followed`() {
         show(other())
         compose.onNodeWithContentDescription("follow").assertIsDisplayed().performClick()
