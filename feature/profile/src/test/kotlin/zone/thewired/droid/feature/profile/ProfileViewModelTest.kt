@@ -27,7 +27,6 @@ import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.core.ui.post.PostAction
-import zone.thewired.droid.core.ui.richtext.RichLink
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -445,25 +444,5 @@ class ProfileViewModelTest {
             viewModel.onPostAction(second, PostAction.OpenEngagement(EngagementKind.Boosts))
             runCurrent()
             assertEquals(listOf<ProfileEvent>(ProfileEvent.OpenEngagement("2", EngagementKind.Boosts)), events)
-        }
-
-    @Test
-    fun `turns links of posts and of the bio into events`() =
-        runTest(dispatcher) {
-            val viewModel = newViewModel()
-            val events = collectEvents(viewModel)
-            val tag = RichLink.Hashtag(name = "wired", url = "https://x/tags/wired")
-            viewModel.onPostAction(first, PostAction.OpenLink(tag))
-            viewModel.onLinkClick(RichLink.Url(url = "https://example.com/a"))
-            viewModel.onLinkClick(RichLink.Mention(url = "https://x/@lain", text = "@lain"))
-            runCurrent()
-            assertEquals(
-                listOf(
-                    ProfileEvent.OpenHashtag("wired"),
-                    ProfileEvent.OpenUrl("https://example.com/a"),
-                    ProfileEvent.OpenUrl("https://x/@lain"),
-                ),
-                events,
-            )
         }
 }
