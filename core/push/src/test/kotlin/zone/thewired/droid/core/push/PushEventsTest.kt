@@ -1,15 +1,22 @@
 package zone.thewired.droid.core.push
 
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
+import org.junit.runner.RunWith
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.PushNotice
 import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.push.PushTestDoubles.CountingKeepAwake
 import zone.thewired.droid.core.push.PushTestDoubles.Harness
+import zone.thewired.droid.core.push.PushTestDoubles.MemoryMarks
+import zone.thewired.droid.core.push.PushTestDoubles.page
 import zone.thewired.droid.core.testing.FailureDiagnostics
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,6 +26,7 @@ import kotlin.test.assertTrue
 private const val URL = "https://push.example/1"
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(AndroidJUnit4::class)
 class PushEventsTest {
     /** Prints what was going on when a test fails. */
     @get:Rule
@@ -35,18 +43,27 @@ class PushEventsTest {
         val account = harness.addAccount("1")
         val instance = account.key.storageKey
         val push = harness.sessions.getValue(account.key).push
+        val notifications = harness.sessions.getValue(account.key).notifications
+        val keepAwake = CountingKeepAwake()
+        private val sessions = SessionProvider { key -> harness.sessions[key] }
         val events =
             PushEvents(
                 registrar = harness.registrar,
-                sessions = SessionProvider { key -> harness.sessions[key] },
-                notifier = { notice -> shown += notice },
+                sessions = sessions,
+                catchUp =
+                    PushCatchUp(
+                        sessions = sessions,
+                        marks = MemoryMarks(),
+                        text = PushNoticeText(ApplicationProvider.getApplicationContext<Application>()),
+                        notifier = { notice -> shown += notice },
+                        log = diagnostics.log,
+                    ),
+                keepAwake = keepAwake,
                 scope = test.backgroundScope,
                 log = diagnostics.log,
             )
         val status get() = harness.registrar.status.value
     }
-
-    private val notice = PushNotice(notificationId = "1", type = "mention", title = "t", body = "b")
 
     @Test
     fun `a new endpoint with keys is subscribed`() =
@@ -87,27 +104,35 @@ class PushEventsTest {
         }
 
     @Test
-    fun `a message that decodes is shown once`() =
+    fun `a message fetches the account's notifications and shows the new one`() =
         runTest {
             val setup = Setup(this)
-            setup.push.decode = { notice }
+            setup.notifications.notifications = { page("7") }
 
-            setup.events.onMessage("payload".encodeToByteArray(), setup.instance)
+            setup.events.onMessage("ciphertext".encodeToByteArray(), setup.instance)
+            // The processor must be held before the connector gets control back.
+            assertEquals(1, setup.keepAwake.acquired)
+            assertEquals(0, setup.keepAwake.released)
             runCurrent()
 
-            assertEquals(listOf(notice), shown)
-            assertEquals(listOf("decode payload"), setup.push.calls)
+            assertEquals(listOf("notifications null"), setup.notifications.calls)
+            assertEquals(listOf<String?>("7"), shown.map { it.notificationId })
+            assertEquals(1, setup.keepAwake.acquired)
+            assertEquals(1, setup.keepAwake.released)
         }
 
     @Test
-    fun `a message that does not decode shows nothing`() =
+    fun `a message whose fetch fails still lets the processor sleep`() =
         runTest {
             val setup = Setup(this)
+            setup.notifications.notifications = { Outcome.Failure(SessionError.Unauthorized) }
 
-            setup.events.onMessage("payload".encodeToByteArray(), setup.instance)
+            setup.events.onMessage("ciphertext".encodeToByteArray(), setup.instance)
             runCurrent()
 
             assertTrue(shown.isEmpty())
+            assertEquals(1, setup.keepAwake.acquired)
+            assertEquals(1, setup.keepAwake.released)
         }
 
     @Test
@@ -146,6 +171,7 @@ class PushEventsTest {
 
             assertTrue(setup.push.calls.isEmpty())
             assertTrue(shown.isEmpty())
+            assertEquals(0, setup.keepAwake.acquired)
             assertEquals(PushStatus.Off, setup.status)
         }
 

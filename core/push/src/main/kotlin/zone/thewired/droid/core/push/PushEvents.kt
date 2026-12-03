@@ -16,8 +16,9 @@ private const val LOG_TAG = "PushEvents"
 
 /**
  * Handles what the UnifiedPush distributor reports (decision 14): new endpoints are subscribed
- * with the account's server, messages are decoded and shown, and failures reach the registrar.
- * The instance of every event is the storage key of an account.
+ * with the account's server, every message makes the account's new notifications be fetched and
+ * shown, and failures reach the registrar. The instance of every event is the storage key of an
+ * account.
  */
 public class PushEvents
     @Inject
@@ -26,8 +27,10 @@ public class PushEvents
         private val registrar: PushRegistrar,
         /** Opens the session of an account. */
         private val sessions: SessionProvider,
-        /** Shows the notices that arrive. */
-        private val notifier: PushNotifier,
+        /** Shows the notifications a message announces. */
+        private val catchUp: PushCatchUp,
+        /** Holds the processor awake until a message is handled. */
+        private val keepAwake: KeepAwake,
         /** The scope the work runs in. */
         @param:ApplicationScope private val scope: CoroutineScope,
         /** Receives the breadcrumbs. */
@@ -51,19 +54,23 @@ public class PushEvents
             }
         }
 
-        /** Decodes the push message [content] for the account [instance] and shows it. */
+        /**
+         * Takes the push message [content] as a sign that the account [instance] has news, and shows
+         * it. The content is not read: several servers encrypt it in a way the connector cannot undo.
+         */
         public fun onMessage(
             content: ByteArray,
             instance: String,
         ) {
             val key = AccountKey.parse(instance) ?: return
+            // Before launching: the connector lets go of its own wake lock when this call returns.
+            keepAwake.acquire()
+            debug("message arrived (${content.size} bytes)")
             scope.launch {
-                val notice = sessions.session(key)?.run { push.decode(content.decodeToString()) }
-                if (notice == null) {
-                    debug("message not for this app")
-                } else {
-                    debug("notice arrived")
-                    notifier.show(notice)
+                try {
+                    catchUp.catchUp(key)
+                } finally {
+                    keepAwake.release()
                 }
             }
         }

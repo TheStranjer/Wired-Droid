@@ -9,14 +9,21 @@ import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.datastore.AppSettingsRepository
+import zone.thewired.droid.core.datastore.PushMarkStore
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Handle
+import zone.thewired.droid.core.model.Notification
+import zone.thewired.droid.core.model.NotificationType
 import zone.thewired.droid.core.model.ProtocolId
 import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.ServerLimits
+import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.testing.FakeAccountSession
+import zone.thewired.droid.core.testing.SampleData
+import kotlin.time.Instant
 
 /** Fakes and samples of the push tests. */
 internal object PushTestDoubles {
@@ -60,6 +67,53 @@ internal object PushTestDoubles {
             state.value = transform(state.value)
         }
     }
+
+    /** The push marks held in memory. */
+    class MemoryMarks : PushMarkStore {
+        val marks: MutableMap<String, String> = mutableMapOf()
+
+        override suspend fun lastShown(account: String): String? = marks[account]
+
+        override suspend fun setLastShown(
+            account: String,
+            notificationId: String,
+        ) {
+            marks[account] = notificationId
+        }
+
+        override suspend fun forget(account: String) {
+            marks -= account
+        }
+    }
+
+    /** A [KeepAwake] that counts its calls. */
+    class CountingKeepAwake : KeepAwake {
+        var acquired: Int = 0
+        var released: Int = 0
+
+        override fun acquire() {
+            acquired++
+        }
+
+        override fun release() {
+            released++
+        }
+    }
+
+    /** A mention with the server id [id]. */
+    fun notification(id: String): Notification =
+        Notification(
+            id = id,
+            type = NotificationType.Mention,
+            createdAt = Instant.fromEpochSeconds(0),
+            account = SampleData.author(),
+            post = SampleData.post(),
+            reaction = null,
+        )
+
+    /** A successful fetch of notifications with [ids], newest first. */
+    fun page(vararg ids: String): Outcome<Page<Notification>> =
+        Outcome.Success(Page(items = ids.map(::notification), next = null, previous = null))
 
     /** An account list held in memory; the active account is always the first. */
     class MemoryAccounts : AccountRepository {
