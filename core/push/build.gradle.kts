@@ -11,6 +11,7 @@ dependencies {
     api(projects.core.data)
     api(projects.core.datastore)
     api(projects.core.logging)
+    api(projects.core.model)
     api(projects.core.protocol)
     api(libs.kotlinx.coroutines.core)
     api(libs.unifiedpush.connector) {
@@ -19,7 +20,7 @@ dependencies {
     }
 
     implementation(libs.androidx.core)
-    implementation(projects.core.model)
+    implementation(projects.core.richtext)
 
     testImplementation(projects.core.testing)
     testImplementation(libs.androidx.test.core)

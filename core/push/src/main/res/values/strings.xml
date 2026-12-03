@@ -5,4 +5,16 @@
 -->
 <resources>
     <string name="push_channel_name">notifications</string>
+    <string name="push_mention">%1$s mentioned you</string>
+    <string name="push_boost">%1$s boosted your post</string>
+    <string name="push_favourite">%1$s favourited your post</string>
+    <string name="push_reaction">%1$s reacted %2$s to your post</string>
+    <string name="push_poll">A poll has ended</string>
+    <string name="push_edit">%1$s edited a post</string>
+    <string name="push_post">%1$s posted</string>
+    <string name="push_follow">%1$s followed you</string>
+    <string name="push_follow_request">%1$s wants to follow you</string>
+    <string name="push_quote">%1$s quoted your post</string>
+    <string name="push_chat">%1$s sent you a chat message</string>
+    <string name="push_other">New notification from %1$s</string>
 </resources>
