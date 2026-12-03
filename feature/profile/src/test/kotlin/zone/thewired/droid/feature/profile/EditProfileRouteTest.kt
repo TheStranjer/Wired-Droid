@@ -32,6 +32,7 @@ import zone.thewired.droid.core.protocol.session.ProfileEdit
 import zone.thewired.droid.core.protocol.session.ProfileFieldEdit
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.feature.profile.ProfileFixtures.FakeImageReader
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
