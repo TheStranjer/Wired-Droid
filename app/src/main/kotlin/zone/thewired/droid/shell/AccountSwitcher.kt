@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import zone.thewired.droid.R
+import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.navigation.Navigator
 import zone.thewired.droid.navigation.Settings
@@ -24,25 +25,25 @@ private const val OTHER_MARK = "  "
 
 /**
  * The menu behind the top bar: one row per account with the active one marked,
- * then adding an account, signing the active one out and the settings.
+ * then adding an account, signing the active one out (after asking) and the settings.
  */
 @Composable
 fun AccountSwitcher(
     state: ShellUiState,
     navigator: Navigator,
     actions: AccountActions,
-    isOpen: Boolean,
-    onDismiss: () -> Unit,
+    menu: SwitcherMenu,
+    onSignOutRequest: (StoredAccount) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    DropdownMenu(expanded = isOpen, onDismissRequest = onDismiss, modifier = modifier) {
+    DropdownMenu(expanded = menu.isOpen, onDismissRequest = menu.onDismiss, modifier = modifier) {
         state.accounts.forEach { account ->
             val isCurrent = account.key == state.active?.key
             SwitcherItem(
                 text = "${if (isCurrent) CURRENT_MARK else OTHER_MARK}${account.handle}",
                 isSelected = isCurrent,
                 onClick = {
-                    onDismiss()
+                    menu.onDismiss()
                     actions.onSwitchAccount(account.key)
                 },
             )
@@ -51,7 +52,7 @@ fun AccountSwitcher(
         SwitcherItem(
             text = stringResource(R.string.account_add),
             onClick = {
-                onDismiss()
+                menu.onDismiss()
                 navigator.open(SignIn)
             },
         )
@@ -59,15 +60,15 @@ fun AccountSwitcher(
             SwitcherItem(
                 text = stringResource(R.string.account_sign_out),
                 onClick = {
-                    onDismiss()
-                    actions.onSignOut(active.key)
+                    menu.onDismiss()
+                    onSignOutRequest(active)
                 },
             )
         }
         SwitcherItem(
             text = stringResource(R.string.settings_title),
             onClick = {
-                onDismiss()
+                menu.onDismiss()
                 navigator.open(Settings)
             },
         )

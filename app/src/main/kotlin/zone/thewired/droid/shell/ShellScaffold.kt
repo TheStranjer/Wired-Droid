@@ -135,6 +135,7 @@ private fun ShellTopBar(
     modifier: Modifier = Modifier,
 ) {
     var isOpen by remember { mutableStateOf(false) }
+    var confirming by remember { mutableStateOf<StoredAccount?>(null) }
     Box(
         modifier =
             modifier
@@ -164,9 +165,19 @@ private fun ShellTopBar(
             state = state,
             navigator = navigator,
             actions = actions,
-            isOpen = isOpen,
-            onDismiss = { isOpen = false },
+            menu = SwitcherMenu(isOpen = isOpen, onDismiss = { isOpen = false }),
+            onSignOutRequest = { confirming = it },
         )
+        confirming?.let { gone ->
+            SignOutDialog(
+                account = gone,
+                onConfirm = {
+                    confirming = null
+                    actions.onSignOut(gone.key)
+                },
+                onDismiss = { confirming = null },
+            )
+        }
     }
 }
 

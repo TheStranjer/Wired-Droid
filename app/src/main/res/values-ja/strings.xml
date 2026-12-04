@@ -15,6 +15,9 @@
     <string name="settings_title">設定</string>
     <string name="share_scrobble">Wired Droidでscrobbleする</string>
     <string name="sign_in_title">サインイン</string>
+    <string name="sign_out_confirm_body">%1$s はこの端末とそのサーバーからサインアウトされます。いつでも再びサインインできます。</string>
+    <string name="sign_out_confirm_cancel">サインアウトを中止</string>
+    <string name="sign_out_confirm_title">サインアウトしますか？</string>
     <string name="tab_home">ホーム</string>
     <string name="tab_me">私</string>
     <string name="tab_messages">ダイレクトメッセージ（DM）</string>
