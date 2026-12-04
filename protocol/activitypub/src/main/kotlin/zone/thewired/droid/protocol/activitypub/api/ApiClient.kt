@@ -67,13 +67,18 @@ internal class ApiClient(
     /** Called once for every answer that refuses the token (HTTP 401). */
     private val onUnauthorized: () -> Unit = {},
 ) {
-    /** Reads [path] with the query parameters [query] and decodes the answer as a [T]. */
+    /**
+     * Reads [path] with the query parameters [query] and [repeated], each name sent once per value, as `types[]`
+     * needs, and decodes the answer as a [T].
+     */
     suspend inline fun <reified T : Any> get(
         path: String,
         query: Map<String, String> = emptyMap(),
+        repeated: Map<String, List<String>> = emptyMap(),
     ): Outcome<Response<T>> =
         execute(method = HttpMethod.Get, path = path, decode = { decodeBody<T>(it) }) {
             query.forEach { (name, value) -> url.parameters.append(name = name, value = value) }
+            repeated.forEach { (name, values) -> url.parameters.appendAll(name = name, values = values) }
         }
 
     /** Posts [form] to [path] as a form and decodes the answer as a [T]. */

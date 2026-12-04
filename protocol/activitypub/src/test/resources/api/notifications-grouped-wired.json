@@ -1,0 +1,14 @@
+{
+  "accounts": [
+    {"id": "01a20ed1-133d-74b9-bf55-8b25009c146b", "username": "wanda", "acct": "wanda"},
+    {"id": "01a20ed0-e770-77c3-adda-0f42e7f71535", "username": "locky", "acct": "locky"}
+  ],
+  "statuses": [
+    {"id": "01a2334a-08f7-738f-845f-0b8acc6d121d", "created_at": "2026-12-01T20:26:59.000Z", "content": "<p>hey</p>", "account": {"id": "01a20ed1-133d-74b9-bf55-8b25009c146b", "username": "wanda", "acct": "wanda"}},
+    {"id": "01a22047-1808-74da-a197-5af4681606fc", "created_at": "2026-11-28T04:00:00.000Z", "content": "<p>vote</p>", "account": {"id": "01a20ed0-e770-77c3-adda-0f42e7f71535", "username": "locky", "acct": "locky"}}
+  ],
+  "notification_groups": [
+    {"group_key": "ungrouped-01a2334a-0952-7728-88f4-e9bb504d8023", "notifications_count": 1, "type": "mention", "most_recent_notification_id": "01a2334a-0952-7728-88f4-e9bb504d8023", "page_min_id": "01a2334a-0952-7728-88f4-e9bb504d8023", "page_max_id": "01a2334a-0952-7728-88f4-e9bb504d8023", "latest_page_notification_at": "2026-12-01T20:26:59.794Z", "sample_account_ids": ["01a20ed1-133d-74b9-bf55-8b25009c146b"], "status_id": "01a2334a-08f7-738f-845f-0b8acc6d121d"},
+    {"group_key": "ungrouped-01a2207e-1970-7546-a0a6-087babcbdb18", "notifications_count": 1, "type": "poll", "most_recent_notification_id": "01a2207e-1970-7546-a0a6-087babcbdb18", "page_min_id": "01a2207e-1970-7546-a0a6-087babcbdb18", "page_max_id": "01a2207e-1970-7546-a0a6-087babcbdb18", "latest_page_notification_at": "2026-11-28T04:51:04.688Z", "sample_account_ids": ["01a20ed0-e770-77c3-adda-0f42e7f71535"], "status_id": "01a22047-1808-74da-a197-5af4681606fc"}
+  ]
+}

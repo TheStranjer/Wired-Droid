@@ -1,0 +1,17 @@
+{
+  "accounts": [
+    {"id": "117696527868748265", "username": "follower3", "acct": "follower3"},
+    {"id": "117696527843033379", "username": "follower2", "acct": "follower2"},
+    {"id": "117696527794564227", "username": "follower1", "acct": "follower1"},
+    {"id": "117680306849453008", "username": "carol", "acct": "carol@pleroma.test"},
+    {"id": "117672891450114950", "username": "dave", "acct": "dave"}
+  ],
+  "statuses": [
+    {"id": "117675801383431127", "created_at": "2026-11-26T01:40:00.000Z", "content": "<p>boost me</p>", "account": {"id": "117672931694936682", "username": "bob2", "acct": "bob2"}}
+  ],
+  "notification_groups": [
+    {"group_key": "follow-498862", "notifications_count": 3, "type": "follow", "most_recent_notification_id": 69, "page_min_id": "67", "page_max_id": "69", "latest_page_notification_at": "2026-11-28T22:54:52.456Z", "sample_account_ids": ["117696527868748265", "117696527843033379", "117696527794564227"]},
+    {"group_key": "follow-498794", "notifications_count": 1, "type": "follow", "most_recent_notification_id": 56, "page_min_id": "56", "page_max_id": "56", "latest_page_notification_at": "2026-11-26T05:25:28.799Z", "sample_account_ids": ["117680306849453008"]},
+    {"group_key": "reblog-117675801383431127-498784", "notifications_count": 1, "type": "reblog", "most_recent_notification_id": 40, "page_min_id": "40", "page_max_id": "40", "latest_page_notification_at": "2026-11-26T01:45:31.575Z", "sample_account_ids": ["117672891450114950"], "status_id": "117675801383431127"}
+  ]
+}
