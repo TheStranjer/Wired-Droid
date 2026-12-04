@@ -24,6 +24,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ActivityPubTimelinesTest {
     private val home = Fixtures.read("api/timeline-home.json")
@@ -137,6 +138,39 @@ class ActivityPubTimelinesTest {
                 Outcome.Failure(SessionError.Server(status = 500, message = "Down for maintenance")),
                 timelines.timeline(TimelineKind.Home, cursor = null),
             )
+        }
+
+    @Test
+    fun `post reads one status and maps it, for every server family`() =
+        runTest {
+            listOf("api/status-plain.json", "api/status-reactions.json", "api/quote-wired.json").forEach { fixture ->
+                val (mock, timelines) = timelines("/api/v1/statuses/1", MockAnswer(body = Fixtures.read(fixture)))
+                val outcome = timelines.post("1")
+                val expected = ApiJson.decodeFromString<StatusEntity>(Fixtures.read(fixture)).toPost(SAMPLE_HOST)
+                assertEquals(Outcome.Success(expected), outcome, fixture)
+                assertEquals(1, mock.requests.size, fixture)
+                assertEquals("/api/v1/statuses/1", mock.path(), fixture)
+                val post = assertIs<Outcome.Success<Post>>(outcome).value
+                assertTrue(post.id.isNotBlank(), fixture)
+                assertTrue(post.content.isNotBlank(), fixture)
+            }
+        }
+
+    @Test
+    fun `post url-encodes the id in the path`() =
+        runTest {
+            val path = "/api/v1/statuses/caf%C3%A9%201"
+            val (mock, timelines) = timelines(path, MockAnswer(body = Fixtures.read("api/status-plain.json")))
+            assertIs<Outcome.Success<Post>>(timelines.post("café 1"))
+            assertEquals(path, mock.path())
+        }
+
+    @Test
+    fun `post passes a failure through`() =
+        runTest {
+            val missing = MockAnswer(body = "", status = HttpStatusCode.NotFound)
+            val (_, timelines) = timelines("/api/v1/statuses/1", missing)
+            assertEquals(Outcome.Failure(SessionError.NotFound), timelines.post("1"))
         }
 
     @Test

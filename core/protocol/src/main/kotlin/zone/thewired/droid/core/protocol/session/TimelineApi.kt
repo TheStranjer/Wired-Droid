@@ -12,6 +12,9 @@ public interface TimelineApi {
         cursor: Cursor?,
     ): Outcome<Page<Post>>
 
+    /** The post [postId] on its own, without the conversation around it. */
+    public suspend fun post(postId: String): Outcome<Post>
+
     /** The post [postId] with its ancestors and descendants. */
     public suspend fun thread(postId: String): Outcome<PostThread>
 }

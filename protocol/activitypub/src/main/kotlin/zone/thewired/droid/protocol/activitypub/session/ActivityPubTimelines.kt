@@ -40,8 +40,11 @@ internal class ActivityPubTimelines(
             .get<List<StatusEntity>>(path = kind.path(), query = kind.query().withCursor(cursor))
             .map { it.toPage(localHost) }
 
+    override suspend fun post(postId: String): Outcome<Post> =
+        api.get<StatusEntity>(path = statusPath(postId)).map { it.body.toPost(localHost) }
+
     override suspend fun thread(postId: String): Outcome<PostThread> {
-        val path = "/api/v1/statuses/${postId.encodeURLPathPart()}"
+        val path = statusPath(postId)
         return when (val focus = api.get<StatusEntity>(path = path)) {
             is Outcome.Failure -> {
                 focus
@@ -76,3 +79,6 @@ private fun TimelineKind.query(): Map<String, String> =
 /** This answer as a page of posts, with the paging cursors the server sent. */
 private fun Response<List<StatusEntity>>.toPage(localHost: String): Page<Post> =
     Page(items = body.map { it.toPost(localHost) }, next = next, previous = previous)
+
+/** The API path of the status [postId]. */
+private fun statusPath(postId: String): String = "/api/v1/statuses/${postId.encodeURLPathPart()}"

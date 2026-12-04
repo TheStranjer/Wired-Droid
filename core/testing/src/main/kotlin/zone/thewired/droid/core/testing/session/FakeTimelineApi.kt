@@ -17,6 +17,9 @@ public class FakeTimelineApi : TimelineApi {
     /** The answer to [timeline]. */
     public var timeline: suspend (TimelineKind, Cursor?) -> Outcome<Page<Post>> = { _, _ -> UNSUPPORTED }
 
+    /** The answer to [post]. */
+    public var post: suspend (String) -> Outcome<Post> = { UNSUPPORTED }
+
     /** The answer to [thread]. */
     public var thread: suspend (String) -> Outcome<PostThread> = { UNSUPPORTED }
 
@@ -26,6 +29,11 @@ public class FakeTimelineApi : TimelineApi {
     ): Outcome<Page<Post>> {
         calls += "timeline $kind ${FakeDefaults.label(cursor)}"
         return timeline.invoke(kind, cursor)
+    }
+
+    override suspend fun post(postId: String): Outcome<Post> {
+        calls += "post $postId"
+        return post.invoke(postId)
     }
 
     override suspend fun thread(postId: String): Outcome<PostThread> {
