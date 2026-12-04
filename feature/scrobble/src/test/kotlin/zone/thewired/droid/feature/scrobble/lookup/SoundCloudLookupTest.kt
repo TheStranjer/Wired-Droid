@@ -73,6 +73,30 @@ class SoundCloudLookupTest {
     }
 
     @Test
+    fun `reads the length from the track page`() {
+        val routes =
+            mapOf(
+                OEMBED to Fixtures.read("lookup/soundcloud-oembed.json"),
+                TRACK to Fixtures.read("lookup/soundcloud-track.html"),
+            )
+
+        val result = resolve(lookup = lookup(routes), link = TRACK)
+
+        val found = assertIs<LookupResult.Found>(result)
+        assertEquals(213_000L, found.guess.lengthMillis)
+    }
+
+    @Test
+    fun `keeps the guess without a length when the page fails`() {
+        val lookup = lookup(mapOf(OEMBED to Fixtures.read("lookup/soundcloud-oembed.json")))
+
+        val result = resolve(lookup = lookup, link = TRACK)
+
+        val found = assertIs<LookupResult.Found>(result)
+        assertNull(found.guess.lengthMillis)
+    }
+
+    @Test
     fun `keeps a title that does not end with its uploader`() {
         val guess = SoundCloudOEmbed(title = "Song (Official Audio)", authorName = "Label").toGuess("L")
 

@@ -47,8 +47,9 @@ internal data class YouTubeOEmbed(
 )
 
 /**
- * Looks up YouTube and YouTube Music links through YouTube's oEmbed endpoint. YouTube gives no length, and
- * the artist is a guess unless the channel is one YouTube made from a label's data (`… - Topic`).
+ * Looks up YouTube and YouTube Music links through YouTube's oEmbed endpoint, then the length from the canonical
+ * page's microdata, when it states one. The artist is a guess unless the channel is one YouTube made from a
+ * label's data (`… - Topic`).
  */
 internal class YouTubeLookup(
     http: HttpClient,
@@ -65,7 +66,12 @@ internal class YouTubeLookup(
         val canonical = "https://www.youtube.com/watch?v=$id"
         val address = "https://www.youtube.com/oembed?url=${canonical.encodeURLParameter()}&format=json"
         val text = fetchText(address) ?: return LookupResult.Failed(detail = "no oEmbed answer")
-        return read(text = text, link = canonical)
+        val result = read(text = text, link = canonical)
+        return if (result is LookupResult.Found) {
+            LookupResult.Found(result.guess.withPageLength { fetchText(it) })
+        } else {
+            result
+        }
     }
 
     /** What the oEmbed answer [text] says [link] plays. */

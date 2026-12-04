@@ -8,6 +8,7 @@ import zone.thewired.droid.core.trackinfo.HttpTrackLookup
 import zone.thewired.droid.core.trackinfo.LookupResult
 import zone.thewired.droid.core.trackinfo.PageMetadata
 import zone.thewired.droid.core.trackinfo.TrackGuess
+import zone.thewired.droid.core.trackinfo.statedLengthMillis
 
 /** The lookup's name, in logs and in its guesses. */
 private const val SOURCE = "spotify"
@@ -23,9 +24,6 @@ private const val SEPARATOR = " · "
 
 /** The kind a description names when the part before it is an album. */
 private const val SONG_KIND = "Song"
-
-/** The milliseconds in a second. */
-private const val MILLIS_PER_SECOND = 1000L
 
 /** The path of a track page, with or without a language prefix; the group is the track id. */
 private val TRACK_PATH = Regex("""/(?:intl-[A-Za-z-]+/)?track/([A-Za-z0-9]{22})""")
@@ -69,7 +67,7 @@ internal fun spotifyGuess(
         title = title,
         artist = parts.firstOrNull()?.ifBlank { null },
         album = parts.getOrNull(1).takeIf { parts.getOrNull(2) == SONG_KIND },
-        lengthMillis = page.meta["music:duration"]?.toLongOrNull()?.times(MILLIS_PER_SECOND),
+        lengthMillis = page.statedLengthMillis(),
         externalLink = link,
         isArtistGuessed = false,
         source = SOURCE,
