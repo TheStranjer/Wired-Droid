@@ -49,4 +49,6 @@
     <string name="profile_edit_failed">couldn’t save: %1$s</string>
     <string name="profile_edit_save">save</string>
     <string name="profile_edit_saving">saving…</string>
+    <string name="listen_history_title">listens</string>
+    <string name="listen_history_album">from %1$s</string>
 </resources>
