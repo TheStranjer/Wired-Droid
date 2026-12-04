@@ -53,6 +53,7 @@ private val EXCERPT_TYPES: Set<NotificationType> =
  * edits and new posts show a summary line and an excerpt of the post, which opens its thread. A follow
  * or a follow request shows the account, which opens its profile. Anything else is only a summary line.
  * [onAction] gets the post an action was taken on; [now] is a parameter so the caller decides when ages tick.
+ * [count] is how many notifications of its kind the row stands for; above one the summary names how many others.
  */
 @Composable
 internal fun NotificationRow(
@@ -61,26 +62,27 @@ internal fun NotificationRow(
     onAction: (Post, PostAction) -> Unit,
     onOpenAccount: (Author) -> Unit,
     modifier: Modifier = Modifier,
+    count: Int = 1,
 ) {
     val post = notification.post
     val isCard = post != null && notification.type == NotificationType.Mention
     Column(modifier = modifier.fillMaxWidth()) {
         when {
             post != null && isCard -> {
-                NotificationSummary(notification = notification, now = now)
+                NotificationSummary(notification = notification, now = now, count = count)
                 PostCard(post = post, now = now, onAction = { action -> onAction(post, action) })
             }
 
             notification.type in FOLLOW_TYPES -> {
-                AccountBody(notification = notification, now = now, onOpenAccount = onOpenAccount)
+                AccountBody(notification = notification, now = now, onOpenAccount = onOpenAccount, count = count)
             }
 
             post != null && notification.type in EXCERPT_TYPES -> {
-                ExcerptBody(notification = notification, post = post, now = now, onAction = onAction)
+                ExcerptBody(notification = notification, post = post, now = now, onAction = onAction, count = count)
             }
 
             else -> {
-                NotificationSummary(notification = notification, now = now)
+                NotificationSummary(notification = notification, now = now, count = count)
             }
         }
         if (!isCard) HorizontalDivider(thickness = DIVIDER_THICKNESS, color = WiredTheme.colors.borderIdle)
@@ -95,10 +97,11 @@ private fun ExcerptBody(
     now: Instant,
     onAction: (Post, PostAction) -> Unit,
     modifier: Modifier = Modifier,
+    count: Int = 1,
 ) {
     val excerpt = remember(key1 = post) { post.excerpt() }
     Column(modifier = modifier.fillMaxWidth().clickable { onAction(post, PostAction.OpenThread) }) {
-        NotificationSummary(notification = notification, now = now)
+        NotificationSummary(notification = notification, now = now, count = count)
         Text(
             text = excerpt,
             modifier = Modifier.padding(start = BODY_PADDING, end = BODY_PADDING, bottom = BODY_PADDING),
@@ -118,6 +121,7 @@ private fun AccountBody(
     now: Instant,
     onOpenAccount: (Author) -> Unit,
     modifier: Modifier = Modifier,
+    count: Int = 1,
 ) {
     val actor = notification.account
     Row(
@@ -130,7 +134,7 @@ private fun AccountBody(
             modifier = Modifier.padding(start = BODY_PADDING).testTag(ACTOR_AVATAR_TAG),
         )
         Column(modifier = Modifier.weight(1f)) {
-            NotificationSummary(notification = notification, now = now, isAvatarShown = false)
+            NotificationSummary(notification = notification, now = now, isAvatarShown = false, count = count)
             Text(
                 text = actor.handle.toString(),
                 modifier = Modifier.padding(start = BODY_PADDING, end = BODY_PADDING, bottom = BODY_PADDING),
