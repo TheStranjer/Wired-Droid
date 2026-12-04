@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.feature.autoscrobble.ListenPromptHost
 import zone.thewired.droid.navigation.WiredDroidApp
+import zone.thewired.droid.push.PendingPushTarget
 import zone.thewired.droid.shell.ShellViewModel
 import zone.thewired.droid.shell.sharedLink
 
@@ -25,17 +26,26 @@ class MainActivity : ComponentActivity() {
     /** A link shared with this activity that has not been opened yet. */
     private val sharedLink = MutableStateFlow<String?>(null)
 
+    /** A tapped push notification that has not been opened yet. */
+    private val pushTarget = PendingPushTarget()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        // A recreated activity must not reopen a share it has already seen.
-        if (savedInstanceState == null) sharedLink.value = intent.sharedLink()
+        // A recreated activity must not reopen a share or a notification it has already seen.
+        if (savedInstanceState == null) {
+            sharedLink.value = intent.sharedLink()
+            pushTarget.receive(intent)
+        }
+        // A notification tapped while the app is open arrives here.
+        addOnNewIntentListener(pushTarget::receive)
         setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
             val link by sharedLink.collectAsStateWithLifecycle()
+            val target by pushTarget.current.collectAsStateWithLifecycle()
             WiredTheme(state.themeName) {
                 WiredDroidApp(
                     state = state,
@@ -44,6 +54,8 @@ class MainActivity : ComponentActivity() {
                     sharedLink = link,
                     onSharedLinkOpen = { sharedLink.value = null },
                     onPostPublish = viewModel::onPostPublished,
+                    pushTarget = target,
+                    onPushTargetOpen = pushTarget::opened,
                 )
                 ListenPromptHost()
             }

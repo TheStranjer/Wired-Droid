@@ -10,6 +10,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModelProvider
+import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
@@ -17,6 +18,7 @@ import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.push.PushTarget
 import zone.thewired.droid.navigation.entries.autoScrobbleSettingsEntry
 import zone.thewired.droid.navigation.entries.chatEntry
 import zone.thewired.droid.navigation.entries.composeEntry
@@ -35,6 +37,7 @@ import zone.thewired.droid.navigation.entries.searchEntry
 import zone.thewired.droid.navigation.entries.settingsEntry
 import zone.thewired.droid.navigation.entries.signInEntry
 import zone.thewired.droid.navigation.entries.threadEntry
+import zone.thewired.droid.push.destination
 import zone.thewired.droid.shell.AccountActions
 import zone.thewired.droid.shell.ShellScaffold
 import zone.thewired.droid.shell.ShellUiState
@@ -56,6 +59,8 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * [sharedLink] is a link another app shared, opened in the scrobble form once an account is active;
  * [onSharedLinkOpen] is told when it has been opened.
  * [onPostPublish] is told the account and the post whenever the composer published one.
+ * [pushTarget] is a tapped push notification, opened as its account, which becomes active first;
+ * [onPushTargetOpen] is told when it has been opened or dropped.
  */
 @Composable
 fun WiredDroidApp(
@@ -66,6 +71,8 @@ fun WiredDroidApp(
     sharedLink: String? = null,
     onSharedLinkOpen: () -> Unit = {},
     onPostPublish: (account: String, post: Post) -> Unit = { _, _ -> },
+    pushTarget: PushTarget? = null,
+    onPushTargetOpen: () -> Unit = {},
     browserLauncher: BrowserLauncher = CustomTabsBrowserLauncher(),
     composeViewModelFactory: ViewModelProvider.Factory? = null,
     scrobbleViewModelFactory: ViewModelProvider.Factory? = null,
@@ -116,6 +123,8 @@ fun WiredDroidApp(
             modifier = modifier,
             sharedLink = sharedLink,
             onSharedLinkOpen = onSharedLinkOpen,
+            pushTarget = pushTarget,
+            onPushTargetOpen = onPushTargetOpen,
         )
     }
 }
@@ -129,6 +138,8 @@ private fun AccountNavigation(
     modifier: Modifier = Modifier,
     sharedLink: String? = null,
     onSharedLinkOpen: () -> Unit = {},
+    pushTarget: PushTarget? = null,
+    onPushTargetOpen: () -> Unit = {},
 ) {
     val start: NavKey = state.active?.let { Home(it.key.storageKey) } ?: SignIn
     key(start) {
@@ -141,6 +152,8 @@ private fun AccountNavigation(
                 modifier = modifier,
                 sharedLink = sharedLink,
                 onSharedLinkOpen = onSharedLinkOpen,
+                pushTarget = pushTarget,
+                onPushTargetOpen = onPushTargetOpen,
             )
         }
     }
@@ -159,6 +172,8 @@ private fun ShellNavigation(
     modifier: Modifier = Modifier,
     sharedLink: String? = null,
     onSharedLinkOpen: () -> Unit = {},
+    pushTarget: PushTarget? = null,
+    onPushTargetOpen: () -> Unit = {},
 ) {
     // Composable calls behind `?.let` are safe: the caller's key(start) changes exactly when the account does.
     val navigator = state.active?.let { rememberTabNavigator(it.key) } ?: rememberSignInNavigator()
@@ -170,31 +185,17 @@ private fun ShellNavigation(
         onOpen = onSharedLinkOpen,
     )
     SignedInAgainEffect(signedOut = state.signedOut, top = navigator.shown.lastOrNull(), navigator = navigator)
+    PushTargetEffect(
+        target = pushTarget,
+        state = state,
+        actions = actions,
+        navigator = navigator,
+        onOpen = onPushTargetOpen,
+    )
     val handle = state.active?.run { handle.toString() }
     val provider =
         entryProvider<NavKey> {
-            signInEntry(dependencies.browserLauncher, dependencies.signInViewModelFactory)
-            homeEntry(navigator, dependencies.timelineViewModelFactory)
-            hashtagEntry(navigator, dependencies.timelineViewModelFactory)
-            notificationsEntry(navigator, dependencies.notificationsViewModelFactory)
-            searchEntry(navigator, dependencies.searchViewModelFactory)
-            directMessagesEntry(navigator, dependencies.messagesViewModelFactory)
-            chatEntry(navigator, dependencies.chatViewModelFactory, handle)
-            profileEntry(navigator, dependencies.profileViewModelFactory)
-            editProfileEntry(navigator, dependencies.profileViewModelFactory, handle)
-            threadEntry(navigator, dependencies.threadViewModelFactory)
-            engagementEntry(navigator, dependencies.engagementViewModelFactory)
-            composeEntry(navigator, dependencies.composeViewModelFactory, dependencies.onPostPublished)
-            scrobbleEntry(
-                navigator = navigator,
-                factory = dependencies.scrobbleViewModelFactory,
-                offerFactory = dependencies.autoScrobbleOfferViewModelFactory,
-            )
-            settingsEntry(navigator, dependencies.settingsViewModelFactory, activeAccount = account)
-            filtersEntry(navigator, dependencies.filtersViewModelFactory, handle = handle)
-            filterEditorEntry(navigator, dependencies.filterEditorViewModelFactory)
-            autoScrobbleSettingsEntry(dependencies.autoScrobbleSettingsViewModelFactory)
-            mediaEntry(navigator, dependencies.mediaViewModelFactory)
+            shellEntries(navigator, dependencies, account = account, accountHandle = handle)
         }
     ShellScaffold(
         state = state,
@@ -208,6 +209,40 @@ private fun ShellNavigation(
             onBack = navigator::back,
         )
     }
+}
+
+/**
+ * Registers every destination of the shell, which move through [navigator] and are built from [dependencies].
+ * [account] is the active account's storage key and [accountHandle] its handle, both null without one.
+ */
+private fun EntryProviderScope<NavKey>.shellEntries(
+    navigator: Navigator,
+    dependencies: EntryDependencies,
+    account: String?,
+    accountHandle: String?,
+) {
+    signInEntry(dependencies.browserLauncher, dependencies.signInViewModelFactory)
+    homeEntry(navigator, dependencies.timelineViewModelFactory)
+    hashtagEntry(navigator, dependencies.timelineViewModelFactory)
+    notificationsEntry(navigator, dependencies.notificationsViewModelFactory)
+    searchEntry(navigator, dependencies.searchViewModelFactory)
+    directMessagesEntry(navigator, dependencies.messagesViewModelFactory)
+    chatEntry(navigator, dependencies.chatViewModelFactory, accountHandle)
+    profileEntry(navigator, dependencies.profileViewModelFactory)
+    editProfileEntry(navigator, dependencies.profileViewModelFactory, accountHandle)
+    threadEntry(navigator, dependencies.threadViewModelFactory)
+    engagementEntry(navigator, dependencies.engagementViewModelFactory)
+    composeEntry(navigator, dependencies.composeViewModelFactory, dependencies.onPostPublished)
+    scrobbleEntry(
+        navigator = navigator,
+        factory = dependencies.scrobbleViewModelFactory,
+        offerFactory = dependencies.autoScrobbleOfferViewModelFactory,
+    )
+    settingsEntry(navigator, dependencies.settingsViewModelFactory, activeAccount = account)
+    filtersEntry(navigator, dependencies.filtersViewModelFactory, handle = accountHandle)
+    filterEditorEntry(navigator, dependencies.filterEditorViewModelFactory)
+    autoScrobbleSettingsEntry(dependencies.autoScrobbleSettingsViewModelFactory)
+    mediaEntry(navigator, dependencies.mediaViewModelFactory)
 }
 
 /** Goes back from [SignInAgain] once no account must sign in again, so a finished sign-in returns to the app. */
@@ -235,6 +270,41 @@ private fun SharedLinkEffect(
         if (link != null && account != null) {
             navigator.open(Scrobble(account = account, link = link))
             currentOnOpen()
+        }
+    }
+}
+
+/**
+ * Opens [target] once its account is the active one in [state], switching to that account through [actions]
+ * first, then reports it through [onOpen]. A target of an account that is no longer signed in is dropped.
+ */
+@Composable
+private fun PushTargetEffect(
+    target: PushTarget?,
+    state: ShellUiState,
+    actions: AccountActions,
+    navigator: Navigator,
+    onOpen: () -> Unit,
+) {
+    val currentOnOpen by rememberUpdatedState(onOpen)
+    val active = state.active?.run { key.storageKey }
+    SideEffect(key1 = target, key2 = active) {
+        if (target != null) {
+            val owner = state.accounts.firstOrNull { it.key.storageKey == target.account }
+            when {
+                owner == null -> {
+                    currentOnOpen()
+                }
+
+                target.account != active -> {
+                    actions.onSwitchAccount(owner.key)
+                }
+
+                else -> {
+                    navigator.open(target.destination())
+                    currentOnOpen()
+                }
+            }
         }
     }
 }

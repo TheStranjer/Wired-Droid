@@ -87,7 +87,7 @@ public class PushCatchUp
                     .toList()
             val showing = (if (last == null) candidates.take(1) else candidates.take(MAX_SHOWN)).asReversed()
             debug("page arrived: ${items.size} notifications, ${candidates.size} new")
-            showing.forEach { notifier.show(text.notice(it)) }
+            showing.forEach { notifier.show(notice = text.notice(it), target = it.pushTarget(key)) }
             displayed.record(key, showing.map { it.id })
             val newest = items.maxOfWith(NotificationIdOrder) { it.id }
             marks.setLastShown(account = key.storageKey, notificationId = newest)
