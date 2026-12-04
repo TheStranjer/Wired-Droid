@@ -1,6 +1,7 @@
 package zone.thewired.droid.feature.timeline
 
 import zone.thewired.droid.core.protocol.session.TimelineKind
+import zone.thewired.droid.core.protocol.session.TimelineList
 
 /** What the timeline screen shows besides its posts. */
 public data class TimelineUiState(
@@ -10,4 +11,6 @@ public data class TimelineUiState(
     val newCount: Int = 0,
     /** Whether the account's server keeps listens, so the other ways to post include a scrobble. */
     val isScrobbleAvailable: Boolean = false,
+    /** The reader's lists, offered in the switcher after home, local and federated; empty until they load. */
+    val lists: List<TimelineList> = emptyList(),
 )

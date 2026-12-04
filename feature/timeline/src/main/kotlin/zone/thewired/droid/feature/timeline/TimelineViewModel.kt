@@ -151,9 +151,10 @@ public class TimelineViewModel
             accountKey?.let { key ->
                 viewModelScope.launch { signals.signals.collect { onSignal(it, key) } }
             }
+            if (initialKind.isSwitchable()) viewModelScope.launch { loadLists() }
         }
 
-        /** Shows [kind], when both it and the shown timeline are one of home, local and federated. */
+        /** Shows [kind], when both it and the shown timeline are home, local, federated or a list. */
         public fun selectKind(kind: TimelineKind) {
             val previous = stateFlow.value.kind
             stateFlow.update { shown ->
@@ -184,6 +185,25 @@ public class TimelineViewModel
             action: PostAction,
         ) {
             feed.onPostAction(post = post, action = action)
+        }
+
+        /** Loads the reader's lists for the switcher; a failure leaves the switcher without lists. */
+        private suspend fun loadLists() {
+            debug("lists requested")
+            when (val outcome = sessionLookup.await()?.run { lists.lists() }) {
+                is Outcome.Success -> {
+                    debug("lists arrived: ${outcome.value.size}")
+                    stateFlow.update { it.copy(lists = outcome.value) }
+                }
+
+                is Outcome.Failure -> {
+                    debug("lists failed: ${outcome.error}")
+                }
+
+                null -> {
+                    debug("lists skipped: no session")
+                }
+            }
         }
 
         /** Counts a new home post; other updates are not for this screen (deletions come through the feed). */

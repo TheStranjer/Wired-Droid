@@ -18,6 +18,12 @@ class TimelineKindSaverTest {
     }
 
     @Test
+    fun `saves and restores a list timeline with its title`() {
+        val list = TimelineKind.List("7", "friends\nand family")
+        assertEquals(list, timelineKindSaver.restore(assertNotNull(save(list))))
+    }
+
+    @Test
     fun `saves nothing for a hashtag or the bookmarks`() {
         assertNull(save(TimelineKind.Hashtag("wired")))
         assertNull(save(TimelineKind.Bookmarks))

@@ -30,8 +30,8 @@ import zone.thewired.droid.core.ui.time.rememberNow
  * The timeline [kind] of the account whose `storageKey` is [account], wired to its view model: it
  * shows the pages, refreshes them, sends the reader where [navigation] says and names what went wrong.
  * It refreshes on its own when the view model asks and the reader is at the top, and forgets the count
- * of new posts whenever the list refreshes. The timeline shown (home, local or federated) is kept in
- * saved state and survives the process being killed; switching starts the new one at the top. The view
+ * of new posts whenever the list refreshes. The timeline shown (home, local, federated or a list) is kept
+ * in saved state and survives the process being killed; switching starts the new one at the top. The view
  * model comes from Hilt, with [account] and the shown kind as its arguments, unless [viewModelFactory]
  * is given; tests pass a factory of fakes.
  */
