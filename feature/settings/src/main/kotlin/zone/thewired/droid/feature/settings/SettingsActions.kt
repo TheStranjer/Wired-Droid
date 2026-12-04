@@ -22,4 +22,6 @@ public data class SettingsActions(
     val onOpenAutoScrobble: () -> Unit,
     /** Leaves the settings. */
     val onBack: () -> Unit,
+    /** Opens the content filters of the active account, or null when no account is active. */
+    val onOpenFilters: (() -> Unit)? = null,
 )

@@ -61,7 +61,7 @@ class SettingsScreenTest {
         }
     }
 
-    private fun actions(): SettingsActions =
+    private fun actions(onOpenFilters: (() -> Unit)? = null): SettingsActions =
         SettingsActions(
             onSelectTheme = { selectedThemes += it },
             onSetAvatars = { avatarChoices += it },
@@ -72,7 +72,30 @@ class SettingsScreenTest {
             onShareLogs = { shareCount++ },
             onOpenAutoScrobble = { autoScrobbleOpens++ },
             onBack = { backs++ },
+            onOpenFilters = onOpenFilters,
         )
+
+    @Test
+    fun `offers the content filters when an account is active`() {
+        var opened = 0
+        compose.setContent {
+            WiredTheme {
+                SettingsScreen(
+                    settings = AppSettings(),
+                    pushStatus = PushStatus.Off,
+                    actions = actions(onOpenFilters = { opened++ }),
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("content filters").performScrollTo().performClick()
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun `hides the content filters without an active account`() {
+        show()
+        compose.onNodeWithContentDescription("content filters").assertDoesNotExist()
+    }
 
     @Test
     fun `the back button leaves the settings`() {

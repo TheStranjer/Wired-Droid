@@ -13,6 +13,7 @@
     <string name="settings_display">display</string>
     <string name="settings_avatars">show avatars</string>
     <string name="settings_media">show media previews</string>
+    <string name="settings_filters">content filters</string>
     <string name="settings_push">notifications</string>
     <string name="settings_push_switch">push notifications</string>
     <string name="settings_push_off">push is off; it needs a UnifiedPush distributor app, such as ntfy</string>

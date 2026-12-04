@@ -16,7 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
  * The settings screen wired to [viewModel]: it shows the stored settings, saves what the person
  * changes and opens the system share sheet when the view model asks to share the diagnostics.
  * [onOpenAutoScrobble] is called when the person asks for the auto-scrobble settings, and [onBack]
- * leaves the settings.
+ * leaves the settings. [onOpenFilters] opens the active account's content filters; null hides the button.
  */
 @Composable
 public fun SettingsRoute(
@@ -24,6 +24,7 @@ public fun SettingsRoute(
     onOpenAutoScrobble: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenFilters: (() -> Unit)? = null,
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val pushStatus by viewModel.pushStatus.collectAsStateWithLifecycle()
@@ -41,7 +42,7 @@ public fun SettingsRoute(
             onResult = viewModel::onNotificationPermission,
         )
     val actions =
-        remember(viewModel, context, permission, onOpenAutoScrobble, onBack) {
+        remember(viewModel, context, permission, onOpenAutoScrobble, onBack, onOpenFilters) {
             SettingsActions(
                 onSelectTheme = viewModel::selectTheme,
                 onSetAvatars = viewModel::setAvatarsShown,
@@ -58,6 +59,7 @@ public fun SettingsRoute(
                 onShareLogs = viewModel::shareLogs,
                 onOpenAutoScrobble = onOpenAutoScrobble,
                 onBack = onBack,
+                onOpenFilters = onOpenFilters,
             )
         }
     SettingsScreen(

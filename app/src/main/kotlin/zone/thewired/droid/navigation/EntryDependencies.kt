@@ -25,6 +25,10 @@ internal data class EntryDependencies(
     val settingsViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the view model of the auto-scrobble settings, or null to let Hilt do it. */
     val autoScrobbleSettingsViewModelFactory: ViewModelProvider.Factory?,
+    /** Builds the view model of the content filters, or null to let Hilt do it. */
+    val filtersViewModelFactory: ViewModelProvider.Factory?,
+    /** Builds the view model of the filter editor, or null to let Hilt do it. */
+    val filterEditorViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the sign-in view model, or null to let Hilt do it. */
     val signInViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the view model of a timeline, or null to let Hilt do it. */

@@ -8,17 +8,20 @@ import androidx.navigation3.runtime.NavKey
 import zone.thewired.droid.feature.settings.SettingsRoute
 import zone.thewired.droid.feature.settings.SettingsViewModel
 import zone.thewired.droid.navigation.AutoScrobbleSettings
+import zone.thewired.droid.navigation.Filters
 import zone.thewired.droid.navigation.Navigator
 import zone.thewired.droid.navigation.Settings
 
 /**
  * Registers the Settings destination: the settings screen of `feature/settings`. Its view model comes
  * from Hilt, inside the destination's own view model scope, unless a [factory] is given;
- * tests pass a factory of fakes. The auto-scrobble settings open through [navigator].
+ * tests pass a factory of fakes. The auto-scrobble settings and the content filters open through [navigator].
+ * [activeAccount] is the `storageKey` of the active account, whose filters the settings open; null hides that button.
  */
 internal fun EntryProviderScope<NavKey>.settingsEntry(
     navigator: Navigator,
     factory: ViewModelProvider.Factory?,
+    activeAccount: String? = null,
 ) {
     entry<Settings> {
         val model = factory?.let { given -> viewModel<SettingsViewModel>(factory = given) } ?: hiltViewModel()
@@ -26,6 +29,10 @@ internal fun EntryProviderScope<NavKey>.settingsEntry(
             viewModel = model,
             onOpenAutoScrobble = { navigator.open(AutoScrobbleSettings) },
             onBack = navigator::back,
+            onOpenFilters =
+                activeAccount?.let { account ->
+                    { navigator.open(Filters(account = account)) }
+                },
         )
     }
 }

@@ -23,6 +23,8 @@ import zone.thewired.droid.navigation.entries.composeEntry
 import zone.thewired.droid.navigation.entries.directMessagesEntry
 import zone.thewired.droid.navigation.entries.editProfileEntry
 import zone.thewired.droid.navigation.entries.engagementEntry
+import zone.thewired.droid.navigation.entries.filterEditorEntry
+import zone.thewired.droid.navigation.entries.filtersEntry
 import zone.thewired.droid.navigation.entries.hashtagEntry
 import zone.thewired.droid.navigation.entries.homeEntry
 import zone.thewired.droid.navigation.entries.mediaEntry
@@ -44,6 +46,7 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * It starts at the active account's [Home], or at [SignIn] without one, and starts over
  * whenever the active account changes. While [ShellUiState.isLoading] it shows only the background.
  * [composeViewModelFactory], [settingsViewModelFactory], [autoScrobbleSettingsViewModelFactory],
+ * [filtersViewModelFactory], [filterEditorViewModelFactory],
  * [signInViewModelFactory], [timelineViewModelFactory], [searchViewModelFactory],
  * [messagesViewModelFactory], [chatViewModelFactory], [mediaViewModelFactory],
  * [threadViewModelFactory], [notificationsViewModelFactory], [profileViewModelFactory],
@@ -68,6 +71,8 @@ fun WiredDroidApp(
     scrobbleViewModelFactory: ViewModelProvider.Factory? = null,
     settingsViewModelFactory: ViewModelProvider.Factory? = null,
     autoScrobbleSettingsViewModelFactory: ViewModelProvider.Factory? = null,
+    filtersViewModelFactory: ViewModelProvider.Factory? = null,
+    filterEditorViewModelFactory: ViewModelProvider.Factory? = null,
     signInViewModelFactory: ViewModelProvider.Factory? = null,
     mediaViewModelFactory: ViewModelProvider.Factory? = null,
     timelineViewModelFactory: ViewModelProvider.Factory? = null,
@@ -94,6 +99,8 @@ fun WiredDroidApp(
                     autoScrobbleOfferViewModelFactory = autoScrobbleOfferViewModelFactory,
                     settingsViewModelFactory = settingsViewModelFactory,
                     autoScrobbleSettingsViewModelFactory = autoScrobbleSettingsViewModelFactory,
+                    filtersViewModelFactory = filtersViewModelFactory,
+                    filterEditorViewModelFactory = filterEditorViewModelFactory,
                     signInViewModelFactory = signInViewModelFactory,
                     mediaViewModelFactory = mediaViewModelFactory,
                     timelineViewModelFactory = timelineViewModelFactory,
@@ -155,9 +162,10 @@ private fun ShellNavigation(
 ) {
     // Composable calls behind `?.let` are safe: the caller's key(start) changes exactly when the account does.
     val navigator = state.active?.let { rememberTabNavigator(it.key) } ?: rememberSignInNavigator()
+    val account = state.active?.run { key.storageKey }
     SharedLinkEffect(
         link = sharedLink,
-        account = state.active?.run { key.storageKey },
+        account = account,
         navigator = navigator,
         onOpen = onSharedLinkOpen,
     )
@@ -182,7 +190,9 @@ private fun ShellNavigation(
                 factory = dependencies.scrobbleViewModelFactory,
                 offerFactory = dependencies.autoScrobbleOfferViewModelFactory,
             )
-            settingsEntry(navigator, dependencies.settingsViewModelFactory)
+            settingsEntry(navigator, dependencies.settingsViewModelFactory, activeAccount = account)
+            filtersEntry(navigator, dependencies.filtersViewModelFactory, handle = handle)
+            filterEditorEntry(navigator, dependencies.filterEditorViewModelFactory)
             autoScrobbleSettingsEntry(dependencies.autoScrobbleSettingsViewModelFactory)
             mediaEntry(navigator, dependencies.mediaViewModelFactory)
         }

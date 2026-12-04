@@ -4,30 +4,39 @@ import android.app.Application
 import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.AutoScrobbleTestDoubles.autoScrobbleOfferViewModelFactory
+import zone.thewired.droid.FilterTestDoubles.filterEditorViewModelFactory
+import zone.thewired.droid.FilterTestDoubles.filtersViewModelFactory
 import zone.thewired.droid.TestDoubles.account
 import zone.thewired.droid.TestDoubles.messagesViewModelFactory
 import zone.thewired.droid.TestDoubles.notificationsViewModelFactory
 import zone.thewired.droid.TestDoubles.profileViewModelFactory
 import zone.thewired.droid.TestDoubles.scrobbleViewModelFactory
 import zone.thewired.droid.TestDoubles.searchViewModelFactory
+import zone.thewired.droid.TestDoubles.settingsViewModelFactory
 import zone.thewired.droid.TestDoubles.shellState
 import zone.thewired.droid.TestDoubles.signInViewModelFactory
 import zone.thewired.droid.TestDoubles.timelineViewModelFactory
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.shell.ShellUiState
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -48,6 +57,10 @@ class WiredDroidAppTest {
     private val scrobbleFactory = scrobbleViewModelFactory()
     private val signInFactory = signInViewModelFactory()
     private val offerFactory = autoScrobbleOfferViewModelFactory()
+    private val settingsFactory = settingsViewModelFactory()
+    private val filterSession = FakeAccountSession(account("1").key, Capabilities(setOf(Capability.FilterGroups)))
+    private val filtersFactory = filtersViewModelFactory(filterSession, compose.log)
+    private val filterEditorFactory = filterEditorViewModelFactory(filterSession, null, compose.log)
     private var backOwner: OnBackPressedDispatcherOwner? = null
 
     /** The state the app is shown with; a test changes it to recompose the app. */
@@ -79,6 +92,9 @@ class WiredDroidAppTest {
                     searchViewModelFactory = searchFactory,
                     notificationsViewModelFactory = notificationsFactory,
                     profileViewModelFactory = profileFactory,
+                    settingsViewModelFactory = settingsFactory,
+                    filtersViewModelFactory = filtersFactory,
+                    filterEditorViewModelFactory = filterEditorFactory,
                 )
             }
         }
@@ -135,6 +151,19 @@ class WiredDroidAppTest {
         compose.runOnIdle { checkNotNull(backOwner).onBackPressedDispatcher.onBackPressed() }
         compose.onNodeWithText("Hello timeline").assertIsDisplayed()
         tab("home").assertIsSelected()
+    }
+
+    @Test
+    fun `the settings open the active account's content filters and their editor`() {
+        show()
+        compose.onNodeWithText("@user1@example.social").performClick()
+        compose.onNodeWithText("settings").performClick()
+        compose.onNodeWithContentDescription("content filters").performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasText("spoilers"), timeoutMillis = LOAD_WAIT_MILLIS)
+        // The top bar and the header of the filters both name the active account.
+        compose.onAllNodesWithText("@user1@example.social").assertCountEquals(2)
+        compose.onNodeWithContentDescription("add filter").performClick()
+        compose.onNodeWithText("> new filter").assertIsDisplayed()
     }
 
     @Test
