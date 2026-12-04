@@ -13,4 +13,5 @@
     <string name="media_no_description">no description</string>
     <string name="banner_retry">retry</string>
     <string name="banner_dismiss">dismiss</string>
+    <string name="header_back">back</string>
 </resources>

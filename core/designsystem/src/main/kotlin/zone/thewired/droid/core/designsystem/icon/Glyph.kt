@@ -97,4 +97,7 @@ public enum class Glyph(
 
     /** Wait while something is sent or processed: an hourglass. */
     Hourglass(R.drawable.ic_hourglass),
+
+    /** Go back to the previous screen: an arrow pointing back. */
+    Back(R.drawable.ic_back),
 }
