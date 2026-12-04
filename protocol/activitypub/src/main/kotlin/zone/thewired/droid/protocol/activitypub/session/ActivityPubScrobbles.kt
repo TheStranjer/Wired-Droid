@@ -18,8 +18,9 @@ import zone.thewired.droid.core.protocol.session.ScrobbleDraft
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.map
 import zone.thewired.droid.protocol.activitypub.api.ApiClient
+import zone.thewired.droid.protocol.activitypub.api.PAGE_SIZE
 import zone.thewired.droid.protocol.activitypub.api.entity.ScrobbleEntity
-import zone.thewired.droid.protocol.activitypub.api.pageQuery
+import zone.thewired.droid.protocol.activitypub.api.withCursor
 import zone.thewired.droid.protocol.activitypub.mapping.toScrobble
 
 /** The path a listen is posted to. */
@@ -52,10 +53,11 @@ internal class ActivityPubScrobbles(
     override suspend fun scrobbles(
         accountId: String,
         cursor: Cursor?,
+        limit: Int?,
     ): Outcome<Page<Scrobble>> {
         if (!capabilities.has(Capability.Scrobbles)) return unsupported()
         val path = "$ACCOUNTS_PATH/${accountId.encodeURLPathPart()}/scrobbles"
-        val query = pageQuery(cursor)
+        val query = mapOf("limit" to (limit?.toString() ?: PAGE_SIZE)).withCursor(cursor)
         return api.get<List<ScrobbleEntity>>(path = path, query = query).map { response ->
             Page(
                 items = response.body.map { it.toScrobble(localHost) },

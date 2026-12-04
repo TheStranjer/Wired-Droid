@@ -216,6 +216,14 @@ class FakeAccountSessionTest {
         }
 
     @Test
+    fun `records the limit of a listens call`() =
+        runTest {
+            assertEquals(unsupported, session.scrobbles.scrobbles("1", null, limit = 1))
+
+            assertEquals(listOf("scrobbles 1 null limit 1"), session.scrobbles.calls)
+        }
+
+    @Test
     fun `a sample listen is by the sample author and dated like the sample post`() {
         val listen = SampleData.scrobble()
         val other = SampleData.scrobble("s2", "Twilight")
