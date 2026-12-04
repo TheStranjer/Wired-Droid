@@ -27,4 +27,7 @@ public interface ContentAreas {
 
     /** Posting and listing what the account listened to. */
     public val scrobbles: ScrobbleApi
+
+    /** The reader's content filters. */
+    public val filters: FilterApi
 }

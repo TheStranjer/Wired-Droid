@@ -3,11 +3,15 @@ package zone.thewired.droid.protocol.activitypub.mapping
 import zone.thewired.droid.core.model.FilterAction
 import zone.thewired.droid.core.model.FilterContext
 import zone.thewired.droid.core.model.PostFilter
+import zone.thewired.droid.core.protocol.session.ContentFilter
+import zone.thewired.droid.core.protocol.session.FilterKeyword
 import zone.thewired.droid.protocol.activitypub.api.entity.FilterEntity
+import zone.thewired.droid.protocol.activitypub.api.entity.FilterKeywordEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.FilterResultEntity
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Instant
 
 class FilterMappingTest {
     @Test
@@ -43,5 +47,37 @@ class FilterMappingTest {
         val results = listOf(result, FilterResultEntity(null), result)
         val expected = PostFilter(id = "1", title = "a", action = FilterAction.Warn, contexts = emptySet())
         assertEquals(listOf(expected), results.toPostFilters())
+    }
+
+    @Test
+    fun `maps a filter with its keywords and expiry`() {
+        val entity =
+            FilterEntity(
+                id = "1",
+                title = "t",
+                context = listOf("thread", "nope"),
+                filterAction = "hide",
+                keywords = listOf(FilterKeywordEntity(id = "2", keyword = "k", isWholeWord = false)),
+                expiresAt = "2027-01-01T00:00:00.000Z",
+            )
+        val expected =
+            ContentFilter(
+                id = "1",
+                title = "t",
+                contexts = setOf(FilterContext.Thread),
+                action = FilterAction.Hide,
+                keywords = listOf(FilterKeyword("2", "k", false)),
+                expiresAt = Instant.parse("2027-01-01T00:00:00Z"),
+            )
+        assertEquals(expected, entity.toContentFilter())
+    }
+
+    @Test
+    fun `writes contexts and actions in lowercase`() {
+        assertEquals(
+            listOf("home", "notifications", "public", "thread", "account"),
+            FilterContext.entries.map { it.toWire() },
+        )
+        assertEquals(listOf("warn", "hide"), FilterAction.entries.map { it.toWire() })
     }
 }

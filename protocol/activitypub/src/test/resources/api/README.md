@@ -40,3 +40,6 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `markers-pleroma-never-read.json`: the same marker for an account that never marked anything read: `last_read_id` null, `unread_count: 4`.
 - `markers-wired.json`: the empty markers answer of a server that keeps none.
 - `notifications-seen.json`: two Pleroma-dialect notifications, a seen mention and an unseen follow.
+- `filters-v2-mastodon.json`: the `GET /api/v2/filters` answer with two filters: a `warn` one with two keywords that never expires, and a `hide` one with one keyword and an `expires_at`.
+- `filters-v2-wired.json`: the same two filters in Wired's rendering, with UUID text as ids and `blur` as the first one's action.
+- `filter-v2.json`: the first filter of `filters-v2-mastodon.json` alone, as `POST` and `PUT` answer it.

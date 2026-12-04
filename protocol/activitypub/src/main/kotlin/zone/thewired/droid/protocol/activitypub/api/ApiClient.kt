@@ -170,7 +170,7 @@ internal class ApiClient(
                     accept(ContentType.Application.Json)
                     configure()
                 }
-            response.status.value to interpret(response, decode)
+            response.status.value to interpret(response = response, decode = decode)
         } catch (e: IOException) {
             null to Outcome.Failure(SessionError.Network(detail = e.message.orEmpty()))
         }

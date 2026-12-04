@@ -4,10 +4,13 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import zone.thewired.droid.core.model.CustomEmoji
+import zone.thewired.droid.core.model.FilterAction
+import zone.thewired.droid.core.model.FilterContext
 import zone.thewired.droid.core.model.Visibility
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.session.Cursor
+import zone.thewired.droid.core.protocol.session.FilterDraft
 import zone.thewired.droid.core.protocol.session.MediaUpload
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
@@ -236,6 +239,25 @@ class FakeAccountSessionTest {
             assertEquals(unsupported, session.scrobbles.scrobbles("1", null, limit = 1))
 
             assertEquals(listOf("scrobbles 1 null limit 1"), session.scrobbles.calls)
+        }
+
+    @Test
+    fun `filter calls are unsupported and recorded by default`() =
+        runTest {
+            val draft =
+                FilterDraft(
+                    title = "t",
+                    contexts = setOf(FilterContext.Home),
+                    action = FilterAction.Warn,
+                    keywords = emptyList(),
+                )
+
+            assertEquals(unsupported, session.filters.filters())
+            assertEquals(unsupported, session.filters.create(draft))
+            assertEquals(unsupported, session.filters.update("1", draft))
+            assertEquals(unsupported, session.filters.delete("1"))
+
+            assertEquals(listOf("filters", "create t", "update 1 t", "delete 1"), session.filters.calls)
         }
 
     @Test

@@ -14,4 +14,8 @@ internal data class FilterEntity(
     val context: List<String> = emptyList(),
     /** What a match does: `warn`, `hide` or `blur`. */
     @SerialName("filter_action") val filterAction: String = "warn",
+    /** What the filter looks for; only the filter list sends them. */
+    val keywords: List<FilterKeywordEntity> = emptyList(),
+    /** When the filter stops applying (ISO 8601), or null when it never does. */
+    @SerialName("expires_at") val expiresAt: String? = null,
 )

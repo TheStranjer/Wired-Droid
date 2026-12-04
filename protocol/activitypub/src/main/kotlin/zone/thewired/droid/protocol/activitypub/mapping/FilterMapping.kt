@@ -3,6 +3,8 @@ package zone.thewired.droid.protocol.activitypub.mapping
 import zone.thewired.droid.core.model.FilterAction
 import zone.thewired.droid.core.model.FilterContext
 import zone.thewired.droid.core.model.PostFilter
+import zone.thewired.droid.core.protocol.session.ContentFilter
+import zone.thewired.droid.core.protocol.session.FilterKeyword
 import zone.thewired.droid.protocol.activitypub.api.entity.FilterEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.FilterResultEntity
 
@@ -33,3 +35,20 @@ internal fun FilterEntity.toPostFilter(): PostFilter =
 /** The filters of these results, each once (by id), in the order the server listed them. */
 internal fun List<FilterResultEntity>.toPostFilters(): List<PostFilter> =
     mapNotNull { it.filter?.toPostFilter() }.distinctBy { it.id }
+
+/** Maps this filter, with its keywords, to a [ContentFilter]; unknown contexts are dropped. */
+internal fun FilterEntity.toContentFilter(): ContentFilter =
+    ContentFilter(
+        id = id,
+        title = title,
+        contexts = context.mapNotNull { it.toFilterContext() }.toSet(),
+        action = filterAction.toFilterAction(),
+        keywords = keywords.map { FilterKeyword(id = it.id, keyword = it.keyword, isWholeWord = it.isWholeWord) },
+        expiresAt = parseInstantOrNull(expiresAt),
+    )
+
+/** The wire name of this context. */
+internal fun FilterContext.toWire(): String = name.lowercase()
+
+/** The wire name of this action. */
+internal fun FilterAction.toWire(): String = name.lowercase()
