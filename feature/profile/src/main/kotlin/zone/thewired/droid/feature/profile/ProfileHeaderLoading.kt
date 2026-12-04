@@ -2,21 +2,41 @@ package zone.thewired.droid.feature.profile
 
 import zone.thewired.droid.core.model.Profile
 import zone.thewired.droid.core.model.Relationship
+import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.protocol.has
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.valueOrNull
+
+/** How many listens the profile shows. */
+private const val RECENT_LISTENS = 3
 
 /**
- * The header of the profile of [accountId], read through this session: the profile and, unless
- * [isSelf], how the account relates to it. A failure of either call becomes [ProfileHeaderState.Failed].
+ * The header of the profile of [accountId], read through this session: the profile, how the account
+ * relates to it (unless [isSelf]) and, where the server keeps them, the latest listens. A failure of
+ * the profile or relationship call becomes [ProfileHeaderState.Failed].
  */
 internal suspend fun AccountSession.loadHeader(
     accountId: String,
     isSelf: Boolean,
-): ProfileHeaderState =
-    when (val outcome = profiles.profile(accountId)) {
-        is Outcome.Success -> loadRelationship(outcome.value, accountId, isSelf)
-        is Outcome.Failure -> ProfileHeaderState.Failed(outcome.error)
-    }
+): ProfileHeaderState {
+    val state =
+        when (val outcome = profiles.profile(accountId)) {
+            is Outcome.Success -> loadRelationship(outcome.value, accountId, isSelf)
+            is Outcome.Failure -> ProfileHeaderState.Failed(outcome.error)
+        }
+    return withListens(state, accountId)
+}
+
+/** [state] with the account's latest listens, where the server keeps them; a failure leaves none. */
+private suspend fun AccountSession.withListens(
+    state: ProfileHeaderState,
+    accountId: String,
+): ProfileHeaderState {
+    if (state !is ProfileHeaderState.Loaded || !capabilities.has(Capability.Scrobbles)) return state
+    val page = scrobbles.scrobbles(accountId = accountId, cursor = null).valueOrNull()
+    return state.copy(listens = page?.items.orEmpty().take(RECENT_LISTENS))
+}
 
 /** The loaded header of [profile]; the relationship is asked for only when the profile is not the account's own. */
 private suspend fun AccountSession.loadRelationship(
