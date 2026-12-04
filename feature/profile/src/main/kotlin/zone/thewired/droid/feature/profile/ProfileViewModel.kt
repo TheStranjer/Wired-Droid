@@ -11,6 +11,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -29,6 +30,7 @@ import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.model.Relationship
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -61,6 +63,12 @@ internal fun pageNote(outcome: Outcome<Page<*>>): String =
             "page failed: ${outcome.error}"
         }
     }
+
+/** Cancels the header fetch this job runs, if it is still on its way, because a newer one starts. */
+internal fun Job?.cancelOlderFetch(log: LogSink) {
+    if (this?.isActive == true) log.debug("older profile fetch cancelled")
+    this?.cancel()
+}
 
 /**
  * Holds the profile of one account as another account sees it: the profile and its relationship, the
@@ -95,8 +103,14 @@ public class ProfileViewModel
         /** Whether the profile belongs to the account that looks at it. */
         private val isSelf: Boolean = accountKey?.userId == accountId
 
-        /** Whether the screen has been on show before. */
-        private var isShownBefore: Boolean = false
+        /** Whether the screen went away for another screen (not for a rotation) and has not come back yet. */
+        private var isAwayForAnotherScreen: Boolean = false
+
+        /** The header fetch on its way, cancelled when a newer one starts. */
+        private var headerJob: Job? = null
+
+        /** A follow result that arrived while the header was not loaded, laid over the next loaded header. */
+        private var pendingFollow: Relationship? = null
 
         /** The top of the screen as it changes. */
         private val headerState = MutableStateFlow<ProfileHeaderState>(ProfileHeaderState.Loading)
@@ -140,15 +154,17 @@ public class ProfileViewModel
         public fun reload() {
             headerState.value = ProfileHeaderState.Loading
             log.debug("profile requested")
-            viewModelScope.launch {
-                val state = fetchHeader()
-                headerState.value = state
-                if (state is ProfileHeaderState.Failed) {
-                    log.debug("profile failed: ${state.error}")
-                } else {
-                    log.debug("profile arrived")
+            headerJob.cancelOlderFetch(log)
+            headerJob =
+                viewModelScope.launch {
+                    val state = fetchHeader()
+                    headerState.value = state.withPendingFollow()
+                    if (state is ProfileHeaderState.Failed) {
+                        log.debug("profile failed: ${state.error}")
+                    } else {
+                        log.debug("profile arrived")
+                    }
                 }
-            }
         }
 
         /**
@@ -177,7 +193,12 @@ public class ProfileViewModel
                 val isFollowed = relationship.isFollowing || relationship.isRequested
                 val api = sessionLookup.await()?.profiles
                 val outcome = api?.setFollowing(accountId, !isFollowed) ?: Outcome.Failure(SessionError.Unauthorized)
-                headerState.update { it.finishedFollow(updated = outcome.valueOrNull()) }
+                val updated = outcome.valueOrNull()
+                headerState.update { it.finishedFollow(updated = updated) }
+                if (updated != null && headerState.value !is ProfileHeaderState.Loaded) {
+                    pendingFollow = updated
+                    log.debug("follow result kept until the profile loads")
+                }
                 if (outcome is Outcome.Failure) {
                     log.debug("follow change failed: ${outcome.error}")
                     eventChannel.trySend(PostNavigationEvent.ShowError(outcome.error))
@@ -186,14 +207,22 @@ public class ProfileViewModel
         }
 
         /**
-         * Tells the view model that its screen is on show. The first time changes nothing, as the profile
-         * loaded on creation; after that the screen came back, for instance from the editor, so the
-         * profile loads again.
+         * Tells the view model that its screen left the composition; [isChangingConfigurations] says it is only
+         * being recreated, as on a rotation, and will be back with the same view model at once.
+         */
+        public fun onHidden(isChangingConfigurations: Boolean) {
+            isAwayForAnotherScreen = !isChangingConfigurations
+            log.debug("screen hidden (configuration change: $isChangingConfigurations)")
+        }
+
+        /**
+         * Tells the view model that its screen is on show; back from another screen (the editor), it loads the
+         * profile again.
          */
         public fun onShown() {
-            log.debug("screen shown (shown before: $isShownBefore)")
-            if (isShownBefore) reload()
-            isShownBefore = true
+            log.debug("screen shown (back from another screen: $isAwayForAnotherScreen)")
+            if (isAwayForAnotherScreen) reload()
+            isAwayForAnotherScreen = false
         }
 
         /** Does what [action] asks on [post]. */
@@ -215,17 +244,30 @@ public class ProfileViewModel
         private fun refreshShown(shown: ProfileHeaderState.Loaded) {
             headerState.value = shown.copy(isRefreshing = true)
             log.debug("profile refresh requested")
-            viewModelScope.launch {
-                val state = fetchHeader()
-                if (state is ProfileHeaderState.Failed) {
-                    // Only the flag changes, so a follow made while the refresh ran is not undone.
-                    headerState.update { it.finishedRefresh() }
-                    log.debug("profile refresh failed: ${state.error}")
-                    eventChannel.trySend(PostNavigationEvent.ShowError(state.error))
-                } else {
-                    headerState.value = state
-                    log.debug("profile arrived")
+            headerJob.cancelOlderFetch(log)
+            headerJob =
+                viewModelScope.launch {
+                    val state = fetchHeader()
+                    if (state is ProfileHeaderState.Failed) {
+                        // Only the flag changes, so a follow made while the refresh ran is not undone.
+                        headerState.update { it.finishedRefresh() }
+                        log.debug("profile refresh failed: ${state.error}")
+                        eventChannel.trySend(PostNavigationEvent.ShowError(state.error))
+                    } else {
+                        headerState.value = state.withPendingFollow()
+                        log.debug("profile arrived")
+                    }
                 }
+        }
+
+        /** This header with a follow result that came in while it loaded, which is newer than what the server sent. */
+        private fun ProfileHeaderState.withPendingFollow(): ProfileHeaderState {
+            val follow = pendingFollow
+            return if (this is ProfileHeaderState.Loaded && follow != null) {
+                pendingFollow = null
+                copy(relationship = follow, isFollowBusy = false)
+            } else {
+                this
             }
         }
 
