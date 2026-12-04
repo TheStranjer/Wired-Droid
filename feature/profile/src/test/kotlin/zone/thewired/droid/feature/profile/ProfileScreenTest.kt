@@ -6,10 +6,12 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -36,6 +38,7 @@ import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Profile
 import zone.thewired.droid.core.model.Relationship
 import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.core.ui.post.PostAction
 import zone.thewired.droid.core.ui.richtext.RichLink
 import kotlin.test.Test
@@ -170,6 +173,28 @@ class ProfileScreenTest {
             ),
         )
         compose.onNodeWithContentDescription("open in browser").assertDoesNotExist()
+    }
+
+    @Test
+    fun `shows the latest listens and opens one with a link`() {
+        val listens =
+            listOf(
+                SampleData.scrobble("s1", "Duvet").copy(artist = "bôa", externalLink = "https://x.example/duvet"),
+                SampleData.scrobble("s2", "Untitled").copy(artist = null),
+            )
+        show(other().copy(listens = listens))
+        compose.onNodeWithText("recent listens").assertIsDisplayed()
+        compose.onNodeWithText("♪ Duvet by bôa").assertIsDisplayed()
+        compose.onNodeWithText("♪ Untitled").assertIsDisplayed().assert(hasClickAction().not())
+        compose.onRoot().captureRoboImage()
+        compose.onNodeWithText("♪ Duvet by bôa").performClick()
+        assertEquals<List<RichLink>>(listOf(RichLink.Url("https://x.example/duvet")), links)
+    }
+
+    @Test
+    fun `shows no listen heading without listens`() {
+        show(other())
+        compose.onNodeWithText("recent listens").assertDoesNotExist()
     }
 
     @Test

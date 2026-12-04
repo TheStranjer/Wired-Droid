@@ -2,6 +2,7 @@ package zone.thewired.droid.feature.profile
 
 import zone.thewired.droid.core.model.Profile
 import zone.thewired.droid.core.model.Relationship
+import zone.thewired.droid.core.model.Scrobble
 import zone.thewired.droid.core.protocol.session.SessionError
 
 /** What the top of the profile screen shows: the profile loading, loaded or failed. */
@@ -19,6 +20,8 @@ public sealed interface ProfileHeaderState {
         val isSelf: Boolean,
         /** Whether a follow or unfollow request is waiting for the server. */
         val isFollowBusy: Boolean,
+        /** The account's latest listens, newest first; empty when there are none or the server keeps none. */
+        val listens: List<Scrobble> = emptyList(),
     ) : ProfileHeaderState
 
     /** The profile could not be loaded. */
