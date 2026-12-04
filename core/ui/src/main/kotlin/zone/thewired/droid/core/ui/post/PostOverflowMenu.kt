@@ -33,8 +33,9 @@ private const val SHARED_TYPE = "text/plain"
 /**
  * The `more` button at the end of a post's action row and the menu it opens: the entries of
  * [postMenuItems] for [post]. Copying, sharing and opening in the browser happen here. The rest goes to
- * [onAction]: muting another account's author at once, blocking them and deleting an own post once the reader
- * has confirmed it, and reporting them once the reader has filled in the report.
+ * [onAction]: muting another account's author and pinning or unpinning an own post at once, blocking them and
+ * deleting an own post once the reader has confirmed it, and reporting them once the reader has filled in the
+ * report.
  */
 @Composable
 internal fun PostOverflowMenu(
@@ -175,6 +176,10 @@ private fun rememberMenuPerformer(
 
             PostMenuItem.MuteAuthor -> {
                 onAction(PostMenuAction.MuteAuthor)
+            }
+
+            PostMenuItem.Pin, PostMenuItem.Unpin -> {
+                onAction(PostMenuAction.TogglePin)
             }
 
             PostMenuItem.Delete, PostMenuItem.BlockAuthor, PostMenuItem.Report -> {

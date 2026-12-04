@@ -32,6 +32,10 @@
     <string name="post_delete_body">it is removed from your profile and from the servers that have it. this can’t be undone.</string>
     <string name="post_cancel">never mind</string>
     <string name="post_deleted">post deleted</string>
+    <string name="post_pin">pin to profile</string>
+    <string name="post_unpin">unpin from profile</string>
+    <string name="post_pinned">pinned to your profile</string>
+    <string name="post_unpinned">unpinned from your profile</string>
     <string name="post_mute_author">mute author</string>
     <string name="post_block_author">block author</string>
     <string name="post_block_title">block %1$s?</string>

@@ -193,6 +193,41 @@ class PostOverflowMenuTest {
         }
     }
 
+    @OptIn(ExperimentalRoborazziApi::class)
+    @Test
+    fun `the open menu of an own post`() {
+        show(activeId = post.author.id)
+        compose.onNodeWithContentDescription("more").performClick()
+
+        ThemeName.entries.forEach { next ->
+            theme = next
+            compose.waitForIdle()
+            compose.onNodeWithText("pin to profile").assertIsDisplayed()
+            compose.onNodeWithText("delete").assertIsDisplayed()
+            captureScreenRoboImage("build/outputs/roborazzi/PostOverflowMenu_own_${next.name}.png")
+        }
+    }
+
+    @Test
+    fun `pin takes one tap`() {
+        show(activeId = post.author.id)
+
+        choose("pin to profile")
+
+        assertEquals(listOf<PostAction>(PostMenuAction.TogglePin), recorded)
+        compose.onNode(isDialog()).assertDoesNotExist()
+    }
+
+    @Test
+    fun `unpin takes one tap`() {
+        show(post.copy(isPinned = true), activeId = post.author.id)
+
+        choose("unpin from profile")
+
+        assertEquals(listOf<PostAction>(PostMenuAction.TogglePin), recorded)
+        compose.onNode(isDialog()).assertDoesNotExist()
+    }
+
     /** Shows the reader's own post and chooses delete in its menu. */
     private fun askToDelete() {
         show(activeId = post.author.id)

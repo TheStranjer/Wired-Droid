@@ -19,4 +19,10 @@ public enum class PostNotice(
 
     /** The post and its author were reported. */
     Reported(R.string.post_reported),
+
+    /** The post was pinned to the reader's profile. */
+    Pinned(R.string.post_pinned),
+
+    /** The post was unpinned from the reader's profile. */
+    Unpinned(R.string.post_unpinned),
 }

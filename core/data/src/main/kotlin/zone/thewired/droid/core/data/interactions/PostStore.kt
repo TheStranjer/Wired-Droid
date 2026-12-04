@@ -45,7 +45,7 @@ public class PostStore(
     public val listens: ShownListens? = null,
 ) {
     /** What each account that has been asked about holds locally. */
-    private val states = PostStates(log)
+    internal val states = PostStates(log)
 
     /** Applies and sends the toggles. */
     private val toggles = PostToggles(states = states, sessions = sessions, scope = scope, log = log)
@@ -204,6 +204,14 @@ public class PostStore(
             .filterIsInstance<StreamEvent.PostDeleted>()
             .collect { markDeleted(account = account, postId = it.postId) }
     }
+}
+
+/** Stores [post], as the server just answered it, as [account]'s copy, so every list shows it. */
+public fun PostStore.replace(
+    account: AccountKey,
+    post: Post,
+) {
+    states.replace(account = account, post = post)
 }
 
 /** Calls [action] for every account seen in these lists and then gone from them. */

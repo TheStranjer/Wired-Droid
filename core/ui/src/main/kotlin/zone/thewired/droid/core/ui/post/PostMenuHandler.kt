@@ -3,11 +3,13 @@ package zone.thewired.droid.core.ui.post
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.interactions.PostStore
+import zone.thewired.droid.core.data.interactions.replace
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.AccountSession
+import zone.thewired.droid.core.protocol.session.InteractionApi
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.ProfileApi
 import zone.thewired.droid.core.protocol.session.PublishingApi
@@ -18,14 +20,15 @@ private const val LOG_TAG = "PostMenu"
 
 /**
  * Carries out what a post's overflow menu asks, for [account] through its [session]: deleting goes to the
- * server and then to [store], so every list drops the post; muting and blocking its author go to the server
- * only, which leaves their posts out from the next load; a report goes to the server too. The outcome goes to
- * [send] as a notice or an error.
+ * server and then to [store], so every list drops the post; pinning and unpinning go to the server, whose
+ * answer [store] shows in every list; muting and blocking its author go to the server only, which leaves their
+ * posts out from the next load; a report goes to the server too. The outcome goes to [send] as a notice or an
+ * error.
  */
 internal class PostMenuHandler(
     /** The account the posts are read as, or null when its key did not parse. */
     private val account: AccountKey?,
-    /** Where the deletion is noted for every list. */
+    /** Where deletions and pin changes are noted for every list. */
     private val store: PostStore,
     /** Opens the account's session. */
     private val session: suspend () -> AccountSession?,
@@ -44,6 +47,10 @@ internal class PostMenuHandler(
         when (action) {
             PostMenuAction.Delete -> {
                 delete(post)
+            }
+
+            PostMenuAction.TogglePin -> {
+                togglePin(post)
             }
 
             PostMenuAction.MuteAuthor -> {
@@ -126,6 +133,42 @@ internal class PostMenuHandler(
 
             is Outcome.Failure -> {
                 debug("delete failed: ${outcome.error}")
+                send(PostNavigationEvent.ShowError(outcome.error))
+            }
+        }
+    }
+
+    /** Pins [post] or unpins it, stores the server's answer for every list, and says which. */
+    private fun togglePin(post: Post) {
+        scope.launch {
+            debug("pin change requested (${!post.isPinned})")
+            val key = account
+            val interactions = session()?.interactions
+            if (key == null || interactions == null) {
+                debug("pin change skipped: no session")
+                send(PostNavigationEvent.ShowError(SessionError.Unauthorized))
+            } else {
+                pinOnServer(key = key, interactions = interactions, post = post)
+            }
+        }
+    }
+
+    /** Asks the server to flip [post]'s pin, then stores its answer for [key]'s lists and says how it went. */
+    private suspend fun pinOnServer(
+        key: AccountKey,
+        interactions: InteractionApi,
+        post: Post,
+    ) {
+        when (val outcome = interactions.setPinned(postId = post.id, pin = !post.isPinned)) {
+            is Outcome.Success -> {
+                store.replace(account = key, post = outcome.value)
+                val notice = if (outcome.value.isPinned) PostNotice.Pinned else PostNotice.Unpinned
+                debug("pin change done: ${notice.name}")
+                send(PostNavigationEvent.Notice(notice))
+            }
+
+            is Outcome.Failure -> {
+                debug("pin change failed: ${outcome.error}")
                 send(PostNavigationEvent.ShowError(outcome.error))
             }
         }
