@@ -20,6 +20,7 @@ import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Quote
 import zone.thewired.droid.core.model.Visibility
+import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.core.ui.richtext.RichLink
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -58,6 +59,20 @@ class PostCardTest {
         compose.onNodeWithText("@lain@wired.test", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("5m", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("Plain body", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `marks an edited post`() {
+        show(SampleData.post())
+
+        compose.onNodeWithText("edited", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `leaves an unedited post unmarked`() {
+        show(SampleData.post().copy(editedAt = null))
+
+        compose.onNodeWithText("edited", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test

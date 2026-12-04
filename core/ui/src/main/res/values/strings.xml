@@ -6,6 +6,7 @@
 <resources>
     <string name="post_boosted_by">%1$s boosted</string>
     <string name="post_open_profile">open profile</string>
+    <string name="post_edited">edited</string>
     <string name="post_replying_to">replying to %1$s</string>
     <string name="post_replying">replying to a post</string>
     <string name="post_listen">%1$s — %2$s</string>
