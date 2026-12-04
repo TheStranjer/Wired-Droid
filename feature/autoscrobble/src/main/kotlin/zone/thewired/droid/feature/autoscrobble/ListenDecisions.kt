@@ -8,10 +8,6 @@ import zone.thewired.droid.core.nowplaying.PlayerMode
 import zone.thewired.droid.core.nowplaying.TrackReader
 import zone.thewired.droid.core.protocol.session.ScrobbleDraft
 
-/** The mode of [player]: the reader's choice, else the catalogue default. */
-internal fun AutoScrobbleSettings.modeOf(player: String): PlayerMode =
-    playerModes[player] ?: PlayerCatalogue.profile(player).defaultMode
-
 /** The accounts among [signedIn] (storage keys) whose allow list holds [player]. */
 internal fun AutoScrobbleSettings.accountsFor(
     player: String,

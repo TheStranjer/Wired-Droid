@@ -1,0 +1,17 @@
+package zone.thewired.droid.feature.autoscrobble
+
+import zone.thewired.droid.core.model.Visibility
+
+/** What the auto-scrobble settings screen reports back: each thing the reader can change or ask for. */
+internal data class AutoScrobbleSettingsActions(
+    /** Turns auto-scrobble on or off. */
+    val onSetEnabled: (Boolean) -> Unit,
+    /** Opens the system's notification access settings. */
+    val onOpenAccess: () -> Unit,
+    /** Opens the app's info page. */
+    val onOpenAppInfo: () -> Unit,
+    /** Sets whether the reader picks between competing players. */
+    val onSetBypassed: (Boolean) -> Unit,
+    /** Sets who sees listens. */
+    val onSelectVisibility: (Visibility) -> Unit,
+)

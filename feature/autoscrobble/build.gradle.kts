@@ -12,6 +12,7 @@ dependencies {
     api(projects.core.data)
     api(projects.core.datastore)
     api(projects.core.logging)
+    api(projects.core.model)
     api(projects.core.nowplaying)
     api(libs.compose.runtime)
     api(libs.compose.ui)
@@ -19,6 +20,8 @@ dependencies {
 
     implementation(projects.core.designsystem)
     implementation(projects.core.protocol)
+    implementation(libs.androidx.activity)
+    implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
