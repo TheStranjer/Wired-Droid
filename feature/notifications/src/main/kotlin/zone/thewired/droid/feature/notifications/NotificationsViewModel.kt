@@ -10,15 +10,20 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
@@ -34,12 +39,18 @@ import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Notification
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.protocol.has
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Cursor
+import zone.thewired.droid.core.protocol.session.NotificationGroup
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.StreamEvent
+import zone.thewired.droid.core.protocol.session.map
+import zone.thewired.droid.core.protocol.session.valueOrNull
 import zone.thewired.droid.core.ui.post.PostAction
 import zone.thewired.droid.core.ui.post.PostFeed
 import zone.thewired.droid.core.ui.post.PostNavigationEvent
@@ -51,7 +62,8 @@ private const val LOG_TAG = "NotificationsViewModel"
  * Holds the notifications of one account: their pages, and the local changes laid over the posts
  * they carry (optimistic favourites, boosts, bookmarks and reactions, and voted polls), which every
  * screen of the account shares. It is built with the account's `storageKey`, like the timeline's view
- * model.
+ * model. It reads notification groups where the server groups them, and can be limited to some kinds
+ * ([selectFilter]).
  */
 @HiltViewModel(assistedFactory = NotificationsViewModel.Factory::class)
 public class NotificationsViewModel
@@ -103,6 +115,24 @@ public class NotificationsViewModel
                 send = { eventChannel.trySend(it) },
             )
 
+        /** The kinds of notifications the list shows. */
+        private val filterState = MutableStateFlow(NotificationFilter.All)
+
+        /** The kinds of notifications the list shows. */
+        public val filter: StateFlow<NotificationFilter> = filterState.asStateFlow()
+
+        /**
+         * The filters the reader can pick, given what the server can do; only [NotificationFilter.All] until it
+         * is known.
+         */
+        public val filters: StateFlow<List<NotificationFilter>> =
+            flow { emit(availableFilters(sessionLookup.await()?.capabilities ?: Capabilities.NONE)) }
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.Eagerly,
+                    initialValue = listOf(NotificationFilter.All),
+                )
+
         /** How many notifications arrived that the list does not show yet. */
         public val newCount: StateFlow<Int> = newCountState.asStateFlow()
 
@@ -118,10 +148,19 @@ public class NotificationsViewModel
         /** What the screen should do once, such as opening a thread; each event arrives once. */
         public val events: Flow<PostNavigationEvent> = eventChannel.receiveAsFlow()
 
-        /** The notifications, with the local changes applied to the posts they carry. */
-        public val notifications: Flow<PagingData<Notification>> =
-            combine(sessionPager { cursor -> load(cursor) }.flow.cachedIn(viewModelScope), feed.overrides) { data, _ ->
-                data.map { notification -> overlay(notification) }
+        /**
+         * The rows of the chosen kinds, with the local changes applied to the posts they carry; a new filter
+         * starts over.
+         */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        public val notifications: Flow<PagingData<NotificationEntry>> =
+            combine(
+                filterState
+                    .flatMapLatest { filter -> sessionPager { cursor -> load(cursor, filter) }.flow }
+                    .cachedIn(viewModelScope),
+                feed.overrides,
+            ) { data, _ ->
+                data.map { entry -> entry.overlay { feed.overlay(it) } }
             }
 
         init {
@@ -134,6 +173,13 @@ public class NotificationsViewModel
                 }
                 viewModelScope.launch { signals.signals.collect { onSignal(it, key) } }
             }
+        }
+
+        /** Shows only the notifications [filter] stands for, from the newest. */
+        public fun selectFilter(filter: NotificationFilter) {
+            if (filterState.value == filter) return
+            debug("filter chosen: ${filter.name}")
+            filterState.value = filter
         }
 
         /** Forgets the count of new notifications and asks the screen to load the list again. */
@@ -179,26 +225,62 @@ public class NotificationsViewModel
         }
 
         /**
-         * One page of notifications at [cursor]; without a session the account counts as signed out.
-         * The posts of a page that arrives replace settled local changes, and loading the newest page
-         * marks its notifications read.
+         * One page of rows of [filter]'s kinds at [cursor]: groups where the server groups notifications, single
+         * notifications elsewhere. Without a session the account counts as signed out.
          */
-        private suspend fun load(cursor: Cursor?): Outcome<Page<Notification>> {
-            debug("page requested (${if (cursor == null) "first" else "next"})")
+        private suspend fun load(
+            cursor: Cursor?,
+            filter: NotificationFilter,
+        ): Outcome<Page<NotificationEntry>> {
+            debug("page requested (${if (cursor == null) "first" else "next"}, ${filter.name})")
             val session = sessionLookup.await()
             if (session == null) {
                 debug("no session for the account")
                 return Outcome.Failure(SessionError.Unauthorized)
             }
-            val outcome = session.notifications.notifications(cursor).also(::notePage)
-            if (outcome is Outcome.Success) feed.reconcile(outcome.value.items.mapNotNull(Notification::post))
-            if (cursor == null) unread.markNewestRead(key = accountKey, outcome = outcome, note = ::debug)
-            return outcome
+            val isNewestOfAll = cursor == null && filter == NotificationFilter.All
+            return if (session.capabilities.has(Capability.GroupedNotifications)) {
+                loadGroups(session = session, cursor = cursor, filter = filter, isNewestOfAll = isNewestOfAll)
+            } else {
+                loadSingles(session = session, cursor = cursor, filter = filter, isNewestOfAll = isNewestOfAll)
+            }
         }
 
-        /** [notification] with the local changes to its post laid over it. */
-        private fun overlay(notification: Notification): Notification =
-            notification.post?.let { notification.copy(post = feed.overlay(it)) } ?: notification
+        /**
+         * A page of single notifications. The posts of a page that arrives replace settled local changes, and the
+         * newest page of all kinds marks its notifications read.
+         */
+        private suspend fun loadSingles(
+            session: AccountSession,
+            cursor: Cursor?,
+            filter: NotificationFilter,
+            isNewestOfAll: Boolean,
+        ): Outcome<Page<NotificationEntry>> {
+            val outcome =
+                session.notifications.notifications(cursor = cursor, types = filter.types).also(::notePage)
+            if (outcome is Outcome.Success) feed.reconcile(outcome.value.items.mapNotNull(Notification::post))
+            if (isNewestOfAll) unread.markNewestRead(key = accountKey, outcome = outcome, note = ::debug)
+            return outcome.map { page -> page.withItems(page.items.map(Notification::asEntry)) }
+        }
+
+        /** A page of groups; the newest page of all kinds marks everything up to its newest group read. */
+        private suspend fun loadGroups(
+            session: AccountSession,
+            cursor: Cursor?,
+            filter: NotificationFilter,
+            isNewestOfAll: Boolean,
+        ): Outcome<Page<NotificationEntry>> {
+            val outcome =
+                session.notifications.groupedNotifications(cursor = cursor, types = filter.types).also(::notePage)
+            val groups = outcome.valueOrNull()?.items.orEmpty()
+            feed.reconcile(groups.mapNotNull(NotificationGroup::post))
+            val newest = groups.firstOrNull()?.newestId
+            if (isNewestOfAll && newest != null && accountKey != null) {
+                unread.markRead(key = accountKey, newestId = newest)
+                debug("marked read up to $newest")
+            }
+            return outcome.map { page -> page.withItems(page.items.mapNotNull(NotificationGroup::asEntry)) }
+        }
 
         /** Notes in the log what a page request gave. */
         private fun notePage(outcome: Outcome<Page<*>>) {
@@ -220,6 +302,9 @@ public class NotificationsViewModel
             log.log(level = LogLevel.Debug, tag = LOG_TAG, message = message)
         }
     }
+
+/** This page with [items] in place of its own, keeping its cursors. */
+internal fun <T, R> Page<T>.withItems(items: List<R>): Page<R> = Page(items = items, next = next, previous = previous)
 
 /**
  * Marks everything up to the first notification of [outcome], the newest page of the account [key], as

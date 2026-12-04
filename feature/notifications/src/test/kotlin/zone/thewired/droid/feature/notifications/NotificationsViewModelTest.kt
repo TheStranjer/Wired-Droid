@@ -137,7 +137,7 @@ class NotificationsViewModelTest {
     fun `loads the first page of notifications`() =
         runTest(dispatcher) {
             val viewModel = newViewModel()
-            assertEquals(listOf(mention, follow, boost), viewModel.notifications.asSnapshot())
+            assertEquals(listOf(mention, follow, boost), viewModel.notifications.asSnapshot().map { it.notification })
             assertEquals(listOf("notifications null", "markRead n1"), session.notifications.calls)
         }
 
@@ -152,7 +152,7 @@ class NotificationsViewModelTest {
                 }
             }
             val shown = newViewModel().notifications.asSnapshot { scrollTo(index = 2) }
-            assertEquals(listOf(mention, follow, boost), shown)
+            assertEquals(listOf(mention, follow, boost), shown.map { it.notification })
             assertEquals(
                 listOf("notifications null", "markRead n1", "notifications older"),
                 session.notifications.calls,
@@ -197,7 +197,8 @@ class NotificationsViewModelTest {
             val newest = NotificationFixtures.notification(NotificationType.Follow, id = "n4", post = null)
             session.notifications.notifications = { page(newest, mention) }
             viewModel.showNew()
-            assertEquals(listOf(newest, mention), viewModel.notifications.asSnapshot { refresh() })
+            val refreshed = viewModel.notifications.asSnapshot { refresh() }
+            assertEquals(listOf(newest, mention), refreshed.map { it.notification })
             assertEquals(listOf("markRead n1", "markRead n4"), markReadCalls())
         }
 
@@ -208,7 +209,7 @@ class NotificationsViewModelTest {
             val lines = mutableListOf<String>()
             val viewModel = newViewModel(log = LogSink { _, _, message -> lines += message })
             val events = collectEvents(viewModel)
-            assertEquals(listOf(mention, follow, boost), viewModel.notifications.asSnapshot())
+            assertEquals(listOf(mention, follow, boost), viewModel.notifications.asSnapshot().map { it.notification })
             assertEquals(emptyList(), events)
             assertEquals(listOf("markRead n1"), markReadCalls())
             assertEquals(1, lines.count { it == "marked read up to n1" })
@@ -249,8 +250,9 @@ class NotificationsViewModelTest {
             viewModel.onPostAction(first, PostAction.ToggleFavourite)
             runCurrent()
             val shown = viewModel.notifications.asSnapshot()
-            assertEquals(listOf(true, null, false), shown.map { it.post?.isFavourited })
-            assertEquals(9, shown.first().post?.favouritesCount)
+            assertEquals(listOf(true, null, false), shown.map { it.notification.post?.isFavourited })
+            val shownPost = shown.first().notification.post
+            assertEquals(9, shownPost?.favouritesCount)
             assertEquals(listOf("setFavourite 1 true"), session.interactions.calls)
         }
 
@@ -266,7 +268,8 @@ class NotificationsViewModelTest {
             assertEquals(9, store.apply(key, first).favouritesCount)
             session.notifications.notifications = { page(mention.copy(post = first.copy(favouritesCount = 42))) }
             val reopened = newViewModel(store = store).notifications.asSnapshot()
-            assertEquals(42, reopened.first().post?.favouritesCount)
+            val reopenedPost = reopened.first().notification.post
+            assertEquals(42, reopenedPost?.favouritesCount)
         }
 
     @Test
@@ -285,6 +288,7 @@ class NotificationsViewModelTest {
                 viewModel.notifications
                     .asSnapshot()
                     .first()
+                    .notification
                     .post
                     ?.isFavourited,
             )
@@ -304,6 +308,7 @@ class NotificationsViewModelTest {
                 viewModel.notifications
                     .asSnapshot()
                     .first()
+                    .notification
                     .post
                     ?.isFavourited,
             )
@@ -350,7 +355,7 @@ class NotificationsViewModelTest {
             newViewModel(log = log).notifications.asSnapshot()
             session.notifications.notifications = { Outcome.Failure(SessionError.NotFound) }
             assertIs<SessionErrorException>(loadError(newViewModel(log = log)))
-            assertEquals(2, lines.count { it.startsWith("page requested (first)") })
+            assertEquals(2, lines.count { it.startsWith("page requested (first, All)") })
             assertEquals(1, lines.count { it.startsWith("page arrived: 3 notifications, next cursor absent") })
             assertEquals(1, lines.count { it.startsWith("page failed:") })
         }
