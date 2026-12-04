@@ -48,7 +48,7 @@ object PostFixtures {
     fun post(): Post =
         Post(
             id = "p1",
-            url = null,
+            url = "https://wired.test/p1",
             author = lain,
             createdAt = now - 5.minutes,
             editedAt = null,

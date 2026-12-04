@@ -170,7 +170,8 @@ class EntriesTest {
     @Test
     fun `a post of the home timeline opens its thread`() {
         showEntry(Home("a"))
-        compose.onNodeWithText("Hello timeline").performClick()
+        // Tap the words themselves: the middle of the whole card is one of its action buttons.
+        compose.onNodeWithText("Hello timeline", useUnmergedTree = true).performClick()
         compose.onNodeWithText("> thread").assertIsDisplayed()
     }
 

@@ -1,0 +1,201 @@
+package zone.thewired.droid.core.ui.post
+
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.os.Build
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.core.composetesting.WiredComposeRule
+import zone.thewired.droid.core.designsystem.theme.ThemeName
+import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.core.ui.account.LocalAccountCapabilities
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h900dp")
+class PostOverflowMenuTest {
+    @get:Rule
+    val compose = WiredComposeRule()
+
+    private val post = SampleData.post("1")
+    private val recorded = mutableListOf<PostAction>()
+    private val started = mutableListOf<Intent>()
+    private val opened = mutableListOf<String>()
+    private val entries = listOf("copy link", "share", "open in browser")
+    private var theme by mutableStateOf(ThemeName.Wired)
+    private var clipboard: ClipboardManager? = null
+
+    private val uriHandler =
+        object : UriHandler {
+            override fun openUri(uri: String) {
+                opened += uri
+            }
+        }
+
+    private fun show(
+        shown: Post = post,
+        capabilities: Capabilities = Capabilities.NONE,
+    ) {
+        compose.setContent {
+            val base = LocalContext.current
+            clipboard = base.getSystemService(ClipboardManager::class.java)
+            CompositionLocalProvider(
+                LocalContext provides RecordingContext(base, started),
+                LocalUriHandler provides uriHandler,
+                LocalAccountCapabilities provides capabilities,
+            ) {
+                WiredTheme(theme) {
+                    Box(Modifier.background(WiredTheme.colors.background)) {
+                        PostCard(post = shown, now = PostFixtures.now, onAction = { recorded += it })
+                    }
+                }
+            }
+        }
+    }
+
+    private fun choose(entry: String) {
+        compose.onNodeWithContentDescription("more").performClick()
+        compose.onNodeWithText(entry).performClick()
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun `the more button opens the menu`() {
+        show()
+
+        compose.onNodeWithContentDescription("more").performClick()
+
+        entries.forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+    }
+
+    @Test
+    fun `copy link puts the address on the clipboard`() {
+        show()
+
+        choose("copy link")
+
+        val copied = clipboard?.primaryClip?.getItemAt(0)?.text
+        assertEquals(post.url, copied?.toString())
+        compose.onNodeWithText("copy link").assertDoesNotExist()
+    }
+
+    @Test
+    fun `share offers the address to other apps`() {
+        show()
+
+        choose("share")
+
+        val chooser = started.single()
+        assertEquals(Intent.ACTION_CHOOSER, chooser.action)
+        val send = assertNotNull(chooser.offeredIntent())
+        assertEquals(Intent.ACTION_SEND, send.action)
+        assertEquals("text/plain", send.type)
+        assertEquals(post.url, send.getStringExtra(Intent.EXTRA_TEXT))
+        compose.onNodeWithText("share").assertDoesNotExist()
+    }
+
+    @Test
+    fun `open in browser opens the address`() {
+        show()
+
+        choose("open in browser")
+
+        assertEquals(listOf(assertNotNull(post.url)), opened)
+        compose.onNodeWithText("open in browser").assertDoesNotExist()
+    }
+
+    @Test
+    fun `no more button without an address`() {
+        show(post.copy(url = null))
+
+        compose.onNodeWithContentDescription("more").assertDoesNotExist()
+    }
+
+    @Test
+    fun `nothing reaches the card's action handler`() {
+        show()
+
+        entries.forEach { entry ->
+            choose(entry)
+            assertEquals(emptyList<PostAction>(), recorded, entry)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h900dp")
+    fun `the more button keeps its full size on a narrow screen`() {
+        show(capabilities = Capabilities(setOf(Capability.QuotePosting, Capability.EmojiReactions)))
+
+        compose
+            .onNodeWithContentDescription("more")
+            .assertIsDisplayed()
+            .assertWidthIsAtLeast(48.dp)
+            .assertHeightIsAtLeast(48.dp)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/PostOverflowMenu_narrow.png")
+    }
+
+    @OptIn(ExperimentalRoborazziApi::class)
+    @Test
+    fun `the open menu`() {
+        show()
+        compose.onNodeWithContentDescription("more").performClick()
+
+        ThemeName.entries.forEach { next ->
+            theme = next
+            compose.waitForIdle()
+            compose.onNodeWithText("copy link").assertIsDisplayed()
+            captureScreenRoboImage("build/outputs/roborazzi/PostOverflowMenu_${next.name}.png")
+        }
+    }
+
+    /** A context that records the activities it is asked to start instead of starting them. */
+    private class RecordingContext(
+        base: Context,
+        private val intents: MutableList<Intent>,
+    ) : ContextWrapper(base) {
+        override fun startActivity(intent: Intent) {
+            intents += intent
+        }
+    }
+}
+
+/** The intent a chooser offers, or null where the platform cannot say. */
+internal fun Intent.offeredIntent(): Intent? =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+    } else {
+        null
+    }

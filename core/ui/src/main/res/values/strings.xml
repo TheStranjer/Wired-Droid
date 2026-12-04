@@ -17,6 +17,11 @@
     <string name="post_favourite">favourite</string>
     <string name="post_bookmark">bookmark</string>
     <string name="post_react">react</string>
+    <string name="post_more">more</string>
+    <string name="post_copy_link">copy link</string>
+    <string name="post_share">share</string>
+    <string name="post_open_in_browser">open in browser</string>
+    <string name="post_link_copied">link copied</string>
     <string name="post_favourited_by">who favourited</string>
     <string name="post_who_boosted">who boosted</string>
     <string name="post_quoted_by">who quoted</string>
