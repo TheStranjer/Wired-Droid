@@ -112,6 +112,22 @@ class FakeAccountSessionTest {
         }
 
     @Test
+    fun `reporting is unsupported and recorded by default`() =
+        runTest {
+            val outcome =
+                session.profiles.report(
+                    accountId = "7",
+                    postIds = listOf("p1", "p2"),
+                    comment = "spam",
+                    isForwarded = true,
+                )
+
+            assertEquals(unsupported, outcome)
+
+            assertEquals(listOf("report 7 p1,p2 true"), session.profiles.calls)
+        }
+
+    @Test
     fun `follow lists are unsupported and recorded by default`() =
         runTest {
             assertEquals(unsupported, session.profiles.followers("7", null))

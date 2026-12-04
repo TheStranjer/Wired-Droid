@@ -1,5 +1,6 @@
 package zone.thewired.droid.protocol.activitypub.session
 
+import io.ktor.client.request.forms.FormDataContent
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
@@ -10,6 +11,9 @@ import zone.thewired.droid.protocol.activitypub.session.MockServer.MockAnswer
 import zone.thewired.droid.protocol.activitypub.session.MockServer.MockApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 class ActivityPubProfilesModerationTest {
     private val accountId = "109301234567890456"
@@ -23,6 +27,8 @@ class ActivityPubProfilesModerationTest {
             isBlocking = false,
             isMuting = false,
         )
+    private val reportsPath = "/api/v1/reports"
+    private val reported = MockAnswer(body = """{"id":"r1","action_taken":false}""")
 
     private fun profiles(vararg answers: Pair<String, MockAnswer>): Pair<MockApi, ActivityPubProfiles> {
         val mock = MockApi(answers.toMap())
@@ -89,5 +95,50 @@ class ActivityPubProfilesModerationTest {
             val failing = MockAnswer(body = "", status = HttpStatusCode.Unauthorized)
             val (_, profiles) = profiles("$accountPath/block" to failing)
             assertEquals(Outcome.Failure(SessionError.Unauthorized), profiles.setBlocking(accountId, block = true))
+        }
+
+    @Test
+    fun `report posts the account, the posts, the comment and the forward flag`() =
+        runTest {
+            val (mock, profiles) = profiles(reportsPath to reported)
+            val outcome =
+                profiles.report(
+                    accountId = accountId,
+                    postIds = listOf("p1", "p2"),
+                    comment = "spam",
+                    isForwarded = true,
+                )
+            assertEquals(Outcome.Success(Unit), outcome)
+            val request = mock.requests.single()
+            assertEquals(HttpMethod.Post, request.method)
+            assertEquals(reportsPath, request.url.encodedPath)
+            val form = assertIs<FormDataContent>(request.body).formData
+            assertEquals(accountId, form["account_id"])
+            assertEquals(listOf("p1", "p2"), form.getAll("status_ids[]"))
+            assertEquals("spam", form["comment"])
+            assertEquals("true", form["forward"])
+        }
+
+    @Test
+    fun `a report without posts sends no post ids`() =
+        runTest {
+            val (mock, profiles) = profiles(reportsPath to reported)
+            val outcome =
+                profiles.report(accountId = accountId, postIds = emptyList(), comment = "spam", isForwarded = false)
+            assertEquals(Outcome.Success(Unit), outcome)
+            val body = assertIs<FormDataContent>(mock.requests.single().body)
+            assertTrue(body.formData.getAll("status_ids[]").isNullOrEmpty())
+            assertFalse("status_ids" in body.bytes().decodeToString())
+            assertEquals("false", body.formData["forward"])
+        }
+
+    @Test
+    fun `report passes a failure through`() =
+        runTest {
+            val failing = MockAnswer(body = "", status = HttpStatusCode.NotFound)
+            val (_, profiles) = profiles(reportsPath to failing)
+            val outcome =
+                profiles.report(accountId = accountId, postIds = emptyList(), comment = "spam", isForwarded = false)
+            assertEquals(Outcome.Failure(SessionError.NotFound), outcome)
         }
 }
