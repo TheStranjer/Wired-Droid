@@ -3,12 +3,15 @@ package zone.thewired.droid.protocol.activitypub.mapping
 import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Boost
 import zone.thewired.droid.core.model.CustomEmoji
+import zone.thewired.droid.core.model.FilterAction
+import zone.thewired.droid.core.model.FilterContext
 import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.MediaAttachment
 import zone.thewired.droid.core.model.MediaType
 import zone.thewired.droid.core.model.Poll
 import zone.thewired.droid.core.model.PollOption
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.model.PostFilter
 import zone.thewired.droid.core.model.Reaction
 import zone.thewired.droid.core.model.Visibility
 import zone.thewired.droid.core.testing.Fixtures
@@ -22,6 +25,7 @@ import zone.thewired.droid.protocol.activitypub.api.entity.TagEntity
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class StatusMappingTest {
@@ -74,6 +78,25 @@ class StatusMappingTest {
             ownVotes = listOf(0, 2),
             hasVoted = true,
         )
+
+    private val spoilers =
+        PostFilter(
+            id = "12",
+            title = "spoilers",
+            action = FilterAction.Warn,
+            contexts = setOf(FilterContext.Home, FilterContext.Public),
+        )
+
+    private val politics =
+        PostFilter(
+            id = "13",
+            title = "politics",
+            action = FilterAction.Hide,
+            contexts = setOf(FilterContext.Notifications, FilterContext.Thread, FilterContext.Account),
+        )
+
+    private val gore =
+        PostFilter(id = "14", title = "gore", action = FilterAction.Warn, contexts = setOf(FilterContext.Home))
 
     private fun fixture(name: String): StatusEntity =
         ApiJson.decodeFromString<StatusEntity>(Fixtures.read("api/$name.json"))
@@ -344,5 +367,30 @@ class StatusMappingTest {
         val inner = status().copy(pleroma = PleromaStatusEntity(emojiReactions = listOf(EmojiReactionEntity("x", 2))))
         val post = status().copy(reblog = inner).toPost(host)
         assertEquals(listOf(Reaction(emoji = "x", url = null, count = 2, isMine = false)), post.reactions)
+    }
+
+    @Test
+    fun `maps the filters a server marked`() {
+        val post = fixture("status-filtered-mastodon").toPost(SAMPLE_HOST)
+        assertEquals(listOf(spoilers, politics, gore), post.filters)
+    }
+
+    @Test
+    fun `every server family maps filters to the same shape`() {
+        assertEquals(
+            fixture("status-filtered-mastodon").toPost(SAMPLE_HOST).filters,
+            fixture("status-filtered-wired").toPost(SAMPLE_HOST).filters,
+        )
+    }
+
+    @Test
+    fun `servers that mark nothing leave posts unfiltered`() {
+        assertTrue(fixture("status-plain").toPost(SAMPLE_HOST).filters.isEmpty())
+    }
+
+    @Test
+    fun `a boost carries the filters of the wrapper and of the boosted post once each`() {
+        val post = fixture("status-reblog-filtered").toPost(SAMPLE_HOST)
+        assertEquals(listOf(spoilers, politics), post.filters)
     }
 }
