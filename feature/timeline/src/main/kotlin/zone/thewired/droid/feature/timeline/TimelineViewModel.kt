@@ -16,14 +16,13 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
@@ -84,11 +83,14 @@ public class TimelineViewModel
         /** The key of the account, or null when [account] does not parse. */
         private val accountKey: AccountKey? = AccountKey.parse(account)
 
-        /** The timeline being shown, which a reader can change between home, local and federated. */
-        private val kindState = MutableStateFlow(initialKind)
+        /** What the screen shows besides the posts; every change goes through [update]. */
+        private val stateFlow = MutableStateFlow(TimelineUiState(kind = initialKind))
 
-        /** How many new posts arrived since the list was loaded. */
-        private val newCountState = MutableStateFlow(0)
+        /** What the screen shows besides the posts. */
+        public val state: StateFlow<TimelineUiState> = stateFlow.asStateFlow()
+
+        /** The shown timeline, each value once. */
+        private val shownKind: Flow<TimelineKind> = stateFlow.map { it.kind }.distinctUntilChanged()
 
         /** Where requests to load the list again wait until the screen collects them. */
         private val refreshChannel = Channel<Unit>(Channel.CONFLATED)
@@ -114,17 +116,6 @@ public class TimelineViewModel
                 send = { eventChannel.trySend(it) },
             )
 
-        /** Whether the account's server keeps listens, so other ways to post include a scrobble. */
-        public val hasScrobbles: StateFlow<Boolean> =
-            flow { emit(sessionLookup.await()?.run { capabilities.has(Capability.Scrobbles) } == true) }
-                .stateIn(scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = false)
-
-        /** The timeline being shown. */
-        public val kind: StateFlow<TimelineKind> = kindState.asStateFlow()
-
-        /** How many new posts arrived on the home timeline that the list does not show yet. */
-        public val newCount: StateFlow<Int> = newCountState.asStateFlow()
-
         /** Each item asks the screen to load the list again, as [showNew] does. */
         public val refreshRequests: Flow<Unit> = refreshChannel.receiveAsFlow()
 
@@ -143,7 +134,7 @@ public class TimelineViewModel
         public val posts: Flow<PagingData<Post>> =
             combine(
                 flow =
-                    kindState
+                    shownKind
                         .flatMapLatest { shown -> sessionPager { cursor -> load(shown, cursor) }.flow }
                         .cachedIn(viewModelScope),
                 flow2 = feed.overrides,
@@ -151,7 +142,12 @@ public class TimelineViewModel
             ) { data, _, deleted -> data.filter { it.id !in deleted }.map(feed::overlay) }
 
         init {
-            viewModelScope.launch { kindState.liveEvents(accountKey, hub).collect { onLiveEvent(it) } }
+            viewModelScope.launch { shownKind.liveEvents(accountKey, hub).collect { onLiveEvent(it) } }
+            viewModelScope.launch {
+                val isAvailable = sessionLookup.await()?.run { capabilities.has(Capability.Scrobbles) } == true
+                stateFlow.update { it.copy(isScrobbleAvailable = isAvailable) }
+                debug("scrobbles available: $isAvailable")
+            }
             accountKey?.let { key ->
                 viewModelScope.launch { signals.signals.collect { onSignal(it, key) } }
             }
@@ -159,24 +155,27 @@ public class TimelineViewModel
 
         /** Shows [kind], when both it and the shown timeline are one of home, local and federated. */
         public fun selectKind(kind: TimelineKind) {
-            val previous = kindState.value
-            kindState.update { shown -> if (shown.isSwitchable() && kind.isSwitchable()) kind else shown }
-            if (kindState.value != previous) {
-                debug("timeline switched to ${kindState.value}")
-                newCountState.value = 0
+            val previous = stateFlow.value.kind
+            stateFlow.update { shown ->
+                if (shown.kind.isSwitchable() && kind.isSwitchable() && kind != shown.kind) {
+                    shown.copy(kind = kind, newCount = 0)
+                } else {
+                    shown
+                }
             }
+            if (stateFlow.value.kind != previous) debug("timeline switched to ${stateFlow.value.kind}")
         }
 
         /** Forgets the count of new posts and asks the screen to load the list again. */
         public fun showNew() {
-            newCountState.value = 0
+            stateFlow.update { it.copy(newCount = 0) }
             refreshChannel.trySend(Unit)
         }
 
         /** The list started loading from the newest post again, so nothing counted so far waits any more. */
         public fun onRefreshStarted() {
-            if (newCountState.value != 0) debug("refresh started, new count cleared")
-            newCountState.value = 0
+            if (stateFlow.value.newCount != 0) debug("refresh started, new count cleared")
+            stateFlow.update { it.copy(newCount = 0) }
         }
 
         /** Does what [action] asks on [post]. */
@@ -189,7 +188,9 @@ public class TimelineViewModel
 
         /** Counts a new home post; other updates are not for this screen (deletions come through the feed). */
         private fun onLiveEvent(event: StreamEvent) {
-            if (event is StreamEvent.NewPost && event.timeline == TimelineKind.Home) newCountState.update { it + 1 }
+            if (event is StreamEvent.NewPost && event.timeline == TimelineKind.Home) {
+                stateFlow.update { it.copy(newCount = it.newCount + 1) }
+            }
         }
 
         /** Asks for an automatic refresh when [signal] concerns the shown timeline of the account [key]. */
@@ -197,7 +198,7 @@ public class TimelineViewModel
             signal: RefreshSignal,
             key: AccountKey,
         ) {
-            val isHome = kindState.value == TimelineKind.Home
+            val isHome = stateFlow.value.kind == TimelineKind.Home
             signal.concerns(key = key, isHome = isHome)?.let { reason ->
                 debug("auto refresh requested ($reason)")
                 autoRefreshChannel.trySend(Unit)

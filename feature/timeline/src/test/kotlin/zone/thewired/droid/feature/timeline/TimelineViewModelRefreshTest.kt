@@ -139,8 +139,8 @@ class TimelineViewModelRefreshTest {
             runCurrent()
             stream.emit(StreamEvent.NewPost(TimelineKind.Home, first))
             runCurrent()
-            assertEquals(1, viewModel.newCount.value)
+            assertEquals(1, viewModel.state.value.newCount)
             viewModel.onRefreshStarted()
-            assertEquals(0, viewModel.newCount.value)
+            assertEquals(0, viewModel.state.value.newCount)
         }
 }

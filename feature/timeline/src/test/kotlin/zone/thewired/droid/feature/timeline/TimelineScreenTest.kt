@@ -90,13 +90,16 @@ class TimelineScreenTest {
             WiredTheme(ThemeName.Wired) {
                 Box(Modifier.background(WiredTheme.colors.background)) {
                     TimelineScreen(
-                        kind = kind,
+                        state =
+                            TimelineUiState(
+                                kind = kind,
+                                newCount = newCount,
+                                isScrobbleAvailable = isScrobbleAvailable,
+                            ),
                         posts = items,
                         now = TimelineFixtures.now,
                         actions = actions,
                         snackbar = snackbar,
-                        newCount = newCount,
-                        isScrobbleAvailable = isScrobbleAvailable,
                     )
                 }
             }
@@ -168,7 +171,7 @@ class TimelineScreenTest {
             val items = flowOf(PagingData.from(listOf(TimelineFixtures.post("1")))).collectAsLazyPagingItems()
             WiredTheme(ThemeName.Wired) {
                 TimelineScreen(
-                    kind = TimelineKind.Home,
+                    state = TimelineUiState(kind = TimelineKind.Home),
                     posts = items,
                     now = TimelineFixtures.now,
                     actions = actions,

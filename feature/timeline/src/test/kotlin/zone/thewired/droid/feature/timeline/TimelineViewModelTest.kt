@@ -104,7 +104,14 @@ class TimelineViewModelTest {
             val viewModel = newViewModel()
             assertEquals(listOf(first, second), viewModel.posts.asSnapshot())
             assertEquals(listOf("timeline Home null"), session.timelines.calls)
-            assertEquals(TimelineKind.Home, viewModel.kind.value)
+            assertEquals(TimelineKind.Home, viewModel.state.value.kind)
+        }
+
+    @Test
+    fun `the state starts with the initial kind, no new posts and no scrobbles`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel(kind = TimelineKind.Local)
+            assertEquals(TimelineUiState(kind = TimelineKind.Local), viewModel.state.value)
         }
 
     @Test
@@ -115,9 +122,9 @@ class TimelineViewModelTest {
             val without = newViewModel()
             val signedOut = newViewModel(sessions = SessionProvider { null })
             runCurrent()
-            assertTrue(kept.hasScrobbles.value)
-            assertFalse(without.hasScrobbles.value)
-            assertFalse(signedOut.hasScrobbles.value)
+            assertTrue(kept.state.value.isScrobbleAvailable)
+            assertFalse(without.state.value.isScrobbleAvailable)
+            assertFalse(signedOut.state.value.isScrobbleAvailable)
         }
 
     @Test
@@ -128,9 +135,22 @@ class TimelineViewModelTest {
             assertEquals(listOf(first), viewModel.posts.asSnapshot())
             viewModel.selectKind(TimelineKind.Local)
             runCurrent()
-            assertEquals(TimelineKind.Local, viewModel.kind.value)
+            assertEquals(TimelineKind.Local, viewModel.state.value.kind)
             assertEquals(listOf(second), viewModel.posts.asSnapshot())
             assertEquals(listOf("timeline Home null", "timeline Local null"), session.timelines.calls)
+        }
+
+    @Test
+    fun `switching kind loads the new kind once`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            viewModel.posts.asSnapshot()
+            viewModel.selectKind(TimelineKind.Local)
+            runCurrent()
+            viewModel.selectKind(TimelineKind.Local)
+            runCurrent()
+            viewModel.posts.asSnapshot()
+            assertEquals(1, session.timelines.calls.count { it == "timeline Local null" })
         }
 
     @Test
@@ -138,10 +158,10 @@ class TimelineViewModelTest {
         runTest(dispatcher) {
             val viewModel = newViewModel()
             viewModel.selectKind(TimelineKind.Federated)
-            assertEquals(TimelineKind.Federated, viewModel.kind.value)
+            assertEquals(TimelineKind.Federated, viewModel.state.value.kind)
             viewModel.selectKind(TimelineKind.Bookmarks)
             viewModel.selectKind(TimelineKind.Hashtag("wired"))
-            assertEquals(TimelineKind.Federated, viewModel.kind.value)
+            assertEquals(TimelineKind.Federated, viewModel.state.value.kind)
         }
 
     @Test
@@ -149,7 +169,7 @@ class TimelineViewModelTest {
         runTest(dispatcher) {
             val viewModel = newViewModel(kind = TimelineKind.Hashtag("wired"))
             viewModel.selectKind(TimelineKind.Home)
-            assertEquals(TimelineKind.Hashtag("wired"), viewModel.kind.value)
+            assertEquals(TimelineKind.Hashtag("wired"), viewModel.state.value.kind)
             assertEquals(listOf(first, second), viewModel.posts.asSnapshot())
             assertEquals(listOf("timeline Hashtag(name=wired) null"), session.timelines.calls)
         }
@@ -339,12 +359,12 @@ class TimelineViewModelTest {
         runTest(dispatcher) {
             val viewModel = newViewModel()
             runCurrent()
-            assertEquals(0, viewModel.newCount.value)
+            assertEquals(0, viewModel.state.value.newCount)
             stream.emit(StreamEvent.NewPost(TimelineKind.Home, first))
             stream.emit(StreamEvent.NewPost(TimelineKind.Local, first))
             stream.emit(StreamEvent.NewPost(TimelineKind.Home, second))
             runCurrent()
-            assertEquals(2, viewModel.newCount.value)
+            assertEquals(2, viewModel.state.value.newCount)
         }
 
     @Test
@@ -358,7 +378,7 @@ class TimelineViewModelTest {
             runCurrent()
             viewModel.showNew()
             runCurrent()
-            assertEquals(0, viewModel.newCount.value)
+            assertEquals(0, viewModel.state.value.newCount)
             assertEquals(1, refreshes.size)
         }
 
@@ -415,9 +435,23 @@ class TimelineViewModelTest {
             stream.emit(StreamEvent.NewPost(TimelineKind.Home, first))
             runCurrent()
             viewModel.selectKind(TimelineKind.Home)
-            assertEquals(1, viewModel.newCount.value)
+            assertEquals(1, viewModel.state.value.newCount)
             viewModel.selectKind(TimelineKind.Local)
-            assertEquals(0, viewModel.newCount.value)
+            assertEquals(0, viewModel.state.value.newCount)
+        }
+
+    @Test
+    fun `selecting the shown kind again keeps the new count`() =
+        runTest(dispatcher) {
+            val lines = mutableListOf<String>()
+            val viewModel = newViewModel(log = LogSink { _, _, message -> lines += message })
+            runCurrent()
+            stream.emit(StreamEvent.NewPost(TimelineKind.Home, first))
+            stream.emit(StreamEvent.NewPost(TimelineKind.Home, second))
+            runCurrent()
+            viewModel.selectKind(TimelineKind.Home)
+            assertEquals(2, viewModel.state.value.newCount)
+            assertFalse(lines.any { it.startsWith("timeline switched to ") })
         }
 
     @Test

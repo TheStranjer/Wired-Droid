@@ -22,7 +22,6 @@ import androidx.paging.compose.LazyPagingItems
 import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
-import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.ui.post.PostList
 import kotlin.time.Instant
 
@@ -38,22 +37,21 @@ private val FLOATING_CLEARANCE = 48.dp + FLOATING_MARGIN * 2
 /**
  * A timeline: its posts under a header that switches between timelines, pulled down to refresh, with
  * a button that opens the composer floating over the list and failures shown through [snackbar].
- * While [newCount] is above zero a button pinned at the top says how many new posts wait and loads
- * them. [now] is a parameter so the caller decides when ages tick; [listState] lets it scroll the list.
- * Where [isScrobbleAvailable], a long press on the floating button offers a scrobble.
+ * While [state] counts new posts a button pinned at the top says how many wait and loads them. [now]
+ * is a parameter so the caller decides when ages tick; [listState] lets it scroll the list. Where
+ * [state] says a scrobble is available, a long press on the floating button offers one.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TimelineScreen(
-    kind: TimelineKind,
+    /** What the screen shows besides the posts. */
+    state: TimelineUiState,
     posts: LazyPagingItems<Post>,
     now: Instant,
     actions: TimelineActions,
     snackbar: SnackbarHostState,
     modifier: Modifier = Modifier,
-    newCount: Int = 0,
     listState: LazyListState = rememberLazyListState(),
-    isScrobbleAvailable: Boolean = false,
 ) {
     Box(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background)) {
         PullToRefreshBox(
@@ -65,20 +63,20 @@ internal fun TimelineScreen(
                 posts = posts,
                 now = now,
                 onAction = actions.onAction,
-                header = { TimelineHeader(kind = kind, onSelectKind = actions.onSelectKind) },
+                header = { TimelineHeader(kind = state.kind, onSelectKind = actions.onSelectKind) },
                 listState = listState,
                 contentPadding = PaddingValues(bottom = FLOATING_CLEARANCE),
             )
         }
-        if (newCount > 0) {
+        if (state.newCount > 0) {
             NewPostsButton(
-                count = newCount,
+                count = state.newCount,
                 onClick = actions.onShowNew,
                 modifier = Modifier.align(Alignment.TopCenter),
             )
         }
         PostButton(
-            isScrobbleAvailable = isScrobbleAvailable,
+            isScrobbleAvailable = state.isScrobbleAvailable,
             actions = actions,
             modifier = Modifier.align(Alignment.BottomEnd).padding(FLOATING_MARGIN),
         )
