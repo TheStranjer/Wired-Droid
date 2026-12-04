@@ -4,6 +4,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
@@ -195,6 +196,32 @@ class NotificationsRouteTest {
         show(listOf(mention()), awaitedText = "Iwakura mentioned you")
         compose.onNodeWithText("Hello notification 1").assertIsDisplayed()
         assertEquals(listOf("notifications null", "markRead n-Mention"), session.notifications.calls)
+    }
+
+    /** Taps the "mentions" chip, once the session is known, and waits for its page to be asked for. */
+    private fun chooseMentions() {
+        compose.waitUntilAtLeastOneExists(hasContentDescription("mentions"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithContentDescription("mentions").performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) {
+            session.notifications.calls.lastOrNull() == "notifications null types=Mention"
+        }
+    }
+
+    @Test
+    fun `shows only the kind chosen`() {
+        show(listOf(mention()), awaitedText = "Iwakura mentioned you")
+        chooseMentions()
+        assertEquals("notifications null types=Mention", session.notifications.calls.last())
+        compose.onNodeWithContentDescription("mentions").assertIsSelected()
+    }
+
+    @Test
+    fun `a new kind starts at the top`() {
+        show(manyMentions(), awaitedText = "Hello notification 1")
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(SCROLLED_INDEX)
+        compose.onNodeWithText("> notifications").assertDoesNotExist()
+        chooseMentions()
+        compose.waitUntilAtLeastOneExists(hasText("> notifications"), timeoutMillis = WAIT_MILLIS)
     }
 
     @Test

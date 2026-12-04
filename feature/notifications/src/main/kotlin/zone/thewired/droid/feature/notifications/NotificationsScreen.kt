@@ -2,7 +2,9 @@ package zone.thewired.droid.feature.notifications
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -43,7 +45,8 @@ private const val HEADER_KEY = "wired:notifications:header"
  * many new notifications wait and calls [onShowNew]. [now] is a parameter so the caller decides when
  * ages tick; [listState] lets it scroll the list. Above the notifications, a banner says when the last
  * refresh failed, with a retry button. Tapping the notifications tab again scrolls to the newest and
- * refreshes.
+ * refreshes. Above the list, when there is a choice, a line of [filters] with [filter] lit;
+ * [onSelectFilter] gets the one tapped.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,38 +59,66 @@ internal fun NotificationsScreen(
     newCount: Int = 0,
     onShowNew: () -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
+    filters: FilterChoices = FilterChoices(listOf(NotificationFilter.All)),
+    filter: NotificationFilter = NotificationFilter.All,
+    onSelectFilter: (NotificationFilter) -> Unit = {},
 ) {
     RefreshBannerReveal(items = items, listState = listState)
     TabReselectEffect(listState = listState, onReselect = items::refresh)
-    PullToRefreshBox(
-        isRefreshing = items.loadState.refresh is LoadState.Loading && items.itemCount > 0,
-        onRefresh = { items.refresh() },
-        modifier = modifier.fillMaxSize().background(WiredTheme.colors.background),
-    ) {
-        LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
-            item(key = HEADER_KEY, contentType = HEADER_KEY) {
-                ScreenHeader(title = stringResource(R.string.notifications_header))
-            }
-            pagedListRefreshBanner(items)
-            items(count = items.itemCount, key = items.itemKey { it.key }) { index ->
-                items[index]?.let { entry ->
-                    NotificationRow(
-                        notification = entry.notification,
-                        now = now,
-                        onAction = onAction,
-                        onOpenAccount = onOpenAccount,
-                    )
-                }
-            }
-            pagedListFooter(items)
+    Column(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background)) {
+        if (filters.items.size > 1) {
+            NotificationFilterChips(filters = filters, selected = filter, onSelect = onSelectFilter)
         }
-        if (newCount > 0) {
-            NewNotificationsButton(
-                count = newCount,
-                onClick = onShowNew,
-                modifier = Modifier.align(Alignment.TopCenter),
+        PullToRefreshBox(
+            isRefreshing = items.loadState.refresh is LoadState.Loading && items.itemCount > 0,
+            onRefresh = { items.refresh() },
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+        ) {
+            NotificationList(
+                items = items,
+                now = now,
+                onAction = onAction,
+                onOpenAccount = onOpenAccount,
+                listState = listState,
             )
+            if (newCount > 0) {
+                NewNotificationsButton(
+                    count = newCount,
+                    onClick = onShowNew,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
+            }
         }
+    }
+}
+
+/** The header and the rows of [items], with what is going on shown above and below them. */
+@Composable
+private fun NotificationList(
+    items: LazyPagingItems<NotificationEntry>,
+    now: Instant,
+    onAction: (Post, PostAction) -> Unit,
+    onOpenAccount: (Author) -> Unit,
+    listState: LazyListState,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(modifier = modifier.fillMaxSize(), state = listState) {
+        item(key = HEADER_KEY, contentType = HEADER_KEY) {
+            ScreenHeader(title = stringResource(R.string.notifications_header))
+        }
+        pagedListRefreshBanner(items)
+        items(count = items.itemCount, key = items.itemKey { it.key }) { index ->
+            items[index]?.let { entry ->
+                NotificationRow(
+                    notification = entry.notification,
+                    now = now,
+                    onAction = onAction,
+                    onOpenAccount = onOpenAccount,
+                    count = entry.count,
+                )
+            }
+        }
+        pagedListFooter(items)
     }
 }
 

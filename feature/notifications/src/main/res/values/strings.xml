@@ -22,4 +22,27 @@
         <item quantity="one">%1$d new</item>
         <item quantity="other">%1$d new</item>
     </plurals>
+    <plurals name="notif_follow_group">
+        <item quantity="one">%1$s and %2$d other followed you</item>
+        <item quantity="other">%1$s and %2$d others followed you</item>
+    </plurals>
+    <plurals name="notif_boost_group">
+        <item quantity="one">%1$s and %2$d other boosted</item>
+        <item quantity="other">%1$s and %2$d others boosted</item>
+    </plurals>
+    <plurals name="notif_favourite_group">
+        <item quantity="one">%1$s and %2$d other favourited</item>
+        <item quantity="other">%1$s and %2$d others favourited</item>
+    </plurals>
+    <plurals name="notif_reaction_group">
+        <item quantity="one">%1$s and %2$d other reacted %3$s</item>
+        <item quantity="other">%1$s and %2$d others reacted %3$s</item>
+    </plurals>
+    <string name="notifications_filter_all">all</string>
+    <string name="notifications_filter_mentions">mentions</string>
+    <string name="notifications_filter_boosts">boosts</string>
+    <string name="notifications_filter_favourites">favourites</string>
+    <string name="notifications_filter_follows">follows</string>
+    <string name="notifications_filter_polls">polls</string>
+    <string name="notifications_filter_reactions">reactions</string>
 </resources>

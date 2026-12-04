@@ -19,6 +19,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import zone.thewired.droid.core.ui.post.PostEventEffect
 import zone.thewired.droid.core.ui.post.PostNavigation
 import zone.thewired.droid.core.ui.time.rememberNow
@@ -41,6 +42,8 @@ public fun NotificationsRoute(
     val viewModel = given ?: hiltViewModel(creationCallback = create)
     val items = viewModel.notifications.collectAsLazyPagingItems()
     val newCount by viewModel.newCount.collectAsStateWithLifecycle()
+    val filter by viewModel.filter.collectAsStateWithLifecycle()
+    val filters by viewModel.filters.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
     PostEventEffect(events = viewModel.events, navigation = navigation, snackbar = snackbar)
@@ -49,6 +52,10 @@ public fun NotificationsRoute(
             items.refresh()
             listState.scrollToItem(0)
         }
+    }
+    // A new kind starts at the top. The kind already chosen is skipped, so coming back keeps the reader's place.
+    LaunchedEffect(viewModel) {
+        viewModel.filter.drop(1).collect { listState.scrollToItem(0) }
     }
     LaunchedEffect(viewModel) {
         viewModel.autoRefreshes.collect { if (listState.firstVisibleItemIndex == 0) items.refresh() }
@@ -67,6 +74,9 @@ public fun NotificationsRoute(
             newCount = newCount,
             onShowNew = viewModel::showNew,
             listState = listState,
+            filters = FilterChoices(filters),
+            filter = filter,
+            onSelectFilter = viewModel::selectFilter,
         )
         SnackbarHost(hostState = snackbar, modifier = Modifier.align(Alignment.BottomStart))
     }
