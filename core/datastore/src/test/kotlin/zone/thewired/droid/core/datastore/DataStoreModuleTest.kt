@@ -11,6 +11,7 @@ import zone.thewired.droid.core.model.ProtocolId
 import zone.thewired.droid.core.model.ServerAddress
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Instant
 
 @RunWith(AndroidJUnit4::class)
 class DataStoreModuleTest {
@@ -34,6 +35,18 @@ class DataStoreModuleTest {
             assertEquals(AppSettings(), repository.settings.first())
             repository.update { it.copy(themeId = "lain") }
             assertEquals("lain", repository.settings.first().themeId)
+        }
+
+    @Test
+    fun `provides a displayed notification store that round-trips an id`() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val dataStore = PushStoreModule.pushMarkPreferences(context)
+            val store = DataStoreModule.displayedNotificationStore(dataStore)
+            val at = Instant.fromEpochMilliseconds(1L)
+            assertEquals(emptyMap(), store.displayed("a"))
+            store.add("a", listOf("7"), at)
+            assertEquals(mapOf("7" to at), store.displayed("a"))
         }
 
     @Test

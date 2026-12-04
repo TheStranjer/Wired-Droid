@@ -9,6 +9,7 @@ import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.datastore.AppSettingsRepository
+import zone.thewired.droid.core.datastore.DisplayedNotificationStore
 import zone.thewired.droid.core.datastore.PushMarkStore
 import zone.thewired.droid.core.datastore.PushRegistrationStore
 import zone.thewired.droid.core.logging.LogSink
@@ -24,6 +25,7 @@ import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
+import kotlin.time.Clock
 import kotlin.time.Instant
 
 /** Fakes and samples of the push tests. */
@@ -86,6 +88,34 @@ internal object PushTestDoubles {
             marks -= account
         }
     }
+
+    /** The displayed notifications held in memory. */
+    class MemoryDisplayed : DisplayedNotificationStore {
+        private val entries = mutableMapOf<String, Map<String, Instant>>()
+
+        override suspend fun displayed(account: String): Map<String, Instant> = entries[account].orEmpty()
+
+        override suspend fun add(
+            account: String,
+            ids: Collection<String>,
+            at: Instant,
+        ) {
+            entries[account] = entries[account].orEmpty() + ids.associateWith { at }
+        }
+
+        override suspend fun remove(
+            account: String,
+            ids: Collection<String>,
+        ) {
+            entries[account] = entries[account].orEmpty() - ids.toSet()
+        }
+    }
+
+    /** A clock that always reads the epoch. */
+    val fixedClock: Clock =
+        object : Clock {
+            override fun now(): Instant = Instant.fromEpochSeconds(0)
+        }
 
     /** The registered accounts held in memory. */
     class MemoryRegistrations : PushRegistrationStore {

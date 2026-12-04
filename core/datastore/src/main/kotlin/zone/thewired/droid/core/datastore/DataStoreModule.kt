@@ -48,6 +48,13 @@ internal object DataStoreModule {
         @SettingsPreferences dataStore: DataStore<Preferences>,
     ): AppSettingsRepository = DataStoreAppSettingsRepository(dataStore)
 
+    /** The store push remembers the displayed notifications in, in the same file as the marks. */
+    @Provides
+    @Singleton
+    fun displayedNotificationStore(
+        @PushMarkPreferences dataStore: DataStore<Preferences>,
+    ): DisplayedNotificationStore = DataStoreDisplayedNotificationStore(dataStore)
+
     /** The DataStore file that holds the auto-scrobble settings. */
     @Provides
     @Singleton
