@@ -90,6 +90,44 @@ class YouTubeLookupTest {
     }
 
     @Test
+    fun `reads the length from the video page`() {
+        val routes =
+            mapOf(
+                OEMBED to Fixtures.read("lookup/youtube-oembed.json"),
+                WATCH to Fixtures.read("lookup/youtube-watch.html"),
+            )
+
+        val result = runBlocking { lookup(routes).lookup(Url("https://youtu.be/dQw4w9WgXcQ")) }
+
+        assertEquals<LookupResult>(found(lengthMillis = 214_000), result)
+    }
+
+    @Test
+    fun `keeps the guess without a length when the page fails or states none`() {
+        val oEmbed = OEMBED to Fixtures.read("lookup/youtube-oembed.json")
+
+        listOf(mapOf(oEmbed), mapOf(oEmbed, WATCH to "<html></html>")).forEach { routes ->
+            assertEquals<LookupResult>(found(lengthMillis = null), resolve(lookup(routes)), "routes: ${routes.keys}")
+        }
+    }
+
+    @Test
+    fun `asks no page when oEmbed fails`() {
+        val requested = mutableListOf<String>()
+        val http =
+            HttpClient(
+                MockEngine { request ->
+                    requested += request.url.toString()
+                    respond("", HttpStatusCode.NotFound)
+                },
+            )
+
+        assertIs<LookupResult.Failed>(resolve(YouTubeLookup(http, diagnostics.log)))
+
+        assertEquals(listOf(OEMBED), requested)
+    }
+
+    @Test
     fun `trusts a Topic channel's name`() {
         val guess = YouTubeOEmbed(title = "Duvet", authorName = "bôa - Topic").toGuess("L")
 
@@ -131,10 +169,24 @@ class YouTubeLookupTest {
         YouTubeLookup(mockHttpClient(routes), diagnostics.log)
 
     /** What [lookup] makes of the usual video link. */
-    private fun resolve(lookup: YouTubeLookup): LookupResult =
-        runBlocking { lookup.lookup(Url("https://www.youtube.com/watch?v=dQw4w9WgXcQ")) }
+    private fun resolve(lookup: YouTubeLookup): LookupResult = runBlocking { lookup.lookup(Url(WATCH)) }
+
+    /** The guess expected from the recorded oEmbed answer, with [lengthMillis] from the page. */
+    private fun found(lengthMillis: Long?): LookupResult {
+        val guess =
+            TrackGuess(
+                title = "Never Gonna Give You Up",
+                artist = "Rick Astley",
+                lengthMillis = lengthMillis,
+                externalLink = WATCH,
+                isArtistGuessed = true,
+                source = "youtube",
+            )
+        return LookupResult.Found(guess)
+    }
 
     private companion object {
+        const val WATCH = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
         const val OEMBED =
             "https://www.youtube.com/oembed?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ&format=json"
     }

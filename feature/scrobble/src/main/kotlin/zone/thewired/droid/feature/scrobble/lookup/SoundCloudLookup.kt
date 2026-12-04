@@ -41,8 +41,9 @@ internal data class SoundCloudOEmbed(
 )
 
 /**
- * Looks up SoundCloud track links through SoundCloud's oEmbed endpoint. SoundCloud gives no length, and the
- * artist is a guess because the uploader may be a label or someone re-uploading.
+ * Looks up SoundCloud track links through SoundCloud's oEmbed endpoint, then the length from the canonical
+ * page's microdata, when it states one. The artist is a guess because the uploader may be a label or someone
+ * re-uploading.
  */
 internal class SoundCloudLookup(
     http: HttpClient,
@@ -60,7 +61,12 @@ internal class SoundCloudLookup(
         val canonical = "https://soundcloud.com$path"
         val address = "https://soundcloud.com/oembed?format=json&url=${canonical.encodeURLParameter()}"
         val text = fetchText(address) ?: return LookupResult.Failed(detail = "no oEmbed answer")
-        return read(text = text, link = canonical)
+        val result = read(text = text, link = canonical)
+        return if (result is LookupResult.Found) {
+            LookupResult.Found(result.guess.withPageLength { fetchText(it) })
+        } else {
+            result
+        }
     }
 
     /** What the oEmbed answer [text] says [link] plays. */

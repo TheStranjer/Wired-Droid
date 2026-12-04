@@ -5,18 +5,22 @@ import io.ktor.http.Url
 import io.ktor.http.parseUrl
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.trackinfo.HttpTrackLookup
 import zone.thewired.droid.core.trackinfo.LookupResult
 import zone.thewired.droid.core.trackinfo.PageMetadata
 import zone.thewired.droid.core.trackinfo.TitleCleaner
 import zone.thewired.droid.core.trackinfo.TrackGuess
+import zone.thewired.droid.core.trackinfo.statedLengthMillis
+import kotlin.math.roundToLong
 
 /** The lookup's name, in logs and in its guesses. */
 private const val SOURCE = "page"
 
-/** The milliseconds in a second, the unit of `music:duration`. */
-private const val MILLIS_PER_SECOND = 1000L
+/** The milliseconds in a second, the unit of oEmbed durations. */
+private const val MILLIS_PER_SECOND = 1_000.0
 
 /** The Open Graph types that describe one piece of music. */
 private val SONG_TYPES = setOf("music.song", "song")
@@ -31,11 +35,22 @@ internal data class PageOEmbed(
     val title: String = "",
     /** Who published it. */
     @SerialName("author_name") val authorName: String = "",
+    /** How long it plays, in seconds, as a number or as text (Vimeo sends `"duration":62`), or null. */
+    val duration: JsonElement? = null,
 )
+
+/** The [PageOEmbed.duration] in milliseconds, or null when absent, not a number or not positive. */
+internal fun PageOEmbed.durationMillis(): Long? =
+    (duration as? JsonPrimitive)
+        ?.content
+        ?.toDoubleOrNull()
+        ?.takeIf { it > 0 }
+        ?.let { (it * MILLIS_PER_SECOND).roundToLong() }
 
 /**
  * The last resort for any web page: a JSON-LD recording if the page states one, else its oEmbed answer,
- * else its Open Graph title. Only a stated recording names the artist for sure.
+ * else its Open Graph title. Only a stated recording names the artist for sure. The length comes from the
+ * oEmbed answer when it states one, else from the page.
  */
 internal class PageLookup(
     http: HttpClient,
@@ -65,7 +80,11 @@ internal class PageLookup(
     ): TrackGuess? {
         val address = page.oEmbedLink?.takeIf { WEB_ADDRESS.containsMatchIn(it) && parseUrl(it) != null } ?: return null
         val answer = fetchText(address)?.let { decodeJson(strategy = PageOEmbed.serializer(), text = it) }
-        return if (answer == null || answer.title.isBlank()) null else answer.toGuess(link)
+        return if (answer == null || answer.title.isBlank()) {
+            null
+        } else {
+            answer.toGuess(link = link, lengthMillis = answer.durationMillis() ?: page.statedLengthMillis())
+        }
     }
 }
 
@@ -81,11 +100,15 @@ internal fun PageMetadata.Recording.toGuess(link: String): TrackGuess =
     )
 
 /** This answer as a guess for [link]: the title's `Artist - Title`, else the publisher as the artist. */
-internal fun PageOEmbed.toGuess(link: String): TrackGuess {
+internal fun PageOEmbed.toGuess(
+    link: String,
+    lengthMillis: Long?,
+): TrackGuess {
     val split = TitleCleaner.splitArtist(title)
     return TrackGuess(
         title = split?.second ?: TitleCleaner.cleanTitle(title),
         artist = split?.first ?: TitleCleaner.cleanChannel(authorName).ifBlank { null },
+        lengthMillis = lengthMillis,
         externalLink = link,
         isArtistGuessed = true,
         source = SOURCE,
@@ -103,7 +126,7 @@ internal fun PageMetadata.openGraphGuess(link: String): TrackGuess? {
     return TrackGuess(
         title = split?.second ?: TitleCleaner.cleanTitle(ogTitle),
         artist = split?.first,
-        lengthMillis = meta["music:duration"]?.toLongOrNull()?.times(MILLIS_PER_SECOND),
+        lengthMillis = statedLengthMillis(),
         externalLink = link,
         isArtistGuessed = split != null,
         source = SOURCE,

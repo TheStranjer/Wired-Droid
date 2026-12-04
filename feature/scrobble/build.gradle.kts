@@ -30,6 +30,7 @@ dependencies {
     implementation(libs.compose.ui.text)
     implementation(libs.compose.ui.unit)
     implementation(libs.kotlinx.serialization.core)
+    implementation(libs.kotlinx.serialization.json)
 
     testImplementation(projects.core.testing)
     testImplementation(libs.kotlinx.coroutines.test)

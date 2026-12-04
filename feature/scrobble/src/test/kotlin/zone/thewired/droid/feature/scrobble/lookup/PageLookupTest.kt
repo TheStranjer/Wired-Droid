@@ -71,6 +71,51 @@ class PageLookupTest {
     }
 
     @Test
+    fun `reads the length an oEmbed answer states`() {
+        val result = resolveOEmbed("""{"title":"Duvet","author_name":"bôa","duration":62}""")
+
+        assertEquals<LookupResult>(found(title = "Duvet", artist = "bôa", lengthMillis = 62_000), result)
+    }
+
+    @Test
+    fun `reads an oEmbed duration written as text and ignores other shapes`() {
+        val text = resolveOEmbed("""{"title":"Duvet","author_name":"bôa","duration":"62.5"}""")
+
+        assertEquals<LookupResult>(found(title = "Duvet", artist = "bôa", lengthMillis = 62_500), text)
+        listOf("""{"s":1}""", "null", "0", """"soon"""").forEach { duration ->
+            val result = resolveOEmbed("""{"title":"Duvet","author_name":"bôa","duration":$duration}""")
+
+            assertEquals<LookupResult>(found(title = "Duvet", artist = "bôa"), result, duration)
+        }
+    }
+
+    @Test
+    fun `takes the page's stated length when the oEmbed answer has none`() {
+        val result = resolveTimedPage("""{"title":"Duvet","author_name":"bôa"}""")
+
+        assertEquals<LookupResult>(found(title = "Duvet", artist = "bôa", lengthMillis = 62_000), result)
+    }
+
+    @Test
+    fun `the oEmbed duration beats the page's`() {
+        val result = resolveTimedPage("""{"title":"Duvet","author_name":"bôa","duration":5}""")
+
+        assertEquals<LookupResult>(found(title = "Duvet", artist = "bôa", lengthMillis = 5_000), result)
+    }
+
+    @Test
+    fun `reads an Open Graph video length`() {
+        val html =
+            """<meta property="og:title" content="Daft Punk - Digital Love">""" +
+                """<meta property="og:video:duration" content="301">"""
+
+        val result = resolve(mapOf(PAGE to html), PAGE)
+
+        val expected = found(title = "Digital Love", artist = "Daft Punk", lengthMillis = 301_000)
+        assertEquals<LookupResult>(expected, result)
+    }
+
+    @Test
     fun `falls back to Open Graph when oEmbed fails`() {
         val link = "https://spotify.link/abc"
 
@@ -138,6 +183,12 @@ class PageLookupTest {
     private fun resolveOEmbed(answer: String): LookupResult =
         resolve(mapOf(PAGE to oEmbedPage(OEMBED), OEMBED to answer), PAGE)
 
+    /** What the lookup makes of a page that states a length of 62 seconds and whose oEmbed answer is [answer]. */
+    private fun resolveTimedPage(answer: String): LookupResult {
+        val html = oEmbedPage(OEMBED) + """<meta itemprop="duration" content="PT1M2S">"""
+        return resolve(mapOf(PAGE to html, OEMBED to answer), PAGE)
+    }
+
     /** A page that names [address] as its oEmbed answer. */
     private fun oEmbedPage(address: String): String =
         """<link rel="alternate" type="application/json+oembed" href="$address">"""
@@ -146,11 +197,13 @@ class PageLookupTest {
     private fun found(
         title: String,
         artist: String?,
+        lengthMillis: Long? = null,
     ): LookupResult {
         val guess =
             TrackGuess(
                 title = title,
                 artist = artist,
+                lengthMillis = lengthMillis,
                 externalLink = PAGE,
                 isArtistGuessed = true,
                 source = "page",
