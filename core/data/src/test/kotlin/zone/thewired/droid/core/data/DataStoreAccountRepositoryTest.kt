@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
+import zone.thewired.droid.core.data.TestDoubles.RecordingTimelineCache
 import zone.thewired.droid.core.data.TestDoubles.RecordingTokenStore
 import zone.thewired.droid.core.data.TestDoubles.account
 import zone.thewired.droid.core.datastore.DataStoreAppSettingsRepository
@@ -26,6 +27,7 @@ class DataStoreAccountRepositoryTest {
     val folder = TemporaryFolder()
 
     private val tokens = RecordingTokenStore()
+    private val cache = RecordingTimelineCache()
     private val alice = account("1")
     private val bob = account("2")
 
@@ -33,7 +35,12 @@ class DataStoreAccountRepositoryTest {
         PreferenceDataStoreFactory.create(scope = backgroundScope) { File(folder.root, "$name.preferences_pb") }
 
     private fun TestScope.openRepository(accounts: DataStore<Preferences> = openStore("accounts")) =
-        DataStoreAccountRepository(accounts, tokens, DataStoreAppSettingsRepository(openStore("settings")))
+        DataStoreAccountRepository(
+            dataStore = accounts,
+            tokens = tokens,
+            settings = DataStoreAppSettingsRepository(openStore("settings")),
+            cache = cache,
+        )
 
     private suspend fun DataStore<Preferences>.store(json: String) {
         edit { it[stringPreferencesKey("accounts")] = json }
@@ -104,6 +111,15 @@ class DataStoreAccountRepositoryTest {
             assertEquals(alice, repository.activeAccount.first())
             assertEquals(listOf(bob.key), tokens.deleted)
             assertNull(tokens.load(bob.key))
+        }
+
+    @Test
+    fun `removing an account forgets its saved timelines`() =
+        runTest {
+            val repository = openRepository()
+            repository.add(alice, "token-a")
+            repository.remove(alice.key)
+            assertEquals(listOf("forgetAccount ${alice.key.storageKey}"), cache.calls)
         }
 
     @Test

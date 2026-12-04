@@ -14,7 +14,7 @@ public data class TimelinePostEntity(
     val account: String,
     /** Which timeline: `home`, `local`, `federated`, `list:<id>` or `tag:<name>`. */
     val timeline: String,
-    /** The server's id for the post. */
+    /** The post's key in the timeline: its id, or the boost's id when it was boosted into it. */
     val postId: String,
     /** Where the post stands in the timeline: 0 is the newest, larger is older. */
     val position: Long,

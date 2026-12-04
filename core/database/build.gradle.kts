@@ -11,7 +11,9 @@ android {
 
 dependencies {
     api(projects.core.model)
+    api(libs.androidx.paging.common)
     api(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.paging)
     implementation(libs.kotlinx.serialization.json)
 
     testImplementation(projects.core.testing)

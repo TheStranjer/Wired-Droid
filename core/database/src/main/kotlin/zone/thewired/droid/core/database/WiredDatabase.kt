@@ -8,4 +8,7 @@ import androidx.room.RoomDatabase
 public abstract class WiredDatabase : RoomDatabase() {
     /** The cached timelines. */
     public abstract fun timelineDao(): TimelineDao
+
+    /** Pages through the cached timelines. */
+    public abstract fun timelinePagingDao(): TimelinePagingDao
 }

@@ -24,6 +24,8 @@ import zone.thewired.droid.core.data.notifications.UnreadNotifications
 import zone.thewired.droid.core.data.signin.CompleteResult
 import zone.thewired.droid.core.data.signin.RedirectUri
 import zone.thewired.droid.core.data.signin.SignInCoordinator
+import zone.thewired.droid.core.data.timeline.RoomTimelineCache
+import zone.thewired.droid.core.data.timeline.TimelineCache
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.core.testing.SampleData
@@ -31,6 +33,7 @@ import javax.inject.Inject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -60,9 +63,17 @@ class DataInjectionTest {
     @Inject
     lateinit var listens: LatestListens
 
+    @Inject
+    lateinit var cache: TimelineCache
+
     @Before
     fun setUp() {
         hilt.inject()
+    }
+
+    @Test
+    fun `hilt provides the room timeline cache`() {
+        assertTrue(cache is RoomTimelineCache)
     }
 
     @Test

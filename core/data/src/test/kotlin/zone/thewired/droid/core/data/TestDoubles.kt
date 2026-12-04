@@ -1,12 +1,16 @@
 package zone.thewired.droid.core.data
 
+import androidx.paging.PagingData
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import zone.thewired.droid.core.data.paging.sessionPager
+import zone.thewired.droid.core.data.timeline.TimelineCache
 import zone.thewired.droid.core.datastore.DisplayedNotificationStore
 import zone.thewired.droid.core.datastore.TokenStore
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Handle
+import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.ProtocolId
 import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.Capabilities
@@ -16,7 +20,9 @@ import zone.thewired.droid.core.protocol.ProtocolAdapter
 import zone.thewired.droid.core.protocol.ServerLimits
 import zone.thewired.droid.core.protocol.UnsupportedReason
 import zone.thewired.droid.core.protocol.session.AccountSession
+import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.signin.SignInFlow
 import zone.thewired.droid.core.protocol.signin.SignInStart
@@ -79,6 +85,28 @@ internal object TestDoubles {
             deleted += account
             tokens.remove(account)
             clientCredentials.remove(account)
+        }
+    }
+
+    /** A timeline cache that saves nothing: it pages straight from the server and records what it was told. */
+    class RecordingTimelineCache : TimelineCache {
+        val calls = mutableListOf<String>()
+
+        override fun pages(
+            account: AccountKey,
+            timeline: String,
+            fetch: suspend (Cursor?) -> Outcome<Page<Post>>,
+        ): Flow<PagingData<Post>> = sessionPager(load = fetch).flow
+
+        override suspend fun forget(
+            account: AccountKey,
+            postKey: String,
+        ) {
+            calls += "forget ${account.storageKey} $postKey"
+        }
+
+        override suspend fun forgetAccount(account: AccountKey) {
+            calls += "forgetAccount ${account.storageKey}"
         }
     }
 

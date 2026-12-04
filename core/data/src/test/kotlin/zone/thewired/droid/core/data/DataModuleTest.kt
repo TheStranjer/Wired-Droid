@@ -11,6 +11,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import zone.thewired.droid.core.data.TestDoubles.FakeAdapter
 import zone.thewired.droid.core.data.TestDoubles.MemoryAccountRepository
+import zone.thewired.droid.core.data.TestDoubles.RecordingTimelineCache
 import zone.thewired.droid.core.data.TestDoubles.RecordingTokenStore
 import zone.thewired.droid.core.data.TestDoubles.account
 import zone.thewired.droid.core.data.signin.CompleteResult
@@ -41,7 +42,13 @@ class DataModuleTest {
                         File(folder.root, "settings.preferences_pb")
                     },
                 )
-            val stored = DataModule.dataStoreAccountRepository(dataStore, tokens, settings)
+            val stored =
+                DataModule.dataStoreAccountRepository(
+                    dataStore = dataStore,
+                    tokens = tokens,
+                    settings = settings,
+                    cache = RecordingTimelineCache(),
+                )
             val repository = DataModule.accountRepository(stored)
             assertSame<Any>(repository, DataModule.accountServerUpdates(stored))
             val provider = DataModule.sessionProvider(ProtocolRegistry(setOf(FakeAdapter())), tokens, repository)
