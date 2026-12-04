@@ -16,7 +16,6 @@ import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.MediaType
 import zone.thewired.droid.core.protocol.session.Outcome
-import zone.thewired.droid.core.protocol.session.PostThread
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
@@ -39,7 +38,7 @@ class MediaRouteTest {
                 MediaFixtures.attachment("${i + 1}", type)
             }
         val focus = SampleData.post("7").copy(media = media)
-        session.timelines.thread = { Outcome.Success(PostThread(emptyList(), focus, emptyList())) }
+        session.timelines.post = { Outcome.Success(focus) }
         val viewModel =
             MediaViewModel(
                 account = key.storageKey,
@@ -77,7 +76,7 @@ class MediaRouteTest {
 
     @Test
     fun `retries a failed load`() {
-        session.timelines.thread = { Outcome.Failure(SessionError.Network("down")) }
+        session.timelines.post = { Outcome.Failure(SessionError.Network("down")) }
         val viewModel =
             MediaViewModel(
                 account = key.storageKey,
@@ -99,7 +98,7 @@ class MediaRouteTest {
         }
         compose.waitUntilAtLeastOneExists(hasText("couldn’t load the media"), timeoutMillis = WAIT_MILLIS)
         val focus = SampleData.post("7").copy(media = listOf(MediaFixtures.attachment(type = MediaType.Unknown)))
-        session.timelines.thread = { Outcome.Success(PostThread(emptyList(), focus, emptyList())) }
+        session.timelines.post = { Outcome.Success(focus) }
         compose.onNodeWithContentDescription("retry").performClick()
         compose.waitUntilAtLeastOneExists(hasText("can’t show this here"), timeoutMillis = WAIT_MILLIS)
     }

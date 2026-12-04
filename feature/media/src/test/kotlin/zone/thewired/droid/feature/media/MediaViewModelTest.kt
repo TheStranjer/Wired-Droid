@@ -11,7 +11,6 @@ import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.model.MediaAttachment
 import zone.thewired.droid.core.protocol.session.Outcome
-import zone.thewired.droid.core.protocol.session.PostThread
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.core.testing.FakeAccountSession
@@ -44,7 +43,7 @@ class MediaViewModelTest {
 
     private fun answerWith(attachments: List<MediaAttachment>) {
         val focus = SampleData.post("7").copy(media = attachments)
-        session.timelines.thread = { Outcome.Success(PostThread(emptyList(), focus, emptyList())) }
+        session.timelines.post = { Outcome.Success(focus) }
     }
 
     private fun newViewModel(
@@ -71,7 +70,16 @@ class MediaViewModelTest {
             val viewModel = newViewModel(initialIndex = 2)
             runCurrent()
             assertEquals(MediaUiState.Loaded(media, initialIndex = 2), viewModel.state.value)
-            assertEquals(listOf("thread 7"), session.timelines.calls)
+            assertEquals(listOf("post 7"), session.timelines.calls)
+        }
+
+    @Test
+    fun `asks only for the post, not its thread`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            runCurrent()
+            assertEquals(MediaUiState.Loaded(media, initialIndex = 1), viewModel.state.value)
+            assertEquals(emptyList(), session.timelines.calls.filter { it.startsWith("thread") })
         }
 
     @Test
@@ -87,7 +95,7 @@ class MediaViewModelTest {
     @Test
     fun `fails with the error the session answers`() =
         runTest(dispatcher) {
-            session.timelines.thread = { Outcome.Failure(SessionError.NotFound) }
+            session.timelines.post = { Outcome.Failure(SessionError.NotFound) }
             val viewModel = newViewModel()
             runCurrent()
             assertEquals(MediaUiState.Failed(SessionError.NotFound), viewModel.state.value)
@@ -122,7 +130,7 @@ class MediaViewModelTest {
     @Test
     fun `retries after a failure and shows the media when it works`() =
         runTest(dispatcher) {
-            session.timelines.thread = { Outcome.Failure(SessionError.Network("down")) }
+            session.timelines.post = { Outcome.Failure(SessionError.Network("down")) }
             val viewModel = newViewModel()
             runCurrent()
             assertEquals(MediaUiState.Failed(SessionError.Network("down")), viewModel.state.value)
@@ -131,7 +139,7 @@ class MediaViewModelTest {
             assertEquals(MediaUiState.Loading, viewModel.state.value)
             runCurrent()
             assertEquals(MediaUiState.Loaded(media, initialIndex = 1), viewModel.state.value)
-            assertEquals(listOf("thread 7", "thread 7"), session.timelines.calls)
+            assertEquals(listOf("post 7", "post 7"), session.timelines.calls)
         }
 
     @Test
@@ -142,6 +150,6 @@ class MediaViewModelTest {
             runCurrent()
             viewModel.retry()
             runCurrent()
-            assertEquals(listOf("thread 7"), session.timelines.calls)
+            assertEquals(listOf("post 7"), session.timelines.calls)
         }
 }
