@@ -10,6 +10,7 @@ import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Profile
 import zone.thewired.droid.core.model.Relationship
+import zone.thewired.droid.core.protocol.session.AccountPostsFilter
 import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.EditableProfile
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -21,12 +22,14 @@ import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.map
 import zone.thewired.droid.protocol.activitypub.api.ApiClient
 import zone.thewired.droid.protocol.activitypub.api.ApiJson
+import zone.thewired.droid.protocol.activitypub.api.PAGE_SIZE
 import zone.thewired.droid.protocol.activitypub.api.Response
 import zone.thewired.droid.protocol.activitypub.api.entity.AccountEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.RelationshipEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.StatusEntity
 import zone.thewired.droid.protocol.activitypub.api.pageQuery
 import zone.thewired.droid.protocol.activitypub.api.unreadableAnswer
+import zone.thewired.droid.protocol.activitypub.api.withCursor
 import zone.thewired.droid.protocol.activitypub.mapping.toAuthor
 import zone.thewired.droid.protocol.activitypub.mapping.toPost
 import zone.thewired.droid.protocol.activitypub.mapping.toProfile
@@ -71,9 +74,10 @@ internal class ActivityPubProfiles(
     override suspend fun posts(
         accountId: String,
         cursor: Cursor?,
+        filter: AccountPostsFilter,
     ): Outcome<Page<Post>> {
         val path = "$ACCOUNTS_PATH/${accountId.encodeURLPathPart()}/statuses"
-        val query = pageQuery(cursor)
+        val query = (mapOf("limit" to PAGE_SIZE) + filter.query()).withCursor(cursor)
         return api.get<List<StatusEntity>>(path = path, query = query).map { it.toPage(localHost) }
     }
 
@@ -157,6 +161,15 @@ private fun JsonElement.toUpdatedProfile(localHost: String): Outcome<Profile> =
         Outcome.Success(ApiJson.decodeFromJsonElement(AccountEntity.serializer(), this).toProfile(localHost))
     } catch (ignored: SerializationException) {
         Outcome.Failure(unreadableAnswer(status = UPDATE_STATUS))
+    }
+
+/** The query parameters of this filter: the three are the shared filters of the account statuses endpoint. */
+private fun AccountPostsFilter.query(): Map<String, String> =
+    when (this) {
+        AccountPostsFilter.Posts -> mapOf("exclude_replies" to "true")
+        AccountPostsFilter.WithReplies -> emptyMap()
+        AccountPostsFilter.Media -> mapOf("only_media" to "true")
+        AccountPostsFilter.Pinned -> mapOf("pinned" to "true")
     }
 
 /** This answer as a page of posts, with the paging cursors the server sent. */

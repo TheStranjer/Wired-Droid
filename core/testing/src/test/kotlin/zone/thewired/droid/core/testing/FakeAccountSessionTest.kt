@@ -7,6 +7,7 @@ import zone.thewired.droid.core.model.CustomEmoji
 import zone.thewired.droid.core.model.Visibility
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.protocol.session.AccountPostsFilter
 import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.MediaUpload
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -71,6 +72,31 @@ class FakeAccountSessionTest {
                 ),
                 session.profiles.calls,
             )
+        }
+
+    @Test
+    fun `filtered posts answer as posts and are recorded with the filter`() =
+        runTest {
+            val page = Outcome.Success(Page(listOf(SampleData.post()), null, null))
+            session.profiles.posts = { _, _ -> page }
+
+            assertEquals(page, session.profiles.posts("7", null, AccountPostsFilter.Media))
+            assertEquals("posts 7 null Media", session.profiles.calls.last())
+
+            assertEquals(page, session.profiles.posts("7", null, AccountPostsFilter.WithReplies))
+            assertEquals("posts 7 null", session.profiles.calls.last())
+        }
+
+    @Test
+    fun `a test can answer posts by their filter`() =
+        runTest {
+            val page = Outcome.Success(Page(listOf(SampleData.post()), null, null))
+            session.profiles.filteredPosts = { _, _, filter ->
+                if (filter == AccountPostsFilter.Pinned) page else unsupported
+            }
+
+            assertEquals(page, session.profiles.posts("7", null, AccountPostsFilter.Pinned))
+            assertEquals(unsupported, session.profiles.posts("7", null))
         }
 
     @Test

@@ -12,10 +12,14 @@ public interface ProfileApi {
     /** The profile of the account [accountId]. */
     public suspend fun profile(accountId: String): Outcome<Profile>
 
-    /** One page of the posts written by the account [accountId], starting at [cursor] or at the newest. */
+    /**
+     * One page of the posts of the account [accountId] that [filter] lets through, starting at [cursor] or at
+     * the newest.
+     */
     public suspend fun posts(
         accountId: String,
         cursor: Cursor?,
+        filter: AccountPostsFilter = AccountPostsFilter.WithReplies,
     ): Outcome<Page<Post>>
 
     /** One page of the accounts that follow the account [accountId], starting at [cursor] or at the newest. */
