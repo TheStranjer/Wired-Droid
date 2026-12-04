@@ -19,6 +19,7 @@ import zone.thewired.droid.core.protocol.ServerSoftware
 import zone.thewired.droid.core.protocol.UnsupportedReason
 import zone.thewired.droid.core.protocol.has
 import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.testing.Fixtures
 import zone.thewired.droid.core.testing.mockHttpClient
 import kotlin.test.Test
@@ -215,6 +216,18 @@ class ActivityPubAdapterTest {
         assertEquals(account, session.account)
         assertEquals(capabilities, session.capabilities)
     }
+
+    @Test
+    fun `its sessions report refused credentials for their account`() =
+        runTest {
+            val account = AccountKey(ActivityPub.ID, ServerAddress("x.test"), "7")
+            val http = HttpClient(MockEngine { respond(content = "", status = HttpStatusCode.Unauthorized) })
+            val reported = mutableListOf<AccountKey>()
+            val adapter = ActivityPubAdapter(http, unauthorized = { reported += it })
+            val session = adapter.openSession(account, "token", Capabilities(emptySet()))
+            assertEquals(Outcome.Failure(SessionError.Unauthorized), session.notifications.unreadCount())
+            assertEquals(listOf(account), reported)
+        }
 
     private fun mockPostClient(body: String): HttpClient =
         HttpClient(
