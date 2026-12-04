@@ -6,6 +6,14 @@
 <resources>
     <string name="compose_header">new post</string>
     <string name="compose_reply_header">reply</string>
+    <string name="compose_reply_failed">couldn’t load the post you’re replying to: %1$s</string>
+    <string name="compose_reply_continue">continue</string>
+    <string name="compose_reply_unchecked">the visibility of the post you’re replying to could not be checked</string>
+    <string name="compose_reply_dialog_title">who sees this reply?</string>
+    <string name="compose_reply_dialog_body">the post you’re replying to could not be loaded, so its visibility is unknown. a public reply to a private post can reveal it, so the reply starts as followers only.</string>
+    <string name="compose_reply_keep_followers">keep followers only</string>
+    <string name="compose_reply_make_public">make it public</string>
+    <string name="compose_reply_discard">discard draft</string>
     <string name="compose_replying_to">replying to %1$s</string>
     <string name="compose_replying_to_post">replying to the post only</string>
     <string name="compose_recipients_edit">choose who the reply goes to</string>

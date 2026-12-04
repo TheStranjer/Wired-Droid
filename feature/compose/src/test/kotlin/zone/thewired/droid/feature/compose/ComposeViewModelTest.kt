@@ -327,13 +327,15 @@ class ComposeViewModelTest {
         }
 
     @Test
-    fun `tells the reader when the post to reply to cannot be loaded`() =
+    fun `keeps why the post to reply to cannot be loaded and stays a reply`() =
         runTest(dispatcher) {
             session.timelines.thread = { Outcome.Failure(SessionError.NotFound) }
             val viewModel = newViewModel(replyToId = "7")
             val events = collectEvents(viewModel)
             advanceUntilIdle()
-            assertEquals(listOf<ComposeEvent>(ComposeEvent.ShowError(SessionError.NotFound)), events)
+            assertEquals(emptyList(), events)
+            assertEquals(SessionError.NotFound, viewModel.state.value.replyFailure)
+            assertTrue(viewModel.state.value.isReply)
             assertFalse(viewModel.state.value.isLoadingReply)
             assertEquals("", viewModel.state.value.text)
         }
@@ -347,8 +349,9 @@ class ComposeViewModelTest {
             typeInto(viewModel.textField, "hello")
             viewModel.send()
             advanceUntilIdle()
-            val unauthorized = ComposeEvent.ShowError(SessionError.Unauthorized)
-            assertEquals(listOf<ComposeEvent>(unauthorized, unauthorized), events)
+            assertEquals(emptyList(), events)
+            assertEquals(emptyList(), session.publishing.calls)
+            assertEquals(SessionError.Unauthorized, viewModel.state.value.replyFailure)
             assertEquals("hello", viewModel.state.value.text)
             assertFalse(viewModel.state.value.isSending)
         }

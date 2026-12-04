@@ -49,8 +49,9 @@ private const val MIN_LINES = 6
 /**
  * The composer: a heading with a close button, the post being replied to, the optional content warning
  * and the text of the post, the post being quoted, its media and poll, and a bottom bar. The text field is
- * focused when the screen opens. Failures show through [snackbar]; [now] is a parameter so the caller decides
- * when ages tick.
+ * focused when the screen opens. A reply target that could not be loaded shows a banner above the draft, and
+ * going on without it opens a dialog that asks who may see the reply. Other failures show through [snackbar];
+ * [now] is a parameter so the caller decides when ages tick.
  */
 @Composable
 internal fun ComposeScreen(
@@ -77,35 +78,59 @@ internal fun ComposeScreen(
             title = state.heading(),
             onClose = actions.onClose,
         )
-        Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = SCREEN_PADDING),
-            verticalArrangement = Arrangement.spacedBy(SCREEN_PADDING),
-        ) {
-            if (state.isLoadingReply || state.isLoadingQuote) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            }
-            state.replyTo?.let { target -> PostCard(post = target, now = now, onAction = {}) }
-            if (state.replyRecipients.isNotEmpty()) {
-                ReplyRecipients(state = state, onToggle = actions.onToggleRecipient)
-            }
-            if (state.isSpoilerShown) {
-                SpoilerField(state = actions.fields.spoiler)
-            }
-            OutlinedTextField(
-                state = actions.fields.text,
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
-                label = { Text(stringResource(R.string.compose_text_hint)) },
-                textStyle = MaterialTheme.typography.bodyLarge,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = MIN_LINES),
-            )
-            state.quoteOf?.let { quoted -> QuotedPostPreview(post = quoted, now = now) }
-            AttachmentList(state = state, actions = actions.media)
-            state.poll?.let { poll -> PollEditor(poll = poll, limits = state.limits, actions = actions.poll) }
-        }
+        ComposeBody(
+            state = state,
+            now = now,
+            actions = actions,
+            focus = focus,
+            modifier = Modifier.weight(1f),
+        )
         SnackbarHost(hostState = snackbar)
         EmojiSuggestions(text = actions.fields.text, modifier = Modifier.padding(horizontal = SCREEN_PADDING))
         ComposeBottomBar(state = state, actions = actions)
+    }
+    if (state.isReplyVisibilityAsked) ReplyVisibilityDialog(actions = actions.reply)
+}
+
+/**
+ * The scrolling part of the composer: what concerns the post being answered, the fields, the quoted post,
+ * the media and the poll. [focus] is given to the text field.
+ */
+@Composable
+private fun ComposeBody(
+    state: ComposeUiState,
+    now: Instant,
+    actions: ComposeActions,
+    focus: FocusRequester,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState()).padding(horizontal = SCREEN_PADDING),
+        verticalArrangement = Arrangement.spacedBy(SCREEN_PADDING),
+    ) {
+        state.replyFailure?.let { ReplyFailureBanner(error = it, actions = actions.reply) }
+        if (state.isReplyUnchecked) ReplyUncheckedNote()
+        if (state.isLoadingReply || state.isLoadingQuote) {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        }
+        state.replyTo?.let { target -> PostCard(post = target, now = now, onAction = {}) }
+        if (state.replyRecipients.isNotEmpty()) {
+            ReplyRecipients(state = state, onToggle = actions.onToggleRecipient)
+        }
+        if (state.isSpoilerShown) {
+            SpoilerField(state = actions.fields.spoiler)
+        }
+        OutlinedTextField(
+            state = actions.fields.text,
+            modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            label = { Text(stringResource(R.string.compose_text_hint)) },
+            textStyle = MaterialTheme.typography.bodyLarge,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = MIN_LINES),
+        )
+        state.quoteOf?.let { quoted -> QuotedPostPreview(post = quoted, now = now) }
+        AttachmentList(state = state, actions = actions.media)
+        state.poll?.let { poll -> PollEditor(poll = poll, limits = state.limits, actions = actions.poll) }
     }
 }
 
@@ -150,7 +175,7 @@ private fun ComposeUiState.heading(): String =
     stringResource(
         when {
             quoteOf != null || isLoadingQuote -> R.string.compose_quote_header
-            replyTo != null || isLoadingReply -> R.string.compose_reply_header
+            isReply || replyTo != null || isLoadingReply -> R.string.compose_reply_header
             else -> R.string.compose_header
         },
     )

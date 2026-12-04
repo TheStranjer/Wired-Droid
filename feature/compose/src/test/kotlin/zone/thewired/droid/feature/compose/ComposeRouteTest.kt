@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -141,6 +142,19 @@ class ComposeRouteTest {
     fun `closes without sending`() {
         show()
         compose.onNodeWithContentDescription("close").performClick()
+        assertEquals(listOf("close"), went)
+        assertEquals(emptyList(), drafts)
+    }
+
+    @Test
+    fun `discarding an unchecked reply closes without sending`() {
+        session.timelines.thread = { Outcome.Failure(SessionError.NotFound) }
+        show(replyToId = "7")
+        compose.waitUntilAtLeastOneExists(hasContentDescription("continue"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithContentDescription("continue").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("> who sees this reply?"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithContentDescription("discard draft").performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
         assertEquals(listOf("close"), went)
         assertEquals(emptyList(), drafts)
     }
