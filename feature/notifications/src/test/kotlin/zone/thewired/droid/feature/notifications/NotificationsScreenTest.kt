@@ -316,6 +316,12 @@ class NotificationsScreenTest {
     }
 
     @Test
+    fun `shows the loading row during the first load`() {
+        show(emptyList(), states(refresh = LoadState.Loading))
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).assertIsDisplayed()
+    }
+
+    @Test
     fun `shows a progress bar while the next page loads`() {
         show(listOf(NotificationFixtures.notification(NotificationType.Boost)), states(append = LoadState.Loading))
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).assertIsDisplayed()

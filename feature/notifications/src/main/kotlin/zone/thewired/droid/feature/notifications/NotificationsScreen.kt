@@ -24,13 +24,14 @@ import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Notification
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.ui.post.PostAction
+import zone.thewired.droid.core.ui.post.pagedListFooter
 import kotlin.time.Instant
 
 /**
  * The notifications, newest first, pulled down to refresh. Each row says what happened; what a tap
  * does depends on the row: [onAction] gets the post an action was taken on, [onOpenAccount] the
- * account of a follow. At the end of the list it shows what is going on: a progress bar while the next
- * page loads, a retry button when that failed, and for an empty list a message or the error.
+ * account of a follow. At the end of the list it shows what is going on: a progress bar while the first
+ * or the next page loads, a retry button when that failed, and for an empty list a message or the error.
  * While [newCount] is above zero a button pinned at the top says how many new notifications wait and
  * calls [onShowNew]. [now] is a parameter so the caller decides when ages tick; [listState] lets it
  * scroll the list.
@@ -48,7 +49,7 @@ internal fun NotificationsScreen(
     listState: LazyListState = rememberLazyListState(),
 ) {
     PullToRefreshBox(
-        isRefreshing = items.loadState.refresh is LoadState.Loading,
+        isRefreshing = items.loadState.refresh is LoadState.Loading && items.itemCount > 0,
         onRefresh = { items.refresh() },
         modifier = modifier.fillMaxSize().background(WiredTheme.colors.background),
     ) {
@@ -63,7 +64,7 @@ internal fun NotificationsScreen(
                     )
                 }
             }
-            notificationsFooter(items)
+            pagedListFooter(items)
         }
         if (newCount > 0) {
             NewNotificationsButton(
