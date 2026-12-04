@@ -36,6 +36,11 @@ class PostActionEventsTest {
     }
 
     @Test
+    fun `menu actions are not navigation`() {
+        assertNull(PostMenuAction.Delete.toNavigationEvent(post))
+    }
+
+    @Test
     fun `links are answered elsewhere`() {
         assertNull(PostAction.OpenLink(mention).toNavigationEvent(post))
     }

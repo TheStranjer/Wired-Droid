@@ -189,6 +189,15 @@ class PostFeedTest {
         }
 
     @Test
+    fun `menu actions go to the menu handler`() =
+        runTest {
+            session.publishing.delete = { Outcome.Success(Unit) }
+            tap(newFeed(), PostMenuAction.Delete)
+            assertEquals(listOf("delete 1"), session.publishing.calls)
+            assertEquals(listOf<PostNavigationEvent>(PostNavigationEvent.Notice(PostNotice.Deleted)), sent)
+        }
+
+    @Test
     fun `shows the account's deletions`() =
         runTest {
             val store =

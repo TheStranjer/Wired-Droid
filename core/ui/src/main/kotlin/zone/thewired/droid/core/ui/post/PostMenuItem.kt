@@ -17,12 +17,24 @@ internal enum class PostMenuItem(
 
     /** Opens the post's address in the browser. */
     OpenInBrowser(R.string.post_open_in_browser),
+
+    /** Deletes the post, after asking. */
+    Delete(R.string.post_delete),
 }
 
-/** The overflow entries that apply to [post], in menu order; empty when nothing applies. */
-internal fun postMenuItems(post: Post): List<PostMenuItem> =
-    if (post.url == null) {
-        emptyList()
-    } else {
-        listOf(PostMenuItem.CopyLink, PostMenuItem.Share, PostMenuItem.OpenInBrowser)
+/**
+ * The overflow entries that apply to [post], in menu order; empty when nothing applies. [isOwn] says whether
+ * the active account wrote it.
+ */
+internal fun postMenuItems(
+    post: Post,
+    isOwn: Boolean,
+): List<PostMenuItem> =
+    buildList {
+        if (post.url != null) {
+            add(PostMenuItem.CopyLink)
+            add(PostMenuItem.Share)
+            add(PostMenuItem.OpenInBrowser)
+        }
+        if (isOwn) add(PostMenuItem.Delete)
     }
