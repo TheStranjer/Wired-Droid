@@ -13,6 +13,9 @@ internal class AccountPosts {
     /** The ids of the posts a request is on its way for. */
     val inFlight: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
+    /** [post] as the reader wants it: the local copy of its id, or [post] itself when there is none. */
+    fun wanted(post: Post): Post = overrides.value[post.id] ?: post
+
     /** Keeps [post] as the local copy of its id. */
     fun store(post: Post) {
         overrides.update { it + (post.id to post) }

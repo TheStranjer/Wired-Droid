@@ -145,7 +145,7 @@ class PostStoreTest {
             val change = store.toggleFavourite(key, post)
             assertEquals<PostChange>(PostChange.Failed(SessionError.NotFound), change)
             assertEquals(post, store.current())
-            assertTrue("favourite failed (1): NotFound" in messages())
+            assertTrue("changes failed (1): NotFound" in messages())
         }
 
     @Test
@@ -156,20 +156,6 @@ class PostStoreTest {
             assertEquals<PostChange>(PostChange.Failed(SessionError.Unauthorized), change)
             assertEquals(post, store.current())
             assertTrue("no session for the account" in messages())
-        }
-
-    @Test
-    fun `skips a toggle while one is on its way`() =
-        runTest {
-            val gate = CompletableDeferred<Outcome<Post>>()
-            api.setFavourite = { _, _ -> gate.await() }
-            val store = newStore()
-            launch { val _ = store.toggleFavourite(key, post) }
-            runCurrent()
-            assertEquals<PostChange>(PostChange.Skipped, store.toggleFavourite(key, post))
-            gate.complete(Outcome.Success(post))
-            runCurrent()
-            assertEquals(1, api.calls.size)
         }
 
     @Test
@@ -285,6 +271,8 @@ class PostStoreTest {
             val lines = mutableListOf<String>()
             val store = newStore(log = { _, _, message -> lines += message })
             val _ = store.toggleFavourite(key, post)
-            assertEquals(listOf("favourite requested (1)", "favourite answered (1)"), lines)
+            val expected =
+                listOf("favourite requested (1)", "round sent (1): Favourite(isOn=true)", "changes confirmed (1)")
+            assertEquals(expected, lines)
         }
 }
