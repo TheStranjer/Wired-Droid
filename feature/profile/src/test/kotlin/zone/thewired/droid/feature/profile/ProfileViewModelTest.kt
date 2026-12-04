@@ -329,6 +329,27 @@ class ProfileViewModelTest {
         }
 
     @Test
+    fun `leaves out a deleted post`() =
+        runTest(dispatcher) {
+            val store =
+                PostStore(sessions = SessionProvider { session }, scope = backgroundScope, log = diagnostics.log)
+            val viewModel = newViewModel(store = store)
+            store.markDeleted(account = key, postId = first.id)
+            runCurrent()
+            assertEquals(listOf(second), viewModel.posts.asSnapshot())
+        }
+
+    @Test
+    fun `leaves out a post deleted before the page loads`() =
+        runTest(dispatcher) {
+            val store =
+                PostStore(sessions = SessionProvider { session }, scope = backgroundScope, log = diagnostics.log)
+            store.markDeleted(account = key, postId = first.id)
+            val viewModel = newViewModel(store = store)
+            assertEquals(listOf(second), viewModel.posts.asSnapshot())
+        }
+
+    @Test
     fun `a fresh page replaces a settled change`() =
         runTest(dispatcher) {
             session.interactions.setFavourite = { _, favourite ->
