@@ -11,6 +11,7 @@ import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SearchResults
+import zone.thewired.droid.core.protocol.session.SearchType
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.testing.Fixtures
 import zone.thewired.droid.protocol.activitypub.ActivityPub
@@ -102,6 +103,75 @@ class ActivityPubSearchTest {
     fun `passes a server error through without retrying`() =
         runTest {
             val outcome = search(mapOf("/api/v2/search" to HttpStatusCode.InternalServerError)).search("kotlin")
+            assertEquals(Outcome.Failure(SessionError.Server(500, "Internal Server Error")), outcome)
+            assertEquals(1, requests.size)
+        }
+
+    /** The query parameters [request] was sent with. */
+    private fun parametersOf(request: HttpRequestData): Map<String, String> =
+        request.url.parameters
+            .entries()
+            .associate { it.key to it.value.single() }
+
+    @Test
+    fun `a typed first page asks with resolve`() =
+        runTest {
+            val outcome =
+                search(mapOf("/api/v2/search" to HttpStatusCode.OK)).searchPage("kotlin", SearchType.Posts, 0)
+            assertEquals(Outcome.Success(expected), outcome)
+            assertEquals("example.social", requests.single().url.host)
+            assertEquals("/api/v2/search", requests.single().url.encodedPath)
+            assertEquals(
+                mapOf("q" to "kotlin", "type" to "statuses", "limit" to "20", "offset" to "0", "resolve" to "true"),
+                parametersOf(requests.single()),
+            )
+        }
+
+    @Test
+    fun `a later page asks without resolve`() =
+        runTest {
+            val outcome =
+                search(mapOf("/api/v2/search" to HttpStatusCode.OK)).searchPage("kotlin", SearchType.Accounts, 20)
+            assertEquals(Outcome.Success(expected), outcome)
+            assertEquals(
+                mapOf("q" to "kotlin", "type" to "accounts", "limit" to "20", "offset" to "20"),
+                parametersOf(requests.single()),
+            )
+        }
+
+    @Test
+    fun `hashtags are asked by their wire name`() =
+        runTest {
+            val outcome =
+                search(mapOf("/api/v2/search" to HttpStatusCode.OK)).searchPage("kotlin", SearchType.Hashtags, 0)
+            assertEquals(Outcome.Success(expected), outcome)
+            assertEquals("hashtags", requests.single().url.parameters["type"])
+        }
+
+    @Test
+    fun `a typed page falls back to v1`() =
+        runTest {
+            val outcome =
+                search(mapOf("/api/v1/search" to HttpStatusCode.OK)).searchPage("kotlin", SearchType.Posts, 20)
+            assertEquals(Outcome.Success(expected), outcome)
+            assertEquals(listOf("/api/v2/search", "/api/v1/search"), requests.map { it.url.encodedPath })
+            assertEquals(parametersOf(requests.first()), parametersOf(requests.last()))
+        }
+
+    @Test
+    fun `a blank typed query answers empty without a request`() =
+        runTest {
+            val outcome = search(emptyMap()).searchPage("   ", SearchType.Posts, 0)
+            assertEquals(Outcome.Success(SearchResults(emptyList(), emptyList(), emptyList())), outcome)
+            assertTrue(requests.isEmpty())
+        }
+
+    @Test
+    fun `a typed page passes a failure through`() =
+        runTest {
+            val outcome =
+                search(mapOf("/api/v2/search" to HttpStatusCode.InternalServerError))
+                    .searchPage("kotlin", SearchType.Posts, 0)
             assertEquals(Outcome.Failure(SessionError.Server(500, "Internal Server Error")), outcome)
             assertEquals(1, requests.size)
         }

@@ -16,6 +16,12 @@ class ProfileLinkTargetTest {
         override suspend fun search(query: String): Outcome<SearchResults> = error("unused")
 
         override suspend fun resolveAccount(url: String): Outcome<Author> = answer
+
+        override suspend fun searchPage(
+            query: String,
+            type: SearchType,
+            offset: Int,
+        ): Outcome<SearchResults> = error("unused")
     }
 
     @Test
