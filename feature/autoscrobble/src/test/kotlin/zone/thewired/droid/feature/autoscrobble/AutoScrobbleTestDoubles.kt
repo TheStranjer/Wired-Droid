@@ -57,12 +57,37 @@ internal object AutoScrobbleTestDoubles {
         /** The ids of the listens removed, in order. */
         val cancelled: MutableList<String> = mutableListOf()
 
+        /** Every time the choice notification was shown (true) or removed (false), in order. */
+        val choices: MutableList<Boolean> = mutableListOf()
+
         override fun show(listen: PendingListen) {
             shown += listen.id
         }
 
         override fun cancel(id: String) {
             cancelled += id
+        }
+
+        override fun showChoice() {
+            choices += true
+        }
+
+        override fun cancelChoice() {
+            choices += false
+        }
+    }
+
+    /** A contest between players that records the picks. */
+    class FakePlayerContest(
+        initial: List<String> = emptyList(),
+    ) : PlayerContest {
+        override val contested = MutableStateFlow(initial)
+
+        /** Every player picked, in order. */
+        val chosen: MutableList<String> = mutableListOf()
+
+        override fun choose(player: String) {
+            chosen += player
         }
     }
 

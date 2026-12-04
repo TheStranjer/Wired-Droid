@@ -44,4 +44,9 @@
     <string name="autoscrobble_offer_accounts">which accounts should get your listens?</string>
     <string name="autoscrobble_offer_done">done</string>
     <string name="autoscrobble_offer_back">back</string>
+    <string name="autoscrobble_choice_title">which one counts?</string>
+    <string name="autoscrobble_choice_body">more than one app is playing. pick the one to scrobble.</string>
+    <string name="autoscrobble_choice_not_now">not now</string>
+    <string name="autoscrobble_choice_notification_title">which app counts?</string>
+    <string name="autoscrobble_choice_notification_text">more than one app is playing. tap to pick the one to scrobble.</string>
 </resources>

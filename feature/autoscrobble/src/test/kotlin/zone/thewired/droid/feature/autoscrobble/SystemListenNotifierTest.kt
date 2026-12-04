@@ -11,6 +11,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import zone.thewired.droid.core.data.listens.PendingListen
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** The notification permission, spelled out because the constant needs API 33. */
@@ -61,6 +62,41 @@ class SystemListenNotifierTest {
         notifier.show(listen)
 
         notifier.cancel(listen.id)
+
+        assertTrue(shadowOf(manager).allNotifications.isEmpty())
+    }
+
+    @Test
+    fun `shows the choice`() {
+        shadowOf(application).grantPermissions(POST_NOTIFICATIONS)
+
+        SystemListenNotifier(application).showChoice()
+
+        val posted = shadowOf(manager).allNotifications.single()
+        assertEquals("which app counts?", posted.extras.getString(Notification.EXTRA_TITLE))
+        assertEquals(
+            "more than one app is playing. tap to pick the one to scrobble.",
+            posted.extras.getString(Notification.EXTRA_TEXT),
+        )
+        assertNotNull(shadowOf(manager).getNotification("player-choice", 0))
+    }
+
+    @Test
+    fun `cancels the choice`() {
+        shadowOf(application).grantPermissions(POST_NOTIFICATIONS)
+        val notifier = SystemListenNotifier(application)
+        notifier.showChoice()
+
+        notifier.cancelChoice()
+
+        assertTrue(shadowOf(manager).allNotifications.isEmpty())
+    }
+
+    @Test
+    fun `shows no choice without the permission`() {
+        shadowOf(application).denyPermissions(POST_NOTIFICATIONS)
+
+        SystemListenNotifier(application).showChoice()
 
         assertTrue(shadowOf(manager).allNotifications.isEmpty())
     }

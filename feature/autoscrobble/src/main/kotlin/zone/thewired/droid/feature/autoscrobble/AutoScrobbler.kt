@@ -37,7 +37,8 @@ internal class AutoScrobbler
         @param:ApplicationScope private val scope: CoroutineScope,
         /** Where the breadcrumbs go. */
         log: LogSink,
-    ) : PlaySnapshotSink {
+    ) : PlaySnapshotSink,
+        PlayerContest {
         /** What waits to be handled; the sink is called on the main thread, which must not wait. */
         private val events = Channel<AutoScrobbleEvent>(Channel.UNLIMITED)
 
@@ -63,10 +64,10 @@ internal class AutoScrobbler
         val hasAccess: StateFlow<Boolean?> = engine.hasAccess
 
         /** The players waiting for the reader to pick one, best ranked first; empty when none are. */
-        val contested: StateFlow<List<String>> = board.contested
+        override val contested: StateFlow<List<String>> = board.contested
 
         /** The reader picked [player] among the contested ones. */
-        fun choose(player: String) {
+        override fun choose(player: String) {
             send(AutoScrobbleEvent.Chosen(player))
         }
 

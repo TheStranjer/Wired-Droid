@@ -14,12 +14,50 @@ import zone.thewired.droid.core.data.listens.PendingListen
 /** The id of the notification channel listens to check go to. */
 private const val CHANNEL_ID = "listens"
 
+/** The tag of the notification that asks for a player; it keeps it apart from the listens' ids, which are hashes. */
+private const val CHOICE_TAG = "player-choice"
+
+/** The id of the notification that asks for a player, under [CHOICE_TAG]. */
+private const val CHOICE_ID = 0
+
 /** A [ListenNotifier] that posts to the Android notification manager. */
 internal class SystemListenNotifier(
     /** The application context the notifications are posted from. */
     private val context: Context,
 ) : ListenNotifier {
     override fun show(listen: PendingListen) {
+        post(
+            tag = null,
+            id = listen.id.hashCode(),
+            title = context.getString(R.string.autoscrobble_check_title),
+            text = textOf(listen),
+        )
+    }
+
+    override fun cancel(id: String) {
+        NotificationManagerCompat.from(context).cancel(id.hashCode())
+    }
+
+    override fun showChoice() {
+        post(
+            tag = CHOICE_TAG,
+            id = CHOICE_ID,
+            title = context.getString(R.string.autoscrobble_choice_notification_title),
+            text = context.getString(R.string.autoscrobble_choice_notification_text),
+        )
+    }
+
+    override fun cancelChoice() {
+        NotificationManagerCompat.from(context).cancel(CHOICE_TAG, CHOICE_ID)
+    }
+
+    /** Posts a notification under [tag] and [id] that opens the app, if the reader allows notifications. */
+    private fun post(
+        tag: String?,
+        id: Int,
+        title: String,
+        text: String,
+    ) {
         val isAllowed =
             Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
@@ -38,18 +76,14 @@ internal class SystemListenNotifier(
             NotificationCompat
                 .Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_listen)
-                .setContentTitle(context.getString(R.string.autoscrobble_check_title))
-                .setContentText(textOf(listen))
+                .setContentTitle(title)
+                .setContentText(text)
                 .setAutoCancel(true)
                 .setContentIntent(pending)
                 .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .build()
-        manager.notify(listen.id.hashCode(), notification)
-    }
-
-    override fun cancel(id: String) {
-        NotificationManagerCompat.from(context).cancel(id.hashCode())
+        manager.notify(tag, id, notification)
     }
 
     /** What the notification says about [listen]: its title, and its artist when there is one. */

@@ -8,8 +8,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 
 /**
- * Says what the media listener reports to, how listens to check are shown, how its access is read and how apps are
- * named.
+ * Says what the media listener reports to, who holds the contest between players, how listens to check are shown, how
+ * the listener's access is read and how apps are named.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -17,6 +17,10 @@ internal object AutoScrobbleModule {
     /** Where the media listener reports: the auto-scrobbler. */
     @Provides
     fun snapshotSink(scrobbler: AutoScrobbler): PlaySnapshotSink = scrobbler
+
+    /** Where the players compete to count: the auto-scrobbler. */
+    @Provides
+    fun playerContest(scrobbler: AutoScrobbler): PlayerContest = scrobbler
 
     /** Shows listens to check as system notifications. */
     @Provides
