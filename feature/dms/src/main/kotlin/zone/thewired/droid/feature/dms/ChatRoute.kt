@@ -58,6 +58,7 @@ public fun ChatRoute(
                 onLinkClick = viewModel::onLinkClick,
                 onOpenAttachment = viewModel::onOpenAttachment,
                 onOpenParticipant = viewModel::onOpenParticipant,
+                onRefresh = messages::refresh,
             ),
         snackbar = snackbar,
         modifier = modifier,

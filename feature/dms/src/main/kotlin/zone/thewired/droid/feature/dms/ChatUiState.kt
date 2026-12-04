@@ -26,4 +26,6 @@ internal data class ChatActions(
     val onOpenAttachment: (MediaAttachment) -> Unit,
     /** Opens the profile of the other account. */
     val onOpenParticipant: () -> Unit,
+    /** Loads the newest messages again. */
+    val onRefresh: () -> Unit,
 )

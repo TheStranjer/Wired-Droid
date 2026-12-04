@@ -5,6 +5,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -12,6 +13,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -152,6 +155,16 @@ class ChatRouteTest {
             loadedMessages() == 2
         }
         compose.onNodeWithText("Hello chat").assertIsDisplayed()
+    }
+
+    @Test
+    fun `pulling down loads the messages again`() {
+        show(shown = listOf(DmsFixtures.message(), DmsFixtures.message(id = "m2", content = "<p>Second one</p>")))
+        compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeDown() }
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) {
+            compose.waitForIdle()
+            loadedMessages() == 2
+        }
     }
 
     @Test

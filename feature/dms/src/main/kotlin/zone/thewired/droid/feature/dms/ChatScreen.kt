@@ -13,12 +13,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
@@ -26,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import zone.thewired.droid.core.designsystem.component.BracketButton
@@ -47,6 +50,7 @@ private val HEADER_PADDING = 12.dp
  * One chat: the other account's handle when it is known, the messages with the newest at the bottom,
  * and below them a field and a button to write the next one. Failures are shown through [snackbar].
  * A failed refresh is told by a banner just above the input row, next to the newest message.
+ * Pulled down at the top, it loads the newest messages again.
  * [now] is a parameter so the caller decides when ages tick.
  */
 @Composable
@@ -71,26 +75,49 @@ internal fun ChatScreen(
                             .padding(horizontal = HEADER_PADDING),
                 )
             }
-            val listState = rememberLazyListState()
-            RefreshBannerReveal(items = messages, listState = listState)
-            NewestMessageReveal(newestId = messages.itemSnapshotList.firstOrNull()?.id, listState = listState)
-            LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth(), state = listState, reverseLayout = true) {
-                pagedListRefreshBanner(messages)
-                items(count = messages.itemCount, key = messages.itemKey { it.id }) { index ->
-                    messages[index]?.let { message ->
-                        MessageBubble(
-                            message = message,
-                            isOwn = message.authorId == state.ownId,
-                            now = now,
-                            actions = actions,
-                        )
-                    }
-                }
-                pagedListFooter(messages)
-            }
+            MessageList(
+                messages = messages,
+                ownId = state.ownId,
+                now = now,
+                actions = actions,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
             InputRow(state = state, actions = actions)
         }
         SnackbarHost(hostState = snackbar, modifier = Modifier.align(Alignment.BottomStart))
+    }
+}
+
+/**
+ * The [messages] with the newest at the bottom, those of the account [ownId] told apart. Pulled down at
+ * the top, they are loaded again.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MessageList(
+    messages: LazyPagingItems<ChatMessage>,
+    ownId: String,
+    now: Instant,
+    actions: ChatActions,
+    modifier: Modifier = Modifier,
+) {
+    val listState = rememberLazyListState()
+    RefreshBannerReveal(items = messages, listState = listState)
+    NewestMessageReveal(newestId = messages.itemSnapshotList.firstOrNull()?.id, listState = listState)
+    PullToRefreshBox(
+        isRefreshing = messages.loadState.refresh is LoadState.Loading && messages.itemCount > 0,
+        onRefresh = actions.onRefresh,
+        modifier = modifier,
+    ) {
+        LazyColumn(modifier = Modifier.fillMaxSize(), state = listState, reverseLayout = true) {
+            pagedListRefreshBanner(messages)
+            items(count = messages.itemCount, key = messages.itemKey { it.id }) { index ->
+                messages[index]?.let { message ->
+                    MessageBubble(message = message, isOwn = message.authorId == ownId, now = now, actions = actions)
+                }
+            }
+            pagedListFooter(messages)
+        }
     }
 }
 

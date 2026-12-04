@@ -14,6 +14,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -79,6 +80,12 @@ public class SearchViewModel
         /** How many times the reader asked to run the current query again. */
         private val retries = MutableStateFlow(0)
 
+        /** The query and the results last shown for it, so a refresh can keep them on screen. */
+        private var lastShown: Pair<String, SearchUiState.Results>? = null
+
+        /** Whether the next run of the query is a refresh of the results shown. */
+        private var isRefreshPending: Boolean = false
+
         /** Where events wait until the screen collects them. */
         private val eventChannel = Channel<PostNavigationEvent>(Channel.BUFFERED)
 
@@ -116,6 +123,14 @@ public class SearchViewModel
             retries.update { it + 1 }
         }
 
+        /** Runs the current query again while its results stay on screen; without results it does nothing. */
+        public fun refresh() {
+            if (lastShown == null) return
+            debug("refresh requested")
+            isRefreshPending = true
+            retries.update { it + 1 }
+        }
+
         /** Does what [action] asks on [post]. */
         public fun onPostAction(
             post: Post,
@@ -126,7 +141,8 @@ public class SearchViewModel
 
         /**
          * What each trimmed query, once the reader pauses, leads to: idle while it is short, otherwise
-         * searching and then the answer. A newer query or a retry cancels the request still running.
+         * searching and then the answer. A newer query, a retry or a refresh cancels the request still
+         * running.
          */
         @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
         private fun searches(): Flow<SearchUiState> =
@@ -136,12 +152,32 @@ public class SearchViewModel
             ) { text, _ -> text }
                 .transformLatest { text ->
                     if (text.length < MIN_QUERY_LENGTH) {
+                        lastShown = null
                         emit(SearchUiState.Idle)
                     } else {
-                        emit(SearchUiState.Searching)
-                        emit(search(text))
+                        runQuery(text)
                     }
                 }
+
+        /**
+         * Emits what running the query [text] leads to. A refresh keeps the results already shown for it
+         * on screen meanwhile, and keeps them with the reason if it fails.
+         */
+        private suspend fun FlowCollector<SearchUiState>.runQuery(text: String) {
+            val shown = lastShown?.takeIf { (shownText, _) -> isRefreshPending && shownText == text }?.second
+            isRefreshPending = false
+            emit(shown?.copy(isRefreshing = true, refreshError = null) ?: SearchUiState.Searching)
+            val answer = search(text)
+            val next =
+                if (shown != null && answer is SearchUiState.Failed) {
+                    debug("refresh failed: ${answer.error}")
+                    shown.copy(refreshError = answer.error)
+                } else {
+                    answer
+                }
+            if (next is SearchUiState.Results) lastShown = text to next.copy(isRefreshing = false)
+            emit(next)
+        }
 
         /** What the server finds for [text]; without a session the account counts as signed out. */
         private suspend fun search(text: String): SearchUiState {
@@ -172,7 +208,7 @@ public class SearchViewModel
         /** This state with the local changes laid over the posts it holds. */
         private fun SearchUiState.overlaid(): SearchUiState {
             if (this !is SearchUiState.Results) return this
-            return SearchUiState.Results(results.copy(posts = results.posts.map(feed::overlay)))
+            return copy(results = results.copy(posts = results.posts.map(feed::overlay)))
         }
 
         /** Writes one step to the log. */
