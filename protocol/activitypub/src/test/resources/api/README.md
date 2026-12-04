@@ -58,3 +58,5 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `filters-v1-pleroma.json`: the v1 filter list as Pleroma 2.10 renders it: an irreversible whole-word filter that never expires, and a reversible one with an `expires_at`.
 - `filters-v1-akkoma.json`: the same two filters from Akkoma, which renders v1 filters with the same view.
 - `filter-v1-pleroma.json`: the first filter of `filters-v1-pleroma.json` alone, as `POST` and `PUT` answer it.
+- `follow-requests-mastodon.json`: a Mastodon `GET /api/v1/follow_requests` answer recorded on FedLab (one remote account with a custom emoji in its name; fields cut down).
+- `follow-requests-empty.json`: the empty answer of a Pleroma-dialect or Wired server with no request waiting, as recorded on FedLab.

@@ -1,5 +1,6 @@
 package zone.thewired.droid.core.testing.session
 
+import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Notification
 import zone.thewired.droid.core.model.NotificationType
 import zone.thewired.droid.core.protocol.session.Cursor
@@ -30,6 +31,15 @@ public class FakeNotificationApi : NotificationApi {
     /** The answer to [markRead]. */
     public var markRead: suspend (String) -> Outcome<Unit> = { UNSUPPORTED }
 
+    /** The answer to [followRequests]. */
+    public var followRequests: suspend (Cursor?) -> Outcome<Page<Author>> = { UNSUPPORTED }
+
+    /** The answer to [authorizeFollowRequest]. */
+    public var authorizeFollowRequest: suspend (String) -> Outcome<Unit> = { UNSUPPORTED }
+
+    /** The answer to [rejectFollowRequest]. */
+    public var rejectFollowRequest: suspend (String) -> Outcome<Unit> = { UNSUPPORTED }
+
     override suspend fun notifications(
         cursor: Cursor?,
         types: Set<NotificationType>,
@@ -59,6 +69,21 @@ public class FakeNotificationApi : NotificationApi {
     override suspend fun markRead(notificationId: String): Outcome<Unit> {
         calls += "markRead $notificationId"
         return markRead.invoke(notificationId)
+    }
+
+    override suspend fun followRequests(cursor: Cursor?): Outcome<Page<Author>> {
+        calls += "followRequests ${FakeDefaults.label(cursor)}"
+        return followRequests.invoke(cursor)
+    }
+
+    override suspend fun authorizeFollowRequest(accountId: String): Outcome<Unit> {
+        calls += "authorizeFollowRequest $accountId"
+        return authorizeFollowRequest.invoke(accountId)
+    }
+
+    override suspend fun rejectFollowRequest(accountId: String): Outcome<Unit> {
+        calls += "rejectFollowRequest $accountId"
+        return rejectFollowRequest.invoke(accountId)
     }
 
     /** What a call log adds for [types]: their names in alphabetical order, or nothing when it is empty. */
