@@ -118,6 +118,38 @@ class StreamHubTest {
         }
 
     @Test
+    fun `a reopened session gets its own connection`() =
+        runTest {
+            val first = FakeAccountSession(account = key)
+            val second = FakeAccountSession(account = key)
+            val firstUpstream = MutableSharedFlow<StreamEvent>()
+            val secondUpstream = MutableSharedFlow<StreamEvent>()
+            first.streaming.events = { firstUpstream }
+            second.streaming.events = { secondUpstream }
+            var current = first
+            val hub = StreamHub(sessions = { current }, scope = backgroundScope)
+            val before = mutableListOf<StreamEvent>()
+            val after = mutableListOf<StreamEvent>()
+            hub.events(key).collectInto(backgroundScope, before)
+            runCurrent()
+            current = second
+            hub.events(key).collectInto(backgroundScope, after)
+            runCurrent()
+            val newEvent = StreamEvent.PostDeleted("2")
+            secondUpstream.emit(newEvent)
+            runCurrent()
+            assertEquals(emptyList(), before)
+            assertEquals(listOf<StreamEvent>(newEvent), after)
+            val oldEvent = StreamEvent.PostDeleted("1")
+            firstUpstream.emit(oldEvent)
+            runCurrent()
+            assertEquals(listOf<StreamEvent>(oldEvent), before)
+            assertEquals(listOf<StreamEvent>(newEvent), after)
+            assertEquals(listOf("events"), first.streaming.calls)
+            assertEquals(listOf("events"), second.streaming.calls)
+        }
+
+    @Test
     fun `keeps a separate connection for each account`() =
         runTest {
             val other = key.copy(userId = "2")
