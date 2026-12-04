@@ -23,8 +23,9 @@ private const val MAX_SHOWN = 5
 /**
  * Shows an account's notifications that push has not shown yet: fetches the newest page, shows the
  * ones newer than the last shown that were neither displayed before nor seen on the server (oldest
- * first, at most [MAX_SHOWN]), and remembers them and the newest id. The first catch-up of an account
- * shows only its newest notification. Catch-ups run one at a time.
+ * first, at most [MAX_SHOWN]), and remembers them and the newest id. Before that it evicts the
+ * remembered ones that were seen or are too old. The first catch-up of an account shows only its newest
+ * notification. Catch-ups run one at a time.
  */
 @Singleton
 public class PushCatchUp
@@ -75,6 +76,7 @@ public class PushCatchUp
                 return
             }
             val last = marks.lastShown(key.storageKey)
+            displayed.evict(key, items, lastReadId = null)
             val already = displayed.displayed(key)
             val candidates =
                 items
