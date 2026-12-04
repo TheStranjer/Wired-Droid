@@ -56,6 +56,8 @@ internal data class StatusEntity(
     val reblog: StatusEntity? = null,
     /** What the status quotes, in Mastodon's shape; absent on servers that don't send it. */
     val quote: QuoteEntity? = null,
+    /** The reader's filters that match the status; absent on servers that do not apply filters themselves. */
+    val filtered: List<FilterResultEntity> = emptyList(),
     /** The Pleroma-dialect extension block; absent on Mastodon. */
     val pleroma: PleromaStatusEntity? = null,
 )

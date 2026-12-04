@@ -2,6 +2,8 @@ package zone.thewired.droid.core.model
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class PostTest {
@@ -80,5 +82,39 @@ class PostTest {
     @Test
     fun `timeline key is the boost id with a boost`() {
         assertEquals("b9", post(Boost(id = "b9", by = author, createdAt = time)).timelineKey)
+    }
+
+    private fun filter(
+        id: String,
+        action: FilterAction,
+        context: FilterContext,
+    ): PostFilter = PostFilter(id = id, title = "t$id", action = action, contexts = setOf(context))
+
+    @Test
+    fun `has no filters by default`() {
+        assertTrue(post().filters.isEmpty())
+        assertNull(post().filterIn(FilterContext.Home))
+    }
+
+    @Test
+    fun `a filter applies only in its contexts`() {
+        val warn = filter("1", FilterAction.Warn, FilterContext.Home)
+        val filtered = post().copy(filters = listOf(warn))
+        assertEquals(warn, filtered.filterIn(FilterContext.Home))
+        assertNull(filtered.filterIn(FilterContext.Public))
+    }
+
+    @Test
+    fun `a hiding filter wins over a warning one`() {
+        val warn = filter("1", FilterAction.Warn, FilterContext.Home)
+        val hide = filter("2", FilterAction.Hide, FilterContext.Home)
+        assertEquals(hide, post().copy(filters = listOf(warn, hide)).filterIn(FilterContext.Home))
+    }
+
+    @Test
+    fun `the first of two warning filters wins`() {
+        val first = filter("1", FilterAction.Warn, FilterContext.Thread)
+        val second = filter("2", FilterAction.Warn, FilterContext.Thread)
+        assertEquals(first, post().copy(filters = listOf(first, second)).filterIn(FilterContext.Thread))
     }
 }

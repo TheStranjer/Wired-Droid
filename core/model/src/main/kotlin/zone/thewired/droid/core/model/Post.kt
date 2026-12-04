@@ -63,8 +63,19 @@ public data class Post(
     val boost: Boost?,
     /** What the post quotes, or null when it quotes nothing. */
     val quote: Quote? = null,
+    /** The reader's content filters that match the post, in any context; empty when none does. */
+    val filters: List<PostFilter> = emptyList(),
 ) {
     /** A key unique per timeline row, since the same post can appear once on its own and once boosted. */
     val timelineKey: String
         get() = boost?.id ?: id
+}
+
+/**
+ * The filter that applies to this post in [context]: a hiding one wins over a warning one, and among equals the
+ * first the server listed. Null when no filter applies there.
+ */
+public fun Post.filterIn(context: FilterContext): PostFilter? {
+    val applying = filters.filter { context in it.contexts }
+    return applying.firstOrNull { it.action == FilterAction.Hide } ?: applying.firstOrNull()
 }

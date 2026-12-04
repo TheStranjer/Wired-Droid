@@ -31,7 +31,8 @@ internal fun StatusEntity.toPost(localHost: String): Post {
             by = account.toAuthor(localHost),
             createdAt = parseInstantOrEpoch(createdAt),
         )
-    return inner.toUnboostedPost(localHost).copy(boost = boost)
+    val post = inner.toUnboostedPost(localHost)
+    return post.copy(boost = boost, filters = (filtered + inner.filtered).toPostFilters())
 }
 
 /** Maps this status field for field, ignoring any boost wrapper. */
@@ -62,6 +63,7 @@ private fun StatusEntity.toUnboostedPost(localHost: String): Post =
         reactions = pleroma?.emojiReactions.orEmpty().map { it.toReaction() },
         boost = null,
         quote = toQuote(localHost),
+        filters = filtered.toPostFilters(),
     )
 
 /**
