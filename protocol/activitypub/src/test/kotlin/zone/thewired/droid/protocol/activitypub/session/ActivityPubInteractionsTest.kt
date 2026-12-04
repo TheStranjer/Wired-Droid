@@ -126,6 +126,30 @@ class ActivityPubInteractionsTest {
         }
 
     @Test
+    fun `setPinned true posts to pin`() =
+        runTest {
+            val outcome = interactions(body = fixture("status-pinned")).setPinned("42", pin = true)
+            val expected = expectedPost("status-pinned")
+            assertTrue(expected.isPinned)
+            assertEquals(Outcome.Success(expected), outcome)
+            assertRequest(HttpMethod.Post, "/api/v1/statuses/42/pin")
+        }
+
+    @Test
+    fun `setPinned false posts to unpin`() =
+        runTest {
+            assertEquals(Outcome.Success(expectedPost()), interactions().setPinned("42", pin = false))
+            assertRequest(HttpMethod.Post, "/api/v1/statuses/42/unpin")
+        }
+
+    @Test
+    fun `setPinned passes a failure through`() =
+        runTest {
+            val interactions = interactions(status = HttpStatusCode.NotFound, body = "")
+            assertEquals(Outcome.Failure(SessionError.NotFound), interactions.setPinned("42", pin = true))
+        }
+
+    @Test
     fun `reacting puts the url encoded emoji`() =
         runTest {
             val outcome = interactions().setReaction("42", "🔥", react = true)

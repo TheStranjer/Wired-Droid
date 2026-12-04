@@ -52,6 +52,8 @@ internal data class StatusEntity(
     @SerialName("reblogged") val isReblogged: Boolean = false,
     /** Whether the signed-in account bookmarked it. */
     @SerialName("bookmarked") val isBookmarked: Boolean = false,
+    /** Whether the reader pinned it; only sent for the reader's own statuses. */
+    @SerialName("pinned") val isPinned: Boolean = false,
     /** The boosted status when this one is a boost wrapper, if any. */
     val reblog: StatusEntity? = null,
     /** What the status quotes, in Mastodon's shape; absent on servers that don't send it. */

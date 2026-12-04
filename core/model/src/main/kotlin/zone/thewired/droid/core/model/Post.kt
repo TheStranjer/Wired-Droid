@@ -63,6 +63,8 @@ public data class Post(
     val boost: Boost?,
     /** What the post quotes, or null when it quotes nothing. */
     val quote: Quote? = null,
+    /** Whether the author pinned the post to their profile; only known for the reader's own posts. */
+    val isPinned: Boolean = false,
 ) {
     /** A key unique per timeline row, since the same post can appear once on its own and once boosted. */
     val timelineKey: String
