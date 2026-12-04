@@ -51,6 +51,18 @@ class ComposeInjectionTest {
     }
 
     @Test
+    fun `hilt provides what the drafts view model needs`() {
+        val viewModel =
+            DraftsViewModel(
+                account = SampleData.accountKey().storageKey,
+                drafts = dependencies.drafts,
+                accounts = dependencies.accounts,
+                log = dependencies.log,
+            )
+        assertEquals(emptyList(), viewModel.state.value.drafts)
+    }
+
+    @Test
     fun `hilt provides a reader that goes through the content resolver`() {
         assertIs<ContentResolverMediaReader>(dependencies.reader)
     }

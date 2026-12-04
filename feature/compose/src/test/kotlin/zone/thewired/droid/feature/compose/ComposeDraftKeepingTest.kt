@@ -35,6 +35,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -143,6 +144,13 @@ class ComposeDraftKeepingTest {
             assertEquals("new", saved.context)
             assertEquals("hi", saved.text)
             assertEquals(Instant.fromEpochMilliseconds(1_000), saved.savedAt)
+        }
+
+    @Test
+    fun `offers no drafts list unless given a way to open it`() =
+        runTest(dispatcher) {
+            val actions = loaded().toActions(onClose = {}, onAddMedia = {})
+            assertNull(actions.onOpenDrafts)
         }
 
     @Test

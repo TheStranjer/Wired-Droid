@@ -21,6 +21,7 @@
     <string name="compose_recipients_done">done</string>
     <string name="compose_quote_header">quote</string>
     <string name="compose_close">close</string>
+    <string name="compose_drafts">drafts</string>
     <string name="compose_spoiler_hint">content warning</string>
     <string name="compose_text_hint">what’s happening?</string>
     <string name="compose_cw">cw</string>
@@ -56,4 +57,11 @@
     <string name="visibility_followers">followers</string>
     <string name="visibility_direct">direct</string>
     <string name="visibility_local">local</string>
+    <string name="drafts_empty">no drafts. a post you leave in the composer waits here.</string>
+    <string name="drafts_no_text">no text</string>
+    <string name="drafts_resume">resume</string>
+    <string name="drafts_delete">delete</string>
+    <string name="drafts_keep">keep</string>
+    <string name="drafts_delete_title">delete this draft?</string>
+    <string name="drafts_delete_body">it cannot be brought back.</string>
 </resources>

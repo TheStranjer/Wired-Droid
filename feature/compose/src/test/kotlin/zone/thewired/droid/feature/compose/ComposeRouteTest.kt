@@ -69,6 +69,7 @@ class ComposeRouteTest {
         replyToId: String? = null,
         limits: ServerLimits = ServerLimits.DEFAULT,
         pickedUris: List<String>? = null,
+        onOpenDrafts: (() -> Unit)? = null,
     ) {
         session.publishing.publish = { draft ->
             drafts += draft.copy(idempotencyKey = null)
@@ -99,6 +100,7 @@ class ComposeRouteTest {
                         replyToId = replyToId,
                         onFinish = { post -> went += "sent ${post.id}" },
                         onClose = { went += "close" },
+                        onOpenDrafts = onOpenDrafts,
                         viewModelFactory = viewModelFactory { initializer { viewModel } },
                     )
                 }
@@ -165,6 +167,16 @@ class ComposeRouteTest {
         compose.onNode(hasSetTextAction()).performTextInput("hi")
         compose.onNodeWithContentDescription("close").performClick()
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
+        assertEquals(listOf("hi"), keptTexts())
+    }
+
+    @Test
+    fun `opening drafts keeps the draft first`() {
+        show(onOpenDrafts = { went += "drafts" })
+        compose.onNode(hasSetTextAction()).performTextInput("hi")
+        compose.onNodeWithContentDescription("drafts").performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
+        assertEquals(listOf("drafts"), went)
         assertEquals(listOf("hi"), keptTexts())
     }
 

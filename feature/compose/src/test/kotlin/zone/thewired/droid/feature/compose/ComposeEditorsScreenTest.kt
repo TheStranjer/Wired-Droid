@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -168,6 +171,21 @@ class ComposeEditorsScreenTest {
     fun `says that one file of the draft expired`() {
         show(ComposeUiState(expiredMediaCount = 1))
         compose.onNodeWithText("1 file of this draft expired on the server and was removed").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows drafts only when they can be opened`() {
+        var shown by mutableStateOf(actions)
+        compose.setContent {
+            val snackbar = remember { SnackbarHostState() }
+            WiredTheme(ThemeName.Wired) {
+                ComposeScreen(state = ComposeUiState(), now = now, actions = shown, snackbar = snackbar)
+            }
+        }
+        compose.onNodeWithContentDescription("drafts").assertDoesNotExist()
+        shown = actions.copy(onOpenDrafts = { calls += "drafts" })
+        compose.onNodeWithContentDescription("drafts").performClick()
+        assertEquals(listOf("drafts"), calls)
     }
 
     @Test

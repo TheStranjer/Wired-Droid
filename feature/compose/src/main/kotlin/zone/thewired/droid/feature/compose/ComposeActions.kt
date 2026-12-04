@@ -27,12 +27,18 @@ internal data class ComposeActions(
     val poll: PollActions,
     /** Recovers from a reply target that could not be loaded. */
     val reply: ReplyRecoveryActions,
+    /** Opens the list of kept drafts, or null when there is nowhere to show it. */
+    val onOpenDrafts: (() -> Unit)? = null,
 )
 
-/** The actions of the screen of this view model; [onClose] leaves the composer and [onAddMedia] opens the picker. */
+/**
+ * The actions of the screen of this view model; [onClose] leaves the composer, [onAddMedia] opens the picker
+ * and [onOpenDrafts], when given, opens the list of kept drafts.
+ */
 internal fun ComposeViewModel.toActions(
     onClose: () -> Unit,
     onAddMedia: () -> Unit,
+    onOpenDrafts: (() -> Unit)? = null,
 ): ComposeActions =
     ComposeActions(
         fields = ComposeFields(text = textField, spoiler = spoilerField),
@@ -70,4 +76,5 @@ internal fun ComposeViewModel.toActions(
                 onMakePublic = this::makeReplyPublic,
                 onDiscard = this::discardDraft,
             ),
+        onOpenDrafts = onOpenDrafts,
     )
