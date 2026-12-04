@@ -1,6 +1,10 @@
 package zone.thewired.droid.core.push
 
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.notifications.DisplayedNotifications
+import zone.thewired.droid.core.data.notifications.NotificationIdOrder
 import zone.thewired.droid.core.datastore.PushMarkStore
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
@@ -8,6 +12,7 @@ import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Notification
 import zone.thewired.droid.core.protocol.session.Outcome
 import javax.inject.Inject
+import javax.inject.Singleton
 
 /** The name this class writes its log lines under. */
 private const val LOG_TAG = "PushCatchUp"
@@ -17,9 +22,11 @@ private const val MAX_SHOWN = 5
 
 /**
  * Shows an account's notifications that push has not shown yet: fetches the newest page, shows the
- * ones newer than the last shown (oldest first, at most [MAX_SHOWN]), and remembers the newest.
- * The first catch-up of an account shows only its newest notification.
+ * ones newer than the last shown that were neither displayed before nor seen on the server (oldest
+ * first, at most [MAX_SHOWN]), and remembers them and the newest id. The first catch-up of an account
+ * shows only its newest notification. Catch-ups run one at a time.
  */
+@Singleton
 public class PushCatchUp
     @Inject
     constructor(
@@ -27,6 +34,8 @@ public class PushCatchUp
         private val sessions: SessionProvider,
         /** Remembers the newest notification shown per account. */
         private val marks: PushMarkStore,
+        /** Remembers every notification displayed per account. */
+        private val displayed: DisplayedNotifications,
         /** Writes what a system notification says. */
         private val text: PushNoticeText,
         /** Shows the notices. */
@@ -34,8 +43,16 @@ public class PushCatchUp
         /** Receives the breadcrumbs. */
         private val log: LogSink,
     ) {
+        /** Runs one catch-up at a time, so two pushes that arrive together show each notification once. */
+        private val lock = Mutex()
+
         /** Fetches the newest notifications of the account [key] and shows the new ones. */
         public suspend fun catchUp(key: AccountKey) {
+            lock.withLock { fetchAndShow(key) }
+        }
+
+        /** The work of one catch-up of [key]; only run while holding [lock]. */
+        private suspend fun fetchAndShow(key: AccountKey) {
             debug("catch-up requested")
             val session = sessions.session(key)
             if (session == null) {
@@ -48,7 +65,7 @@ public class PushCatchUp
             }
         }
 
-        /** Shows the ones of [items], newest first, that are new for [key], and remembers the newest. */
+        /** Shows the ones of [items] that are new for [key], and remembers them and the newest id. */
         private suspend fun showNew(
             key: AccountKey,
             items: List<Notification>,
@@ -58,11 +75,20 @@ public class PushCatchUp
                 return
             }
             val last = marks.lastShown(key.storageKey)
-            val fresh = if (last == null) items.take(1) else items.takeWhile { it.id != last }
-            debug("page arrived: ${items.size} notifications, ${fresh.size} new")
-            val showing = fresh.take(MAX_SHOWN).asReversed()
+            val already = displayed.displayed(key)
+            val candidates =
+                items
+                    .asSequence()
+                    .filter { it.isSeen != true && it.id !in already }
+                    .filter { last == null || NotificationIdOrder.compare(a = it.id, b = last) > 0 }
+                    .sortedWith(compareByDescending(NotificationIdOrder) { it.id })
+                    .toList()
+            val showing = (if (last == null) candidates.take(1) else candidates.take(MAX_SHOWN)).asReversed()
+            debug("page arrived: ${items.size} notifications, ${candidates.size} new")
             showing.forEach { notifier.show(text.notice(it)) }
-            marks.setLastShown(account = key.storageKey, notificationId = items.first().id)
+            displayed.record(key, showing.map { it.id })
+            val newest = items.maxOfWith(NotificationIdOrder) { it.id }
+            marks.setLastShown(account = key.storageKey, notificationId = newest)
             debug("shown ${showing.size}")
         }
 

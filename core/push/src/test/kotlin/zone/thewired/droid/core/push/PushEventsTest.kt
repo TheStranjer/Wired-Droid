@@ -10,11 +10,13 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.runner.RunWith
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.notifications.DisplayedNotifications
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.PushNotice
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.push.PushTestDoubles.CountingKeepAwake
 import zone.thewired.droid.core.push.PushTestDoubles.Harness
+import zone.thewired.droid.core.push.PushTestDoubles.MemoryDisplayed
 import zone.thewired.droid.core.push.PushTestDoubles.MemoryMarks
 import zone.thewired.droid.core.push.PushTestDoubles.page
 import zone.thewired.droid.core.testing.FailureDiagnostics
@@ -54,6 +56,8 @@ class PushEventsTest {
                     PushCatchUp(
                         sessions = sessions,
                         marks = MemoryMarks(),
+                        displayed =
+                            DisplayedNotifications(MemoryDisplayed(), PushTestDoubles.fixedClock, diagnostics.log),
                         text = PushNoticeText(ApplicationProvider.getApplicationContext<Application>()),
                         notifier = { notice -> shown += notice },
                         log = diagnostics.log,

@@ -3,6 +3,7 @@ package zone.thewired.droid.core.data
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import zone.thewired.droid.core.datastore.DisplayedNotificationStore
 import zone.thewired.droid.core.datastore.TokenStore
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Handle
@@ -22,6 +23,7 @@ import zone.thewired.droid.core.protocol.signin.SignInStart
 import zone.thewired.droid.core.protocol.signin.SignInState
 import zone.thewired.droid.core.protocol.signin.SignedIn
 import zone.thewired.droid.core.testing.FakeAccountSession
+import kotlin.time.Instant
 
 /** Shared fakes and sample values of this module's tests. */
 internal object TestDoubles {
@@ -77,6 +79,33 @@ internal object TestDoubles {
             deleted += account
             tokens.remove(account)
             clientCredentials.remove(account)
+        }
+    }
+
+    /** The displayed notifications held in memory; counts the writes. */
+    class MemoryDisplayedStore : DisplayedNotificationStore {
+        private val entries = mutableMapOf<String, Map<String, Instant>>()
+
+        /** How many times something was added or removed. */
+        var writes = 0
+
+        override suspend fun displayed(account: String): Map<String, Instant> = entries[account].orEmpty()
+
+        override suspend fun add(
+            account: String,
+            ids: Collection<String>,
+            at: Instant,
+        ) {
+            writes += 1
+            entries[account] = entries[account].orEmpty() + ids.associateWith { at }
+        }
+
+        override suspend fun remove(
+            account: String,
+            ids: Collection<String>,
+        ) {
+            writes += 1
+            entries[account] = entries[account].orEmpty() - ids.toSet()
         }
     }
 
