@@ -8,11 +8,15 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.refresh.RefreshSignal
+import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.core.testing.FakeAccountSession
@@ -147,6 +151,64 @@ class StreamHubTest {
             assertEquals(listOf<StreamEvent>(newEvent), after)
             assertEquals(listOf("events"), first.streaming.calls)
             assertEquals(listOf("events"), second.streaming.calls)
+        }
+
+    /** Every signal [signals] sends from now on. */
+    private fun TestScope.announcedBy(signals: RefreshSignals): List<RefreshSignal> {
+        val announced = mutableListOf<RefreshSignal>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { signals.signals.collect { announced += it } }
+        return announced
+    }
+
+    @Test
+    fun `announces a reconnection of the account's stream once`() =
+        runTest {
+            val signals = RefreshSignals(diagnostics.log)
+            val announced = announcedBy(signals)
+            val hub = StreamHub(sessions = { session }, scope = backgroundScope, signals = signals)
+            val first = mutableListOf<StreamEvent>()
+            val second = mutableListOf<StreamEvent>()
+            hub.events(key).collectInto(backgroundScope, first)
+            hub.events(key).collectInto(backgroundScope, second)
+            runCurrent()
+
+            upstream.emit(StreamEvent.Reconnected)
+            runCurrent()
+
+            assertEquals(listOf<RefreshSignal>(RefreshSignal.StreamReconnected(key)), announced)
+            assertEquals(listOf<StreamEvent>(StreamEvent.Reconnected), first)
+            assertEquals(listOf<StreamEvent>(StreamEvent.Reconnected), second)
+        }
+
+    @Test
+    fun `announces nothing for other events`() =
+        runTest {
+            val signals = RefreshSignals(diagnostics.log)
+            val announced = announcedBy(signals)
+            val hub = StreamHub(sessions = { session }, scope = backgroundScope, signals = signals)
+            val received = mutableListOf<StreamEvent>()
+            hub.events(key).collectInto(backgroundScope, received)
+            runCurrent()
+
+            upstream.emit(StreamEvent.PostDeleted("1"))
+            runCurrent()
+
+            assertEquals(listOf<StreamEvent>(StreamEvent.PostDeleted("1")), received)
+            assertEquals(emptyList(), announced)
+        }
+
+    @Test
+    fun `a hub without signals passes reconnections on`() =
+        runTest {
+            val hub = StreamHub(sessions = { session }, scope = backgroundScope)
+            val received = mutableListOf<StreamEvent>()
+            hub.events(key).collectInto(backgroundScope, received)
+            runCurrent()
+
+            upstream.emit(StreamEvent.Reconnected)
+            runCurrent()
+
+            assertEquals(listOf<StreamEvent>(StreamEvent.Reconnected), received)
         }
 
     @Test

@@ -18,6 +18,7 @@ import io.ktor.websocket.Frame
 import io.ktor.websocket.close
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -194,7 +195,12 @@ class ActivityPubStreamingTest {
                     }
                 }
             server.streamOnce { streaming ->
-                val events = streaming.events().take(3).toList()
+                val events =
+                    streaming
+                        .events()
+                        .filterIsInstance<StreamEvent.PostDeleted>()
+                        .take(3)
+                        .toList()
                 assertEquals(listOf(postDeleted("1"), postDeleted("2"), postDeleted("3")), events)
             }
             assertEquals(1_000L, testScheduler.currentTime)
@@ -202,11 +208,29 @@ class ActivityPubStreamingTest {
         }
 
     @Test
+    fun `reports each reconnection between the frames`() =
+        runTest {
+            val server = scripted(Seen()) { n -> listOf(deleted("${n + 1}")) }
+            server.streamOnce { streaming ->
+                val expected = listOf(postDeleted("1"), StreamEvent.Reconnected, postDeleted("2"))
+                assertEquals(expected, streaming.events().take(3).toList())
+            }
+        }
+
+    @Test
+    fun `reports no reconnection for the first connection`() =
+        runTest {
+            scripted(Seen()) { listOf(deleted("1")) }.streamOnce { streaming ->
+                assertEquals(postDeleted("1"), streaming.events().first())
+            }
+        }
+
+    @Test
     fun `the wait doubles while connections deliver nothing`() =
         runTest {
             val seen = Seen()
             scripted(seen) { n -> if (n == 3) listOf(deleted("1")) else emptyList() }.streamOnce { streaming ->
-                assertEquals(postDeleted("1"), streaming.events().first())
+                assertEquals(postDeleted("1"), streaming.events().filterIsInstance<StreamEvent.PostDeleted>().first())
             }
             assertEquals(7_000L, testScheduler.currentTime)
             assertEquals(4, seen.connections.get())
@@ -216,7 +240,7 @@ class ActivityPubStreamingTest {
     fun `the wait stops growing at sixty seconds`() =
         runTest {
             scripted(Seen()) { n -> if (n == 8) listOf(deleted("1")) else emptyList() }.streamOnce { streaming ->
-                assertEquals(postDeleted("1"), streaming.events().first())
+                assertEquals(postDeleted("1"), streaming.events().filterIsInstance<StreamEvent.PostDeleted>().first())
             }
             assertEquals(183_000L, testScheduler.currentTime)
         }
@@ -225,7 +249,8 @@ class ActivityPubStreamingTest {
     fun `a connection that delivered a frame resets the wait to one second`() =
         runTest {
             scripted(Seen()) { n -> if (n >= 2) listOf(deleted("$n")) else emptyList() }.streamOnce { streaming ->
-                assertEquals(listOf(postDeleted("2"), postDeleted("3")), streaming.events().take(2).toList())
+                val posts = streaming.events().filterIsInstance<StreamEvent.PostDeleted>()
+                assertEquals(listOf(postDeleted("2"), postDeleted("3")), posts.take(2).toList())
             }
             assertEquals(4_000L, testScheduler.currentTime)
         }

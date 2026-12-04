@@ -20,6 +20,7 @@ import zone.thewired.droid.core.protocol.session.StreamingApi
 import zone.thewired.droid.protocol.activitypub.api.ApiClient
 import zone.thewired.droid.protocol.activitypub.api.entity.InstanceV2Entity
 import zone.thewired.droid.protocol.activitypub.streaming.StreamConnection
+import zone.thewired.droid.protocol.activitypub.streaming.StreamFrame
 import zone.thewired.droid.protocol.activitypub.streaming.StreamFrameParser
 
 /** The tag of every line the stream logs. */
@@ -38,7 +39,8 @@ private fun namesHost(url: String): Boolean {
 }
 
 /**
- * Live updates through the Mastodon streaming API, over one WebSocket that is opened again when it drops.
+ * Live updates through the Mastodon streaming API, over one WebSocket that is opened again when it drops,
+ * and reports each reconnection as [StreamEvent.Reconnected].
  *
  * It takes the HTTP client and the token itself because a stream is a connection of its own, not a request;
  * the token stays inside this class and its connection.
@@ -70,8 +72,18 @@ internal class ActivityPubStreaming(
             api.log.log(level = LogLevel.Debug, tag = LOG_TAG, message = "connecting to ${Url(origin).host}")
             emitAll(
                 StreamConnection(http = http, origin = origin, token = token)
-                    .texts()
-                    .mapNotNull { StreamFrameParser.parse(frame = it, localHost = account.server.host) },
+                    .frames()
+                    .mapNotNull { frame ->
+                        when (frame) {
+                            is StreamFrame.Text -> {
+                                StreamFrameParser.parse(frame = frame.text, localHost = account.server.host)
+                            }
+
+                            StreamFrame.Reopened -> {
+                                StreamEvent.Reconnected
+                            }
+                        }
+                    },
             )
         }
     }
