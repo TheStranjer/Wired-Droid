@@ -64,6 +64,8 @@ internal class ApiClient(
     private val timeSource: TimeSource = TimeSource.Monotonic,
     /** Tells the time a rate limit's reset is measured from. */
     private val clock: Clock = Clock.System,
+    /** Called once for every answer that refuses the token (HTTP 401). */
+    private val onUnauthorized: () -> Unit = {},
 ) {
     /** Reads [path] with the query parameters [query] and decodes the answer as a [T]. */
     suspend inline fun <reified T : Any> get(
@@ -182,6 +184,7 @@ internal class ApiClient(
             } catch (e: IOException) {
                 null to Outcome.Failure(SessionError.Network(detail = e.message.orEmpty()))
             }
+        if (outcome is Outcome.Failure && outcome.error == SessionError.Unauthorized) onUnauthorized()
         val millis = started.elapsedNow().inWholeMilliseconds
         log.log(
             level = LogLevel.Info,
