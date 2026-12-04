@@ -84,9 +84,6 @@ public class TimelineViewModel
         /** The timeline being shown, which a reader can change between home, local and federated. */
         private val kindState = MutableStateFlow(initialKind)
 
-        /** The ids of the posts deleted while the timeline was open. */
-        private val deletedIds = MutableStateFlow<Set<String>>(emptySet())
-
         /** How many new posts arrived since the list was loaded. */
         private val newCountState = MutableStateFlow(0)
 
@@ -128,7 +125,7 @@ public class TimelineViewModel
         /** What the screen should do once, such as opening a thread; each event arrives once. */
         public val events: Flow<PostNavigationEvent> = eventChannel.receiveAsFlow()
 
-        /** The posts of the shown timeline, with the local changes applied. */
+        /** The posts of the shown timeline, with the local changes applied and the deleted posts left out. */
         @OptIn(ExperimentalCoroutinesApi::class)
         public val posts: Flow<PagingData<Post>> =
             combine(
@@ -137,7 +134,7 @@ public class TimelineViewModel
                         .flatMapLatest { shown -> sessionPager { cursor -> load(shown, cursor) }.flow }
                         .cachedIn(viewModelScope),
                 flow2 = feed.overrides,
-                flow3 = deletedIds,
+                flow3 = feed.deleted,
             ) { data, _, deleted -> data.filter { it.id !in deleted }.map(feed::overlay) }
 
         init {
@@ -168,12 +165,9 @@ public class TimelineViewModel
             feed.onPostAction(post = post, action = action)
         }
 
-        /** Counts a new home post and hides a deleted one; other updates are not for this screen. */
+        /** Counts a new home post; other updates are not for this screen (deletions come through the feed). */
         private fun onLiveEvent(event: StreamEvent) {
-            when {
-                event is StreamEvent.NewPost && event.timeline == TimelineKind.Home -> newCountState.update { it + 1 }
-                event is StreamEvent.PostDeleted -> deletedIds.update { it + event.postId }
-            }
+            if (event is StreamEvent.NewPost && event.timeline == TimelineKind.Home) newCountState.update { it + 1 }
         }
 
         /** One page of the timeline [shown] at [cursor]; without a session the account counts as signed out. */

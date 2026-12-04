@@ -126,10 +126,10 @@ public class SearchViewModel
 
         /**
          * What the search found for the query, once the reader stopped typing or pressed the search key, with
-         * local changes applied.
+         * local changes applied and the deleted posts left out.
          */
         public val state: StateFlow<SearchUiState> =
-            combine(searches(), feed.overrides) { found, _ -> found.overlaid() }
+            combine(searches(), feed.overrides, feed.deleted) { found, _, deleted -> found.overlaid(deleted) }
                 .stateIn(
                     viewModelScope,
                     SharingStarted.WhileSubscribed(STOP_TIMEOUT.inWholeMilliseconds),
@@ -266,10 +266,11 @@ public class SearchViewModel
             }
         }
 
-        /** This state with the local changes laid over the posts it holds. */
-        private fun SearchUiState.overlaid(): SearchUiState {
+        /** This state with the local changes laid over the posts it holds and the [deleted] posts left out. */
+        private fun SearchUiState.overlaid(deleted: Set<String>): SearchUiState {
             if (this !is SearchUiState.Results) return this
-            return copy(results = results.copy(posts = results.posts.map(feed::overlay)))
+            val posts = results.posts.filterNot { it.id in deleted }.map(feed::overlay)
+            return copy(results = results.copy(posts = posts))
         }
 
         /** Writes one step to the log. */

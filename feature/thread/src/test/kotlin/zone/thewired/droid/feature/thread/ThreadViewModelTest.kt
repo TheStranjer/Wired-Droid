@@ -215,6 +215,38 @@ class ThreadViewModelTest {
             assertEquals(true, viewModel.shownPost("2").isFavourited)
         }
 
+    /** The view model of a loaded thread, after the post [id] was deleted from the store it shares. */
+    private fun TestScope.viewModelAfterDeleting(id: String): ThreadViewModel {
+        val store =
+            PostStore(sessions = SessionProvider { session }, scope = backgroundScope, log = diagnostics.log)
+        val viewModel = newViewModel(store = store)
+        runCurrent()
+        store.markDeleted(key, id)
+        runCurrent()
+        return viewModel
+    }
+
+    @Test
+    fun `leaves out a deleted reply`() =
+        runTest(dispatcher) {
+            val viewModel = viewModelAfterDeleting("3")
+            assertEquals(listOf("1", "2"), viewModel.shownPosts().map { it.id })
+        }
+
+    @Test
+    fun `leaves out a deleted ancestor`() =
+        runTest(dispatcher) {
+            val viewModel = viewModelAfterDeleting("1")
+            assertEquals(listOf("2", "3"), viewModel.shownPosts().map { it.id })
+        }
+
+    @Test
+    fun `shows the thread as not found when its post is deleted`() =
+        runTest(dispatcher) {
+            val viewModel = viewModelAfterDeleting("2")
+            assertEquals(ThreadUiState.Failed(SessionError.NotFound), viewModel.state.value)
+        }
+
     @Test
     fun `a fresh load replaces a settled change`() =
         runTest(dispatcher) {
