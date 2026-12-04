@@ -25,7 +25,7 @@ private const val LOG_TAG = "PostFeed"
  * sees them; links are resolved through the account's search; what the overflow menu asks goes to
  * [PostMenuHandler]; everything else becomes a [PostNavigationEvent] handed to [send]. A failed change is
  * handed to [send] as [PostNavigationEvent.ShowError]. Without an [account] (a key that did not parse) every
- * change shows the reader as signed out. While [scope] lives, the feed follows the account's deletions.
+ * change shows the reader as signed out. While [scope] lives, the feed follows the account's deletions and edits.
  */
 public class PostFeed(
     /** The account the posts are read as, or null when its key did not parse. */

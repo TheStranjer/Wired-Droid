@@ -3,6 +3,7 @@ package zone.thewired.droid.core.data.interactions
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
@@ -14,12 +15,14 @@ import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.data.TestDoubles.account
 import zone.thewired.droid.core.logging.LogSink
+import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Boost
 import zone.thewired.droid.core.model.Poll
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Reaction
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
@@ -42,7 +45,14 @@ class PostStoreTest {
         sessions: SessionProvider = SessionProvider { session },
         log: LogSink = diagnostics.log,
         accounts: Flow<List<StoredAccount>> = emptyFlow(),
-    ) = PostStore(sessions = sessions, scope = backgroundScope, log = log, accounts = accounts)
+        streamEvents: (AccountKey) -> Flow<StreamEvent> = { emptyFlow() },
+    ) = PostStore(
+        sessions = sessions,
+        scope = backgroundScope,
+        log = log,
+        accounts = accounts,
+        streamEvents = streamEvents,
+    )
 
     private fun PostStore.current(): Post = overrides(key).value.getValue(post.id)
 
@@ -148,6 +158,34 @@ class PostStoreTest {
             assertEquals(boostedRow.boost, store.apply(key, boostedRow).boost)
             assertTrue("post replaced (1)" in messages())
             assertEquals(emptyMap(), store.overrides(key.copy(userId = "2")).value)
+        }
+
+    @Test
+    fun `an edit from the stream replaces the post`() =
+        runTest {
+            val events = MutableSharedFlow<StreamEvent>()
+            val store = newStore(streamEvents = { events })
+            backgroundScope.launch { store.followDeletions(key) }
+            runCurrent()
+            events.emit(StreamEvent.PostEdited(post.copy(content = "<p>edited</p>")))
+            runCurrent()
+            assertEquals("<p>edited</p>", store.overrides(key).value[post.id]?.content)
+            assertTrue("stream: post edited (1)" in messages())
+        }
+
+    @Test
+    fun `an edit for another account changes nothing here`() =
+        runTest {
+            val other = key.copy(userId = "2")
+            val streams = listOf(key, other).associateWith { MutableSharedFlow<StreamEvent>() }
+            val store = newStore(streamEvents = { streams.getValue(it) })
+            backgroundScope.launch { store.followDeletions(key) }
+            backgroundScope.launch { store.followDeletions(other) }
+            runCurrent()
+            streams.getValue(other).emit(StreamEvent.PostEdited(post.copy(content = "<p>edited</p>")))
+            runCurrent()
+            assertEquals(emptyMap(), store.overrides(key).value)
+            assertEquals("<p>edited</p>", store.overrides(other).value[post.id]?.content)
         }
 
     @Test
