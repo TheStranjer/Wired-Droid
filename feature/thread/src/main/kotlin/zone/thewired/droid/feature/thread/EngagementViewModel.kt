@@ -13,9 +13,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.sessionFor
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
-import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.protocol.session.AccountSession
@@ -61,8 +61,7 @@ public class EngagementViewModel
         private val nextCursor = MutableStateFlow<Cursor?>(null)
 
         /** The session of the account, or null when it is gone. */
-        private val sessionLookup: Deferred<AccountSession?> =
-            viewModelScope.async { AccountKey.parse(account)?.let { sessions.session(it) } }
+        private val sessionLookup: Deferred<AccountSession?> = viewModelScope.async { sessions.sessionFor(account) }
 
         /** What the screen shows: loading, the accounts, or why they could not be fetched. */
         public val state: StateFlow<EngagementUiState> = current.asStateFlow()

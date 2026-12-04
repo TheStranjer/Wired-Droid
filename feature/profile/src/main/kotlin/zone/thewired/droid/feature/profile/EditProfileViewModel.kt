@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.sessionFor
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
@@ -69,8 +70,7 @@ public class EditProfileViewModel
         private val ownId: String? = AccountKey.parse(account)?.userId
 
         /** The session of the account, or null when it is gone. */
-        private val sessionLookup: Deferred<AccountSession?> =
-            viewModelScope.async { AccountKey.parse(account)?.let { sessions.session(it) } }
+        private val sessionLookup: Deferred<AccountSession?> = viewModelScope.async { sessions.sessionFor(account) }
 
         /** The display name as it is typed. */
         public val displayName: TextFieldState = TextFieldState()
