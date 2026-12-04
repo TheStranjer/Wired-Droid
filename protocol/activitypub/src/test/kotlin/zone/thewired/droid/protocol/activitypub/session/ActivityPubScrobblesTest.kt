@@ -168,6 +168,18 @@ class ActivityPubScrobblesTest {
         }
 
     @Test
+    fun `asks for the given number of listens`() =
+        runTest {
+            val (mock, api) = scrobbles(mapOf(listPath to MockAnswer(body = Fixtures.read("api/scrobbles.json"))))
+
+            val outcome = api.scrobbles("BCmW4CkoUvZOga1NLM", null, limit = 1)
+
+            assertIs<Outcome.Success<Page<Scrobble>>>(outcome)
+            assertEquals("1", mock.parameters()["limit"])
+            assertEquals(listPath, mock.path())
+        }
+
+    @Test
     fun `a server failure passes through`() =
         runTest {
             val failing = MockAnswer(body = "", status = HttpStatusCode.InternalServerError)

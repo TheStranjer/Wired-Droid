@@ -11,7 +11,10 @@ import zone.thewired.droid.core.testing.session.FakeDefaults.label
 
 /** A [ScrobbleApi] whose answers a test sets and whose calls it can read back. */
 public class FakeScrobbleApi : ScrobbleApi {
-    /** Every call so far, e.g. `scrobble Duvet`. */
+    /**
+     * Every call so far, e.g. `scrobble Duvet` or `scrobbles 7 null`; a listens call that names a limit ends
+     * with it, e.g. `scrobbles 7 null limit 1`.
+     */
     public val calls: MutableList<String> = mutableListOf()
 
     /** The answer to [scrobble]. */
@@ -28,8 +31,10 @@ public class FakeScrobbleApi : ScrobbleApi {
     override suspend fun scrobbles(
         accountId: String,
         cursor: Cursor?,
+        limit: Int?,
     ): Outcome<Page<Scrobble>> {
-        calls += "scrobbles $accountId ${label(cursor)}"
+        val suffix = if (limit == null) "" else " limit $limit"
+        calls += "scrobbles $accountId ${label(cursor)}$suffix"
         return scrobbles.invoke(accountId, cursor)
     }
 }
