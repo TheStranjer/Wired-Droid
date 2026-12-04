@@ -10,6 +10,7 @@ import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.websocket.WebSockets
 import okhttp3.OkHttpClient
 import zone.thewired.droid.BuildConfig
+import zone.thewired.droid.core.data.AccountAuthState
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.ProtocolAdapter
 import zone.thewired.droid.core.protocol.ProtocolRegistry
@@ -64,14 +65,16 @@ object ProtocolModule {
         }
 
     /**
-     * The fediverse, through the Mastodon client API. It logs to the app's [LogSink].
+     * The fediverse, through the Mastodon client API. It logs to the app's [LogSink] and reports refused
+     * credentials to [authState].
      */
     @Provides
     @IntoSet
     fun activityPub(
         http: HttpClient,
         logSink: LogSink,
-    ): ProtocolAdapter = ActivityPubAdapter(http = http, log = logSink)
+        authState: AccountAuthState,
+    ): ProtocolAdapter = ActivityPubAdapter(http = http, log = logSink, unauthorized = authState)
 
     /** Every registered protocol. */
     @Provides
