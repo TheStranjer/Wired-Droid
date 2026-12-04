@@ -28,6 +28,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
@@ -40,6 +41,7 @@ import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.core.ui.post.PostNavigation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -58,13 +60,17 @@ class TimelineRouteTest {
 
     private val navigation =
         TimelineNavigation(
-            onOpenThread = { went += "thread $it" },
-            onOpenProfile = { went += "profile $it" },
-            onOpenMedia = { postId, index -> went += "media $postId $index" },
-            onCompose = { went += "compose ${it ?: "new"}" },
-            onQuote = { went += "quote $it" },
-            onOpenEngagement = { postId, kind -> went += "engagement $postId $kind" },
-            onOpenHashtag = { went += "hashtag $it" },
+            post =
+                PostNavigation(
+                    onOpenThread = { went += "thread $it" },
+                    onOpenProfile = { went += "profile $it" },
+                    onOpenMedia = { postId, index -> went += "media $postId $index" },
+                    onReply = { went += "compose $it" },
+                    onQuote = { went += "quote $it" },
+                    onOpenEngagement = { postId, kind -> went += "engagement $postId $kind" },
+                    onOpenHashtag = { went += "hashtag $it" },
+                ),
+            onCompose = { went += "compose new" },
             onScrobble = { went += "scrobble" },
         )
 
@@ -87,6 +93,7 @@ class TimelineRouteTest {
                 initialKind = kind,
                 sessions = SessionProvider { session },
                 hub = StreamHub(sessions = SessionProvider { session }, scope = hubScope),
+                store = PostStore(sessions = SessionProvider { session }, scope = hubScope, log = compose.log),
                 log = compose.log,
             )
         val uriHandler =
@@ -213,7 +220,7 @@ class TimelineRouteTest {
             awaitedText = "See",
         )
         compose.onNodeWithText("See", substring = true, useUnmergedTree = true).performFirstLinkClick()
-        compose.waitUntilAtLeastOneExists(hasText("that did not work"), timeoutMillis = WAIT_MILLIS)
+        compose.waitUntilAtLeastOneExists(hasText("nothing here can open that address"), timeoutMillis = WAIT_MILLIS)
         assertEquals(emptyList(), opened)
     }
 
@@ -222,8 +229,8 @@ class TimelineRouteTest {
         session.interactions.setFavourite = { _, _ -> Outcome.Failure(SessionError.NotFound) }
         show()
         compose.onNodeWithContentDescription("favourite 3").performClick()
-        compose.waitUntilAtLeastOneExists(hasText("that did not work"), timeoutMillis = WAIT_MILLIS)
-        compose.onNodeWithText("that did not work").assertIsDisplayed()
+        compose.waitUntilAtLeastOneExists(hasText("that did not work: not found"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("that did not work: not found").assertIsDisplayed()
     }
 
     @Test

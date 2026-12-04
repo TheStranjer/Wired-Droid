@@ -13,6 +13,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.ProtocolRegistry
@@ -38,6 +39,9 @@ class TimelineInjectionTest {
     @Inject
     lateinit var log: LogSink
 
+    @Inject
+    lateinit var store: PostStore
+
     @Before
     fun setUp() {
         hilt.inject()
@@ -51,6 +55,7 @@ class TimelineInjectionTest {
                 initialKind = TimelineKind.Local,
                 sessions = sessions,
                 hub = hub,
+                store = store,
                 log = log,
             )
         assertEquals(TimelineKind.Local, viewModel.kind.value)
