@@ -32,6 +32,7 @@ class StatusEntityValueTest {
                 isFavourited = true,
                 isReblogged = true,
                 isBookmarked = true,
+                isPinned = true,
                 reblog = StatusEntity(id = "9", createdAt = "2026-11-19T00:00:00.000Z", account = author),
                 pleroma = PleromaStatusEntity(isLocal = true),
             )
@@ -67,6 +68,7 @@ class StatusEntityValueTest {
             copy(isFavourited = false),
             copy(isReblogged = false),
             copy(isBookmarked = false),
+            copy(isPinned = false),
             copy(reblog = null),
             copy(pleroma = null),
         )

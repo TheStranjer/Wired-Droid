@@ -65,6 +65,8 @@ public data class Post(
     val quote: Quote? = null,
     /** The reader's content filters that match the post, in any context; empty when none does. */
     val filters: List<PostFilter> = emptyList(),
+    /** Whether the author pinned the post to their profile; only known for the reader's own posts. */
+    val isPinned: Boolean = false,
 ) {
     /** A key unique per timeline row, since the same post can appear once on its own and once boosted. */
     val timelineKey: String
