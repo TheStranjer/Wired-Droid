@@ -45,6 +45,9 @@ public class UnreadNotifications
         /** The streamed notifications already counted, so that two watchers of an account count each once. */
         private val counted: MutableSet<Pair<AccountKey, String>> = ConcurrentHashMap.newKeySet()
 
+        /** The newest notification id each account was successfully marked read up to, in this process. */
+        private val markedUpTo = ConcurrentHashMap<AccountKey, String>()
+
         /**
          * The unread count of the account [key], zero until it is known. Each new collector asks the
          * server again and follows the account's live updates for as long as it collects.
@@ -81,17 +84,31 @@ public class UnreadNotifications
 
         /**
          * Sets the count of [key] to zero at once, then tells the server that everything up to the
-         * notification [newestId] was read. When that fails, the next [refresh] corrects the count.
+         * notification [newestId] was read, unless that is already what it was last told for [key]. When
+         * telling fails, the next call tries again and the next [refresh] corrects the count.
          */
         public suspend fun markRead(
             key: AccountKey,
             newestId: String,
         ) {
             counts.update { it + (key to 0) }
+            if (markedUpTo[key] == newestId) {
+                debug("already marked read up to $newestId")
+                return
+            }
             when (val outcome = sessions.session(key)?.run { notifications.markRead(newestId) }) {
-                is Outcome.Success -> debug("marked read up to $newestId")
-                is Outcome.Failure -> debug("mark read failed: ${outcome.error}")
-                null -> debug("mark read failed: no session")
+                is Outcome.Success -> {
+                    markedUpTo[key] = newestId
+                    debug("marked read up to $newestId")
+                }
+
+                is Outcome.Failure -> {
+                    debug("mark read failed: ${outcome.error}")
+                }
+
+                null -> {
+                    debug("mark read failed: no session")
+                }
             }
         }
 

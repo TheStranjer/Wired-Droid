@@ -20,6 +20,7 @@ import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -125,6 +126,60 @@ class UnreadNotificationsTest {
             unread.markRead(key, "42")
             runCurrent()
             assertEquals(0, seen.last())
+        }
+
+    @Test
+    fun `marks the same newest notification once`() =
+        runTest {
+            session.notifications.markRead = { Outcome.Success(Unit) }
+            val unread = unreadNotifications()
+            val seen = watch(unread)
+            unread.markRead(key, "42")
+            runCurrent()
+            assertEquals(0, seen.last())
+            stream.emit(newNotification())
+            runCurrent()
+            assertEquals(1, seen.last())
+            unread.markRead(key, "42")
+            runCurrent()
+            assertEquals(0, seen.last())
+            assertEquals(listOf("unreadCount", "markRead 42"), session.notifications.calls)
+            assertTrue(diagnostics.log.entries.any { it.message == "already marked read up to 42" })
+        }
+
+    @Test
+    fun `marks again for a newer notification`() =
+        runTest {
+            session.notifications.markRead = { Outcome.Success(Unit) }
+            val unread = unreadNotifications()
+            unread.markRead(key, "42")
+            unread.markRead(key, "43")
+            assertEquals(listOf("markRead 42", "markRead 43"), session.notifications.calls)
+        }
+
+    @Test
+    fun `tries again after a failed mark`() =
+        runTest {
+            session.notifications.markRead = { Outcome.Failure(SessionError.NotFound) }
+            val unread = unreadNotifications()
+            unread.markRead(key, "42")
+            session.notifications.markRead = { Outcome.Success(Unit) }
+            unread.markRead(key, "42")
+            assertEquals(listOf("markRead 42", "markRead 42"), session.notifications.calls)
+        }
+
+    @Test
+    fun `remembers the marker per account`() =
+        runTest {
+            val other = key.copy(userId = "2")
+            val otherSession = session(other, unread = 7)
+            session.notifications.markRead = { Outcome.Success(Unit) }
+            otherSession.notifications.markRead = { Outcome.Success(Unit) }
+            val unread = unreadNotifications(sessions = { if (it == key) session else otherSession })
+            unread.markRead(key, "42")
+            unread.markRead(other, "42")
+            assertEquals(listOf("markRead 42"), session.notifications.calls)
+            assertEquals(listOf("markRead 42"), otherSession.notifications.calls)
         }
 
     @Test
