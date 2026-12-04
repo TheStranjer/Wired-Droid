@@ -200,6 +200,15 @@ class ActivityPubPublishingTest {
         }
 
     @Test
+    fun `a draft's own idempotency key is sent on every try`() =
+        runTest {
+            val publishing = answering()
+            val draft = PostDraft(text = "x", visibility = Visibility.Public, idempotencyKey = "k1")
+            repeat(2) { assertIs<Outcome.Success<*>>(publishing.publish(draft)) }
+            assertEquals(listOf<String?>("k1", "k1"), requests.map { it.headers["Idempotency-Key"] })
+        }
+
+    @Test
     fun `a local-only post is refused without a request when the server cannot do it`() =
         runTest {
             val outcome = answering().publish(PostDraft(text = "x", visibility = Visibility.LocalOnly))

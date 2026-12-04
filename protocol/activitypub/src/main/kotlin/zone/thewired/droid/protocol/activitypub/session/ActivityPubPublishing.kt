@@ -81,7 +81,7 @@ internal class ActivityPubPublishing(
     override suspend fun publish(draft: PostDraft): Outcome<Post> {
         refusalOf(draft)?.let { return Outcome.Failure(it) }
         return api
-            .postJson<StatusEntity>(path = STATUSES_PATH, body = bodyOf(draft), headers = creationHeaders())
+            .postJson<StatusEntity>(path = STATUSES_PATH, body = bodyOf(draft), headers = creationHeaders(draft))
             .map { it.body.toPost(localHost = account.server.host) }
     }
 
@@ -92,7 +92,7 @@ internal class ActivityPubPublishing(
         refusalOf(draft)?.let { return Outcome.Failure(it) }
         val body = JsonObject(bodyOf(draft) + (SCHEDULED_AT to JsonPrimitive(at.toString())))
         return api
-            .postJson<ScheduledStatusEntity>(path = STATUSES_PATH, body = body, headers = creationHeaders())
+            .postJson<ScheduledStatusEntity>(path = STATUSES_PATH, body = body, headers = creationHeaders(draft))
             .map { ScheduledPost(id = it.body.id, at = parseInstantOrNull(it.body.scheduledAt) ?: at) }
     }
 
@@ -119,8 +119,9 @@ internal class ActivityPubPublishing(
         return json.withRecipients(recipientsOf(draft))
     }
 
-    /** The headers of a request that creates a post: a fresh idempotency key. */
-    private fun creationHeaders(): Map<String, String> = mapOf(IDEMPOTENCY_HEADER to UUID.randomUUID().toString())
+    /** The headers of a request that creates [draft]: its idempotency key, or a fresh one when it has none. */
+    private fun creationHeaders(draft: PostDraft): Map<String, String> =
+        mapOf(IDEMPOTENCY_HEADER to (draft.idempotencyKey ?: UUID.randomUUID().toString()))
 
     /**
      * The `to` list of [draft] in the nickname form the server looks accounts up by (`user` on this server,

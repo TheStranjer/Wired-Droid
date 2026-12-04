@@ -336,7 +336,7 @@ class EntriesTest {
         compose.onNodeWithContentDescription("post").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("Hello world")
         compose.onNodeWithContentDescription("send").performClick()
-        compose.waitUntilAtLeastOneExists(hasText("that did not work"), timeoutMillis = WAIT_MILLIS)
+        compose.waitUntilAtLeastOneExists(hasText("couldn’t send: not found"), timeoutMillis = WAIT_MILLIS)
         compose.onNodeWithText("> new post").assertIsDisplayed()
     }
 

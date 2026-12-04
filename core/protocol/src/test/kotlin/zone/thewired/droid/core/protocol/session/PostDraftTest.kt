@@ -18,6 +18,7 @@ class PostDraftTest {
         assertEquals(emptyList(), draft.mediaIds)
         assertNull(draft.poll)
         assertNull(draft.replyToId)
+        assertNull(draft.idempotencyKey)
     }
 
     @Test

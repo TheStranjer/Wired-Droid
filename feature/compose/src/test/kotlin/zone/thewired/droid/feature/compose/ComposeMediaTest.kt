@@ -50,7 +50,7 @@ class ComposeMediaTest {
             Outcome.Success(attachment("id-${media.fileName}"))
         }
         session.publishing.publish = { draft ->
-            drafts += draft
+            drafts += draft.copy(idempotencyKey = null)
             Outcome.Success(SampleData.post("99"))
         }
     }

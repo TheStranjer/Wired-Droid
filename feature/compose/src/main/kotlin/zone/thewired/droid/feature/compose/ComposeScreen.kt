@@ -32,12 +32,14 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import zone.thewired.droid.core.designsystem.component.ErrorBanner
 import zone.thewired.droid.core.designsystem.component.GlyphButton
 import zone.thewired.droid.core.designsystem.component.PromptHeader
 import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.ui.post.PostCard
 import zone.thewired.droid.core.ui.post.QuotedPostPreview
+import zone.thewired.droid.core.ui.post.label
 import kotlin.time.Instant
 
 /** The space around the composer's content. */
@@ -50,8 +52,9 @@ private const val MIN_LINES = 6
  * The composer: a heading with a close button, the post being replied to, the optional content warning
  * and the text of the post, the post being quoted, its media and poll, and a bottom bar. The text field is
  * focused when the screen opens. A reply target that could not be loaded shows a banner above the draft, and
- * going on without it opens a dialog that asks who may see the reply. Other failures show through [snackbar];
- * [now] is a parameter so the caller decides when ages tick.
+ * going on without it opens a dialog that asks who may see the reply. A failed send shows a banner with a
+ * retry above the bottom bar. Other failures show through [snackbar]; [now] is a parameter so the caller
+ * decides when ages tick.
  */
 @Composable
 internal fun ComposeScreen(
@@ -85,6 +88,14 @@ internal fun ComposeScreen(
             focus = focus,
             modifier = Modifier.weight(1f),
         )
+        state.sendFailure?.let { error ->
+            ErrorBanner(
+                message = stringResource(R.string.compose_send_failed, error.label()),
+                modifier = Modifier.padding(horizontal = SCREEN_PADDING),
+                onRetry = actions.onSend,
+                onDismiss = actions.onDismissSendFailure,
+            )
+        }
         SnackbarHost(hostState = snackbar)
         EmojiSuggestions(text = actions.fields.text, modifier = Modifier.padding(horizontal = SCREEN_PADDING))
         ComposeBottomBar(state = state, actions = actions)

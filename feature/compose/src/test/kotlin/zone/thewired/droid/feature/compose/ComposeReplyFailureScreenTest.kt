@@ -48,6 +48,7 @@ class ComposeReplyFailureScreenTest {
             onSelectVisibility = {},
             onToggleRecipient = {},
             onSend = {},
+            onDismissSendFailure = {},
             onClose = {},
             media = ComposeTestDoubles.mediaActions(),
             poll = ComposeTestDoubles.pollActions(),

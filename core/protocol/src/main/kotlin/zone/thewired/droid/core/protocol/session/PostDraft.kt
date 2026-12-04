@@ -33,4 +33,9 @@ public data class PostDraft(
      * `Capability.MarkdownPosts`.
      */
     val isMarkdown: Boolean = false,
+    /**
+     * The key that makes the server create this post only once however often it is sent, or null for a new key
+     * per request. The composer keeps one key per draft, so a retry after a lost answer cannot post twice.
+     */
+    val idempotencyKey: String? = null,
 )

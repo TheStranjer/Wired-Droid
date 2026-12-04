@@ -46,7 +46,7 @@ class ComposeQuoteTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         session.publishing.publish = { draft ->
-            drafts += draft
+            drafts += draft.copy(idempotencyKey = null)
             Outcome.Success(SampleData.post("99"))
         }
     }

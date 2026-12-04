@@ -51,7 +51,7 @@ class ComposeViewModelTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         session.publishing.publish = { draft ->
-            drafts += draft
+            drafts += draft.copy(idempotencyKey = null)
             Outcome.Success(published)
         }
     }
@@ -365,7 +365,8 @@ class ComposeViewModelTest {
             typeInto(viewModel.textField, "hello")
             viewModel.send()
             advanceUntilIdle()
-            assertEquals(listOf<ComposeEvent>(ComposeEvent.ShowError(SessionError.Unauthorized)), events)
+            assertEquals(emptyList(), events)
+            assertEquals(SessionError.Unauthorized, viewModel.state.value.sendFailure)
             assertEquals(500, viewModel.state.value.maxCharacters)
         }
 
@@ -435,10 +436,8 @@ class ComposeViewModelTest {
             val state = viewModel.state.value
             assertEquals(listOf("hello", "food", true), listOf(state.text, state.spoilerText, state.isSpoilerShown))
             assertFalse(state.isSending)
-            assertEquals(
-                listOf<ComposeEvent>(ComposeEvent.ShowError(SessionError.Server(status = 422, message = "Too long"))),
-                events,
-            )
+            assertEquals(emptyList(), events)
+            assertEquals(SessionError.Server(status = 422, message = "Too long"), state.sendFailure)
             assertTrue(state.canSend())
         }
 

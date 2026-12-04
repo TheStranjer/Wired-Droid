@@ -24,6 +24,8 @@ public data class ComposeUiState(
     val availableVisibilities: List<Visibility> = Visibility.entries - Visibility.LocalOnly,
     /** Whether the post is on its way to the server. */
     val isSending: Boolean = false,
+    /** Why the last send failed, or null; shown with `[retry]` until the reader sends again or dismisses it. */
+    val sendFailure: SessionError? = null,
     /** Whether the post being replied to is still loading. */
     val isLoadingReply: Boolean = false,
     /** Whether the draft answers a post, whether or not that post has loaded; a reply never reads "new post". */
