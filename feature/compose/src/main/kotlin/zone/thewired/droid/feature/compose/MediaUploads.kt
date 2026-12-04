@@ -35,7 +35,8 @@ private const val PROCESSING_TIMEOUT = "still processing"
 /**
  * Reads the files the reader picks and sends them to the server, one coroutine on [scope] per file,
  * and writes how each one fares into [state], waiting for the server where it processes a file after the
- * upload. The session comes from [session], the files from [reader].
+ * upload. Descriptions changed after their upload are sent on request. The session comes from [session], the
+ * files from [reader].
  */
 internal class MediaUploads(
     private val scope: CoroutineScope,
@@ -53,15 +54,15 @@ internal class MediaUploads(
         debug("add requested: ${uris.size} files, ${fresh.size} fit")
         if (fresh.isEmpty()) return
         state.update { it.withAttachments(fresh) }
-        fresh.forEach { start(it.localId) }
+        fresh.forEach { attachment -> scope.launch { upload(attachment.localId) } }
     }
 
     /** Uploads the failed attachment [localId] again, with the description it has now. */
     fun retry(localId: String) {
-        if (find(localId)?.status !is AttachmentStatus.Failed) return
+        if (state.value.findAttachment(localId)?.status !is AttachmentStatus.Failed) return
         debug("retry requested ($localId)")
         state.update { draft -> draft.withAttachment(localId) { it.copy(status = AttachmentStatus.Uploading) } }
-        start(localId)
+        scope.launch { upload(localId) }
     }
 
     /** A new attachment for [uri], waiting to be read. */
@@ -76,31 +77,30 @@ internal class MediaUploads(
         )
     }
 
-    /** The attachment [localId] as the draft has it now, or null when the reader removed it. */
-    private fun find(localId: String): AttachmentState? = state.value.attachments.firstOrNull { it.localId == localId }
-
-    /** Starts reading and sending the attachment [localId]. */
-    private fun start(localId: String) {
-        scope.launch { upload(localId) }
-    }
-
     /** Reads the attachment [localId], sends it and records what came of it, unless it was removed meanwhile. */
     private suspend fun upload(localId: String) {
-        val uri = find(localId)?.uri ?: return
+        val uri = state.value.findAttachment(localId)?.uri ?: return
         val file = reader.read(uri)
         // The description is taken after the read, so what the reader typed meanwhile goes with the file.
-        val current = find(localId) ?: return
+        val current = state.value.findAttachment(localId) ?: return
         val status = if (file == null) AttachmentStatus.Failed(SessionError.NotFound) else send(current, file)
         debug("upload finished ($localId): ${status::class.simpleName.orEmpty()}")
         state.update { draft -> draft.withAttachment(localId) { it.copy(status = status) } }
     }
 
-    /** Sends [file] with the description of [attachment]; the attachment learns the file's type on the way. */
+    /**
+     * Sends [file] with the description of [attachment]; the attachment learns the file's type on the way,
+     * and which description went with it.
+     */
     private suspend fun send(
         attachment: AttachmentState,
         file: MediaUpload,
     ): AttachmentStatus {
-        state.update { draft -> draft.withAttachment(attachment.localId) { it.copy(mimeType = file.mimeType) } }
+        state.update { draft ->
+            draft.withAttachment(attachment.localId) {
+                it.copy(mimeType = file.mimeType, sentDescription = attachment.description)
+            }
+        }
         val media =
             MediaUpload(
                 fileName = file.fileName,
@@ -140,13 +140,13 @@ internal class MediaUploads(
         var waited = Duration.ZERO
         var attempt = 0
         var result: AttachmentStatus? = null
-        while (result == null && waited < PROCESSING_LIMIT && find(localId) != null) {
+        while (result == null && waited < PROCESSING_LIMIT && state.value.findAttachment(localId) != null) {
             val wait = PROCESSING_WAITS.getOrElse(attempt) { PROCESSING_WAIT_CAP }
             delay(wait)
             waited += wait
             attempt++
             // The reader may have removed the file during the wait; then there is nothing to ask about.
-            result = find(localId)?.let { check(mediaId) }
+            result = state.value.findAttachment(localId)?.let { check(mediaId) }
         }
         return result ?: AttachmentStatus.Failed(SessionError.Network(detail = PROCESSING_TIMEOUT))
     }
@@ -162,6 +162,39 @@ internal class MediaUploads(
 
             is Outcome.Failure -> {
                 if (outcome.error is SessionError.Network) null else AttachmentStatus.Failed(outcome.error)
+            }
+        }
+    }
+
+    /**
+     * Sends every description the reader changed after its file reached the server, in order, and stops at
+     * the first failure, which it returns; null when the server has them all.
+     */
+    suspend fun sendDescriptions(): SessionError? =
+        state.value.attachments.firstNotNullOfOrNull { attachment ->
+            val mediaId = attachment.mediaId
+            if (mediaId == null || !attachment.isDescriptionChanged) null else describe(attachment, mediaId)
+        }
+
+    /** Sends the description of [attachment], whose file the server has as [mediaId]; null when it worked. */
+    private suspend fun describe(
+        attachment: AttachmentState,
+        mediaId: String,
+    ): SessionError? {
+        val outcome =
+            session()?.run { publishing.describeMedia(mediaId = mediaId, description = attachment.description) }
+                ?: Outcome.Failure(SessionError.Unauthorized)
+        debug("description sent ($mediaId): ${outcome::class.simpleName.orEmpty()}")
+        return when (outcome) {
+            is Outcome.Success -> {
+                state.update { draft ->
+                    draft.withAttachment(attachment.localId) { it.copy(sentDescription = attachment.description) }
+                }
+                null
+            }
+
+            is Outcome.Failure -> {
+                outcome.error
             }
         }
     }

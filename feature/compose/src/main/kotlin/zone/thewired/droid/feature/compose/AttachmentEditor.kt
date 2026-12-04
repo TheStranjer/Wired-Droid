@@ -51,8 +51,9 @@ internal fun AttachmentList(
 
 /**
  * One attachment: a preview of the file, the field for its description, a progress bar while it uploads
- * or the server processes it, and the buttons to remove it or, after a failure, to try again. Once the
- * server has the file the description is sent and can no longer change.
+ * or the server processes it, and the buttons to remove it or, after a failure, to try again. The
+ * description can change until the post is sent; once the server has the file, a note under the field says
+ * whether it has the description too.
  */
 @Composable
 private fun AttachmentEditor(
@@ -73,10 +74,11 @@ private fun AttachmentEditor(
             contentScale = ContentScale.Crop,
         )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ATTACHMENT_GAP)) {
-            val isLocked = attachment.status.isOnServer
-            val lockedNote: (@Composable () -> Unit)? =
-                if (isLocked) {
-                    { LockedNote() }
+            // The server has the file exactly when it has a media id, and only then is there something to say.
+            val isOnServer = attachment.status.isOnServer
+            val note: (@Composable () -> Unit)? =
+                if (isOnServer) {
+                    { DescriptionNote(isChanged = attachment.isDescriptionChanged) }
                 } else {
                     null
                 }
@@ -84,9 +86,8 @@ private fun AttachmentEditor(
                 value = attachment.description,
                 onValueChange = { actions.onDescriptionChange(attachment.localId, it) },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = !isLocked,
                 label = { Text(stringResource(R.string.compose_description_hint)) },
-                supportingText = lockedNote,
+                supportingText = note,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
             AttachmentStatusLine(attachment = attachment, actions = actions)
@@ -94,10 +95,14 @@ private fun AttachmentEditor(
     }
 }
 
-/** The note under a description that was sent with its file and can no longer change. */
+/** The note under the description of a file the server has: sent as shown, or changed and sent with the post. */
 @Composable
-private fun LockedNote(modifier: Modifier = Modifier) {
-    Text(text = stringResource(R.string.compose_description_locked), modifier = modifier)
+private fun DescriptionNote(
+    isChanged: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val text = if (isChanged) R.string.compose_description_pending else R.string.compose_description_sent
+    Text(text = stringResource(text), modifier = modifier)
 }
 
 /**

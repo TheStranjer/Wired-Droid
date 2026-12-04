@@ -203,6 +203,7 @@ class ComposeMediaTest {
             advanceUntilIdle()
             assertEquals(listOf("a cat on a keyboard"), uploads.map { it.description })
             assertEquals("a cat on a keyboard", viewModel.attachments().single().description)
+            assertEquals("a cat on a keyboard", viewModel.attachments().single().sentDescription)
         }
 
     @Test
@@ -219,13 +220,16 @@ class ComposeMediaTest {
         }
 
     @Test
-    fun `locks the description once the file is uploaded`() =
+    fun `the description can change after the upload`() =
         runTest(dispatcher) {
             val viewModel = newViewModel()
             viewModel.addMedia(listOf("content://m/a"))
             advanceUntilIdle()
-            viewModel.setDescription(viewModel.attachments().single().localId, "too late")
-            assertEquals("", viewModel.attachments().single().description)
+            viewModel.setDescription(viewModel.attachments().single().localId, "later")
+            val attachment = viewModel.attachments().single()
+            assertEquals("later", attachment.description)
+            assertEquals("", attachment.sentDescription)
+            assertTrue(attachment.isDescriptionChanged)
         }
 
     @Test

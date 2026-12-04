@@ -141,8 +141,9 @@ public class ComposeViewModel
         }
 
         /**
-         * Publishes the draft once the server has its files ready; a success closes the composer, a failure,
-         * of the post or of a file waited for, keeps the draft and offers a retry.
+         * Publishes the draft once the server has its files ready and their descriptions; a success closes the
+         * composer, a failure, of the post, of a file waited for or of a description, keeps the draft and offers
+         * a retry.
          */
         public fun send() {
             val draft = mutableState.value
@@ -151,13 +152,11 @@ public class ComposeViewModel
             debug("send requested (${draft.attachments.size} files, poll ${draft.poll != null})")
             if (draft.isProcessingMedia) debug("send waits for processing")
             viewModelScope.launch {
-                val ready = mutableState.first { !it.isAwaitingMedia }
-                val failed = ready.attachments.firstNotNullOfOrNull { it.status as? AttachmentStatus.Failed }
-                if (failed != null) {
-                    debug("send stopped: a file failed")
-                    failSend(failed.error)
+                val blocker = readyToPublish()
+                if (blocker != null) {
+                    failSend(blocker)
                 } else {
-                    val outcome = publish(ready)
+                    val outcome = publish(mutableState.value)
                     debug("send finished: ${outcome::class.simpleName.orEmpty()}")
                     when (outcome) {
                         is Outcome.Success -> {
