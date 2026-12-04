@@ -31,4 +31,50 @@
     <string name="settings_diagnostics">diagnostics</string>
     <string name="settings_diagnostics_body">share the app’s recent log when reporting a problem; tokens and passwords are removed</string>
     <string name="settings_share_logs">share logs</string>
+    <string name="filters_title">filters</string>
+    <string name="filters_empty">&gt; no filters yet</string>
+    <string name="filters_add">add filter</string>
+    <string name="filters_edit">edit</string>
+    <string name="filters_delete">delete</string>
+    <string name="filters_delete_title">delete this filter?</string>
+    <string name="filters_delete_body">posts it hides or collapses will show again</string>
+    <string name="filters_delete_keep">keep</string>
+    <string name="filters_expired">expired</string>
+    <string name="filters_hide_only">this server applies only filters that hide posts, one word or phrase each</string>
+    <plurals name="filters_keyword_count">
+        <item quantity="one">%1$d keyword</item>
+        <item quantity="other">%1$d keywords</item>
+    </plurals>
+    <string name="filter_editor_new">new filter</string>
+    <string name="filter_editor_edit">edit filter</string>
+    <string name="filter_editor_title">title</string>
+    <string name="filter_editor_keywords">keywords</string>
+    <string name="filter_editor_keyword">word or phrase</string>
+    <string name="filter_editor_whole_word">whole word only</string>
+    <string name="filter_editor_keyword_remove">remove</string>
+    <string name="filter_editor_keyword_add">add keyword</string>
+    <string name="filter_editor_contexts">filter in</string>
+    <string name="filter_context_home">home and lists</string>
+    <!-- The same word as the settings' notifications heading, so it is translated once. -->
+    <string name="filter_context_notifications" translatable="false">@string/settings_push</string>
+    <string name="filter_context_public">public timelines</string>
+    <string name="filter_context_thread">threads</string>
+    <string name="filter_context_account">profiles</string>
+    <string name="filter_editor_action">action</string>
+    <string name="filter_action_warn">collapse</string>
+    <string name="filter_action_hide">hide</string>
+    <string name="filter_editor_hide_only">matching posts are hidden</string>
+    <string name="filter_editor_expiry">expires</string>
+    <string name="filter_expiry_never">never</string>
+    <string name="filter_expiry_half_hour">in 30 minutes</string>
+    <string name="filter_expiry_hour">in 1 hour</string>
+    <string name="filter_expiry_six_hours">in 6 hours</string>
+    <string name="filter_expiry_day">in 1 day</string>
+    <string name="filter_expiry_week">in 1 week</string>
+    <string name="filter_expiry_kept">keep current</string>
+    <string name="filter_editor_save">save</string>
+    <string name="filter_editor_saving">saving…</string>
+    <string name="filter_problem_title">give the filter a title</string>
+    <string name="filter_problem_keyword">add a word or phrase</string>
+    <string name="filter_problem_context">choose at least one place to filter</string>
 </resources>
