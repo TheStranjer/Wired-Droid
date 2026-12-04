@@ -1,0 +1,19 @@
+{
+  "id": "3221",
+  "scheduled_at": "2026-12-05T10:00:00.000Z",
+  "params": {
+    "text": "later",
+    "visibility": "unlisted",
+    "media_ids": null,
+    "sensitive": null,
+    "spoiler_text": null,
+    "poll": null,
+    "in_reply_to_id": null,
+    "language": null,
+    "scheduled_at": null,
+    "idempotency": null,
+    "with_rate_limit": false,
+    "application_id": 1
+  },
+  "media_attachments": []
+}

@@ -7,7 +7,9 @@ import zone.thewired.droid.core.protocol.session.MediaUpload
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.PostDraft
 import zone.thewired.droid.core.protocol.session.PublishingApi
+import zone.thewired.droid.core.protocol.session.ScheduledPost
 import zone.thewired.droid.core.testing.session.FakeDefaults.UNSUPPORTED
+import kotlin.time.Instant
 
 /** A [PublishingApi] whose answers a test sets and whose calls it can read back. */
 public class FakePublishingApi : PublishingApi {
@@ -16,6 +18,9 @@ public class FakePublishingApi : PublishingApi {
 
     /** The answer to [publish]. */
     public var publish: suspend (PostDraft) -> Outcome<Post> = { UNSUPPORTED }
+
+    /** The answer to [schedule]. */
+    public var schedule: suspend (PostDraft, Instant) -> Outcome<ScheduledPost> = { _, _ -> UNSUPPORTED }
 
     /** The answer to [delete]. */
     public var delete: suspend (String) -> Outcome<Unit> = { UNSUPPORTED }
@@ -29,6 +34,14 @@ public class FakePublishingApi : PublishingApi {
     override suspend fun publish(draft: PostDraft): Outcome<Post> {
         calls += "publish $draft"
         return publish.invoke(draft)
+    }
+
+    override suspend fun schedule(
+        draft: PostDraft,
+        at: Instant,
+    ): Outcome<ScheduledPost> {
+        calls += "schedule ${draft.text} at $at"
+        return schedule.invoke(draft, at)
     }
 
     override suspend fun delete(postId: String): Outcome<Unit> {

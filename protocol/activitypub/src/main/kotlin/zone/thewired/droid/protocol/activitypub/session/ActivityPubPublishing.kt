@@ -25,21 +25,28 @@ import zone.thewired.droid.core.protocol.session.MediaUpload
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.PostDraft
 import zone.thewired.droid.core.protocol.session.PublishingApi
+import zone.thewired.droid.core.protocol.session.ScheduledPost
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.map
 import zone.thewired.droid.protocol.activitypub.api.ApiClient
 import zone.thewired.droid.protocol.activitypub.api.ApiJson
 import zone.thewired.droid.protocol.activitypub.api.entity.MediaEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.PollEntity
+import zone.thewired.droid.protocol.activitypub.api.entity.ScheduledStatusEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.StatusEntity
 import zone.thewired.droid.protocol.activitypub.api.unreadableAnswer
+import zone.thewired.droid.protocol.activitypub.mapping.parseInstantOrNull
 import zone.thewired.droid.protocol.activitypub.mapping.toMedia
 import zone.thewired.droid.protocol.activitypub.mapping.toPoll
 import zone.thewired.droid.protocol.activitypub.mapping.toPost
 import java.util.UUID
+import kotlin.time.Instant
 
 /** The path posts are created at. */
 private const val STATUSES_PATH = "/api/v1/statuses"
+
+/** The key that holds a post back until the time it names. */
+private const val SCHEDULED_AT = "scheduled_at"
 
 /** The path of the current media upload endpoint. */
 private const val MEDIA_PATH = "/api/v2/media"
@@ -72,20 +79,48 @@ internal class ActivityPubPublishing(
     val capabilities: Capabilities,
 ) : PublishingApi {
     override suspend fun publish(draft: PostDraft): Outcome<Post> {
-        if (draft.visibility == Visibility.LocalOnly && !capabilities.has(Capability.LocalOnlyPosts)) {
-            return Outcome.Failure(SessionError.Unsupported(capability = Capability.LocalOnlyPosts))
-        }
-        if (draft.quoteId != null && !capabilities.has(Capability.QuotePosting)) {
-            return Outcome.Failure(SessionError.Unsupported(capability = Capability.QuotePosting))
-        }
-        val headers = mapOf(IDEMPOTENCY_HEADER to UUID.randomUUID().toString())
-        val isMarkdownSent = draft.isMarkdown && capabilities.has(Capability.MarkdownPosts)
-        val json = draft.toJson(quoteParameter = capabilities.quoteParameter(), isMarkdownSent = isMarkdownSent)
-        val body = json.withRecipients(recipientsOf(draft))
+        refusalOf(draft)?.let { return Outcome.Failure(it) }
         return api
-            .postJson<StatusEntity>(path = STATUSES_PATH, body = body, headers = headers)
+            .postJson<StatusEntity>(path = STATUSES_PATH, body = bodyOf(draft), headers = creationHeaders())
             .map { it.body.toPost(localHost = account.server.host) }
     }
+
+    override suspend fun schedule(
+        draft: PostDraft,
+        at: Instant,
+    ): Outcome<ScheduledPost> {
+        refusalOf(draft)?.let { return Outcome.Failure(it) }
+        val body = JsonObject(bodyOf(draft) + (SCHEDULED_AT to JsonPrimitive(at.toString())))
+        return api
+            .postJson<ScheduledStatusEntity>(path = STATUSES_PATH, body = body, headers = creationHeaders())
+            .map { ScheduledPost(id = it.body.id, at = parseInstantOrNull(it.body.scheduledAt) ?: at) }
+    }
+
+    /** Why the server cannot take [draft], or null when it can. */
+    private fun refusalOf(draft: PostDraft): SessionError? =
+        when {
+            draft.visibility == Visibility.LocalOnly && !capabilities.has(Capability.LocalOnlyPosts) -> {
+                SessionError.Unsupported(capability = Capability.LocalOnlyPosts)
+            }
+
+            draft.quoteId != null && !capabilities.has(Capability.QuotePosting) -> {
+                SessionError.Unsupported(capability = Capability.QuotePosting)
+            }
+
+            else -> {
+                null
+            }
+        }
+
+    /** The JSON body that creates [draft]. */
+    private fun bodyOf(draft: PostDraft): JsonObject {
+        val isMarkdownSent = draft.isMarkdown && capabilities.has(Capability.MarkdownPosts)
+        val json = draft.toJson(quoteParameter = capabilities.quoteParameter(), isMarkdownSent = isMarkdownSent)
+        return json.withRecipients(recipientsOf(draft))
+    }
+
+    /** The headers of a request that creates a post: a fresh idempotency key. */
+    private fun creationHeaders(): Map<String, String> = mapOf(IDEMPOTENCY_HEADER to UUID.randomUUID().toString())
 
     /**
      * The `to` list of [draft] in the nickname form the server looks accounts up by (`user` on this server,

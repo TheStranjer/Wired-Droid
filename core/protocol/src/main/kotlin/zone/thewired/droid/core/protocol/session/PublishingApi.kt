@@ -3,6 +3,7 @@ package zone.thewired.droid.core.protocol.session
 import zone.thewired.droid.core.model.MediaAttachment
 import zone.thewired.droid.core.model.Poll
 import zone.thewired.droid.core.model.Post
+import kotlin.time.Instant
 
 /**
  * Writing posts, attaching files and voting.
@@ -10,6 +11,12 @@ import zone.thewired.droid.core.model.Post
 public interface PublishingApi {
     /** Publishes [draft] and returns the new post. */
     public suspend fun publish(draft: PostDraft): Outcome<Post>
+
+    /** Has the server publish [draft] at [at] instead of now, and returns the schedule. */
+    public suspend fun schedule(
+        draft: PostDraft,
+        at: Instant,
+    ): Outcome<ScheduledPost>
 
     /** Deletes the post [postId]. */
     public suspend fun delete(postId: String): Outcome<Unit>
