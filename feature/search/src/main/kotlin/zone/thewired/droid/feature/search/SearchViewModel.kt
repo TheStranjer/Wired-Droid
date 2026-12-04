@@ -11,6 +11,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.sessionFor
@@ -41,6 +43,7 @@ import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SearchApi
 import zone.thewired.droid.core.protocol.session.SearchResults
+import zone.thewired.droid.core.protocol.session.SearchType
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.ui.post.PostAction
 import zone.thewired.droid.core.ui.post.PostFeed
@@ -59,6 +62,9 @@ private const val MIN_QUERY_LENGTH = 2
 
 /** The name this view model writes its log lines under. */
 private const val LOG_TAG = "SearchViewModel"
+
+/** What asking for a next page answers when the account has no session. */
+private val SIGNED_OUT = Outcome.Failure(SessionError.Unauthorized)
 
 /**
  * Holds the search of one account: the text being typed, the picked tab, what the server found, and the account's
@@ -98,6 +104,12 @@ public class SearchViewModel
         /** The tab the reader picked. */
         private val tabState = MutableStateFlow(SearchTab.All)
 
+        /** The pages loaded after the first answer. */
+        private val more = MutableStateFlow(MorePages())
+
+        /** The next-page request last started, so a new answer can cancel it. */
+        private var moreJob: Job? = null
+
         /** Where events wait until the screen collects them. */
         private val eventChannel = Channel<PostNavigationEvent>(Channel.BUFFERED)
 
@@ -126,10 +138,15 @@ public class SearchViewModel
 
         /**
          * What the search found for the query, once the reader stopped typing or pressed the search key, with
-         * local changes applied and the deleted posts left out.
+         * the pages loaded since and local changes applied, and the deleted posts left out.
          */
         public val state: StateFlow<SearchUiState> =
-            combine(searches(), feed.overrides, feed.deleted) { found, _, deleted -> found.overlaid(deleted) }
+            combine(
+                flow = searches(),
+                flow2 = more,
+                flow3 = feed.overrides,
+                flow4 = feed.deleted,
+            ) { found, pages, _, deleted -> found.shownWith(more = pages, deleted = deleted, feed = feed) }
                 .stateIn(
                     viewModelScope,
                     SharingStarted.WhileSubscribed(STOP_TIMEOUT.inWholeMilliseconds),
@@ -162,6 +179,24 @@ public class SearchViewModel
         public fun searchNow() {
             debug("search key pressed")
             submitted.tryEmit(query.text.toString())
+        }
+
+        /** Loads the next page of the results of [type], when that kind may have more and no page is on its way. */
+        public fun loadMore(type: SearchType) {
+            val shown = state.value as? SearchUiState.Results ?: return
+            if (type !in shown.moreTypes || shown.loadingType != null) return
+            val offset = shown.results.count(type)
+            val text = more.value.query
+            more.update { it.copy(loading = type, error = null) }
+            debug("more requested (${type.name.lowercase()}, offset $offset)")
+            moreJob =
+                viewModelScope.launch {
+                    val search = sessionLookup.await()?.search
+                    val outcome = search?.searchPage(query = text, type = type, offset = offset) ?: SIGNED_OUT
+                    debug(moreNote(outcome))
+                    if (outcome is Outcome.Success) feed.reconcile(outcome.value.posts)
+                    more.update { it.appended(type, outcome) }
+                }
         }
 
         /** Does what [action] asks on [post]. */
@@ -232,6 +267,8 @@ public class SearchViewModel
                     feed.reconcile(found.posts)
                     val shown =
                         if (Handle.parse(text) == null) found else resolvedFirst(session.search, text, found)
+                    moreJob?.cancel()
+                    more.value = MorePages(query = text)
                     SearchUiState.Results(shown)
                 }
 
@@ -266,15 +303,33 @@ public class SearchViewModel
             }
         }
 
-        /** This state with the local changes laid over the posts it holds and the [deleted] posts left out. */
-        private fun SearchUiState.overlaid(deleted: Set<String>): SearchUiState {
-            if (this !is SearchUiState.Results) return this
-            val posts = results.posts.filterNot { it.id in deleted }.map(feed::overlay)
-            return copy(results = results.copy(posts = posts))
-        }
-
         /** Writes one step to the log. */
         private fun debug(message: String) {
             log.log(level = LogLevel.Debug, tag = LOG_TAG, message = message)
         }
+    }
+
+/**
+ * This state with the later pages of [more] added, the local changes of [feed] laid over its posts and the
+ * [deleted] posts left out.
+ */
+internal fun SearchUiState.shownWith(
+    more: MorePages,
+    deleted: Set<String>,
+    feed: PostFeed,
+): SearchUiState {
+    if (this !is SearchUiState.Results) return this
+    val paged = withMore(more)
+    val posts =
+        paged.results.posts
+            .filterNot { it.id in deleted }
+            .map(feed::overlay)
+    return paged.copy(results = paged.results.copy(posts = posts))
+}
+
+/** The breadcrumb that says how a next-page request ended. */
+internal fun moreNote(outcome: Outcome<SearchResults>): String =
+    when (outcome) {
+        is Outcome.Success -> "more arrived"
+        is Outcome.Failure -> "more failed: ${outcome.error}"
     }

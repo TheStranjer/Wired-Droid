@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -27,6 +29,7 @@ import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.SearchResults
+import zone.thewired.droid.core.protocol.session.SearchType
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.ui.post.PostAction
 import kotlin.test.Test
@@ -51,6 +54,7 @@ class SearchScreenTest {
     private var refreshes = 0
     private var searches = 0
     private val picked = mutableListOf<SearchTab>()
+    private val asked = mutableListOf<SearchType>()
 
     private val actions =
         SearchActions(
@@ -61,7 +65,19 @@ class SearchScreenTest {
             onRefresh = { refreshes++ },
             onSearch = { searches++ },
             onSelectTab = { picked += it },
+            onLoadMore = { asked += it },
         )
+
+    /** Results that may have more posts, with the next page [loading] or failed with [error]. */
+    private fun fullPosts(
+        loading: SearchType? = null,
+        error: SessionError? = null,
+    ) = SearchUiState.Results(
+        results = SearchFixtures.results(),
+        moreTypes = setOf(SearchType.Posts),
+        loadingType = loading,
+        moreError = error,
+    )
 
     private fun show(
         state: SearchUiState,
@@ -166,6 +182,41 @@ class SearchScreenTest {
         show(SearchUiState.Results(onlyAccounts), query = "lain", tab = SearchTab.Posts)
         compose.onNodeWithText("no results").assertIsDisplayed()
         compose.onNodeWithText("Lain 1").assertDoesNotExist()
+    }
+
+    @Test
+    fun `offers more under a full tab`() {
+        show(fullPosts(), query = "lain", tab = SearchTab.Posts)
+        compose.onNodeWithText("[more]").performClick()
+        assertEquals(listOf(SearchType.Posts), asked)
+    }
+
+    @Test
+    fun `offers no more under all`() {
+        show(fullPosts(), query = "lain")
+        compose.onNodeWithText("[more]").assertDoesNotExist()
+    }
+
+    @Test
+    fun `offers no more under a tab that has no more`() {
+        show(fullPosts(), query = "lain", tab = SearchTab.Accounts)
+        compose.onNodeWithText("[more]").assertDoesNotExist()
+    }
+
+    @Test
+    fun `shows progress while more loads`() {
+        show(fullPosts(loading = SearchType.Posts), query = "lain", tab = SearchTab.Posts)
+        compose.onNodeWithText("[more]").assertDoesNotExist()
+        compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `says why more failed and retries`() {
+        show(fullPosts(error = SessionError.NotFound), query = "lain", tab = SearchTab.Posts)
+        compose.onNodeWithText("[more]").assertDoesNotExist()
+        compose.onNodeWithText("couldn’t load: not found").assertIsDisplayed()
+        compose.onNodeWithContentDescription("retry").performClick()
+        assertEquals(listOf(SearchType.Posts), asked)
     }
 
     @Test

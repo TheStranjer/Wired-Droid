@@ -52,6 +52,7 @@ public fun SearchRoute(
                     onRefresh = viewModel::refresh,
                     onSearch = viewModel::searchNow,
                     onSelectTab = viewModel::selectTab,
+                    onLoadMore = viewModel::loadMore,
                 ),
             modifier = Modifier.fillMaxSize(),
         )
