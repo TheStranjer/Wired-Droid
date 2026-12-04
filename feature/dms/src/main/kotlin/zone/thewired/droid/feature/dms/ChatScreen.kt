@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -29,7 +30,9 @@ import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.PromptHeader
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.ChatMessage
+import zone.thewired.droid.core.ui.post.RefreshBannerReveal
 import zone.thewired.droid.core.ui.post.pagedListFooter
+import zone.thewired.droid.core.ui.post.pagedListRefreshBanner
 import kotlin.time.Instant
 
 /** The space around the input row. */
@@ -41,6 +44,7 @@ private val HEADER_PADDING = 12.dp
 /**
  * One chat: the other account's handle when it is known, the messages with the newest at the bottom,
  * and below them a field and a button to write the next one. Failures are shown through [snackbar].
+ * A failed refresh is told by a banner just above the input row, next to the newest message.
  * [now] is a parameter so the caller decides when ages tick.
  */
 @Composable
@@ -65,7 +69,10 @@ internal fun ChatScreen(
                             .padding(horizontal = HEADER_PADDING),
                 )
             }
-            LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth(), reverseLayout = true) {
+            val listState = rememberLazyListState()
+            RefreshBannerReveal(items = messages, listState = listState)
+            LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth(), state = listState, reverseLayout = true) {
+                pagedListRefreshBanner(messages)
                 items(count = messages.itemCount, key = messages.itemKey { it.id }) { index ->
                     messages[index]?.let { message ->
                         MessageBubble(

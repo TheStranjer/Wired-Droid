@@ -73,6 +73,13 @@ class PostListScreenshotTest {
         capture(emptyList(), refresh = LoadState.Error(SessionErrorException(SessionError.NotFound)))
 
     @Test
+    fun `draws a failed refresh over posts`() =
+        capture(posts, refresh = LoadState.Error(SessionErrorException(SessionError.Network(detail = "down"))))
+
+    @Test
+    fun `draws a loading first page`() = capture(emptyList(), refresh = LoadState.Loading)
+
+    @Test
     fun `draws a loading next page`() = capture(posts, append = LoadState.Loading)
 
     @Test

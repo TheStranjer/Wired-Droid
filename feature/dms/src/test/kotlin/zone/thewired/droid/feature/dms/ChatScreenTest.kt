@@ -8,6 +8,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -219,6 +221,20 @@ class ChatScreenTest {
         compose.onNode(hasText("couldn’t load: network")).assertIsDisplayed()
         compose.onNodeWithContentDescription("retry").assertIsDisplayed()
         compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `says a refresh failed next to the newest message`() {
+        show(refresh = LoadState.Error(SessionErrorException(SessionError.Network("down"))))
+        compose.onNodeWithText("couldn’t refresh: network").assertIsDisplayed()
+        assertTrue(bounds("couldn’t refresh: network").top > bounds("Mine, newest").top)
+    }
+
+    @Test
+    fun `shows a progress bar while the first messages load`() {
+        show(shown = emptyList(), refresh = LoadState.Loading)
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).assertIsDisplayed()
+        compose.onNodeWithText("nothing here yet").assertDoesNotExist()
     }
 
     @Test

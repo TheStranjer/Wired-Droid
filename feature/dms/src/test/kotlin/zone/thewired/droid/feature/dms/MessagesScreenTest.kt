@@ -3,6 +3,8 @@ package zone.thewired.droid.feature.dms
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -33,6 +35,7 @@ import zone.thewired.droid.core.model.ConversationSummary
 import zone.thewired.droid.core.protocol.session.SessionError
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -40,6 +43,7 @@ class MessagesScreenTest {
     @get:Rule
     val compose = WiredComposeRule()
 
+    private val progressBar = SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
     private val selected = mutableListOf<MessagesSection>()
     private val threads = mutableListOf<String>()
     private val chatsOpened = mutableListOf<String>()
@@ -245,11 +249,38 @@ class MessagesScreenTest {
     fun `shows no empty message while the list loads`() {
         show(shownConversations = emptyList(), refresh = LoadState.Loading)
         compose.onNodeWithText("nothing here yet").assertDoesNotExist()
+        compose.onNode(progressBar).assertIsDisplayed()
     }
 
     @Test
     fun `shows no empty message while the chats load`() {
         show(section = MessagesSection.Chats, hasChats = true, shownChats = emptyList(), refresh = LoadState.Loading)
         compose.onNodeWithText("nothing here yet").assertDoesNotExist()
+        compose.onNode(progressBar).assertIsDisplayed()
+    }
+
+    @Test
+    fun `says a refresh of the conversations failed above them`() {
+        show(refresh = LoadState.Error(SessionErrorException(SessionError.NotFound)))
+        compose.onNodeWithText("couldn’t refresh: not found").assertIsDisplayed()
+        compose.onNodeWithText("Group talk").assertIsDisplayed()
+        assertTrue(top("couldn’t refresh: not found") < top("Group talk"))
+    }
+
+    @Test
+    fun `says a refresh of the chats failed above them`() {
+        show(
+            section = MessagesSection.Chats,
+            hasChats = true,
+            refresh = LoadState.Error(SessionErrorException(SessionError.NotFound)),
+        )
+        compose.onNodeWithText("couldn’t refresh: not found").assertIsDisplayed()
+        compose.onNodeWithText("Navi").assertIsDisplayed()
+        assertTrue(top("couldn’t refresh: not found") < top("Navi"))
+    }
+
+    private fun top(text: String): Float {
+        val node = compose.onNodeWithText(text).fetchSemanticsNode()
+        return node.boundsInRoot.top
     }
 }

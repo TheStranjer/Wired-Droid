@@ -4,10 +4,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -16,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import zone.thewired.droid.core.designsystem.component.BracketButton
+import zone.thewired.droid.core.designsystem.component.ErrorBanner
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.ui.R
 
@@ -25,9 +28,50 @@ private val FOOTER_PADDING = 16.dp
 /** The key of the row below the posts. */
 private const val FOOTER_KEY = "wired:list:footer"
 
+/** The key of the banner that says the last refresh failed. */
+private const val REFRESH_BANNER_KEY = "wired:list:refresh-failed"
+
+/**
+ * Adds, when the paged [items] are showing but their last refresh failed, a banner that says why and
+ * offers to try again. Call it before the items so it sits where the reader pulled. Without items, or
+ * when the refresh did not fail, it adds nothing: [pagedListFooter] covers an empty list.
+ */
+public fun <T : Any> LazyListScope.pagedListRefreshBanner(items: LazyPagingItems<T>) {
+    val refresh = items.loadState.refresh
+    if (items.itemCount > 0 && refresh is LoadState.Error) {
+        item(key = REFRESH_BANNER_KEY, contentType = REFRESH_BANNER_KEY) {
+            ErrorBanner(
+                message = stringResource(R.string.list_refresh_failed, refresh.error.toSessionError().label()),
+                onRetry = { items.retry() },
+            )
+        }
+    }
+}
+
+/**
+ * Brings the banner of [pagedListRefreshBanner] into view when the refresh of [items] fails while the
+ * reader is at the start of the list. A lazy list otherwise holds on to the item it was showing, which
+ * leaves a banner added before it out of sight. A reader who has scrolled away is not moved. Call it
+ * next to the list that [listState] belongs to.
+ */
+@Composable
+public fun <T : Any> RefreshBannerReveal(
+    items: LazyPagingItems<T>,
+    listState: LazyListState,
+) {
+    val isFailed = items.loadState.refresh is LoadState.Error
+    // A side effect runs before the list is measured again, so it still tells where the reader was.
+    SideEffect {
+        if (isFailed && !listState.canScrollBackward) {
+            listState.requestScrollToItem(index = 0)
+        }
+    }
+}
+
 /**
  * Adds the row below the paged [items] that tells what the list is doing, if there is anything to
- * tell: a progress bar, a retry button, an empty message or the error of a failed first load.
+ * tell: a progress bar for the first or the next page, a retry button, an empty message or the error
+ * of a failed first load.
  */
 public fun <T : Any> LazyListScope.pagedListFooter(items: LazyPagingItems<T>) {
     val refresh = items.loadState.refresh
@@ -38,6 +82,10 @@ public fun <T : Any> LazyListScope.pagedListFooter(items: LazyPagingItems<T>) {
             item(key = FOOTER_KEY) {
                 ListFailure(error = refresh.error.toSessionError(), onRetry = { items.retry() })
             }
+        }
+
+        isEmpty && refresh is LoadState.Loading -> {
+            item(key = FOOTER_KEY) { LoadingRow() }
         }
 
         isEmpty && refresh is LoadState.NotLoading -> {
@@ -54,7 +102,7 @@ public fun <T : Any> LazyListScope.pagedListFooter(items: LazyPagingItems<T>) {
     }
 }
 
-/** A progress bar for the next page. */
+/** A progress bar for a page on its way. */
 @Composable
 private fun LoadingRow(modifier: Modifier = Modifier) {
     LinearProgressIndicator(

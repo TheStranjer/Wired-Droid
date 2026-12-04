@@ -9,17 +9,17 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
 import androidx.paging.PagingData
+import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.flow.flowOf
@@ -114,7 +114,8 @@ class PostListTest {
             isFooterShown = true,
             contentPadding = PaddingValues(bottom = 80.dp),
         )
-        compose.onNodeWithTag("list").performScrollToNode(hasTestTag("footer"))
+        // The closing row follows the posts, so asking for it at the top scrolls as far as the list goes.
+        compose.onNodeWithTag("list").performScrollToIndex(MANY_POSTS)
         val list = compose.onNodeWithTag("list").getUnclippedBoundsInRoot()
         val footer = compose.onNodeWithTag("footer").getUnclippedBoundsInRoot()
         assertTrue(footer.bottom <= list.bottom - 80.dp, "footer ${footer.bottom} list ${list.bottom}")
@@ -181,6 +182,59 @@ class PostListTest {
         isFailing = false
         compose.onNodeWithContentDescription("retry").performClick()
         compose.waitUntilExactlyOneExists(hasText("First body"), timeoutMillis = WAIT_MILLIS)
+    }
+
+    @Test
+    fun `shows a failed refresh above the posts that stay`() {
+        val error = LoadState.Error(SessionErrorException(SessionError.NotFound))
+        show(PagingData.from(listOf(first), states(refresh = error)))
+        compose.onNodeWithText("couldn’t refresh: not found").assertIsDisplayed()
+        compose.onNodeWithText("First body").assertIsDisplayed()
+        val banner = compose.onNodeWithText("couldn’t refresh: not found").getUnclippedBoundsInRoot()
+        val post = compose.onNodeWithText("First body").getUnclippedBoundsInRoot()
+        assertTrue(banner.top < post.top, "banner ${banner.top} post ${post.top}")
+    }
+
+    @Test
+    fun `shows no refresh banner without posts`() {
+        val error = LoadState.Error(SessionErrorException(SessionError.NotFound))
+        show(PagingData.from(emptyList(), states(refresh = error)))
+        compose.onNodeWithText("couldn’t load: not found").assertIsDisplayed()
+        compose.onNodeWithText("couldn’t refresh: not found").assertDoesNotExist()
+    }
+
+    @Test
+    fun `retries a failed refresh from the banner`() {
+        var isFailing = false
+        val pager =
+            sessionPager<Post> {
+                if (isFailing) {
+                    Outcome.Failure(SessionError.NotFound)
+                } else {
+                    Outcome.Success(Page(items = listOf(first), next = null, previous = null))
+                }
+            }
+        lateinit var posts: LazyPagingItems<Post>
+        compose.setContent {
+            posts = pager.flow.collectAsLazyPagingItems()
+            WiredTheme { PostList(posts = posts, now = PostFixtures.now, onAction = { _, _ -> }) }
+        }
+        compose.waitUntilExactlyOneExists(hasText("First body"), timeoutMillis = WAIT_MILLIS)
+        isFailing = true
+        compose.runOnIdle { posts.refresh() }
+        compose.waitUntilExactlyOneExists(hasText("couldn’t refresh: not found"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("couldn’t refresh: not found").assertIsDisplayed()
+        isFailing = false
+        compose.onNodeWithContentDescription("retry").performClick()
+        compose.waitUntilDoesNotExist(hasText("couldn’t refresh: not found"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("First body").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows a progress bar while the first page loads`() {
+        show(PagingData.from(emptyList(), states(refresh = LoadState.Loading)))
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).assertIsDisplayed()
+        compose.onNodeWithText("nothing here yet").assertDoesNotExist()
     }
 }
 
