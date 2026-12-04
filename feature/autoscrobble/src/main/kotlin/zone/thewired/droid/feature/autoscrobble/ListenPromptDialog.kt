@@ -28,8 +28,7 @@ internal fun ListenPromptDialog(
     modifier: Modifier = Modifier,
 ) {
     AlertDialog(
-        // Tapping outside or going back must not lose a listen: the reader posts or skips.
-        onDismissRequest = {},
+        onDismissRequest = actions.onLater,
         confirmButton = {
             BracketButton(
                 label = stringResource(R.string.autoscrobble_post),

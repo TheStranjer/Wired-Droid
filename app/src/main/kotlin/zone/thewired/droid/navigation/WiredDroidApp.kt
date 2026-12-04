@@ -65,6 +65,7 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * [pushTarget] is a tapped push notification, opened as its account, which becomes active first;
  * [onPushTargetOpen] is told when it has been opened or dropped.
  * [onRefreshUnread] is called each time the account switcher opens.
+ * [onWritingChange] is told whether the composer or the scrobble form is shown, so pop-ups can wait.
  */
 @Composable
 fun WiredDroidApp(
@@ -78,6 +79,7 @@ fun WiredDroidApp(
     onPostPublish: (account: String, post: Post) -> Unit = { _, _ -> },
     pushTarget: PushTarget? = null,
     onPushTargetOpen: () -> Unit = {},
+    onWritingChange: (Boolean) -> Unit = {},
     browserLauncher: BrowserLauncher = CustomTabsBrowserLauncher(),
     composeViewModelFactory: ViewModelProvider.Factory? = null,
     draftsViewModelFactory: ViewModelProvider.Factory? = null,
@@ -139,6 +141,7 @@ fun WiredDroidApp(
             onSharedLinkOpen = onSharedLinkOpen,
             pushTarget = pushTarget,
             onPushTargetOpen = onPushTargetOpen,
+            onWritingChange = onWritingChange,
         )
     }
 }
@@ -154,6 +157,7 @@ private fun AccountNavigation(
     onSharedLinkOpen: () -> Unit = {},
     pushTarget: PushTarget? = null,
     onPushTargetOpen: () -> Unit = {},
+    onWritingChange: (Boolean) -> Unit = {},
 ) {
     val start: NavKey = state.active?.let { Home(it.key.storageKey) } ?: SignIn
     key(start) {
@@ -168,6 +172,7 @@ private fun AccountNavigation(
                 onSharedLinkOpen = onSharedLinkOpen,
                 pushTarget = pushTarget,
                 onPushTargetOpen = onPushTargetOpen,
+                onWritingChange = onWritingChange,
             )
         }
     }
@@ -188,6 +193,7 @@ private fun ShellNavigation(
     onSharedLinkOpen: () -> Unit = {},
     pushTarget: PushTarget? = null,
     onPushTargetOpen: () -> Unit = {},
+    onWritingChange: (Boolean) -> Unit = {},
 ) {
     // Composable calls behind `?.let` are safe: the caller's key(start) changes exactly when the account does.
     val navigator = state.active?.let { rememberTabNavigator(it.key) } ?: rememberSignInNavigator()
@@ -211,10 +217,12 @@ private fun ShellNavigation(
         entryProvider<NavKey> {
             shellEntries(navigator = navigator, dependencies = dependencies, account = account, accountHandle = handle)
         }
+    val currentKey = navigator.shown.lastOrNull() ?: start
+    WritingEffect(currentKey = currentKey, onWritingChange = onWritingChange)
     ShellScaffold(
         state = state,
         navigator = navigator,
-        currentKey = navigator.shown.lastOrNull() ?: start,
+        currentKey = currentKey,
         actions = actions,
         modifier = modifier,
     ) {
@@ -261,6 +269,17 @@ private fun EntryProviderScope<NavKey>.shellEntries(
     filterEditorEntry(navigator, dependencies.filterEditorViewModelFactory)
     autoScrobbleSettingsEntry(dependencies.autoScrobbleSettingsViewModelFactory)
     mediaEntry(navigator, dependencies.mediaViewModelFactory, accountHandle)
+}
+
+/** Tells [onWritingChange] whether [currentKey] is a screen the reader writes in: [Compose] or [Scrobble]. */
+@Composable
+private fun WritingEffect(
+    currentKey: NavKey,
+    onWritingChange: (Boolean) -> Unit,
+) {
+    val isWriting = currentKey is Compose || currentKey is Scrobble
+    val currentOnWritingChange by rememberUpdatedState(onWritingChange)
+    SideEffect(key1 = isWriting) { currentOnWritingChange(isWriting) }
 }
 
 /** Goes back from [SignInAgain] once no account must sign in again, so a finished sign-in returns to the app. */

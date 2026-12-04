@@ -54,6 +54,7 @@ class AutoScrobbleOfferDialogTest {
                 onToggle = { reports += "toggle $it" },
                 onConfirmAccounts = { reports += "confirm" },
                 onBack = { reports += "back" },
+                onDismiss = { reports += "dismiss" },
             )
         compose.setContent {
             WiredTheme(theme) { AutoScrobbleOfferDialog(state = state, actions = actions) }
