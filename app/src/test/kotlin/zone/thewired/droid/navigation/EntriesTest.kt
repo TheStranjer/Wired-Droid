@@ -30,6 +30,7 @@ import zone.thewired.droid.TestDoubles.mediaViewModelFactory
 import zone.thewired.droid.TestDoubles.messagesViewModelFactory
 import zone.thewired.droid.TestDoubles.notificationsViewModelFactory
 import zone.thewired.droid.TestDoubles.profileViewModelFactory
+import zone.thewired.droid.TestDoubles.scrobbleViewModelFactory
 import zone.thewired.droid.TestDoubles.searchViewModelFactory
 import zone.thewired.droid.TestDoubles.settingsViewModelFactory
 import zone.thewired.droid.TestDoubles.signInViewModelFactory
@@ -54,6 +55,7 @@ import zone.thewired.droid.navigation.entries.homeEntry
 import zone.thewired.droid.navigation.entries.mediaEntry
 import zone.thewired.droid.navigation.entries.notificationsEntry
 import zone.thewired.droid.navigation.entries.profileEntry
+import zone.thewired.droid.navigation.entries.scrobbleEntry
 import zone.thewired.droid.navigation.entries.searchEntry
 import zone.thewired.droid.navigation.entries.settingsEntry
 import zone.thewired.droid.navigation.entries.signInEntry
@@ -94,6 +96,7 @@ class EntriesTest {
         val searchFactory = searchViewModelFactory()
         val notificationsFactory = notificationsViewModelFactory()
         val profileFactory = profileViewModelFactory(profileAccountId)
+        val scrobbleFactory = scrobbleViewModelFactory()
         val launcher = BrowserLauncher { _, url -> opened += url }
         compose.setContent {
             val backStack = remember { mutableStateListOf(*listOfNotNull(root, key).toTypedArray()) }
@@ -116,6 +119,7 @@ class EntriesTest {
                             threadEntry(navigator, threadFactory)
                             engagementEntry(navigator, engagementFactory)
                             composeEntry(navigator, composeFactory)
+                            scrobbleEntry(navigator, scrobbleFactory)
                             settingsEntry(navigator, settingsFactory)
                             mediaEntry(navigator, mediaFactory)
                         },
@@ -333,6 +337,22 @@ class EntriesTest {
         compose.onNodeWithContentDescription("post").performClick()
         compose.onNodeWithContentDescription("close").performClick()
         compose.onNodeWithText("> new post").assertDoesNotExist()
+        compose.onNodeWithText("Hello timeline").assertIsDisplayed()
+    }
+
+    @Test
+    fun `scrobble shows the scrobble form`() {
+        showEntry(Scrobble("a"))
+        compose.onNodeWithText("> scrobble").assertIsDisplayed()
+        // The app's own strings must not override the form's labels.
+        compose.onNodeWithText("title").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the scrobble form goes back to the timeline when it is closed`() {
+        showEntry(Scrobble("a"), root = Home("a"))
+        compose.onNodeWithContentDescription("close").performClick()
+        compose.onNodeWithText("> scrobble").assertDoesNotExist()
         compose.onNodeWithText("Hello timeline").assertIsDisplayed()
     }
 

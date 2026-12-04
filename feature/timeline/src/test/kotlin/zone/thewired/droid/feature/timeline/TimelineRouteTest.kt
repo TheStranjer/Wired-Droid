@@ -3,15 +3,18 @@ package zone.thewired.droid.feature.timeline
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -28,6 +31,8 @@ import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
@@ -45,7 +50,7 @@ class TimelineRouteTest {
     val compose = WiredComposeRule()
 
     private val key = SampleData.accountKey()
-    private val session = FakeAccountSession(account = key)
+    private var session = FakeAccountSession(account = key)
     private val went = mutableListOf<String>()
     private val opened = mutableListOf<String>()
     private val stream = MutableSharedFlow<StreamEvent>(extraBufferCapacity = 8)
@@ -60,6 +65,7 @@ class TimelineRouteTest {
             onQuote = { went += "quote $it" },
             onOpenEngagement = { postId, kind -> went += "engagement $postId $kind" },
             onOpenHashtag = { went += "hashtag $it" },
+            onScrobble = { went += "scrobble" },
         )
 
     @After
@@ -145,6 +151,23 @@ class TimelineRouteTest {
         compose.onNodeWithContentDescription("post").performClick()
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.size == 2 }
         assertEquals(listOf("compose 1", "compose new"), went)
+    }
+
+    @Test
+    fun `opens the scrobble form from a long press on the pencil`() {
+        session = FakeAccountSession(account = key, capabilities = Capabilities(setOf(Capability.Scrobbles)))
+        show()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) {
+            compose
+                .onNodeWithContentDescription("post")
+                .fetchSemanticsNode()
+                .config
+                .contains(SemanticsActions.OnLongClick)
+        }
+        compose.onNodeWithContentDescription("post").performTouchInput { longClick() }
+        compose.onNodeWithText("scrobble").performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
+        assertEquals(listOf("scrobble"), went)
     }
 
     @Test

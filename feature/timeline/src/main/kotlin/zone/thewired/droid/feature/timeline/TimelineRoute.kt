@@ -41,6 +41,7 @@ public fun TimelineRoute(
     val shownKind by viewModel.kind.collectAsStateWithLifecycle()
     val posts = viewModel.posts.collectAsLazyPagingItems()
     val newCount by viewModel.newCount.collectAsStateWithLifecycle()
+    val isScrobbleAvailable by viewModel.hasScrobbles.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
     TimelineEventEffect(events = viewModel.events, navigation = navigation, snackbar = snackbar)
@@ -61,11 +62,13 @@ public fun TimelineRoute(
                 onAction = viewModel::onPostAction,
                 onCompose = { navigation.onCompose(null) },
                 onShowNew = viewModel::showNew,
+                onScrobble = navigation.onScrobble,
             ),
         snackbar = snackbar,
         modifier = modifier,
         newCount = newCount,
         listState = listState,
+        isScrobbleAvailable = isScrobbleAvailable,
     )
 }
 

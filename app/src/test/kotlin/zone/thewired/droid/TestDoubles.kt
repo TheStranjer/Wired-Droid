@@ -46,6 +46,7 @@ import zone.thewired.droid.core.push.PushStatus
 import zone.thewired.droid.core.push.PushSwitch
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.core.trackinfo.TrackLookupChain
 import zone.thewired.droid.feature.compose.ComposeViewModel
 import zone.thewired.droid.feature.compose.MediaReader
 import zone.thewired.droid.feature.dms.ChatViewModel
@@ -55,6 +56,7 @@ import zone.thewired.droid.feature.notifications.NotificationsViewModel
 import zone.thewired.droid.feature.profile.EditProfileViewModel
 import zone.thewired.droid.feature.profile.ImageReader
 import zone.thewired.droid.feature.profile.ProfileViewModel
+import zone.thewired.droid.feature.scrobble.ScrobbleViewModel
 import zone.thewired.droid.feature.search.SearchViewModel
 import zone.thewired.droid.feature.settings.DeviceInfo
 import zone.thewired.droid.feature.settings.SettingsViewModel
@@ -316,6 +318,22 @@ internal object TestDoubles {
                 sessions = SessionProvider { session },
                 accounts = FakeAccountRepository(listOf(owner)),
                 reader = MediaReader { null },
+                log = LogSink { _, _, _ -> },
+            )
+        return viewModelFactory { initializer { viewModel } }
+    }
+
+    /** A factory of a scrobble view model of the first test account, whose server keeps listens. */
+    fun scrobbleViewModelFactory(): ViewModelProvider.Factory {
+        val owner = account("1").copy(capabilities = Capabilities(setOf(Capability.Scrobbles)))
+        val session = FakeAccountSession(account = owner.key, capabilities = owner.capabilities)
+        val viewModel =
+            ScrobbleViewModel(
+                account = owner.key.storageKey,
+                link = null,
+                sessions = SessionProvider { session },
+                accounts = FakeAccountRepository(listOf(owner)),
+                lookups = TrackLookupChain(lookups = emptySet(), log = LogSink { _, _, _ -> }),
                 log = LogSink { _, _, _ -> },
             )
         return viewModelFactory { initializer { viewModel } }

@@ -16,13 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import zone.thewired.droid.core.designsystem.component.BracketButton
-import zone.thewired.droid.core.designsystem.component.GlyphButton
-import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.TimelineKind
@@ -32,8 +29,8 @@ import kotlin.time.Instant
 /** The space between the floating buttons and the screen's edge. */
 private val FLOATING_MARGIN = 16.dp
 
-/** The width of the line around the floating compose button. */
-private val FLOATING_BORDER = 1.dp
+/** The width of the line around the floating buttons. */
+internal val FLOATING_BORDER = 1.dp
 
 /** Room below the last post so it can scroll clear of the floating post button: a 48dp target and its margins. */
 private val FLOATING_CLEARANCE = 48.dp + FLOATING_MARGIN * 2
@@ -43,6 +40,7 @@ private val FLOATING_CLEARANCE = 48.dp + FLOATING_MARGIN * 2
  * a button that opens the composer floating over the list and failures shown through [snackbar].
  * While [newCount] is above zero a button pinned at the top says how many new posts wait and loads
  * them. [now] is a parameter so the caller decides when ages tick; [listState] lets it scroll the list.
+ * Where [isScrobbleAvailable], a long press on the floating button offers a scrobble.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,6 +53,7 @@ internal fun TimelineScreen(
     modifier: Modifier = Modifier,
     newCount: Int = 0,
     listState: LazyListState = rememberLazyListState(),
+    isScrobbleAvailable: Boolean = false,
 ) {
     Box(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background)) {
         PullToRefreshBox(
@@ -78,16 +77,10 @@ internal fun TimelineScreen(
                 modifier = Modifier.align(Alignment.TopCenter),
             )
         }
-        GlyphButton(
-            glyph = Glyph.Compose,
-            label = stringResource(R.string.timeline_compose),
-            onClick = actions.onCompose,
-            modifier =
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(FLOATING_MARGIN)
-                    .background(WiredTheme.colors.barBackground)
-                    .border(FLOATING_BORDER, WiredTheme.colors.borderFocus),
+        PostButton(
+            isScrobbleAvailable = isScrobbleAvailable,
+            actions = actions,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(FLOATING_MARGIN),
         )
         SnackbarHost(hostState = snackbar, modifier = Modifier.align(Alignment.BottomStart))
     }

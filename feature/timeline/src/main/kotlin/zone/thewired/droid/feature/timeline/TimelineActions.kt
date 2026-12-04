@@ -16,4 +16,6 @@ internal data class TimelineActions(
     val onCompose: () -> Unit,
     /** Loads the list again to show the posts that arrived while it was open. */
     val onShowNew: () -> Unit,
+    /** Opens the scrobble form. */
+    val onScrobble: () -> Unit,
 )

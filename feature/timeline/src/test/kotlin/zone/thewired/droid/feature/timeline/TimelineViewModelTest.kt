@@ -24,6 +24,8 @@ import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
@@ -37,7 +39,9 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TimelineViewModelTest {
@@ -95,6 +99,19 @@ class TimelineViewModelTest {
             assertEquals(listOf(first, second), viewModel.posts.asSnapshot())
             assertEquals(listOf("timeline Home null"), session.timelines.calls)
             assertEquals(TimelineKind.Home, viewModel.kind.value)
+        }
+
+    @Test
+    fun `knows whether the server keeps listens`() =
+        runTest(dispatcher) {
+            val listening = FakeAccountSession(account = key, capabilities = Capabilities(setOf(Capability.Scrobbles)))
+            val kept = newViewModel(sessions = SessionProvider { listening })
+            val without = newViewModel()
+            val signedOut = newViewModel(sessions = SessionProvider { null })
+            runCurrent()
+            assertTrue(kept.hasScrobbles.value)
+            assertFalse(without.hasScrobbles.value)
+            assertFalse(signedOut.hasScrobbles.value)
         }
 
     @Test
