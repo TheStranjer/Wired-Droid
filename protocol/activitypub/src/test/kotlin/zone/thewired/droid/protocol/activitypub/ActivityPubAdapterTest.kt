@@ -79,6 +79,7 @@ class ActivityPubAdapterTest {
                         Capability.ExplicitAddressing,
                         Capability.MarkdownPosts,
                         Capability.Scrobbles,
+                        Capability.FilterGroups,
                     ),
                 ),
                 detection.capabilities,

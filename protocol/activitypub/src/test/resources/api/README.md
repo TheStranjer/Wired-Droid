@@ -49,3 +49,6 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `status-card-pleroma.json`: `status-plain.json` with the same card in the Pleroma dialect's shape, with a `pleroma.opengraph` block.
 - `status-card-wired.json`: `status-card-mastodon.json` with the status id as UUID text, since Wired renders cards like Mastodon.
 - `status-card-rich.json`: `status-plain.json` with a `rich` card holding `html` markup, a plain `http://` image and an empty `provider_name`.
+- `filters-v2-mastodon.json`: the `GET /api/v2/filters` answer with two filters: a `warn` one with two keywords that never expires, and a `hide` one with one keyword and an `expires_at`.
+- `filters-v2-wired.json`: the same two filters in Wired's rendering, with UUID text as ids and `blur` as the first one's action.
+- `filter-v2.json`: the first filter of `filters-v2-mastodon.json` alone, as `POST` and `PUT` answer it.
