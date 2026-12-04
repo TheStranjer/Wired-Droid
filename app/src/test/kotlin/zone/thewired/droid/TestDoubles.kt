@@ -307,6 +307,7 @@ internal object TestDoubles {
             SearchViewModel(
                 account = owner.storageKey,
                 sessions = SessionProvider { session },
+                store = storeOf(session),
                 log = LogSink { _, _, _ -> },
             )
         return viewModelFactory { initializer { viewModel } }

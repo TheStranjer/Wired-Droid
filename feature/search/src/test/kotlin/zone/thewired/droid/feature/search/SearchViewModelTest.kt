@@ -15,6 +15,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.interactions.PostChange
+import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -24,6 +26,7 @@ import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.core.ui.post.PostAction
+import zone.thewired.droid.core.ui.post.PostNavigationEvent
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -52,11 +55,12 @@ class SearchViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun newViewModel(
+    private fun TestScope.newViewModel(
         sessions: SessionProvider = SessionProvider { session },
         account: String = key.storageKey,
         log: LogSink = diagnostics.log,
-    ) = SearchViewModel(account = account, sessions = sessions, log = log)
+        store: PostStore = PostStore(sessions = sessions, scope = backgroundScope, log = log),
+    ) = SearchViewModel(account = account, sessions = sessions, store = store, log = log)
 
     /** Collects the view model's state as a screen would, so that it searches, and ignores what it shows. */
     private fun TestScope.observe(viewModel: SearchViewModel) {
@@ -73,8 +77,8 @@ class SearchViewModelTest {
     }
 
     /** Collects the view model's events as a screen would; the list grows as events arrive. */
-    private fun TestScope.collectEvents(viewModel: SearchViewModel): List<SearchEvent> {
-        val events = mutableListOf<SearchEvent>()
+    private fun TestScope.collectEvents(viewModel: SearchViewModel): List<PostNavigationEvent> {
+        val events = mutableListOf<PostNavigationEvent>()
         backgroundScope.launch { viewModel.events.collect { events += it } }
         runCurrent()
         return events
@@ -322,30 +326,36 @@ class SearchViewModelTest {
         }
 
     @Test
-    fun `boosts and bookmarks through the interactions`() =
+    fun `a fresh search replaces a settled change`() =
         runTest(dispatcher) {
-            session.interactions.setBoost = { _, boost -> Outcome.Success(post.copy(isBoosted = boost)) }
-            session.interactions.setBookmark = { _, bookmark -> Outcome.Success(post.copy(isBookmarked = bookmark)) }
+            session.interactions.setFavourite = { _, favourite ->
+                Outcome.Success(post.copy(isFavourited = favourite, favouritesCount = 9))
+            }
             val viewModel = newViewModel()
-            observe(viewModel)
-            typeAndSettle(viewModel, "cats")
-            viewModel.onPostAction(post, PostAction.ToggleBoost)
+            val states = showFound(viewModel)
+            viewModel.onPostAction(post, PostAction.ToggleFavourite)
             runCurrent()
-            viewModel.onPostAction(post, PostAction.ToggleBookmark)
+            assertEquals(9, states.latestPosts().first().favouritesCount)
+            session.search.search = { Outcome.Success(found.copy(posts = listOf(post.copy(favouritesCount = 42)))) }
+            viewModel.onRetry()
             runCurrent()
-            assertEquals(listOf("setBoost ${post.id} true", "setBookmark ${post.id} true"), session.interactions.calls)
+            assertEquals(42, states.latestPosts().first().favouritesCount)
         }
 
     @Test
-    fun `reacts to a post through the interactions`() =
+    fun `shows a change made on another screen`() =
         runTest(dispatcher) {
-            session.interactions.setReaction = { _, _, _ -> Outcome.Success(post) }
-            val viewModel = newViewModel()
+            session.interactions.setFavourite = { _, favourite ->
+                Outcome.Success(post.copy(isFavourited = favourite))
+            }
+            val store =
+                PostStore(sessions = SessionProvider { session }, scope = backgroundScope, log = diagnostics.log)
+            val viewModel = newViewModel(store = store)
             val states = showFound(viewModel)
-            viewModel.onPostAction(post, PostAction.ToggleReaction("👍", null))
+            val change = store.toggleFavourite(key, post)
+            assertEquals(PostChange.Applied(post.copy(isFavourited = true)), change)
             runCurrent()
-            assertEquals(listOf("setReaction ${post.id} 👍 true"), session.interactions.calls)
-            assertEquals(listOf(post.id), states.latestPosts().map { it.id })
+            assertEquals(listOf(true), states.latestPosts().map { it.isFavourited })
         }
 
     @Test
@@ -357,65 +367,8 @@ class SearchViewModelTest {
             val states = showFound(viewModel)
             viewModel.onPostAction(post, PostAction.ToggleFavourite)
             runCurrent()
-            assertEquals(listOf<SearchEvent>(SearchEvent.ShowError(SessionError.NotFound)), events)
+            assertEquals(listOf<PostNavigationEvent>(PostNavigationEvent.ShowError(SessionError.NotFound)), events)
             assertEquals(listOf(post.isFavourited), states.latestPosts().map { it.isFavourited })
-        }
-
-    @Test
-    fun `reports a toggle without a session as unauthorized`() =
-        runTest(dispatcher) {
-            val viewModel = newViewModel(sessions = SessionProvider { null })
-            val events = collectEvents(viewModel)
-            viewModel.onPostAction(post, PostAction.ToggleBoost)
-            runCurrent()
-            assertEquals(listOf<SearchEvent>(SearchEvent.ShowError(SessionError.Unauthorized)), events)
-        }
-
-    @Test
-    fun `replaces the poll after a vote`() =
-        runTest(dispatcher) {
-            val voted = checkNotNull(post.poll).copy(hasVoted = true, ownVotes = listOf(1), votesCount = 4)
-            session.publishing.vote = { _, _ -> Outcome.Success(voted) }
-            val viewModel = newViewModel()
-            val states = showFound(viewModel)
-            viewModel.onPostAction(post, PostAction.Vote(choices = listOf(1)))
-            runCurrent()
-            assertEquals(listOf(voted), states.latestPosts().map { it.poll })
-            assertEquals(listOf("vote poll-1 [1]"), session.publishing.calls)
-        }
-
-    @Test
-    fun `reports a failed vote and keeps the poll`() =
-        runTest(dispatcher) {
-            session.publishing.vote = { _, _ -> Outcome.Failure(SessionError.RateLimited(retryAfterSeconds = 5L)) }
-            val viewModel = newViewModel()
-            val events = collectEvents(viewModel)
-            val states = showFound(viewModel)
-            viewModel.onPostAction(post, PostAction.Vote(choices = listOf(0)))
-            runCurrent()
-            assertEquals(listOf<SearchEvent>(SearchEvent.ShowError(SessionError.RateLimited(5L))), events)
-            assertEquals(listOf(post.poll), states.latestPosts().map { it.poll })
-        }
-
-    @Test
-    fun `reports a vote without a session as unauthorized`() =
-        runTest(dispatcher) {
-            val viewModel = newViewModel(sessions = SessionProvider { null })
-            val events = collectEvents(viewModel)
-            viewModel.onPostAction(post, PostAction.Vote(choices = listOf(0)))
-            runCurrent()
-            assertEquals(listOf<SearchEvent>(SearchEvent.ShowError(SessionError.Unauthorized)), events)
-        }
-
-    @Test
-    fun `ignores a vote on a post without a poll`() =
-        runTest(dispatcher) {
-            val viewModel = newViewModel()
-            val events = collectEvents(viewModel)
-            viewModel.onPostAction(post.copy(poll = null), PostAction.Vote(choices = listOf(0)))
-            runCurrent()
-            assertEquals(emptyList(), events)
-            assertEquals(emptyList(), session.publishing.calls)
         }
 
     @Test
@@ -432,12 +385,12 @@ class SearchViewModelTest {
             runCurrent()
             assertEquals(
                 listOf(
-                    SearchEvent.OpenThread(post.id),
-                    SearchEvent.OpenProfile(post.author.id),
-                    SearchEvent.Reply(post.id),
-                    SearchEvent.Quote(post.id),
-                    SearchEvent.OpenMedia(post.id, 1),
-                    SearchEvent.OpenEngagement(post.id, EngagementKind.Boosts),
+                    PostNavigationEvent.OpenThread(post.id),
+                    PostNavigationEvent.OpenProfile(post.author.id),
+                    PostNavigationEvent.Reply(post.id),
+                    PostNavigationEvent.Quote(post.id),
+                    PostNavigationEvent.OpenMedia(post.id, 1),
+                    PostNavigationEvent.OpenEngagement(post.id, EngagementKind.Boosts),
                 ),
                 events,
             )

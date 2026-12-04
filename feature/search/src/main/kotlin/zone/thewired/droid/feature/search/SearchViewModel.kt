@@ -20,25 +20,24 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
-import zone.thewired.droid.core.data.interactions.PostInteractions
+import zone.thewired.droid.core.data.interactions.PostStore
+import zone.thewired.droid.core.data.sessionFor
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
-import zone.thewired.droid.core.model.Poll
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.ui.post.PostAction
+import zone.thewired.droid.core.ui.post.PostFeed
+import zone.thewired.droid.core.ui.post.PostNavigationEvent
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -55,9 +54,10 @@ private const val MIN_QUERY_LENGTH = 2
 private const val LOG_TAG = "SearchViewModel"
 
 /**
- * Holds the search of one account: the text being typed, what the server found for it, and the local
- * changes laid over the found posts (optimistic favourites, boosts and bookmarks, and voted polls).
- * It is built with the account's `storageKey`, the same way as the timeline's view model.
+ * Holds the search of one account: the text being typed, what the server found for it, and the account's
+ * local changes laid over the found posts (optimistic favourites, boosts, bookmarks and reactions, and
+ * voted polls), which every screen of the account shares. It is built with the account's `storageKey`,
+ * the same way as the timeline's view model.
  */
 @HiltViewModel(assistedFactory = SearchViewModel.Factory::class)
 public class SearchViewModel
@@ -65,6 +65,7 @@ public class SearchViewModel
     constructor(
         @Assisted account: String,
         sessions: SessionProvider,
+        store: PostStore,
         /** Where the view model writes its breadcrumbs. */
         private val log: LogSink,
     ) : ViewModel() {
@@ -78,89 +79,49 @@ public class SearchViewModel
         /** How many times the reader asked to run the current query again. */
         private val retries = MutableStateFlow(0)
 
-        /** The polls the account voted in during this session, by the id of the post that carries them. */
-        private val pollOverrides = MutableStateFlow<Map<String, Poll>>(emptyMap())
-
         /** Where events wait until the screen collects them. */
-        private val eventChannel = Channel<SearchEvent>(Channel.BUFFERED)
+        private val eventChannel = Channel<PostNavigationEvent>(Channel.BUFFERED)
 
         /** The session of the account, or null when it is gone. */
-        private val sessionLookup: Deferred<AccountSession?> =
-            viewModelScope.async { AccountKey.parse(account)?.let { sessions.session(it) } }
+        private val sessionLookup: Deferred<AccountSession?> = viewModelScope.async { sessions.sessionFor(account) }
 
-        /** The optimistic interactions, created once the session is known. */
-        private val interactions: Deferred<PostInteractions?> =
-            viewModelScope.async { sessionLookup.await()?.let { PostInteractions(it.interactions, viewModelScope) } }
+        /** What the reader's taps on the found posts do. */
+        private val feed =
+            PostFeed(
+                account = AccountKey.parse(account),
+                store = store,
+                session = { sessionLookup.await() },
+                scope = viewModelScope,
+                log = log,
+                send = { eventChannel.trySend(it) },
+            )
 
         /** The text of the search field; the screen's text field edits it directly, so no keystroke is lost. */
         public val query: TextFieldState = TextFieldState()
 
         /** What the screen should do once, such as opening a thread; each event arrives once. */
-        public val events: Flow<SearchEvent> = eventChannel.receiveAsFlow()
+        public val events: Flow<PostNavigationEvent> = eventChannel.receiveAsFlow()
 
         /** What the search found for the query once the reader stopped typing, with local changes applied. */
         public val state: StateFlow<SearchUiState> =
-            combine(searches(), interactionOverrides(), pollOverrides) { found, _, polls -> found.overlaid(polls) }
+            combine(searches(), feed.overrides) { found, _ -> found.overlaid() }
                 .stateIn(
                     viewModelScope,
                     SharingStarted.WhileSubscribed(STOP_TIMEOUT.inWholeMilliseconds),
                     SearchUiState.Idle,
                 )
 
-        init {
-            viewModelScope.launch {
-                interactions.await()?.run { errors.collect { send(SearchEvent.ShowError(it)) } }
-            }
-        }
-
         /** Runs the current query again, such as after a failure. */
         public fun onRetry() {
             retries.update { it + 1 }
         }
 
-        /** Does what [action] asks on [post]: toggles and votes change it, the rest becomes an event. */
+        /** Does what [action] asks on [post]. */
         public fun onPostAction(
             post: Post,
             action: PostAction,
         ) {
-            when (action) {
-                PostAction.ToggleBoost -> {
-                    withInteractions { it.toggleBoost(post) }
-                }
-
-                PostAction.ToggleFavourite -> {
-                    withInteractions { it.toggleFavourite(post) }
-                }
-
-                PostAction.ToggleBookmark -> {
-                    withInteractions { it.toggleBookmark(post) }
-                }
-
-                is PostAction.ToggleReaction -> {
-                    withInteractions {
-                        it.toggleReaction(post = post, emoji = action.emoji, url = action.url)
-                    }
-                }
-
-                is PostAction.Vote -> {
-                    vote(post, action.choices)
-                }
-
-                is PostAction.OpenLink -> {
-                    viewModelScope.launch {
-                        send(
-                            action.link.toEvent(search = sessionLookup.await()?.search, log = log),
-                        )
-                    }
-                }
-
-                PostAction.OpenThread, is PostAction.OpenQuoted, is PostAction.OpenAuthor, PostAction.Reply,
-                PostAction.Quote, is PostAction.OpenEngagement,
-                is PostAction.OpenMedia,
-                -> {
-                    action.toNavigationEvent(post)?.let(::send)
-                }
-            }
+            feed.onPostAction(post = post, action = action)
         }
 
         /**
@@ -197,6 +158,7 @@ public class SearchViewModel
                         "results arrived: ${found.accounts.size} accounts, ${found.posts.size} posts, " +
                             "${found.hashtags.size} hashtags",
                     )
+                    feed.reconcile(found.posts)
                     SearchUiState.Results(found)
                 }
 
@@ -207,62 +169,10 @@ public class SearchViewModel
             }
         }
 
-        /** The locally changed posts; empty when there is no session. */
-        private fun interactionOverrides(): Flow<Map<String, Post>> =
-            flow {
-                val current = interactions.await()
-                if (current == null) emit(emptyMap()) else emitAll(current.overrides)
-            }
-
-        /** This state with the local changes and the voted [polls] laid over the posts it holds. */
-        private suspend fun SearchUiState.overlaid(polls: Map<String, Poll>): SearchUiState {
+        /** This state with the local changes laid over the posts it holds. */
+        private fun SearchUiState.overlaid(): SearchUiState {
             if (this !is SearchUiState.Results) return this
-            val current = interactions.await()
-            val posts =
-                results.posts.map { post ->
-                    val applied = current?.apply(post) ?: post
-                    applied.copy(poll = polls[post.id] ?: applied.poll)
-                }
-            return SearchUiState.Results(results.copy(posts = posts))
-        }
-
-        /** Runs [toggle] on the interactions, or tells the reader that the account is signed out. */
-        private fun withInteractions(toggle: (PostInteractions) -> Unit) {
-            viewModelScope.launch {
-                val current = interactions.await()
-                if (current == null) send(SearchEvent.ShowError(SessionError.Unauthorized)) else toggle(current)
-            }
-        }
-
-        /** Votes for [choices] in the poll of [post] and keeps the poll the server answers with. */
-        private fun vote(
-            post: Post,
-            choices: List<Int>,
-        ) {
-            val poll = post.poll ?: return
-            viewModelScope.launch {
-                val session = sessionLookup.await()
-                val outcome = session?.run { publishing.vote(pollId = poll.id, choices = choices) }
-                when (outcome) {
-                    is Outcome.Success -> {
-                        pollOverrides.update { it + (post.id to outcome.value) }
-                    }
-
-                    is Outcome.Failure -> {
-                        debug("vote failed: ${outcome.error}")
-                        send(SearchEvent.ShowError(outcome.error))
-                    }
-
-                    null -> {
-                        send(SearchEvent.ShowError(SessionError.Unauthorized))
-                    }
-                }
-            }
-        }
-
-        /** Queues [event] for the screen. */
-        private fun send(event: SearchEvent) {
-            eventChannel.trySend(event)
+            return SearchUiState.Results(results.copy(posts = results.posts.map(feed::overlay)))
         }
 
         /** Writes one step to the log. */

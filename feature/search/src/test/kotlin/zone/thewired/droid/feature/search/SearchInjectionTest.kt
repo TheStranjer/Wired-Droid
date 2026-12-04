@@ -13,6 +13,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.core.testing.SampleData
@@ -33,6 +34,9 @@ class SearchInjectionTest {
     @Inject
     lateinit var log: LogSink
 
+    @Inject
+    lateinit var store: PostStore
+
     @Before
     fun setUp() {
         hilt.inject()
@@ -40,7 +44,13 @@ class SearchInjectionTest {
 
     @Test
     fun `hilt provides the session provider the view model needs`() {
-        val viewModel = SearchViewModel(account = SampleData.accountKey().storageKey, sessions = sessions, log = log)
+        val viewModel =
+            SearchViewModel(
+                account = SampleData.accountKey().storageKey,
+                sessions = sessions,
+                store = store,
+                log = log,
+            )
         assertEquals("", viewModel.query.text.toString())
     }
 
