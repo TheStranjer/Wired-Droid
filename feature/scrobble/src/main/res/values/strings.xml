@@ -5,7 +5,6 @@
 -->
 <resources>
     <string name="scrobble_header">scrobble</string>
-    <string name="scrobble_close">close</string>
     <string name="scrobble_link">link</string>
     <string name="scrobble_look_up">look up</string>
     <string name="scrobble_looking">looking up…</string>

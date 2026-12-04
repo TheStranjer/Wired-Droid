@@ -54,6 +54,7 @@ class MediaRouteTest {
                     postId = "7",
                     index = index,
                     onClose = { closes++ },
+                    accountHandle = "@me@example.social",
                     viewModelFactory = viewModelFactory { initializer { viewModel } },
                 )
             }
@@ -64,13 +65,13 @@ class MediaRouteTest {
     @Test
     fun `opens the viewer at the attachment that was asked for`() {
         show(index = 1)
-        compose.onNodeWithText("2/2").assertIsDisplayed()
+        compose.onNodeWithText("> media 2/2").assertIsDisplayed()
     }
 
     @Test
     fun `closes through the callback`() {
         show()
-        compose.onNodeWithContentDescription("close").performClick()
+        compose.onNodeWithContentDescription("back").performClick()
         assertEquals(1, closes)
     }
 
@@ -92,6 +93,7 @@ class MediaRouteTest {
                     postId = "7",
                     index = 0,
                     onClose = {},
+                    accountHandle = null,
                     viewModelFactory = viewModelFactory { initializer { viewModel } },
                 )
             }

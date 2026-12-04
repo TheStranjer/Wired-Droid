@@ -139,10 +139,15 @@ class EntriesTest {
                             threadEntry(navigator, threadFactory)
                             engagementEntry(navigator, engagementFactory)
                             composeEntry(navigator, composeFactory) { account, post -> published += account to post }
-                            scrobbleEntry(navigator, scrobbleFactory, offerFactory)
+                            scrobbleEntry(
+                                navigator = navigator,
+                                factory = scrobbleFactory,
+                                offerFactory = offerFactory,
+                                accountHandle = null,
+                            )
                             settingsEntry(navigator, settingsFactory)
                             autoScrobbleSettingsEntry(autoScrobbleFactory)
-                            mediaEntry(navigator, mediaFactory)
+                            mediaEntry(navigator, mediaFactory, null)
                         },
                 )
             }
@@ -446,7 +451,7 @@ class EntriesTest {
     @Test
     fun `the scrobble form goes back to the timeline when it is closed`() {
         showEntry(Scrobble("a"), root = Home("a"))
-        compose.onNodeWithContentDescription("close").performClick()
+        compose.onNodeWithContentDescription("back").performClick()
         compose.onNodeWithText("> scrobble").assertDoesNotExist()
         compose.onNodeWithText("Hello timeline").assertIsDisplayed()
     }
@@ -501,14 +506,14 @@ class EntriesTest {
         showEntry(Media("a", "1", 0))
         compose.waitUntilAtLeastOneExists(hasText("can’t show this here"), timeoutMillis = WAIT_MILLIS)
         compose.onNodeWithText("can’t show this here").assertIsDisplayed()
-        compose.onNodeWithText("1/1").assertIsDisplayed()
+        compose.onNodeWithText("> media 1/1").assertIsDisplayed()
     }
 
     @Test
     fun `media closes by going back`() {
         showEntry(Media("a", "1", 0), root = Notifications("a"))
-        compose.waitUntilAtLeastOneExists(hasText("1/1"), timeoutMillis = WAIT_MILLIS)
-        compose.onNodeWithContentDescription("close").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("> media 1/1"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithContentDescription("back").performClick()
         compose.onNodeWithText("Lain followed you").assertIsDisplayed()
     }
 }

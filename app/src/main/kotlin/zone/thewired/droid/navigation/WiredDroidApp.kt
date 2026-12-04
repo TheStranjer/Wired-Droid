@@ -195,12 +195,13 @@ private fun ShellNavigation(
                 navigator = navigator,
                 factory = dependencies.scrobbleViewModelFactory,
                 offerFactory = dependencies.autoScrobbleOfferViewModelFactory,
+                accountHandle = handle,
             )
             settingsEntry(navigator, dependencies.settingsViewModelFactory, activeAccount = account)
             filtersEntry(navigator, dependencies.filtersViewModelFactory, handle = handle)
             filterEditorEntry(navigator, dependencies.filterEditorViewModelFactory)
             autoScrobbleSettingsEntry(dependencies.autoScrobbleSettingsViewModelFactory)
-            mediaEntry(navigator, dependencies.mediaViewModelFactory)
+            mediaEntry(navigator, dependencies.mediaViewModelFactory, handle)
         }
     ShellScaffold(
         state = state,

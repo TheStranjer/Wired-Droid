@@ -60,6 +60,7 @@ class ScrobbleRouteTest {
                     link = null,
                     onFinish = { finished++ },
                     onClose = { closes++ },
+                    accountHandle = "@me@example.social",
                     viewModelFactory = viewModelFactory { initializer { viewModel } },
                 )
             }
@@ -90,7 +91,7 @@ class ScrobbleRouteTest {
     @Test
     fun `closes without posting`() {
         show()
-        compose.onNodeWithContentDescription("close").performClick()
+        compose.onNodeWithContentDescription("back").performClick()
         assertEquals(1, closes)
         assertEquals(emptyList(), session.scrobbles.calls)
     }

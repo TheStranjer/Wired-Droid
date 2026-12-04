@@ -4,7 +4,8 @@
   (decision 10); never edit a values-xx/strings.xml by hand.
 -->
 <resources>
-    <string name="media_close">close</string>
+    <string name="media_header">media</string>
+    <string name="media_header_position">%1$s %2$s</string>
     <string name="media_position">%1$d/%2$d</string>
     <string name="media_play">play</string>
     <string name="media_unsupported">can’t show this here</string>

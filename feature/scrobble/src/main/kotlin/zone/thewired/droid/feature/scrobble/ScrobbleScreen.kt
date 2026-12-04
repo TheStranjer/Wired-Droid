@@ -35,7 +35,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.GlyphButton
-import zone.thewired.droid.core.designsystem.component.PromptHeader
+import zone.thewired.droid.core.designsystem.component.ScreenHeader
 import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 
@@ -43,15 +43,16 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
 private val SCREEN_PADDING = 12.dp
 
 /**
- * The scrobble form: a heading with a close button, the link to look up and how the lookup went, the title,
- * artist, album and length of the track, and a bottom row with the visibility and the post button. Failures
- * show through [snackbar].
+ * The scrobble form: a header with a back button and the active account's [accountHandle], the link to look up
+ * and how the lookup went, the title, artist, album and length of the track, and a bottom row with the
+ * visibility and the post button. Failures show through [snackbar].
  */
 @Composable
 internal fun ScrobbleScreen(
     state: ScrobbleUiState,
     actions: ScrobbleActions,
     snackbar: SnackbarHostState,
+    accountHandle: String?,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -62,7 +63,11 @@ internal fun ScrobbleScreen(
                 .safeDrawingPadding()
                 .imePadding(),
     ) {
-        ScrobbleTopRow(onClose = actions.onClose)
+        ScreenHeader(
+            title = stringResource(R.string.scrobble_header),
+            onBack = actions.onClose,
+            account = accountHandle,
+        )
         Column(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = SCREEN_PADDING),
             verticalArrangement = Arrangement.spacedBy(SCREEN_PADDING),
@@ -82,24 +87,6 @@ internal fun ScrobbleScreen(
         }
         SnackbarHost(hostState = snackbar)
         ScrobbleBottomRow(state = state, actions = actions)
-    }
-}
-
-/** The heading and the button that closes the form. */
-@Composable
-private fun ScrobbleTopRow(
-    onClose: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = SCREEN_PADDING),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        PromptHeader(
-            title = stringResource(R.string.scrobble_header),
-            modifier = Modifier.weight(1f),
-        )
-        GlyphButton(glyph = Glyph.Close, label = stringResource(R.string.scrobble_close), onClick = onClose)
     }
 }
 

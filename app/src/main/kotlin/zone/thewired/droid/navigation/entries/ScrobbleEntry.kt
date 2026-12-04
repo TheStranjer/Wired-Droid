@@ -21,12 +21,13 @@ import zone.thewired.droid.navigation.Scrobble
  * Registers the Scrobble destination: the scrobble form of `feature/scrobble`, with the auto-scrobble offer
  * over it while the reader hasn't decided. It goes back through [navigator] once the listen was posted or the
  * reader closes it. The view models come from Hilt unless a [factory] (the form's) or an [offerFactory] (the
- * offer's) is given; tests pass factories of fakes.
+ * offer's) is given; tests pass factories of fakes. [accountHandle] is the active account's handle.
  */
 internal fun EntryProviderScope<NavKey>.scrobbleEntry(
     navigator: Navigator,
     factory: ViewModelProvider.Factory?,
     offerFactory: ViewModelProvider.Factory?,
+    accountHandle: String?,
 ) {
     entry<Scrobble> { key ->
         val title = stringResource(R.string.scrobble_header)
@@ -35,6 +36,7 @@ internal fun EntryProviderScope<NavKey>.scrobbleEntry(
             link = key.link,
             onFinish = navigator::back,
             onClose = navigator::back,
+            accountHandle = accountHandle,
             modifier = Modifier.semantics { paneTitle = title },
             viewModelFactory = factory,
         )

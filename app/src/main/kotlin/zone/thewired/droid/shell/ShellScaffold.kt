@@ -52,6 +52,7 @@ import zone.thewired.droid.navigation.Compose
 import zone.thewired.droid.navigation.EditProfile
 import zone.thewired.droid.navigation.Media
 import zone.thewired.droid.navigation.Navigator
+import zone.thewired.droid.navigation.Scrobble
 import zone.thewired.droid.navigation.SignIn
 import zone.thewired.droid.navigation.SignInAgain
 import zone.thewired.droid.navigation.Tab
@@ -87,15 +88,16 @@ private fun NavKey.showsShellBars(): Boolean =
         this !is Compose &&
         this !is EditProfile &&
         this !is Chat &&
-        this !is Media
+        this !is Media &&
+        this !is Scrobble
 
 /**
  * The app's frame: a top bar with the active account and a bottom bar of tabs
  * around [content]. The tab whose back stack is shown is marked, on its first
  * screen and on every screen pushed on it. [currentKey] is the screen shown: the
  * bars are absent without an active account and on the full-screen screens:
- * [SignIn], [SignInAgain], [Compose], [EditProfile], [Chat] and [Media]. With
- * the bars, a banner above [content] names an account that must sign in again.
+ * [SignIn], [SignInAgain], [Compose], [EditProfile], [Chat], [Media] and
+ * [Scrobble]. With the bars, a banner above [content] names an account that must sign in again.
  */
 @Composable
 fun ShellScaffold(
