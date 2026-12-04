@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="account_add">добавить аккаунт</string>
+    <string name="account_manage">управление аккаунтами</string>
     <string name="account_sign_out">Выйти</string>
     <string name="account_switch">сменить аккаунт</string>
     <string name="bookmarks_title">закладки</string>

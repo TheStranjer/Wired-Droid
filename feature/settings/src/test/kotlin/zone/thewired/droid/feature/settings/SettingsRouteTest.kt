@@ -59,6 +59,7 @@ class SettingsRouteTest {
         )
     private val started = mutableListOf<Intent>()
     private var autoScrobbleOpens = 0
+    private var accountsOpens = 0
 
     private fun show(onOpenFilters: (() -> Unit)? = null) {
         compose.setContent {
@@ -69,6 +70,7 @@ class SettingsRouteTest {
                     SettingsRoute(
                         viewModel = viewModel,
                         onOpenAutoScrobble = { autoScrobbleOpens++ },
+                        onOpenAccounts = { accountsOpens++ },
                         onBack = {},
                         onOpenFilters = onOpenFilters,
                     )
@@ -158,6 +160,14 @@ class SettingsRouteTest {
         compose.onNodeWithText("[auto-scrobble]").performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(1, autoScrobbleOpens)
+    }
+
+    @Test
+    fun `the accounts button goes where the route says`() {
+        show()
+        compose.onNodeWithText("[manage accounts]").performClick()
+        compose.waitForIdle()
+        assertEquals(1, accountsOpens)
     }
 
     @Test

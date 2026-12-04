@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="account_add">Konto hinzufügen</string>
+    <string name="account_manage">Konten verwalten</string>
     <string name="account_sign_out">Abmelden</string>
     <string name="account_switch">Konto wechseln</string>
     <string name="bookmarks_title">Lesezeichen</string>

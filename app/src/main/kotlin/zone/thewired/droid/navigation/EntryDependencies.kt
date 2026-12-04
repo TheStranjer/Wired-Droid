@@ -23,7 +23,7 @@ internal data class EntryDependencies(
     val mediaViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the search view model, or null to let Hilt do it. */
     val searchViewModelFactory: ViewModelProvider.Factory?,
-    /** Builds the settings view model, or null to let Hilt do it. */
+    /** Builds the view models of the settings and of the accounts screen, or null to let Hilt do it. */
     val settingsViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the view model of the auto-scrobble settings, or null to let Hilt do it. */
     val autoScrobbleSettingsViewModelFactory: ViewModelProvider.Factory?,

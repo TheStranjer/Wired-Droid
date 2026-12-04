@@ -119,6 +119,10 @@ data class EditProfile(
 @Serializable
 data object Settings : NavKey
 
+/** The accounts screen: every signed-in account, to switch, sign out or add. */
+@Serializable
+data object Accounts : NavKey
+
 /** The auto-scrobble settings, opened from Settings. */
 @Serializable
 data object AutoScrobbleSettings : NavKey

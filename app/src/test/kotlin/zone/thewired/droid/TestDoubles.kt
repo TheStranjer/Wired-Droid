@@ -100,17 +100,24 @@ internal object TestDoubles {
         themeName: ThemeName = ThemeName.Wired,
     ): ShellUiState = ShellUiState(themeName = themeName, accounts = accounts, active = active, isLoading = false)
 
-    /** A factory of a settings view model over in-memory stores, for tests that open the Settings destination. */
-    fun settingsViewModelFactory(): ViewModelProvider.Factory {
+    /**
+     * A factory of a settings view model over in-memory stores, for tests that open the Settings destination.
+     * It also builds the view model of the accounts screen, which lists the same [accounts].
+     */
+    fun settingsViewModelFactory(accounts: List<StoredAccount> = emptyList()): ViewModelProvider.Factory {
+        val repository = FakeAccountRepository(accounts)
         val viewModel =
             SettingsViewModel(
                 repository = FakeSettingsRepository(),
                 logBuffer = LogBuffer(capacity = 10, clock = Clock.System),
-                accounts = FakeAccountRepository(),
+                accounts = repository,
                 deviceInfo = DeviceInfo(appVersion = "0.1.0", androidVersion = "15", device = "Test Phone"),
                 push = FakePushSwitch(),
             )
-        return viewModelFactory { initializer { viewModel } }
+        return viewModelFactory {
+            initializer { viewModel }
+            initializer { AccountsTestDoubles.accountsViewModel(repository) }
+        }
     }
 
     /** A plain post whose text is "Hello timeline", without avatar, media, poll or content warning. */
