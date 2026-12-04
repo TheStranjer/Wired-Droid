@@ -22,4 +22,9 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.ui.unit)
+    api(projects.core.logging)
+    api(libs.kotlinx.coroutines.core)
+
+    testImplementation(projects.core.testing)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

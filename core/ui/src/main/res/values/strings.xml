@@ -43,6 +43,8 @@
     <string name="error_unsupported">unsupported</string>
     <string name="error_server">server</string>
     <string name="error_rate_limited">rate limited</string>
+    <string name="post_action_failed">that did not work: %1$s</string>
+    <string name="post_link_failed">nothing here can open that address</string>
     <string name="emoji_picker_title">pick an emoji</string>
     <string name="emoji_picker_search">search emoji</string>
     <string name="emoji_picker_custom">custom</string>
