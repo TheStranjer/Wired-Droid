@@ -18,6 +18,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import zone.thewired.droid.core.data.TestDoubles.FakeAdapter
 import zone.thewired.droid.core.data.TestDoubles.account
+import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.notifications.UnreadNotifications
 import zone.thewired.droid.core.data.signin.CompleteResult
 import zone.thewired.droid.core.data.signin.RedirectUri
@@ -28,6 +29,7 @@ import zone.thewired.droid.core.testing.SampleData
 import javax.inject.Inject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -47,6 +49,12 @@ class DataInjectionTest {
 
     @Inject
     lateinit var unread: UnreadNotifications
+
+    @Inject
+    lateinit var posts: PostStore
+
+    @Inject
+    lateinit var samePosts: PostStore
 
     @Before
     fun setUp() {
@@ -73,6 +81,12 @@ class DataInjectionTest {
         runTest {
             assertEquals(0, unread.count(SampleData.accountKey()).first())
         }
+
+    @Test
+    fun `hilt provides one post store`() {
+        assertSame(posts, samePosts)
+        assertEquals(emptyMap(), posts.overrides(SampleData.accountKey()).value)
+    }
 
     @Module
     @InstallIn(SingletonComponent::class)
