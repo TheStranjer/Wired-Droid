@@ -8,6 +8,7 @@ import zone.thewired.droid.core.protocol.session.FilterKeyword
 import zone.thewired.droid.protocol.activitypub.api.entity.FilterEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.FilterKeywordEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.FilterResultEntity
+import zone.thewired.droid.protocol.activitypub.api.entity.LegacyFilterEntity
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -70,6 +71,28 @@ class FilterMappingTest {
                 expiresAt = Instant.parse("2027-01-01T00:00:00Z"),
             )
         assertEquals(expected, entity.toContentFilter())
+    }
+
+    @Test
+    fun `maps an irreversible v1 filter to a hiding one`() {
+        val entity =
+            LegacyFilterEntity(id = "1", phrase = "p", context = listOf("home", "nope"), isIrreversible = true)
+        val expected =
+            ContentFilter(
+                id = "1",
+                title = "p",
+                contexts = setOf(FilterContext.Home),
+                action = FilterAction.Hide,
+                keywords = listOf(FilterKeyword("1", "p", true)),
+                expiresAt = null,
+            )
+        assertEquals(expected, entity.toContentFilter())
+    }
+
+    @Test
+    fun `maps a reversible v1 filter to a warning one`() {
+        val entity = LegacyFilterEntity(id = "1", phrase = "p", isIrreversible = false)
+        assertEquals(FilterAction.Warn, entity.toContentFilter().action)
     }
 
     @Test

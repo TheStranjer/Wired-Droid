@@ -1,0 +1,4 @@
+[
+  {"id":"5","phrase":"finale","context":["home","public"],"expires_at":null,"irreversible":true,"whole_word":true},
+  {"id":"6","phrase":"season 3","context":["notifications"],"expires_at":"2027-01-01T00:00:00.000Z","irreversible":false,"whole_word":false}
+]

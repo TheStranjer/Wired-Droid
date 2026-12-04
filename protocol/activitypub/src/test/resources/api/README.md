@@ -55,3 +55,6 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `notifications-grouped-mastodon.json`: a Mastodon `GET /api/v2/notifications` answer recorded on FedLab (accounts and status cut down): a follow group of three with a **numeric** `most_recent_notification_id`, a follow of one, and a boost group with its status.
 - `notifications-grouped-pleroma.json`: the same from a Pleroma-dialect server on FedLab (string ids): a mention and a poll, plus a hand-made `pleroma:emoji_reaction` group with `emoji`.
 - `notifications-grouped-wired.json`: the same from Wired on FedLab: UUIDv7 ids, a mention and a poll.
+- `filters-v1-pleroma.json`: the v1 filter list as Pleroma 2.10 renders it: an irreversible whole-word filter that never expires, and a reversible one with an `expires_at`.
+- `filters-v1-akkoma.json`: the same two filters from Akkoma, which renders v1 filters with the same view.
+- `filter-v1-pleroma.json`: the first filter of `filters-v1-pleroma.json` alone, as `POST` and `PUT` answer it.
