@@ -7,15 +7,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.runtime.rememberNavBackStack
-import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.AccountKey
@@ -42,7 +38,7 @@ import zone.thewired.droid.signin.BrowserLauncher
 import zone.thewired.droid.signin.CustomTabsBrowserLauncher
 
 /**
- * The app's navigation (decision 8): one Navigation 3 back stack inside the shell's chrome.
+ * The app's navigation (decision 8): one Navigation 3 back stack per bottom-bar tab inside the shell's chrome.
  * It starts at the active account's [Home], or at [SignIn] without one, and starts over
  * whenever the active account changes. While [ShellUiState.isLoading] it shows only the background.
  * [composeViewModelFactory], [settingsViewModelFactory], [autoScrobbleSettingsViewModelFactory],
@@ -138,7 +134,10 @@ private fun AccountNavigation(
     }
 }
 
-/** The back stack that begins at [start], displayed inside the shell's chrome. */
+/**
+ * The tabs' back stacks of the active account, or the sign-in back stack without one, displayed inside
+ * the shell's chrome.
+ */
 @Composable
 private fun ShellNavigation(
     state: ShellUiState,
@@ -149,52 +148,47 @@ private fun ShellNavigation(
     sharedLink: String? = null,
     onSharedLinkOpen: () -> Unit = {},
 ) {
-    val backStack = rememberNavBackStack(start)
-    val navigator = remember(backStack) { Navigator(backStack) }
+    // Composable calls behind `?.let` are safe: the caller's key(start) changes exactly when the account does.
+    val navigator = state.active?.let { rememberTabNavigator(it.key) } ?: rememberSignInNavigator()
     SharedLinkEffect(
         link = sharedLink,
         account = state.active?.run { key.storageKey },
         navigator = navigator,
         onOpen = onSharedLinkOpen,
     )
+    val provider =
+        entryProvider<NavKey> {
+            signInEntry(dependencies.browserLauncher, dependencies.signInViewModelFactory)
+            homeEntry(navigator, dependencies.timelineViewModelFactory)
+            hashtagEntry(navigator, dependencies.timelineViewModelFactory)
+            notificationsEntry(navigator, dependencies.notificationsViewModelFactory)
+            searchEntry(navigator, dependencies.searchViewModelFactory)
+            directMessagesEntry(navigator, dependencies.messagesViewModelFactory)
+            chatEntry(navigator, dependencies.chatViewModelFactory)
+            profileEntry(navigator, dependencies.profileViewModelFactory)
+            editProfileEntry(navigator, dependencies.profileViewModelFactory)
+            threadEntry(navigator, dependencies.threadViewModelFactory)
+            engagementEntry(navigator, dependencies.engagementViewModelFactory)
+            composeEntry(navigator, dependencies.composeViewModelFactory)
+            scrobbleEntry(
+                navigator = navigator,
+                factory = dependencies.scrobbleViewModelFactory,
+                offerFactory = dependencies.autoScrobbleOfferViewModelFactory,
+            )
+            settingsEntry(navigator, dependencies.settingsViewModelFactory)
+            autoScrobbleSettingsEntry(dependencies.autoScrobbleSettingsViewModelFactory)
+            mediaEntry(navigator, dependencies.mediaViewModelFactory)
+        }
     ShellScaffold(
         state = state,
         navigator = navigator,
-        currentKey = backStack.lastOrNull() ?: start,
+        currentKey = navigator.shown.lastOrNull() ?: start,
         actions = actions,
         modifier = modifier,
     ) {
         NavDisplay(
-            backStack = backStack,
+            entries = rememberShownEntries(navigator = navigator, entryProvider = provider),
             onBack = navigator::back,
-            entryDecorators =
-                listOf(
-                    rememberSaveableStateHolderNavEntryDecorator(),
-                    rememberViewModelStoreNavEntryDecorator(),
-                ),
-            entryProvider =
-                entryProvider<NavKey> {
-                    signInEntry(dependencies.browserLauncher, dependencies.signInViewModelFactory)
-                    homeEntry(navigator, dependencies.timelineViewModelFactory)
-                    hashtagEntry(navigator, dependencies.timelineViewModelFactory)
-                    notificationsEntry(navigator, dependencies.notificationsViewModelFactory)
-                    searchEntry(navigator, dependencies.searchViewModelFactory)
-                    directMessagesEntry(navigator, dependencies.messagesViewModelFactory)
-                    chatEntry(navigator, dependencies.chatViewModelFactory)
-                    profileEntry(navigator, dependencies.profileViewModelFactory)
-                    editProfileEntry(navigator, dependencies.profileViewModelFactory)
-                    threadEntry(navigator, dependencies.threadViewModelFactory)
-                    engagementEntry(navigator, dependencies.engagementViewModelFactory)
-                    composeEntry(navigator, dependencies.composeViewModelFactory)
-                    scrobbleEntry(
-                        navigator = navigator,
-                        factory = dependencies.scrobbleViewModelFactory,
-                        offerFactory = dependencies.autoScrobbleOfferViewModelFactory,
-                    )
-                    settingsEntry(navigator, dependencies.settingsViewModelFactory)
-                    autoScrobbleSettingsEntry(dependencies.autoScrobbleSettingsViewModelFactory)
-                    mediaEntry(navigator, dependencies.mediaViewModelFactory)
-                },
         )
     }
 }

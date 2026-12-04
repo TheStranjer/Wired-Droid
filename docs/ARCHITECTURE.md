@@ -59,7 +59,7 @@ Multi-account and multi-server from the first release; the active account is alw
 
 ## 8. Navigation
 
-One Activity, Navigation 3: a back stack of `@Serializable` `NavKey` destinations, shown by `NavDisplay`. The system back gesture pops it. Destinations live in `app/navigation/` until feature modules own them.
+One Activity, Navigation 3: back stacks of `@Serializable` `NavKey` destinations, shown by `NavDisplay`. Each bottom-bar tab keeps its own back stack, with its screens' state and view models; the display shows Home's screens followed by the selected tab's. The system back gesture pops the shown tab's stack, goes from another tab's first screen to Home, and leaves the app from Home's. Destinations live in `app/navigation/` until feature modules own them.
 
 ## 9. Look and feel
 

@@ -1,53 +1,77 @@
 package zone.thewired.droid.navigation
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.navigation3.runtime.NavKey
+import zone.thewired.droid.TestDoubles.account
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class NavigatorTest {
-    private val home = Home("account")
-    private val backStack = mutableListOf<NavKey>(home)
-    private val navigator = Navigator(backStack)
+    private val key = account("1").key
+    private val home = tabRoot(Tab.Home, key)
+    private val notifications = tabRoot(Tab.Notifications, key)
+    private val first = Thread(account = key.storageKey, postId = "1")
+    private val second = Thread(account = key.storageKey, postId = "2")
+    private val stacks = Tab.entries.associateWith { mutableListOf(tabRoot(it, key)) }
+    private val navigator = Navigator(stacks = stacks, selected = mutableStateOf(Tab.Home))
 
     @Test
-    fun `opening a screen puts it on top`() {
-        navigator.open(Settings)
-        navigator.open(Compose(account = "account", replyToId = "9"))
-        assertEquals(listOf(home, Settings, Compose("account", "9")), backStack)
+    fun `opening a screen puts it on top of the shown tab`() {
+        navigator.switchTab(Tab.Search)
+        navigator.open(first)
+        assertEquals(listOf(tabRoot(Tab.Search, key), first), navigator.stack(Tab.Search))
+        assertEquals(listOf(home), navigator.stack(Tab.Home))
     }
 
     @Test
-    fun `going back removes the top screen`() {
-        navigator.open(Settings)
+    fun `switching tabs keeps each tab's screens`() {
+        navigator.open(first)
+        navigator.switchTab(Tab.Notifications)
+        navigator.open(second)
+        navigator.switchTab(Tab.Home)
+        assertEquals(listOf(home, first), navigator.shown)
+        navigator.switchTab(Tab.Notifications)
+        assertEquals(listOf(home, first, notifications, second), navigator.shown)
+    }
+
+    @Test
+    fun `going back pops within the tab`() {
+        navigator.switchTab(Tab.Notifications)
+        navigator.open(second)
         navigator.back()
-        assertEquals(listOf<NavKey>(home), backStack)
+        assertEquals(Tab.Notifications, navigator.currentTab)
+        assertEquals(listOf(home, notifications), navigator.shown)
     }
 
     @Test
-    fun `going back never removes the root`() {
+    fun `going back from a tab's first screen shows home as it was left`() {
+        navigator.open(first)
+        navigator.switchTab(Tab.Search)
         navigator.back()
-        assertEquals(listOf<NavKey>(home), backStack)
+        assertEquals(Tab.Home, navigator.currentTab)
+        assertEquals(listOf(home, first), navigator.shown)
     }
 
     @Test
-    fun `switching tabs replaces everything above the root`() {
-        navigator.open(Thread(account = "account", postId = "1"))
-        navigator.open(Settings)
-        navigator.switchTab(Search("account"))
-        assertEquals(listOf(home, Search("account")), backStack)
+    fun `going back never removes home's first screen`() {
+        navigator.back()
+        assertEquals(listOf(home), navigator.shown)
     }
 
     @Test
-    fun `switching to the root's own tab leaves only the root`() {
-        navigator.open(Search("account"))
-        navigator.switchTab(home)
-        assertEquals(listOf<NavKey>(home), backStack)
+    fun `switching to a tab without a stack is ignored`() {
+        val single = Navigator(mutableListOf(home))
+        single.switchTab(Tab.Search)
+        assertEquals(Tab.Home, single.currentTab)
     }
 
     @Test
-    fun `switching tabs on an empty stack starts it`() {
-        backStack.clear()
-        navigator.switchTab(Notifications("account"))
-        assertEquals(listOf<NavKey>(Notifications("account")), backStack)
+    fun `the single-stack navigator works as before`() {
+        val backStack = mutableListOf<NavKey>(home)
+        val single = Navigator(backStack)
+        single.open(Settings)
+        assertEquals(listOf(home, Settings), backStack)
+        single.back()
+        assertEquals(listOf(home), backStack)
     }
 }

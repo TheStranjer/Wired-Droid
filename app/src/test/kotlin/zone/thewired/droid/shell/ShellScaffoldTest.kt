@@ -39,7 +39,8 @@ import zone.thewired.droid.navigation.EditProfile
 import zone.thewired.droid.navigation.Home
 import zone.thewired.droid.navigation.Media
 import zone.thewired.droid.navigation.Navigator
-import zone.thewired.droid.navigation.Search
+import zone.thewired.droid.navigation.Tab
+import zone.thewired.droid.navigation.tabRoot
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -66,6 +67,7 @@ class ShellScaffoldTest {
     private fun show(
         fontScale: Float = 1f,
         unread: Int = 0,
+        navigator: Navigator = Navigator(backStack),
     ) {
         compose.setContent {
             val density = LocalDensity.current
@@ -73,7 +75,7 @@ class ShellScaffoldTest {
                 WiredTheme {
                     ShellScaffold(
                         state = shellState(listOf(active)).copy(unreadNotifications = unread),
-                        navigator = Navigator(backStack),
+                        navigator = navigator,
                         currentKey = currentKey.value,
                         actions = AccountActions(onSwitchAccount = {}, onSignOut = {}),
                     ) {
@@ -104,9 +106,14 @@ class ShellScaffoldTest {
 
     @Test
     fun `switches to search when its tab is tapped`() {
-        show()
+        val navigator =
+            Navigator(
+                stacks = Tab.entries.associateWith { mutableListOf(tabRoot(it, active.key)) },
+                selected = mutableStateOf(Tab.Home),
+            )
+        show(navigator = navigator)
         compose.onNodeWithText("search").performClick()
-        assertEquals(listOf(Home(storageKey), Search(storageKey)), backStack.toList())
+        assertEquals(Tab.Search, navigator.currentTab)
     }
 
     @Test
