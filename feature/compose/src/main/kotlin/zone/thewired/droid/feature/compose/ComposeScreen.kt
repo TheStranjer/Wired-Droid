@@ -32,6 +32,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.ErrorBanner
 import zone.thewired.droid.core.designsystem.component.GlyphButton
 import zone.thewired.droid.core.designsystem.component.PromptHeader
@@ -80,6 +81,7 @@ internal fun ComposeScreen(
         ComposeTopRow(
             title = state.heading(),
             onClose = actions.onClose,
+            onOpenDrafts = actions.onOpenDrafts,
         )
         ComposeBody(
             state = state,
@@ -146,11 +148,12 @@ private fun ComposeBody(
     }
 }
 
-/** The heading [title] and the button that closes the composer. */
+/** The heading [title], `[drafts]` when [onOpenDrafts] is given, and the button that closes the composer. */
 @Composable
 private fun ComposeTopRow(
     title: String,
     onClose: () -> Unit,
+    onOpenDrafts: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -161,6 +164,7 @@ private fun ComposeTopRow(
             title = title,
             modifier = Modifier.weight(1f),
         )
+        onOpenDrafts?.let { BracketButton(label = stringResource(R.string.compose_drafts), onClick = it) }
         GlyphButton(glyph = Glyph.Close, label = stringResource(R.string.compose_close), onClick = onClose)
     }
 }

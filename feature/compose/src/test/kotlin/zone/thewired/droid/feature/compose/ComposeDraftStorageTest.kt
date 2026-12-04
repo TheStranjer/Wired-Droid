@@ -61,6 +61,21 @@ class ComposeDraftStorageTest {
     }
 
     @Test
+    fun `reads the target back from a context`() {
+        assertEquals(DraftTarget(null, null), "new".toDraftTarget())
+        assertEquals(DraftTarget("7", null), "reply:7".toDraftTarget())
+        assertEquals(DraftTarget(null, "q1"), "quote:q1".toDraftTarget())
+        assertEquals(DraftTarget(null, null), "other".toDraftTarget())
+    }
+
+    @Test
+    fun `a context round-trips to its target`() {
+        listOf(DraftTarget("7", null), DraftTarget(null, "q1"), DraftTarget(null, null)).forEach { target ->
+            assertEquals(target, draftContext(target.replyToId, target.quoteId).toDraftTarget())
+        }
+    }
+
+    @Test
     fun `text equal to the prefill but for spaces is not worth keeping`() {
         assertFalse(ComposeUiState().isWorthKeeping(""))
         assertFalse(ComposeUiState(text = " @lain@wired.example").isWorthKeeping("@lain@wired.example "))

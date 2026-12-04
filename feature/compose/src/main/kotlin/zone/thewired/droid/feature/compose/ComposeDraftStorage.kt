@@ -5,15 +5,29 @@ import zone.thewired.droid.core.datastore.StoredDraftMedia
 import zone.thewired.droid.core.datastore.StoredDraftPoll
 import kotlin.time.Instant
 
+/** The prefix of the context of a reply draft. */
+private const val REPLY_PREFIX = "reply:"
+
+/** The prefix of the context of a quote draft. */
+private const val QUOTE_PREFIX = "quote:"
+
 /** The context a draft is kept under: a reply to [replyToId], a quote of [quoteId], or a new post. */
 internal fun draftContext(
     replyToId: String?,
     quoteId: String?,
 ): String =
     when {
-        replyToId != null -> "reply:$replyToId"
-        quoteId != null -> "quote:$quoteId"
+        replyToId != null -> "$REPLY_PREFIX$replyToId"
+        quoteId != null -> "$QUOTE_PREFIX$quoteId"
         else -> "new"
+    }
+
+/** What the draft kept under this context answers; anything unknown counts as a new post. */
+internal fun String.toDraftTarget(): DraftTarget =
+    when {
+        startsWith(REPLY_PREFIX) -> DraftTarget(replyToId = removePrefix(REPLY_PREFIX), quoteId = null)
+        startsWith(QUOTE_PREFIX) -> DraftTarget(replyToId = null, quoteId = removePrefix(QUOTE_PREFIX))
+        else -> DraftTarget(replyToId = null, quoteId = null)
     }
 
 /** Whether this draft holds anything beyond the [prefilled] text, so it is worth keeping. */

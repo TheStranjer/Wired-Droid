@@ -25,7 +25,8 @@ import zone.thewired.droid.core.ui.time.rememberNow
  * post, as the server answered it, and [onClose] runs when the reader leaves without sending. The view model
  * comes from Hilt, with [account], [replyToId] and [quoteId] as its arguments, unless [viewModelFactory] is
  * given; tests pass a factory of fakes. Leaving with back or X keeps the draft; opening the composer again for
- * the same post or a new post restores it.
+ * the same post or a new post restores it. When [onOpenDrafts] is given, the composer offers the list of kept
+ * drafts; the draft being written is kept before it runs.
  */
 @Composable
 public fun ComposeRoute(
@@ -35,6 +36,7 @@ public fun ComposeRoute(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     quoteId: String? = null,
+    onOpenDrafts: (() -> Unit)? = null,
     viewModelFactory: ViewModelProvider.Factory? = null,
 ) {
     val create = { factory: ComposeViewModel.Factory -> factory.create(account, replyToId, quoteId) }
@@ -52,10 +54,19 @@ public fun ComposeRoute(
         }
     }
     BackHandler(onBack = close)
+    val openDrafts: (() -> Unit)? =
+        onOpenDrafts?.let { open ->
+            {
+                scope.launch {
+                    viewModel.saveDraft()
+                    open()
+                }
+            }
+        }
     ComposeScreen(
         state = state,
         now = rememberNow(),
-        actions = viewModel.toActions(onClose = close, onAddMedia = pickMedia),
+        actions = viewModel.toActions(onClose = close, onAddMedia = pickMedia, onOpenDrafts = openDrafts),
         snackbar = snackbar,
         modifier = modifier,
     )
