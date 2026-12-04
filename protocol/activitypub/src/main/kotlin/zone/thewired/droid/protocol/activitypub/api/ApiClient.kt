@@ -18,6 +18,7 @@ import io.ktor.http.Parameters
 import io.ktor.http.content.PartData
 import io.ktor.http.content.TextContent
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.delay
 import kotlinx.io.IOException
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.SerializationException
@@ -31,6 +32,8 @@ import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 /** The tag of every line this client logs. */
@@ -41,6 +44,9 @@ private const val NO_ANSWER = "no answer"
 
 /** The JSON a [Unit] answer is read from, whatever the server sent. */
 private const val EMPTY_OBJECT = "{}"
+
+/** The longest wait, in seconds, a GET sits out by itself before trying again. */
+private const val MAX_RETRY_WAIT_SECONDS = 30L
 
 /**
  * The one way every area of an account's session talks to its server (decision 3).
@@ -56,6 +62,8 @@ internal class ApiClient(
     /** Where this client, and the areas built on it, write their breadcrumbs. */
     val log: LogSink,
     private val timeSource: TimeSource = TimeSource.Monotonic,
+    /** Tells the time a rate limit's reset is measured from. */
+    private val clock: Clock = Clock.System,
 ) {
     /** Reads [path] with the query parameters [query] and decodes the answer as a [T]. */
     suspend inline fun <reified T : Any> get(
@@ -131,8 +139,9 @@ internal class ApiClient(
         }
 
     /**
-     * Sends one request and turns the answer into an outcome: [decode] reads a 2xx body,
-     * [configure] adds the query or body. Logs the result.
+     * Sends a request and turns the answer into an outcome: [decode] reads a 2xx body,
+     * [configure] adds the query or body. Logs the result. A GET that is rate limited for a known wait
+     * of at most 30 seconds waits it out and is sent once more.
      */
     suspend fun <T> execute(
         method: HttpMethod,
@@ -140,8 +149,39 @@ internal class ApiClient(
         decode: (String) -> T,
         configure: HttpRequestBuilder.() -> Unit = {},
     ): Outcome<Response<T>> {
+        val first = sendOnce(method = method, path = path, decode = decode, configure = configure)
+        val wait = first.shortRateLimit()?.takeIf { method == HttpMethod.Get } ?: return first
+        log.log(
+            level = LogLevel.Debug,
+            tag = LOG_TAG,
+            message = "${method.value} $path rate limited, retrying in ${wait}s",
+        )
+        delay(wait.seconds)
+        return sendOnce(method = method, path = path, decode = decode, configure = configure)
+    }
+
+    /** Sends one request, logs how it went and returns its outcome. */
+    private suspend fun <T> sendOnce(
+        method: HttpMethod,
+        path: String,
+        decode: (String) -> T,
+        configure: HttpRequestBuilder.() -> Unit,
+    ): Outcome<Response<T>> {
         val started = timeSource.markNow()
-        val (status, outcome) = exchange(method = method, path = path, decode = decode, configure = configure)
+        // The status of the answer, or null when none came, and the outcome it stands for.
+        val (status, outcome) =
+            try {
+                val response =
+                    http.request(urlString = server.origin + path) {
+                        this.method = method
+                        bearerAuth(token)
+                        accept(ContentType.Application.Json)
+                        configure()
+                    }
+                response.status.value to interpret(response = response, decode = decode, clock = clock)
+            } catch (e: IOException) {
+                null to Outcome.Failure(SessionError.Network(detail = e.message.orEmpty()))
+            }
         val millis = started.elapsedNow().inWholeMilliseconds
         log.log(
             level = LogLevel.Info,
@@ -154,34 +194,18 @@ internal class ApiClient(
         }
         return outcome
     }
-
-    /** The status of the answer, or null when none came, and the outcome it stands for. */
-    private suspend fun <T> exchange(
-        method: HttpMethod,
-        path: String,
-        decode: (String) -> T,
-        configure: HttpRequestBuilder.() -> Unit,
-    ): Pair<Int?, Outcome<Response<T>>> =
-        try {
-            val response =
-                http.request(urlString = server.origin + path) {
-                    this.method = method
-                    bearerAuth(token)
-                    accept(ContentType.Application.Json)
-                    configure()
-                }
-            response.status.value to interpret(response, decode)
-        } catch (e: IOException) {
-            null to Outcome.Failure(SessionError.Network(detail = e.message.orEmpty()))
-        }
 }
 
-/** The outcome [response] stands for: its decoded body and page cursors, or the failure its status means. */
+/**
+ * The outcome [response] stands for: its decoded body and page cursors, or the failure its status means,
+ * with any rate-limit wait measured from the time [clock] tells.
+ */
 private suspend fun <T> interpret(
     response: HttpResponse,
     decode: (String) -> T,
+    clock: Clock,
 ): Outcome<Response<T>> {
-    if (!response.status.isSuccess()) return Outcome.Failure(failureOf(response))
+    if (!response.status.isSuccess()) return Outcome.Failure(failureOf(response, now = clock.now()))
     val links = response.headers.getAll(HttpHeaders.Link).orEmpty()
     return try {
         val body = decode(response.bodyAsText())
@@ -190,6 +214,12 @@ private suspend fun <T> interpret(
         Outcome.Failure(unreadableAnswer(status = response.status.value))
     }
 }
+
+/** The wait of a rate limit that is known and short enough to sit out, or null. */
+private fun Outcome<*>.shortRateLimit(): Long? =
+    ((this as? Outcome.Failure)?.error as? SessionError.RateLimited)
+        ?.retryAfterSeconds
+        ?.takeIf { it <= MAX_RETRY_WAIT_SECONDS }
 
 /** [values] as form parameters. */
 internal fun formParameters(values: Map<String, List<String>>): Parameters =

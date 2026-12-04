@@ -2,6 +2,7 @@ package zone.thewired.droid.core.ui.post
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import zone.thewired.droid.core.data.paging.SessionErrorException
 import zone.thewired.droid.core.protocol.session.SessionError
@@ -20,9 +21,14 @@ internal fun SessionError.labelRes(): Int =
         is SessionError.RateLimited -> R.string.error_rate_limited
     }
 
-/** A short word for this error, such as `network`, to put after "couldn't load:". */
+/** A short word for this error, such as `network`, to put after "couldn't load:"; a known rate-limit wait is named. */
 @Composable
-public fun SessionError.label(): String = stringResource(labelRes())
+public fun SessionError.label(): String {
+    val wait = (this as? SessionError.RateLimited)?.retryAfterSeconds
+    if (wait == null) return stringResource(labelRes())
+    val count = wait.coerceIn(minimumValue = 0, maximumValue = Int.MAX_VALUE.toLong()).toInt()
+    return pluralStringResource(R.plurals.error_rate_limited_wait, count, count)
+}
 
 /** The session error a paging failure carries; any other failure counts as a network problem. */
 public fun Throwable.toSessionError(): SessionError =
