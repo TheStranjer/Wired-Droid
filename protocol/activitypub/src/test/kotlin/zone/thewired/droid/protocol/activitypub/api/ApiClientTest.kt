@@ -189,6 +189,17 @@ class ApiClientTest {
         }
 
     @Test
+    fun `deletes with repeated query parameters`() =
+        runTest {
+            val query = mapOf("ids[]" to listOf("1", "2"))
+            val outcome = answering(body = "{}").delete<Unit>(PATH, query)
+            assertEquals(Outcome.Success(Response(Unit, null, null)), outcome)
+            val request = requests.single()
+            assertEquals(HttpMethod.Delete, request.method)
+            assertEquals(listOf("1", "2"), request.url.parameters.getAll("ids[]"))
+        }
+
+    @Test
     fun `putJson sends the json with the put method`() =
         runTest {
             val body = buildJsonObject { put("description", "a cat") }

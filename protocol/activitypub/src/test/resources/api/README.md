@@ -35,3 +35,7 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `scrobbles.json`: an account's scrobble list, recorded from FedLab's Pleroma with the accounts trimmed: the listen above, then one edited by hand to test the null and camel-case paths (null `artist`, `album`, `length` and `external_link`, only `externalLink` set).
 - `scheduled-status-mastodon.json`: the answer to a post sent with `scheduled_at`, as Mastodon's `ScheduledStatus`: `id`, `scheduled_at`, `params` in Mastodon's shape (`text`, null `media_ids` and `poll`) and no media.
 - `scheduled-status-pleroma.json`: the same schedule with `params` in the Pleroma shape (`status`, a null `in_reply_to_id`).
+- `lists-mastodon.json`, `lists-pleroma.json`, `lists-wired.json`: the `GET /api/v1/lists` answers of the three server families, each with the lists `friends` and `music`: Mastodon with `replies_policy` and `exclusive`, Pleroma with only `id` and `title`, Wired in the Mastodon shape with UUID ids.
+- `list-mastodon.json`: the first Mastodon list alone, as creating and renaming answer it.
+- `list-accounts.json`: a list's members, the two accounts of `favourited-by.json`.
+- `timeline-list.json`: a list timeline, a copy of `timeline-home.json`.

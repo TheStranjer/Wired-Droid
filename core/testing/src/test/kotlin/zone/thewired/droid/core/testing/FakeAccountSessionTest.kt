@@ -211,6 +211,33 @@ class FakeAccountSessionTest {
         }
 
     @Test
+    fun `list calls are unsupported and recorded by default`() =
+        runTest {
+            assertEquals(unsupported, session.lists.lists())
+            assertEquals(unsupported, session.lists.create("friends"))
+            assertEquals(unsupported, session.lists.rename("7", "pals"))
+            assertEquals(unsupported, session.lists.delete("7"))
+            assertEquals(unsupported, session.lists.members("7", null))
+            assertEquals(unsupported, session.lists.addMember("7", "42"))
+            assertEquals(unsupported, session.lists.removeMember("7", "42"))
+            assertEquals(unsupported, session.lists.followedAccounts("ada"))
+
+            assertEquals(
+                listOf(
+                    "lists",
+                    "create friends",
+                    "rename 7 pals",
+                    "delete 7",
+                    "members 7 null",
+                    "add 7 42",
+                    "remove 7 42",
+                    "followed ada",
+                ),
+                session.lists.calls,
+            )
+        }
+
+    @Test
     fun `scrobble calls are unsupported and recorded by default`() =
         runTest {
             assertEquals(unsupported, session.scrobbles.scrobble(ScrobbleDraft("Duvet")))
