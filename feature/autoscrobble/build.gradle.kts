@@ -8,11 +8,18 @@ android {
 }
 
 dependencies {
+    api(projects.core.data)
+    api(projects.core.datastore)
     api(projects.core.logging)
     api(projects.core.nowplaying)
+    api(libs.kotlinx.coroutines.core)
 
+    implementation(projects.core.protocol)
+
+    testImplementation(projects.core.testing)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
     testImplementation(libs.robolectric.annotations)
     testImplementation(libs.robolectric.shadows.framework)

@@ -1,0 +1,184 @@
+package zone.thewired.droid.feature.autoscrobble
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import zone.thewired.droid.core.data.AccountRepository
+import zone.thewired.droid.core.data.listens.ListenDelivery
+import zone.thewired.droid.core.datastore.AutoScrobbleOptIn
+import zone.thewired.droid.core.datastore.AutoScrobbleRepository
+import zone.thewired.droid.core.datastore.AutoScrobbleSettings
+import zone.thewired.droid.core.logging.LogLevel
+import zone.thewired.droid.core.logging.LogSink
+import zone.thewired.droid.core.nowplaying.CompletedPlay
+import zone.thewired.droid.core.nowplaying.PlaySnapshot
+import zone.thewired.droid.core.nowplaying.PlayerCatalogue
+import zone.thewired.droid.core.nowplaying.PlayerMode
+import zone.thewired.droid.core.nowplaying.isIgnored
+
+/**
+ * Acts on the auto-scrobbler's events. [handle] must be called for one event at a time, which is what keeps the
+ * state here and in [board] safe without locks. Writes breadcrumbs to [log].
+ */
+internal class ListenEngine(
+    /** The auto-scrobble settings. */
+    private val settings: AutoScrobbleRepository,
+    /** Tells which accounts are signed in. */
+    private val accounts: AccountRepository,
+    /** Queues and posts the listens. */
+    private val delivery: ListenDelivery,
+    /** Where posting and the timer run. */
+    private val scope: CoroutineScope,
+    /** Where the breadcrumbs go. */
+    private val log: LogSink,
+    /** What the players do. */
+    private val board: PlayerBoard,
+    /** Asks for an [AutoScrobbleEvent.Tick] to be handled. */
+    private val onTick: () -> Unit,
+) {
+    /** Backs [hasAccess]. */
+    private val access = MutableStateFlow<Boolean?>(null)
+
+    /** Whether notification access works: null until the listener first connects. */
+    val hasAccess: StateFlow<Boolean?> = access.asStateFlow()
+
+    /** The wait for the next play to count. */
+    private var timer: Job? = null
+
+    /** Whether it was already logged that events are ignored for want of an opt-in. */
+    private var isIgnoreLogged = false
+
+    /** Acts on [event]. */
+    suspend fun handle(event: AutoScrobbleEvent) {
+        when (event) {
+            is AutoScrobbleEvent.Connected -> {
+                // The breadcrumb comes first, so whoever sees the access also finds it.
+                note("connected")
+                access.value = true
+                // Posts what was queued while offline.
+                scope.launch { delivery.flush() }
+            }
+
+            is AutoScrobbleEvent.AccessLost -> {
+                access.value = false
+                clearAll()
+            }
+
+            is AutoScrobbleEvent.Playback -> {
+                handlePlayback(event)
+            }
+        }
+    }
+
+    /** Acts on [event] when the reader opted in; else forgets every player. */
+    private suspend fun handlePlayback(event: AutoScrobbleEvent.Playback) {
+        val current = settings.settings.first()
+        if (current.optIn == AutoScrobbleOptIn.On) {
+            isIgnoreLogged = false
+            follow(event = event, current = current)
+        } else {
+            clearAll()
+            if (!isIgnoreLogged) note("ignored: not opted in")
+            isIgnoreLogged = true
+        }
+    }
+
+    /** Applies [event] to the players, by the [current] settings. */
+    private suspend fun follow(
+        event: AutoScrobbleEvent.Playback,
+        current: AutoScrobbleSettings,
+    ) {
+        when (event) {
+            is AutoScrobbleEvent.Seen -> {
+                see(snapshot = event.snapshot, current = current)
+            }
+
+            is AutoScrobbleEvent.Gone -> {
+                board.remove(event.player)?.let { counted(play = it, current = current) }
+                rearbitrate(current)
+            }
+
+            is AutoScrobbleEvent.Chosen -> {
+                board.choose(event.player)
+                rearbitrate(current)
+            }
+
+            is AutoScrobbleEvent.Tick -> {
+                board.check().forEach { counted(play = it, current = current) }
+                scheduleTick()
+            }
+        }
+    }
+
+    /** Takes in [snapshot], and lists its player for the settings; voice-note apps are never recorded. */
+    private suspend fun see(
+        snapshot: PlaySnapshot,
+        current: AutoScrobbleSettings,
+    ) {
+        val player = snapshot.player
+        if (PlayerCatalogue.profile(player).isIgnored) return
+        if (player !in current.seenPlayers) {
+            settings.update { it.copy(seenPlayers = it.seenPlayers + player) }
+        }
+        board.see(snapshot)
+        rearbitrate(current)
+    }
+
+    /** Picks again which player counts, then waits for the next play to be due. */
+    private suspend fun rearbitrate(current: AutoScrobbleSettings) {
+        board.arbitrate(settings = current, signedIn = signedIn()).forEach { counted(play = it, current = current) }
+        scheduleTick()
+    }
+
+    /** Hands [play] to the delivery, when its app is still allowed by an account. */
+    private suspend fun counted(
+        play: CompletedPlay,
+        current: AutoScrobbleSettings,
+    ) {
+        val targets = current.accountsFor(player = play.player, signedIn = signedIn())
+        if (targets.isEmpty() || current.modeOf(play.player) == PlayerMode.Never) return
+        val listen = play.toListen(settings = current, accounts = targets) ?: return
+        note(
+            "counted ${play.player} after ${play.playedMillis} ms: " +
+                "confirmed=${listen.isConfirmed}, ${targets.size} accounts",
+        )
+        // Posting goes over the network, so it must not hold up the events.
+        scope.launch { delivery.submit(listen) }
+    }
+
+    /** The storage keys of the signed-in accounts. */
+    private suspend fun signedIn(): Set<String> =
+        accounts.accounts
+            .first()
+            .map { it.key.storageKey }
+            .toSet()
+
+    /** Replaces the timer with one for the next play to count, if any will. */
+    private fun scheduleTick() {
+        timer?.cancel()
+        timer =
+            board.millisUntilDue()?.let { due ->
+                scope.launch {
+                    delay(due)
+                    onTick()
+                }
+            }
+    }
+
+    /** Stops the timer and forgets every player. */
+    private fun clearAll() {
+        timer?.cancel()
+        timer = null
+        board.clear()
+    }
+
+    /** Writes [message] as a debug breadcrumb. */
+    private fun note(message: String) {
+        log.log(level = LogLevel.Debug, tag = NOW_PLAYING_TAG, message = message)
+    }
+}
