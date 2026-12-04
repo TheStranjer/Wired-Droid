@@ -6,7 +6,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.StoredAccount
@@ -16,6 +18,8 @@ import zone.thewired.droid.core.data.signin.BeginResult
 import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.datastore.AppSettingsRepository
+import zone.thewired.droid.core.datastore.DraftStore
+import zone.thewired.droid.core.datastore.StoredDraft
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.logging.LogBuffer
 import zone.thewired.droid.core.logging.LogSink
@@ -48,6 +52,7 @@ import zone.thewired.droid.core.push.PushSwitch
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.core.trackinfo.TrackLookupChain
+import zone.thewired.droid.feature.compose.ComposeDependencies
 import zone.thewired.droid.feature.compose.ComposeViewModel
 import zone.thewired.droid.feature.compose.MediaReader
 import zone.thewired.droid.feature.dms.ChatViewModel
@@ -333,13 +338,40 @@ internal object TestDoubles {
                 account = owner.key.storageKey,
                 replyToId = null,
                 quoteId = quoteId,
-                sessions = SessionProvider { session },
-                accounts = FakeAccountRepository(listOf(owner)),
-                reader = MediaReader { null },
-                log = LogSink { _, _, _ -> },
+                dependencies =
+                    ComposeDependencies(
+                        sessions = SessionProvider { session },
+                        accounts = FakeAccountRepository(listOf(owner)),
+                        reader = MediaReader { null },
+                        drafts = forgetfulDraftStore(),
+                        clock = Clock.System,
+                        log = LogSink { _, _, _ -> },
+                    ),
+                savedState = SavedStateHandle(),
             )
         return viewModelFactory { initializer { viewModel } }
     }
+
+    /** A draft store that keeps nothing. */
+    private fun forgetfulDraftStore(): DraftStore =
+        object : DraftStore {
+            override fun drafts(account: String): Flow<List<StoredDraft>> = flowOf(emptyList())
+
+            override suspend fun draft(
+                account: String,
+                context: String,
+            ): StoredDraft? = null
+
+            override suspend fun save(
+                account: String,
+                draft: StoredDraft,
+            ) = Unit
+
+            override suspend fun delete(
+                account: String,
+                context: String,
+            ) = Unit
+        }
 
     /** A factory of a scrobble view model of the first test account, whose server keeps listens. */
     fun scrobbleViewModelFactory(): ViewModelProvider.Factory {

@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.compose
 
+import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -68,10 +69,13 @@ class ComposeRecipientsTest {
                 account = key.storageKey,
                 replyToId = "7",
                 quoteId = null,
-                sessions = { session },
-                accounts = ComposeTestDoubles.FakeAccountRepository(listOf(stored)),
-                reader = ComposeTestDoubles.FakeMediaReader(),
-                log = diagnostics.log,
+                dependencies =
+                    ComposeTestDoubles.dependencies(
+                        sessions = { session },
+                        accounts = ComposeTestDoubles.FakeAccountRepository(listOf(stored)),
+                        log = diagnostics.log,
+                    ),
+                savedState = SavedStateHandle(),
             )
         advanceUntilIdle()
         return viewModel

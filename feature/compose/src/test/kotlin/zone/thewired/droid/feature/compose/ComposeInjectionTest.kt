@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.compose
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.Module
 import dagger.Provides
@@ -12,8 +13,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import zone.thewired.droid.core.data.AccountRepository
-import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.core.testing.SampleData
@@ -21,6 +20,7 @@ import javax.inject.Inject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -30,16 +30,7 @@ class ComposeInjectionTest {
     val hilt = HiltAndroidRule(this)
 
     @Inject
-    lateinit var sessions: SessionProvider
-
-    @Inject
-    lateinit var accounts: AccountRepository
-
-    @Inject
-    lateinit var reader: MediaReader
-
-    @Inject
-    lateinit var log: LogSink
+    lateinit var dependencies: ComposeDependencies
 
     @Before
     fun setUp() {
@@ -53,17 +44,20 @@ class ComposeInjectionTest {
                 account = SampleData.accountKey().storageKey,
                 replyToId = null,
                 quoteId = null,
-                sessions = sessions,
-                accounts = accounts,
-                reader = reader,
-                log = log,
+                dependencies = dependencies,
+                savedState = SavedStateHandle(),
             )
         assertEquals("", viewModel.state.value.text)
     }
 
     @Test
     fun `hilt provides a reader that goes through the content resolver`() {
-        assertIs<ContentResolverMediaReader>(reader)
+        assertIs<ContentResolverMediaReader>(dependencies.reader)
+    }
+
+    @Test
+    fun `hilt provides a draft store`() {
+        assertNotNull(dependencies.drafts)
     }
 
     /** What the app module provides and the library modules do not: the protocol registry and the log. */

@@ -3,7 +3,9 @@ package zone.thewired.droid.feature.compose
 import android.app.Activity
 import android.content.ClipData
 import android.content.Intent
+import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
@@ -19,6 +21,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.net.toUri
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -54,6 +57,10 @@ class ComposeRouteTest {
     private val session = FakeAccountSession(account = key)
     private val drafts = mutableListOf<PostDraft>()
     private val went = mutableListOf<String>()
+    private val store = ComposeTestDoubles.FakeDraftStore()
+
+    /** Where system back is pressed, once the screen is shown. */
+    private var backOwner: OnBackPressedDispatcherOwner? = null
 
     /** The names of the picker contracts launched so far. */
     private val launches = mutableListOf<String>()
@@ -73,13 +80,18 @@ class ComposeRouteTest {
                 account = key.storageKey,
                 replyToId = replyToId,
                 quoteId = null,
-                sessions = SessionProvider { session },
-                accounts = ComposeTestDoubles.FakeAccountRepository(listOf(account(limits = limits))),
-                reader = ComposeTestDoubles.FakeMediaReader(),
-                log = compose.log,
+                dependencies =
+                    ComposeTestDoubles.dependencies(
+                        sessions = SessionProvider { session },
+                        accounts = ComposeTestDoubles.FakeAccountRepository(listOf(account(limits = limits))),
+                        log = compose.log,
+                        drafts = store,
+                    ),
+                savedState = SavedStateHandle(),
             )
         val owner = pickerOwner(pickedUris.orEmpty())
         compose.setContent {
+            backOwner = LocalOnBackPressedDispatcherOwner.current
             WiredTheme {
                 CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
                     ComposeRoute(
@@ -142,9 +154,36 @@ class ComposeRouteTest {
     fun `closes without sending`() {
         show()
         compose.onNodeWithContentDescription("close").performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
         assertEquals(listOf("close"), went)
         assertEquals(emptyList(), drafts)
     }
+
+    @Test
+    fun `closing keeps the draft`() {
+        show()
+        compose.onNode(hasSetTextAction()).performTextInput("hi")
+        compose.onNodeWithContentDescription("close").performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
+        assertEquals(listOf("hi"), keptTexts())
+    }
+
+    @Test
+    fun `system back keeps the draft and closes`() {
+        show()
+        compose.onNode(hasSetTextAction()).performTextInput("hi")
+        compose.waitForIdle()
+        compose.runOnUiThread { checkNotNull(backOwner).onBackPressedDispatcher.onBackPressed() }
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
+        assertEquals(listOf("close"), went)
+        assertEquals(listOf("hi"), keptTexts())
+    }
+
+    /** The texts of the drafts the route's view model has kept. */
+    private fun keptTexts(): List<String> =
+        store.kept.value[key.storageKey]
+            .orEmpty()
+            .map { it.text }
 
     @Test
     fun `discarding an unchecked reply closes without sending`() {

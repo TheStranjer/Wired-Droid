@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.compose
 
+import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -70,10 +71,13 @@ class ComposeViewModelTest {
         account = accountKey,
         replyToId = replyToId,
         quoteId = null,
-        sessions = sessions,
-        accounts = ComposeTestDoubles.FakeAccountRepository(listOfNotNull(stored)),
-        reader = ComposeTestDoubles.FakeMediaReader(),
-        log = diagnostics.log,
+        dependencies =
+            ComposeTestDoubles.dependencies(
+                sessions = sessions,
+                accounts = ComposeTestDoubles.FakeAccountRepository(listOfNotNull(stored)),
+                log = diagnostics.log,
+            ),
+        savedState = SavedStateHandle(),
     )
 
     /** Collects the view model's events as a screen would; the list grows as events arrive. */

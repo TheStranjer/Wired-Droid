@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -346,6 +347,9 @@ class EntriesTest {
         showEntry(Home("a"))
         compose.onNodeWithContentDescription("post").performClick()
         compose.onNodeWithContentDescription("close").performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) {
+            compose.onAllNodesWithText("> new post").fetchSemanticsNodes().isEmpty()
+        }
         compose.onNodeWithText("> new post").assertDoesNotExist()
         compose.onNodeWithText("Hello timeline").assertIsDisplayed()
     }

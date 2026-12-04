@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.compose
 
+import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -69,10 +70,14 @@ class ComposeMediaTest {
                 account = key.storageKey,
                 replyToId = null,
                 quoteId = null,
-                sessions = sessions,
-                accounts = ComposeTestDoubles.FakeAccountRepository(listOf(account(limits = limits))),
-                reader = reader,
-                log = diagnostics.log,
+                dependencies =
+                    ComposeTestDoubles.dependencies(
+                        sessions = sessions,
+                        accounts = ComposeTestDoubles.FakeAccountRepository(listOf(account(limits = limits))),
+                        log = diagnostics.log,
+                        reader = reader,
+                    ),
+                savedState = SavedStateHandle(),
             )
         advanceUntilIdle()
         return viewModel

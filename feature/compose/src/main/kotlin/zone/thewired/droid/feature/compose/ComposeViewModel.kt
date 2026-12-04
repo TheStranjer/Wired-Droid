@@ -3,6 +3,7 @@ package zone.thewired.droid.feature.compose
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.assisted.Assisted
@@ -20,8 +21,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import zone.thewired.droid.core.data.AccountRepository
-import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
@@ -39,6 +38,12 @@ import java.util.UUID
 /** The name this view model writes its log lines under. */
 private const val LOG_TAG = "ComposeViewModel"
 
+/** The name the text is saved under, to survive the process. */
+private const val TEXT_KEY = "text"
+
+/** The name the content warning is saved under, to survive the process. */
+private const val SPOILER_KEY = "spoiler"
+
 /**
  * Holds the draft of one post of one account: its text, content warning and visibility, the post it
  * replies to or quotes, its media and poll, and whether it is being sent. It is built with the account's
@@ -46,7 +51,7 @@ private const val LOG_TAG = "ComposeViewModel"
  * none. Editing the media and the
  * poll is `ComposeViewModel.addMedia` and its siblings, in `ComposeMediaEditing.kt` and
  * `ComposePollEditing.kt`, which keeps this class small, as does `ComposeReplyRecovery.kt` for going on
- * without a reply target; files are read through [reader].
+ * without a reply target and `ComposeDraftSaving.kt` for keeping the draft on the device.
  */
 @HiltViewModel(assistedFactory = ComposeViewModel.Factory::class)
 public class ComposeViewModel
@@ -55,11 +60,12 @@ public class ComposeViewModel
         @Assisted("account") account: String,
         @Assisted("replyToId") private val replyToId: String?,
         @Assisted("quoteId") private val quoteId: String?,
-        sessions: SessionProvider,
-        accounts: AccountRepository,
-        reader: MediaReader,
-        private val log: LogSink,
+        dependencies: ComposeDependencies,
+        savedState: SavedStateHandle,
     ) : ViewModel() {
+        /** Where breadcrumbs go. */
+        private val log: LogSink = dependencies.log
+
         /** Builds a view model for an account and an optional post to reply to or quote; Hilt implements it. */
         @AssistedFactory
         public interface Factory {
@@ -88,34 +94,69 @@ public class ComposeViewModel
          * The key that makes the server create this draft's post once, however often a send is retried. It is
          * replaced only after a failure the server answered, which means it created nothing.
          */
-        private var idempotencyKey: String = UUID.randomUUID().toString()
+        internal var idempotencyKey: String = UUID.randomUUID().toString()
+
+        /** Keeps the draft of this context on the device. */
+        internal val keeper =
+            DraftKeeper(
+                store = dependencies.drafts,
+                account = account,
+                context = draftContext(replyToId = replyToId, quoteId = quoteId),
+                clock = dependencies.clock,
+                log = log,
+            )
+
+        /** The text the composer wrote itself, which alone is not worth keeping. */
+        internal var prefilled = ""
+
+        /** Whether the kept draft was looked up; nothing is saved before, so an early close cannot wipe it. */
+        internal var isRestored = false
+
+        /** Whether a kept draft was put back. */
+        internal var isDraftRestored = false
+
+        /** The recipients of the kept draft, applied once the reply target is known; null without a kept draft. */
+        internal var keptAddressed: List<String>? = null
+
+        /** Whether the text survived the process, so it is newer than the kept draft's. */
+        internal val hasSavedText: Boolean = savedState.get<String>(TEXT_KEY) != null
+
+        /** Whether the content warning survived the process. */
+        internal val hasSavedSpoiler: Boolean = savedState.get<String>(SPOILER_KEY) != null
 
         /** The key of the account that writes, or null when [account] is malformed. */
         private val key: AccountKey? = AccountKey.parse(account)
 
         /** The session of the account, or null when it is gone. */
         private val sessionLookup: Deferred<AccountSession?> =
-            viewModelScope.async { key?.let { sessions.session(it) } }
+            viewModelScope.async { key?.let { dependencies.sessions.session(it) } }
 
         /** The stored account, which knows the server's limits and capabilities, or null when it is gone. */
         private val accountLookup: Deferred<StoredAccount?> =
-            viewModelScope.async { key?.let { wanted -> accounts.accounts.first().firstOrNull { it.key == wanted } } }
+            viewModelScope.async {
+                key?.let { wanted ->
+                    dependencies.accounts.accounts
+                        .first()
+                        .firstOrNull { it.key == wanted }
+                }
+            }
 
         /** Reads and uploads the attached files. */
         internal val uploads: MediaUploads =
             MediaUploads(
                 scope = viewModelScope,
                 state = mutableState,
-                reader = reader,
+                reader = dependencies.reader,
                 session = { sessionLookup.await() },
                 log = log,
             )
 
         /** The post's text as it is typed; the screen's field edits it directly, so no keystroke is lost. */
-        public val textField: TextFieldState = TextFieldState()
+        public val textField: TextFieldState = TextFieldState(initialText = savedState.get<String>(TEXT_KEY).orEmpty())
 
         /** The content warning as it is typed. */
-        public val spoilerField: TextFieldState = TextFieldState()
+        public val spoilerField: TextFieldState =
+            TextFieldState(initialText = savedState.get<String>(SPOILER_KEY).orEmpty())
 
         /** The draft as the screen shows it; its text and warning mirror [textField] and [spoilerField]. */
         public val state: StateFlow<ComposeUiState> = mutableState.asStateFlow()
@@ -126,11 +167,17 @@ public class ComposeViewModel
         init {
             viewModelScope.launch {
                 snapshotFlow { textField.text.toString() }
-                    .collect { typed -> mutableState.update { it.copy(text = typed) } }
+                    .collect { typed ->
+                        savedState[TEXT_KEY] = typed
+                        mutableState.update { it.copy(text = typed) }
+                    }
             }
             viewModelScope.launch {
                 snapshotFlow { spoilerField.text.toString() }
-                    .collect { typed -> mutableState.update { it.copy(spoilerText = typed) } }
+                    .collect { typed ->
+                        savedState[SPOILER_KEY] = typed
+                        mutableState.update { it.copy(spoilerText = typed) }
+                    }
             }
             viewModelScope.launch { prepare() }
         }
@@ -161,6 +208,7 @@ public class ComposeViewModel
                     when (outcome) {
                         is Outcome.Success -> {
                             mutableState.update { it.copy(isSending = false) }
+                            finishDraft()
                             queue(ComposeEvent.Sent(outcome.value))
                         }
 
@@ -199,7 +247,10 @@ public class ComposeViewModel
             viewModelScope.launch { loadReply(postId) }
         }
 
-        /** Applies the server's limits and loads the posts being answered and quoted, when there are any. */
+        /**
+         * Applies the server's limits, puts back the kept draft and loads the posts being answered and quoted,
+         * when there are any.
+         */
         private suspend fun prepare() {
             val stored = accountLookup.await()
             if (stored != null) {
@@ -212,6 +263,7 @@ public class ComposeViewModel
                     )
                 }
             }
+            restoreDraft()
             if (replyToId != null) loadReply(replyToId)
             if (quoteId != null) loadQuote(quoteId)
         }
@@ -228,7 +280,10 @@ public class ComposeViewModel
             when (val outcome = fetchPost(postId)) {
                 is Outcome.Success -> {
                     debug("reply target arrived, addressed outside the text: $isAddressedOutsideText")
-                    mutableState.update { it.replyingTo(outcome.value, stored?.handle, isAddressedOutsideText) }
+                    mutableState.update { draft ->
+                        val replying = draft.replyingTo(outcome.value, stored?.handle, isAddressedOutsideText)
+                        keptAddressed?.let { replying.readdressing(it) } ?: replying
+                    }
                     prefillFields(mutableState.value)
                 }
 
@@ -281,10 +336,17 @@ public class ComposeViewModel
         }
     }
 
-/** Writes the text and warning of [prefilled] into the fields that are still empty. */
-internal fun ComposeViewModel.prefillFields(prefilled: ComposeUiState) {
-    if (textField.text.isEmpty()) textField.setTextAndPlaceCursorAtEnd(prefilled.text)
-    if (spoilerField.text.isEmpty()) spoilerField.setTextAndPlaceCursorAtEnd(prefilled.spoilerText)
+/**
+ * Writes the text and warning of [filled] into the fields that are still empty, then has the state mirror
+ * the fields again: a restored text or warning must not be replaced in the state alone.
+ */
+internal fun ComposeViewModel.prefillFields(filled: ComposeUiState) {
+    if (textField.text.isEmpty()) {
+        prefilled = filled.text
+        textField.setTextAndPlaceCursorAtEnd(filled.text)
+    }
+    if (spoilerField.text.isEmpty()) spoilerField.setTextAndPlaceCursorAtEnd(filled.spoilerText)
+    mutableState.update { it.copy(text = textField.text.toString(), spoilerText = spoilerField.text.toString()) }
 }
 
 /** Drops [handle] from the reply's recipients, or adds it back. */
