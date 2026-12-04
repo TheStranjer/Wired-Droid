@@ -11,9 +11,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.sessionFor
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
-import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.MediaAttachment
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
@@ -71,11 +71,10 @@ public class MediaViewModel
 
         /** The post's media through the account's session; without a session the account counts as signed out. */
         private suspend fun fetch(): MediaUiState {
-            val session = AccountKey.parse(account)?.let { sessions.session(it) }
-            if (session == null) return failed(SessionError.Unauthorized)
-            return when (val outcome = session.timelines.thread(postId)) {
+            val session = sessions.sessionFor(account) ?: return failed(SessionError.Unauthorized)
+            return when (val outcome = session.timelines.post(postId)) {
                 is Outcome.Failure -> failed(outcome.error)
-                is Outcome.Success -> loaded(outcome.value.focus.media)
+                is Outcome.Success -> loaded(outcome.value.media)
             }
         }
 

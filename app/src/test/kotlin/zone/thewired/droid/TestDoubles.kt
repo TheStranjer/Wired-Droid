@@ -218,8 +218,7 @@ internal object TestDoubles {
                 .first()
                 .copy(type = MediaType.Unknown)
         val post = SampleData.post().copy(media = listOf(attachment))
-        val thread = PostThread(ancestors = emptyList(), focus = post, descendants = emptyList())
-        session.timelines.thread = { Outcome.Success(thread) }
+        session.timelines.post = { Outcome.Success(post) }
         val viewModel =
             MediaViewModel(
                 account = owner.storageKey,
