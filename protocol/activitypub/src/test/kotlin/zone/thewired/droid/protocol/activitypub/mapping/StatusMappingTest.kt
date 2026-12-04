@@ -6,6 +6,8 @@ import zone.thewired.droid.core.model.CustomEmoji
 import zone.thewired.droid.core.model.FilterAction
 import zone.thewired.droid.core.model.FilterContext
 import zone.thewired.droid.core.model.Handle
+import zone.thewired.droid.core.model.LinkCard
+import zone.thewired.droid.core.model.LinkCardKind
 import zone.thewired.droid.core.model.MediaAttachment
 import zone.thewired.droid.core.model.MediaType
 import zone.thewired.droid.core.model.Poll
@@ -25,6 +27,7 @@ import zone.thewired.droid.protocol.activitypub.api.entity.TagEntity
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -98,6 +101,17 @@ class StatusMappingTest {
 
     private val gore =
         PostFilter(id = "14", title = "gore", action = FilterAction.Warn, contexts = setOf(FilterContext.Home))
+
+    private val articleCard =
+        LinkCard(
+            url = "https://example.org/article",
+            title = "An article",
+            description = "What it says",
+            imageUrl = "https://files.example.social/cache/preview_cards/images/000/000/001/original/1.png",
+            imageDescription = "A chart",
+            providerName = "Example",
+            kind = LinkCardKind.Link,
+        )
 
     private fun fixture(name: String): StatusEntity =
         ApiJson.decodeFromString<StatusEntity>(Fixtures.read("api/$name.json"))
@@ -403,5 +417,36 @@ class StatusMappingTest {
     fun `a boost carries the filters of the wrapper and of the boosted post once each`() {
         val post = fixture("status-reblog-filtered").toPost(SAMPLE_HOST)
         assertEquals(listOf(spoilers, politics), post.filters)
+    }
+
+    @Test
+    fun `maps the card of a status`() {
+        assertEquals(articleCard, fixture("status-card-mastodon").toPost(host).card)
+    }
+
+    @Test
+    fun `every server family maps the card to the same shape`() {
+        for (name in listOf("status-card-pleroma", "status-card-wired")) {
+            assertEquals(articleCard, fixture(name).toPost(host).card, name)
+        }
+    }
+
+    @Test
+    fun `never keeps a card's markup`() {
+        val expected = articleCard.copy(imageUrl = null, providerName = null, kind = LinkCardKind.Rich)
+        val card = assertNotNull(fixture("status-card-rich").toPost(host).card)
+        assertEquals(expected, card)
+        assertFalse("iframe" in card.toString())
+    }
+
+    @Test
+    fun `a status without a card has none`() {
+        assertNull(fixture("status-plain").toPost(host).card)
+    }
+
+    @Test
+    fun `a boost carries its post's card`() {
+        val boost = status().copy(reblog = fixture("status-card-mastodon"))
+        assertEquals(articleCard, boost.toPost(host).card)
     }
 }

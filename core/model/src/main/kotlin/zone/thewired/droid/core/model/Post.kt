@@ -67,6 +67,8 @@ public data class Post(
     val filters: List<PostFilter> = emptyList(),
     /** Whether the author pinned the post to their profile; only known for the reader's own posts. */
     val isPinned: Boolean = false,
+    /** The preview of the page the post links to, or null when it has none. */
+    val card: LinkCard? = null,
 ) {
     /** A key unique per timeline row, since the same post can appear once on its own and once boosted. */
     val timelineKey: String
