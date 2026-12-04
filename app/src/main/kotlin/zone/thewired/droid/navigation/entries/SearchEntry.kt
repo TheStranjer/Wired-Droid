@@ -25,7 +25,7 @@ internal fun EntryProviderScope<NavKey>.searchEntry(
         val title = stringResource(R.string.search_title)
         SearchRoute(
             account = key.account,
-            navigation = searchNavigation(navigator, key.account),
+            navigation = postNavigation(navigator, key.account),
             modifier = Modifier.semantics { paneTitle = title },
             viewModelFactory = factory,
         )
