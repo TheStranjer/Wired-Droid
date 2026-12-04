@@ -60,7 +60,7 @@ class TimelineInjectionTest {
                 signals = RefreshSignals(log),
                 log = log,
             )
-        assertEquals(TimelineKind.Local, viewModel.kind.value)
+        assertEquals(TimelineKind.Local, viewModel.state.value.kind)
     }
 
     /** What the app module provides and the library modules do not: the protocol registry. */

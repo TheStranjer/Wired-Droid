@@ -47,24 +47,22 @@ public fun TimelineRoute(
     val create = { factory: TimelineViewModel.Factory -> factory.create(account, savedKind) }
     val given = viewModelFactory?.let { viewModel<TimelineViewModel>(factory = it) }
     val viewModel = given ?: hiltViewModel(creationCallback = create)
-    val shownKind by viewModel.kind.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val posts = viewModel.posts.collectAsLazyPagingItems()
-    val newCount by viewModel.newCount.collectAsStateWithLifecycle()
-    val isScrobbleAvailable by viewModel.hasScrobbles.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
     PostEventEffect(events = viewModel.events, navigation = navigation.post, snackbar = snackbar)
     viewModel.RefreshEffects(posts = posts, listState = listState)
-    LaunchedEffect(shownKind) {
-        if (shownKind != savedKind) {
+    LaunchedEffect(state.kind) {
+        if (state.kind != savedKind) {
             listState.scrollToItem(0)
-            savedKind = shownKind
+            savedKind = state.kind
         }
     }
     // A switch is not held back: scrolling to the top waits until the list has been laid out.
-    val isAwaitingPosts = posts.itemCount == 0 && shownKind == savedKind
+    val isAwaitingPosts = posts.itemCount == 0 && state.kind == savedKind
     TimelineScreen(
-        kind = shownKind,
+        state = state,
         posts = posts,
         now = rememberNow(),
         actions =
@@ -78,9 +76,7 @@ public fun TimelineRoute(
             ),
         snackbar = snackbar,
         modifier = modifier,
-        newCount = newCount,
         listState = rememberLaidOutState(listState = listState, isAwaitingPosts = isAwaitingPosts),
-        isScrobbleAvailable = isScrobbleAvailable,
     )
 }
 
