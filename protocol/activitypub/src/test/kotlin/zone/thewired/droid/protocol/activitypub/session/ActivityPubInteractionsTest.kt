@@ -31,6 +31,7 @@ import zone.thewired.droid.protocol.activitypub.mapping.toAuthor
 import zone.thewired.droid.protocol.activitypub.mapping.toPost
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -237,7 +238,7 @@ class ActivityPubInteractionsTest {
         }
 
     @Test
-    fun `quoted by reads the Mastodon path and lists each author once`() =
+    fun `quoted by reads the standard path and lists each author once`() =
         runTest {
             val server = server("/api/v1/statuses/42/quotes", fixture("timeline-home"))
             val outcome = server.interactions(Capability.QuotePosting).quotedBy("42", null)
@@ -248,18 +249,54 @@ class ActivityPubInteractionsTest {
         }
 
     @Test
-    fun `quoted by reads the Pleroma path where posts can be local only`() =
+    fun `quoted by falls back to the extension path when the standard one is missing`() =
         runTest {
             val link = """<https://example.social/x?max_id=5>; rel="next""""
+            val paths = listOf("/api/v1/statuses/42/quotes", "/api/v1/pleroma/statuses/42/quotes")
             val server =
-                server("/api/v1/pleroma/statuses/42/quotes", fixture("timeline-home"), link = link)
-            val interactions = server.interactions(Capability.QuotePosting, Capability.LocalOnlyPosts)
+                MockServer.MockApi(
+                    mapOf(
+                        paths[0] to MockServer.MockAnswer(body = "", status = HttpStatusCode.NotFound),
+                        paths[1] to MockServer.MockAnswer(body = fixture("timeline-home"), link = link),
+                    ),
+                )
+            val interactions = server.interactions(Capability.QuotePosting)
             val outcome = interactions.quotedBy("42", Cursor("max_id=100"))
             val page = (outcome as Outcome.Success).value
             assertEquals(listOf("ada@example.social", "bob@social.example"), handles(page.items))
             assertEquals(Cursor("max_id=5"), page.next)
-            assertEquals("/api/v1/pleroma/statuses/42/quotes", server.path())
-            assertEquals("100", server.parameters()["max_id"])
+            assertEquals(paths, server.requests.map { it.url.encodedPath })
+            assertEquals(listOf("100", "100"), server.requests.map { it.url.parameters["max_id"] })
+        }
+
+    @Test
+    fun `quoted by does not fall back on other failures`() =
+        runTest {
+            val server = server("/api/v1/statuses/42/quotes", "", status = HttpStatusCode.InternalServerError)
+            val outcome = server.interactions(Capability.QuotePosting).quotedBy("42", null)
+            val error = assertIs<SessionError.Server>(assertIs<Outcome.Failure>(outcome).error)
+            assertEquals(500, error.status)
+            assertEquals("/api/v1/statuses/42/quotes", server.path())
+        }
+
+    @Test
+    fun `quoted by reports a missing post when neither path has it`() =
+        runTest {
+            val paths = listOf("/api/v1/statuses/42/quotes", "/api/v1/pleroma/statuses/42/quotes")
+            val missing = MockServer.MockAnswer(body = "", status = HttpStatusCode.NotFound)
+            val server = MockServer.MockApi(paths.associateWith { missing })
+            val outcome = server.interactions(Capability.QuotePosting).quotedBy("42", null)
+            assertEquals(Outcome.Failure(SessionError.NotFound), outcome)
+            assertEquals(paths, server.requests.map { it.url.encodedPath })
+        }
+
+    @Test
+    fun `quoted by does not depend on local-only posts`() =
+        runTest {
+            val server = server("/api/v1/statuses/42/quotes", fixture("timeline-home"))
+            val interactions = server.interactions(Capability.QuotePosting, Capability.LocalOnlyPosts)
+            assertIs<Outcome.Success<*>>(interactions.quotedBy("42", null))
+            assertEquals("/api/v1/statuses/42/quotes", server.path())
         }
 
     @Test

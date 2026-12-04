@@ -115,7 +115,7 @@ internal class ActivityPubPublishing(
     /** The JSON body that creates [draft]. */
     private fun bodyOf(draft: PostDraft): JsonObject {
         val isMarkdownSent = draft.isMarkdown && capabilities.has(Capability.MarkdownPosts)
-        val json = draft.toJson(quoteParameter = capabilities.quoteParameter(), isMarkdownSent = isMarkdownSent)
+        val json = draft.toJson(isMarkdownSent = isMarkdownSent)
         return json.withRecipients(recipientsOf(draft))
     }
 
@@ -174,20 +174,11 @@ internal class ActivityPubPublishing(
 private fun mediaPath(mediaId: String): String = "$LEGACY_MEDIA_PATH/${mediaId.encodeURLPathPart()}"
 
 /**
- * The name the server takes a quoted post's id under: Pleroma-dialect servers (which always have local-only
- * posts) use `quote_id`.
+ * The JSON body that creates the post this draft describes, marking the text as Markdown when [isMarkdownSent].
+ * A quoted post's id goes under both names servers take it by, `quoted_status_id` and `quote_id`; each server
+ * reads the one it knows and drops the other.
  */
-private fun Capabilities.quoteParameter(): String =
-    if (has(Capability.LocalOnlyPosts)) "quote_id" else "quoted_status_id"
-
-/**
- * The JSON body that creates the post this draft describes, naming a quoted post's id [quoteParameter] and
- * marking the text as Markdown when [isMarkdownSent].
- */
-private fun PostDraft.toJson(
-    quoteParameter: String,
-    isMarkdownSent: Boolean,
-): JsonObject =
+private fun PostDraft.toJson(isMarkdownSent: Boolean): JsonObject =
     buildJsonObject {
         put(key = "status", value = text)
         put(key = "visibility", value = visibility.toWire())
@@ -198,7 +189,10 @@ private fun PostDraft.toJson(
             put(key = "media_ids", element = buildJsonArray { mediaIds.forEach { add(JsonPrimitive(it)) } })
         }
         replyToId?.let { put(key = "in_reply_to_id", value = it) }
-        quoteId?.let { put(key = quoteParameter, value = it) }
+        quoteId?.let { id ->
+            put(key = "quoted_status_id", value = id)
+            put(key = "quote_id", value = id)
+        }
         poll?.let { draft ->
             put(
                 key = "poll",

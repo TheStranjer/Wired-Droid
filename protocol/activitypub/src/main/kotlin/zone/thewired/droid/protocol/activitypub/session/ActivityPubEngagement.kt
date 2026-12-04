@@ -50,8 +50,8 @@ internal class ActivityPubEngagement(
     /**
      * One page of the authors of the posts quoting the post [postId], from [cursor], each author once.
      *
-     * Pleroma-dialect servers (which always have local-only posts, the same test `quoteParameter()` makes when
-     * publishing) list quotes under their extension path.
+     * The standard path is read first; servers that list quotes only under their extension path answer it 404,
+     * and the extension path is read instead.
      */
     suspend fun quotedBy(
         postId: String,
@@ -60,7 +60,17 @@ internal class ActivityPubEngagement(
         if (!capabilities.has(Capability.QuotePosting)) {
             return Outcome.Failure(SessionError.Unsupported(capability = Capability.QuotePosting))
         }
-        val base = if (capabilities.has(Capability.LocalOnlyPosts)) PLEROMA_STATUS_PATH else MASTODON_STATUS_PATH
+        val standard = quotes(base = MASTODON_STATUS_PATH, postId = postId, cursor = cursor)
+        val isMissing = standard is Outcome.Failure && standard.error == SessionError.NotFound
+        return if (isMissing) quotes(base = PLEROMA_STATUS_PATH, postId = postId, cursor = cursor) else standard
+    }
+
+    /** One page of the authors quoting the post [postId] from the status path [base], each author once. */
+    private suspend fun quotes(
+        base: String,
+        postId: String,
+        cursor: Cursor?,
+    ): Outcome<Page<Author>> {
         val path = "$base${postId.encodeURLPathPart()}/quotes"
         val localHost = account.server.host
         return api.get<List<StatusEntity>>(path = path, query = pageQuery(cursor)).map { response ->
