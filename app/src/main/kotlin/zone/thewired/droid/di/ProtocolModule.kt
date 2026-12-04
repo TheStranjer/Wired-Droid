@@ -15,6 +15,9 @@ import zone.thewired.droid.core.protocol.ProtocolAdapter
 import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.protocol.activitypub.ActivityPubAdapter
 import javax.inject.Singleton
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.toJavaDuration
 
 /**
  * Registers every protocol the app is built with (decision 3). Adding a
@@ -23,10 +26,29 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object ProtocolModule {
-    /** The one OkHttp client the API and images share; debug builds resolve `*.test` through [DevServerDns]. */
+    /** How long to wait for a connection to a server. */
+    private val CONNECT_TIMEOUT: Duration = 15.seconds
+
+    /** How long a server may stay silent while answering; a slow page of posts still arrives. */
+    private val READ_TIMEOUT: Duration = 60.seconds
+
+    /** How long a server may stall an upload while it takes the bytes; media uploads are slow on mobile links. */
+    private val WRITE_TIMEOUT: Duration = 120.seconds
+
+    /**
+     * The one OkHttp client the API and images share, with timeouts that suit a slow mobile link; debug builds
+     * resolve `*.test` through [DevServerDns].
+     */
     @Provides
     @Singleton
-    fun okHttpClient(): OkHttpClient = OkHttpClient.Builder().dns(DevServerDns(BuildConfig.DEV_SERVER_ADDRESS)).build()
+    fun okHttpClient(): OkHttpClient =
+        OkHttpClient
+            .Builder()
+            .dns(DevServerDns(BuildConfig.DEV_SERVER_ADDRESS))
+            .connectTimeout(CONNECT_TIMEOUT.toJavaDuration())
+            .readTimeout(READ_TIMEOUT.toJavaDuration())
+            .writeTimeout(WRITE_TIMEOUT.toJavaDuration())
+            .build()
 
     /**
      * The one HTTP client every protocol shares, with WebSockets for live streams. It runs on the shared
