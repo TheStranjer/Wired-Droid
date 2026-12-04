@@ -13,11 +13,14 @@ import androidx.compose.ui.test.performFirstLinkClick
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -25,6 +28,7 @@ import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.core.ui.post.PostNavigation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -43,15 +47,21 @@ class ProfileRouteTest {
 
     private val navigation =
         ProfileNavigation(
-            onOpenThread = { went += "thread $it" },
-            onOpenProfile = { went += "profile $it" },
-            onOpenMedia = { postId, index -> went += "media $postId $index" },
-            onCompose = { went += "compose ${it ?: "new"}" },
-            onQuote = { went += "quote $it" },
-            onOpenEngagement = { postId, kind -> went += "engagement $postId $kind" },
-            onOpenHashtag = { went += "hashtag $it" },
+            post =
+                PostNavigation(
+                    onOpenThread = { went += "thread $it" },
+                    onOpenProfile = { went += "profile $it" },
+                    onOpenMedia = { postId, index -> went += "media $postId $index" },
+                    onReply = { went += "reply $it" },
+                    onQuote = { went += "quote $it" },
+                    onOpenEngagement = { postId, kind -> went += "engagement $postId $kind" },
+                    onOpenHashtag = { went += "hashtag $it" },
+                ),
             onEditProfile = { went += "edit" },
         )
+
+    private fun newStore() =
+        PostStore(sessions = SessionProvider { session }, scope = CoroutineScope(SupervisorJob()), log = compose.log)
 
     private fun show(
         posts: List<Post> = listOf(ProfileFixtures.post("1")),
@@ -68,6 +78,7 @@ class ProfileRouteTest {
                 account = key.storageKey,
                 accountId = accountId,
                 sessions = SessionProvider { session },
+                store = newStore(),
                 log = compose.log,
             )
         val uriHandler =
@@ -114,7 +125,7 @@ class ProfileRouteTest {
         session.profiles.setFollowing = { _, _ -> Outcome.Failure(SessionError.NotFound) }
         show()
         compose.onNodeWithContentDescription("follow").performClick()
-        compose.waitUntilAtLeastOneExists(hasText("that did not work"), timeoutMillis = WAIT_MILLIS)
+        compose.waitUntilAtLeastOneExists(hasText("that did not work: not found"), timeoutMillis = WAIT_MILLIS)
         compose.onNodeWithContentDescription("follow").assertIsDisplayed()
     }
 
@@ -127,6 +138,7 @@ class ProfileRouteTest {
                 account = key.storageKey,
                 accountId = "7",
                 sessions = SessionProvider { session },
+                store = newStore(),
                 log = compose.log,
             )
         compose.setContent {
@@ -160,7 +172,7 @@ class ProfileRouteTest {
         show()
         compose.onNodeWithContentDescription("reply 1").performClick()
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
-        assertEquals(listOf("compose 1"), went)
+        assertEquals(listOf("reply 1"), went)
     }
 
     @Test
@@ -201,7 +213,7 @@ class ProfileRouteTest {
     fun `says so when nothing can open a web address`() {
         show(note = """<p>See <a href="https://x.example/p">page</a></p>""", isUriOpenable = false, awaitedText = "See")
         compose.onNodeWithText("See", substring = true, useUnmergedTree = true).performFirstLinkClick()
-        compose.waitUntilAtLeastOneExists(hasText("that did not work"), timeoutMillis = WAIT_MILLIS)
+        compose.waitUntilAtLeastOneExists(hasText("nothing here can open that address"), timeoutMillis = WAIT_MILLIS)
         assertEquals(emptyList(), opened)
     }
 
@@ -231,6 +243,7 @@ class ProfileRouteTest {
                 account = key.storageKey,
                 accountId = "7",
                 sessions = SessionProvider { session },
+                store = newStore(),
                 log = compose.log,
             )
         compose.setContent {

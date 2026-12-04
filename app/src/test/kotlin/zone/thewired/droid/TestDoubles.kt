@@ -407,6 +407,7 @@ internal object TestDoubles {
                 account = owner.storageKey,
                 accountId = accountId,
                 sessions = SessionProvider { session },
+                store = storeOf(session),
                 log = LogSink { _, _, _ -> },
             )
         session.profiles.editableProfile = { Outcome.Success(EditableProfile("Lain", "About me", emptyList())) }

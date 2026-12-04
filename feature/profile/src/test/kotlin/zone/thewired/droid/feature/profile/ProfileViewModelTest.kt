@@ -15,9 +15,10 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.interactions.PostChange
+import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.paging.SessionErrorException
 import zone.thewired.droid.core.logging.LogSink
-import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Relationship
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -27,6 +28,7 @@ import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.core.ui.post.PostAction
+import zone.thewired.droid.core.ui.post.PostNavigationEvent
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -62,16 +64,17 @@ class ProfileViewModelTest {
 
     private fun page(vararg posts: Post): Outcome<Page<Post>> = Outcome.Success(Page(posts.toList(), null, null))
 
-    private fun newViewModel(
+    private fun TestScope.newViewModel(
         accountId: String = "7",
         sessions: SessionProvider = SessionProvider { session },
         account: String = key.storageKey,
         log: LogSink = diagnostics.log,
-    ) = ProfileViewModel(account = account, accountId = accountId, sessions = sessions, log = log)
+        store: PostStore = PostStore(sessions = sessions, scope = backgroundScope, log = log),
+    ) = ProfileViewModel(account = account, accountId = accountId, sessions = sessions, store = store, log = log)
 
     /** Collects the view model's events as a screen would; the list grows as events arrive. */
-    private fun TestScope.collectEvents(viewModel: ProfileViewModel): List<ProfileEvent> {
-        val events = mutableListOf<ProfileEvent>()
+    private fun TestScope.collectEvents(viewModel: ProfileViewModel): List<PostNavigationEvent> {
+        val events = mutableListOf<PostNavigationEvent>()
         backgroundScope.launch { viewModel.events.collect { events += it } }
         runCurrent()
         return events
@@ -209,7 +212,8 @@ class ProfileViewModelTest {
             viewModel.toggleFollow()
             runCurrent()
             assertEquals(loaded(), viewModel.header.value)
-            assertEquals(listOf<ProfileEvent>(ProfileEvent.ShowError(SessionError.RateLimited(5L))), events)
+            val error = PostNavigationEvent.ShowError(SessionError.RateLimited(5L))
+            assertEquals(listOf<PostNavigationEvent>(error), events)
         }
 
     @Test
@@ -315,7 +319,7 @@ class ProfileViewModelTest {
                 Outcome.Success(first.copy(isFavourited = favourite, favouritesCount = 9))
             }
             val viewModel = newViewModel()
-            runCurrent()
+            viewModel.posts.asSnapshot()
             viewModel.onPostAction(first, PostAction.ToggleFavourite)
             runCurrent()
             val shown = viewModel.posts.asSnapshot()
@@ -325,27 +329,53 @@ class ProfileViewModelTest {
         }
 
     @Test
-    fun `boosts and bookmarks through the interactions`() =
+    fun `a fresh page replaces a settled change`() =
         runTest(dispatcher) {
-            session.interactions.setBoost = { _, boost -> Outcome.Success(first.copy(isBoosted = boost)) }
-            session.interactions.setBookmark = { _, bookmark -> Outcome.Success(first.copy(isBookmarked = bookmark)) }
-            val viewModel = newViewModel()
+            session.interactions.setFavourite = { _, favourite ->
+                Outcome.Success(first.copy(isFavourited = favourite, favouritesCount = 9))
+            }
+            val store =
+                PostStore(sessions = SessionProvider { session }, scope = backgroundScope, log = diagnostics.log)
+            val viewModel = newViewModel(store = store)
             runCurrent()
-            viewModel.onPostAction(first, PostAction.ToggleBoost)
-            viewModel.onPostAction(second, PostAction.ToggleBookmark)
+            viewModel.onPostAction(first, PostAction.ToggleFavourite)
             runCurrent()
-            assertEquals(listOf("setBoost 1 true", "setBookmark 2 true"), session.interactions.calls)
+            assertEquals(9, store.apply(account = key, post = first).favouritesCount)
+            session.profiles.posts = { _, _ -> page(first.copy(favouritesCount = 42), second) }
+            val reopened = newViewModel(store = store)
+            assertEquals(
+                42,
+                reopened.posts
+                    .asSnapshot()
+                    .first()
+                    .favouritesCount,
+            )
         }
 
     @Test
-    fun `reacts to a post through the interactions`() =
+    fun `shows a change made on another screen`() =
         runTest(dispatcher) {
-            session.interactions.setReaction = { _, _, _ -> Outcome.Success(first) }
-            val viewModel = newViewModel()
+            session.interactions.setFavourite = { _, favourite ->
+                Outcome.Success(first.copy(isFavourited = favourite))
+            }
+            val store =
+                PostStore(sessions = SessionProvider { session }, scope = backgroundScope, log = diagnostics.log)
+            val viewModel = newViewModel(store = store)
+            assertFalse(
+                viewModel.posts
+                    .asSnapshot()
+                    .first()
+                    .isFavourited,
+            )
+            val change = store.toggleFavourite(key, first)
+            assertEquals(PostChange.Applied(first.copy(isFavourited = true)), change)
             runCurrent()
-            viewModel.onPostAction(first, PostAction.ToggleReaction("👍", null))
-            runCurrent()
-            assertEquals(listOf("setReaction 1 👍 true"), session.interactions.calls)
+            assertTrue(
+                viewModel.posts
+                    .asSnapshot()
+                    .first()
+                    .isFavourited,
+            )
         }
 
     @Test
@@ -356,61 +386,7 @@ class ProfileViewModelTest {
             val events = collectEvents(viewModel)
             viewModel.onPostAction(first, PostAction.ToggleFavourite)
             runCurrent()
-            assertEquals(listOf<ProfileEvent>(ProfileEvent.ShowError(SessionError.NotFound)), events)
-        }
-
-    @Test
-    fun `reports a toggle without a session as unauthorized`() =
-        runTest(dispatcher) {
-            val viewModel = newViewModel(sessions = SessionProvider { null })
-            val events = collectEvents(viewModel)
-            viewModel.onPostAction(first, PostAction.ToggleBoost)
-            runCurrent()
-            assertEquals(listOf<ProfileEvent>(ProfileEvent.ShowError(SessionError.Unauthorized)), events)
-        }
-
-    @Test
-    fun `replaces the poll after a vote`() =
-        runTest(dispatcher) {
-            val voted = checkNotNull(first.poll).copy(hasVoted = true, ownVotes = listOf(1), votesCount = 4)
-            session.publishing.vote = { _, _ -> Outcome.Success(voted) }
-            val viewModel = newViewModel()
-            viewModel.onPostAction(first, PostAction.Vote(choices = listOf(1)))
-            runCurrent()
-            assertEquals(listOf(voted, second.poll), viewModel.posts.asSnapshot().map { it.poll })
-            assertEquals(listOf("vote poll-1 [1]"), session.publishing.calls)
-        }
-
-    @Test
-    fun `reports a failed vote`() =
-        runTest(dispatcher) {
-            session.publishing.vote = { _, _ -> Outcome.Failure(SessionError.NotFound) }
-            val viewModel = newViewModel()
-            val events = collectEvents(viewModel)
-            viewModel.onPostAction(first, PostAction.Vote(choices = listOf(0)))
-            runCurrent()
-            assertEquals(listOf<ProfileEvent>(ProfileEvent.ShowError(SessionError.NotFound)), events)
-        }
-
-    @Test
-    fun `reports a vote without a session as unauthorized`() =
-        runTest(dispatcher) {
-            val viewModel = newViewModel(sessions = SessionProvider { null })
-            val events = collectEvents(viewModel)
-            viewModel.onPostAction(first, PostAction.Vote(choices = listOf(0)))
-            runCurrent()
-            assertEquals(listOf<ProfileEvent>(ProfileEvent.ShowError(SessionError.Unauthorized)), events)
-        }
-
-    @Test
-    fun `ignores a vote on a post without a poll`() =
-        runTest(dispatcher) {
-            val viewModel = newViewModel()
-            val events = collectEvents(viewModel)
-            viewModel.onPostAction(first.copy(poll = null), PostAction.Vote(choices = listOf(0)))
-            runCurrent()
-            assertEquals(emptyList(), events)
-            assertEquals(emptyList(), session.publishing.calls)
+            assertEquals(listOf<PostNavigationEvent>(PostNavigationEvent.ShowError(SessionError.NotFound)), events)
         }
 
     @Test
@@ -426,23 +402,13 @@ class ProfileViewModelTest {
             runCurrent()
             assertEquals(
                 listOf(
-                    ProfileEvent.OpenThread("1"),
-                    ProfileEvent.OpenProfile(first.author.id),
-                    ProfileEvent.Reply("2"),
-                    ProfileEvent.Quote("2"),
-                    ProfileEvent.OpenMedia("2", 1),
+                    PostNavigationEvent.OpenThread("1"),
+                    PostNavigationEvent.OpenProfile(first.author.id),
+                    PostNavigationEvent.Reply("2"),
+                    PostNavigationEvent.Quote("2"),
+                    PostNavigationEvent.OpenMedia("2", 1),
                 ),
                 events,
             )
-        }
-
-    @Test
-    fun `turns a request for who engaged into an event`() =
-        runTest(dispatcher) {
-            val viewModel = newViewModel()
-            val events = collectEvents(viewModel)
-            viewModel.onPostAction(second, PostAction.OpenEngagement(EngagementKind.Boosts))
-            runCurrent()
-            assertEquals(listOf<ProfileEvent>(ProfileEvent.OpenEngagement("2", EngagementKind.Boosts)), events)
         }
 }
