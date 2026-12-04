@@ -66,6 +66,7 @@ private fun TimelineKind.path(): String =
         TimelineKind.Local, TimelineKind.Federated -> PUBLIC_PATH
         TimelineKind.Bookmarks -> "/api/v1/bookmarks"
         is TimelineKind.Hashtag -> "/api/v1/timelines/tag/${name.encodeURLPathPart()}"
+        is TimelineKind.List -> "/api/v1/timelines/list/${id.encodeURLPathPart()}"
     }
 
 /** The query parameters that select this kind of timeline, before any cursor. */
