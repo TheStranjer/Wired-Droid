@@ -47,7 +47,7 @@ private const val UPDATE_PATH = "/api/v1/accounts/update_credentials"
 /** The status an unreadable update answer is reported with; updates answer 200. */
 private const val UPDATE_STATUS = 200
 
-/** Profiles and following through the Mastodon client API. */
+/** Profiles, following, muting and blocking through the Mastodon client API. */
 internal class ActivityPubProfiles(
     /** The client every call goes through. */
     private val api: ApiClient,
@@ -84,23 +84,22 @@ internal class ActivityPubProfiles(
     override suspend fun followers(
         accountId: String,
         cursor: Cursor?,
-    ): Outcome<Page<Author>> = accountList(accountId = accountId, segment = "followers", cursor = cursor)
+    ): Outcome<Page<Author>> =
+        api.accountList(
+            path = "$ACCOUNTS_PATH/${accountId.encodeURLPathPart()}/followers",
+            cursor = cursor,
+            localHost = localHost,
+        )
 
     override suspend fun following(
         accountId: String,
         cursor: Cursor?,
-    ): Outcome<Page<Author>> = accountList(accountId = accountId, segment = "following", cursor = cursor)
-
-    /** One page of the account list at [segment] (`followers` or `following`) of the account [accountId]. */
-    private suspend fun accountList(
-        accountId: String,
-        segment: String,
-        cursor: Cursor?,
-    ): Outcome<Page<Author>> {
-        val path = "$ACCOUNTS_PATH/${accountId.encodeURLPathPart()}/$segment"
-        val query = pageQuery(cursor)
-        return api.get<List<AccountEntity>>(path = path, query = query).map { it.toAuthorPage(localHost) }
-    }
+    ): Outcome<Page<Author>> =
+        api.accountList(
+            path = "$ACCOUNTS_PATH/${accountId.encodeURLPathPart()}/following",
+            cursor = cursor,
+            localHost = localHost,
+        )
 
     override suspend fun relationship(accountId: String): Outcome<Relationship> =
         when (
@@ -126,13 +125,35 @@ internal class ActivityPubProfiles(
     override suspend fun setFollowing(
         accountId: String,
         follow: Boolean,
-    ): Outcome<Relationship> {
-        val action = if (follow) "follow" else "unfollow"
-        return api
+    ): Outcome<Relationship> = relate(accountId = accountId, action = if (follow) "follow" else "unfollow")
+
+    override suspend fun setMuting(
+        accountId: String,
+        mute: Boolean,
+    ): Outcome<Relationship> = relate(accountId = accountId, action = if (mute) "mute" else "unmute")
+
+    override suspend fun setBlocking(
+        accountId: String,
+        block: Boolean,
+    ): Outcome<Relationship> = relate(accountId = accountId, action = if (block) "block" else "unblock")
+
+    /** Posts the relationship [action] (`follow`, `mute`, `unblock`, ...) to the account [accountId]. */
+    private suspend fun relate(
+        accountId: String,
+        action: String,
+    ): Outcome<Relationship> =
+        api
             .post<RelationshipEntity>(path = "$ACCOUNTS_PATH/${accountId.encodeURLPathPart()}/$action")
             .map { it.body.toRelationship() }
-    }
 }
+
+/** One page of the account list at [path] (an account's followers or following), starting at [cursor]. */
+private suspend fun ApiClient.accountList(
+    path: String,
+    cursor: Cursor?,
+    localHost: String,
+): Outcome<Page<Author>> =
+    get<List<AccountEntity>>(path = path, query = pageQuery(cursor)).map { it.toAuthorPage(localHost) }
 
 /** The account's profile as its owner typed it: plain-text bio and fields, empty when the server sent no source. */
 private fun AccountEntity.toEditableProfile(): EditableProfile =

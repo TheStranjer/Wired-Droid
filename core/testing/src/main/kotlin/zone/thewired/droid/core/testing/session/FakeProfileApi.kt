@@ -41,6 +41,12 @@ public class FakeProfileApi : ProfileApi {
     /** The answer to [setFollowing]. */
     public var setFollowing: suspend (String, Boolean) -> Outcome<Relationship> = { _, _ -> UNSUPPORTED }
 
+    /** The answer to [setMuting]. */
+    public var setMuting: suspend (String, Boolean) -> Outcome<Relationship> = { _, _ -> UNSUPPORTED }
+
+    /** The answer to [setBlocking]. */
+    public var setBlocking: suspend (String, Boolean) -> Outcome<Relationship> = { _, _ -> UNSUPPORTED }
+
     /** The answer to [editableProfile]. */
     public var editableProfile: suspend () -> Outcome<EditableProfile> = { UNSUPPORTED }
 
@@ -99,5 +105,21 @@ public class FakeProfileApi : ProfileApi {
     ): Outcome<Relationship> {
         calls += "setFollowing $accountId $follow"
         return setFollowing.invoke(accountId, follow)
+    }
+
+    override suspend fun setMuting(
+        accountId: String,
+        mute: Boolean,
+    ): Outcome<Relationship> {
+        calls += "setMuting $accountId $mute"
+        return setMuting.invoke(accountId, mute)
+    }
+
+    override suspend fun setBlocking(
+        accountId: String,
+        block: Boolean,
+    ): Outcome<Relationship> {
+        calls += "setBlocking $accountId $block"
+        return setBlocking.invoke(accountId, block)
     }
 }
