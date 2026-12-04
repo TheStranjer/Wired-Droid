@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.StreamEvent
 
 /** How long the connection of an account stays open after its last collector left, in milliseconds. */
@@ -27,18 +28,33 @@ public class StreamHub(
     /** Guards [shared]. */
     private val lock = Mutex()
 
-    /** The shared flow of each account that was asked for. */
-    private val shared = mutableMapOf<AccountKey, Flow<StreamEvent>>()
+    /** The shared flow of each account that was asked for, with the session it streams from. */
+    private val shared = mutableMapOf<AccountKey, Pair<AccountSession, Flow<StreamEvent>>>()
 
     /**
      * The live updates of [account], shared with every other collector of the same account; empty when
-     * the account has no session. Updates that arrive while nobody collects are dropped.
+     * the account has no session. Updates that arrive while nobody collects are dropped. A collector
+     * that arrives after the account's session was reopened, for example with a new token, gets a
+     * connection of the new session.
      */
     public fun events(account: AccountKey): Flow<StreamEvent> =
-        flow { emitAll(lock.withLock { shared.getOrPut(account) { share(account) } }) }
+        flow {
+            // One line on purpose: a shared flow never completes, so a closing line after emitAll would never run.
+            sessions.session(account)?.let { session -> emitAll(lock.withLock { sharedFor(account, session) }) }
+        }
 
-    /** A new shared flow of the live updates of [account]. */
-    private fun share(account: AccountKey): Flow<StreamEvent> =
-        flow { sessions.session(account)?.let { emitAll(it.streaming.events()) } }
+    /** The shared flow of [account] while it still streams from [session], else a new one from [session]. */
+    private fun sharedFor(
+        account: AccountKey,
+        session: AccountSession,
+    ): Flow<StreamEvent> {
+        val kept = shared[account]?.takeIf { it.first === session }?.second
+        return kept ?: share(session).also { shared[account] = session to it }
+    }
+
+    /** A new shared flow of the live updates of [session]. */
+    private fun share(session: AccountSession): Flow<StreamEvent> =
+        session.streaming
+            .events()
             .shareIn(scope, SharingStarted.WhileSubscribed(stopTimeoutMillis = STOP_TIMEOUT_MILLIS), replay = 0)
 }

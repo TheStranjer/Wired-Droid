@@ -78,6 +78,35 @@ class DefaultSessionProviderTest {
         }
 
     @Test
+    fun `reopens the session when the token changes`() =
+        runTest {
+            accounts.add(alice, "token-a")
+            tokens.save(alice.key, "token-a")
+            val first = provider.session(alice.key)
+            tokens.save(alice.key, "token-b")
+            val second = provider.session(alice.key)
+            assertNotSame(first, second)
+            assertEquals(2, adapter.opened)
+            assertEquals("token-b", adapter.lastToken)
+            assertSame(second, provider.session(alice.key))
+            assertEquals(2, adapter.opened)
+        }
+
+    @Test
+    fun `forgets the kept session when the token is deleted`() =
+        runTest {
+            accounts.add(alice, "token-a")
+            tokens.save(alice.key, "token-a")
+            val first = provider.session(alice.key)
+            tokens.delete(alice.key)
+            assertNull(provider.session(alice.key))
+            tokens.save(alice.key, "token-a")
+            val reopened = provider.session(alice.key)
+            assertNotSame(first, reopened)
+            assertEquals(2, adapter.opened)
+        }
+
+    @Test
     fun `drops the session of a removed account`() =
         runTest {
             accounts.add(alice, "token-a")
