@@ -8,11 +8,18 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.core.testing.SampleData
@@ -22,6 +29,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 @Config(application = HiltTestApplication::class)
@@ -36,11 +44,21 @@ class ProfileInjectionTest {
     lateinit var log: LogSink
 
     @Inject
+    lateinit var store: PostStore
+
+    @Inject
     lateinit var reader: ImageReader
 
     @Before
     fun setUp() {
+        // The loads stay queued, so each view model is still loading when the test looks.
+        Dispatchers.setMain(StandardTestDispatcher())
         hilt.inject()
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
     }
 
     @Test
@@ -50,6 +68,7 @@ class ProfileInjectionTest {
                 account = SampleData.accountKey().storageKey,
                 accountId = "7",
                 sessions = sessions,
+                store = store,
                 log = log,
             )
         assertNotNull(viewModel.header.value)

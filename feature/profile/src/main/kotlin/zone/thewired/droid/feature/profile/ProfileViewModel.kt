@@ -17,18 +17,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
-import zone.thewired.droid.core.data.interactions.PostInteractions
+import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.paging.sessionPager
+import zone.thewired.droid.core.data.sessionFor
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
-import zone.thewired.droid.core.model.Poll
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Cursor
@@ -37,6 +35,9 @@ import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.valueOrNull
 import zone.thewired.droid.core.ui.post.PostAction
+import zone.thewired.droid.core.ui.post.PostFeed
+import zone.thewired.droid.core.ui.post.PostNavigationEvent
+import zone.thewired.droid.core.ui.post.toNavigationEvent
 import zone.thewired.droid.core.ui.richtext.RichLink
 
 /** The name this view model writes its log lines under. */
@@ -45,15 +46,6 @@ private const val LOG_TAG = "ProfileViewModel"
 /** Writes one step of this view model to the log. */
 internal fun LogSink.debug(message: String) {
     log(level = LogLevel.Debug, tag = LOG_TAG, message = message)
-}
-
-/** [this] post with the local changes of [interactions] and the poll of [polls] laid over it. */
-internal fun Post.overlaid(
-    interactions: PostInteractions?,
-    polls: Map<String, Poll>,
-): Post {
-    val applied = interactions?.apply(this) ?: this
-    return applied.copy(poll = polls[id] ?: applied.poll)
 }
 
 /** The log line that says what a page request gave. */
@@ -71,9 +63,9 @@ internal fun pageNote(outcome: Outcome<Page<*>>): String =
 
 /**
  * Holds the profile of one account as another account sees it: the profile and its relationship, the
- * account's posts, and the local changes laid over them (optimistic favourites, boosts and bookmarks,
- * voted polls). It is built with the `storageKey` of the account that looks and the id of the account
- * that is looked at.
+ * account's posts, and the local changes laid over them (optimistic favourites, boosts, bookmarks and
+ * reactions, and voted polls), which every screen of the account shares. It is built with the
+ * `storageKey` of the account that looks and the id of the account that is looked at.
  */
 @HiltViewModel(assistedFactory = ProfileViewModel.Factory::class)
 public class ProfileViewModel
@@ -82,6 +74,7 @@ public class ProfileViewModel
         @Assisted("account") account: String,
         @Assisted("accountId") private val accountId: String,
         sessions: SessionProvider,
+        store: PostStore,
         /** Where the view model writes what it is doing, for failure reports. */
         private val log: LogSink,
     ) : ViewModel() {
@@ -95,8 +88,11 @@ public class ProfileViewModel
             ): ProfileViewModel
         }
 
+        /** The key of the account that looks, or null when [account] does not parse. */
+        private val accountKey: AccountKey? = AccountKey.parse(account)
+
         /** Whether the profile belongs to the account that looks at it. */
-        private val isSelf: Boolean = AccountKey.parse(account)?.userId == accountId
+        private val isSelf: Boolean = accountKey?.userId == accountId
 
         /** Whether the screen has been on show before. */
         private var isShownBefore: Boolean = false
@@ -104,39 +100,38 @@ public class ProfileViewModel
         /** The top of the screen as it changes. */
         private val headerState = MutableStateFlow<ProfileHeaderState>(ProfileHeaderState.Loading)
 
-        /** The polls the account voted in during this session, by the id of the post that carries them. */
-        private val pollOverrides = MutableStateFlow<Map<String, Poll>>(emptyMap())
-
         /** Where events wait until the screen collects them. */
-        private val eventChannel = Channel<ProfileEvent>(Channel.BUFFERED)
+        private val eventChannel = Channel<PostNavigationEvent>(Channel.BUFFERED)
 
         /** The session of the account, or null when it is gone. */
-        private val sessionLookup: Deferred<AccountSession?> =
-            viewModelScope.async { AccountKey.parse(account)?.let { sessions.session(it) } }
+        private val sessionLookup: Deferred<AccountSession?> = viewModelScope.async { sessions.sessionFor(account) }
 
-        /** The optimistic interactions, created once the session is known. */
-        private val interactions: Deferred<PostInteractions?> =
-            viewModelScope.async { sessionLookup.await()?.let { PostInteractions(it.interactions, viewModelScope) } }
+        /** What the reader's taps on the account's posts do. */
+        private val feed =
+            PostFeed(
+                account = accountKey,
+                store = store,
+                session = { sessionLookup.await() },
+                scope = viewModelScope,
+                log = log,
+                send = { eventChannel.trySend(it) },
+            )
 
         /** The profile, loading, loaded or failed. */
         public val header: StateFlow<ProfileHeaderState> = headerState.asStateFlow()
 
         /** What the screen should do once, such as opening a thread; each event arrives once. */
-        public val events: Flow<ProfileEvent> = eventChannel.receiveAsFlow()
+        public val events: Flow<PostNavigationEvent> = eventChannel.receiveAsFlow()
 
         /** The posts of the account, with the local changes applied. */
         public val posts: Flow<PagingData<Post>> =
             combine(
                 sessionPager { cursor -> loadPosts(cursor) }.flow.cachedIn(viewModelScope),
-                interactionOverrides(),
-                pollOverrides,
-            ) { data, _, polls -> data.map { post -> post.overlaid(interactions.await(), polls) } }
+                feed.overrides,
+            ) { data, _ -> data.map(feed::overlay) }
 
         init {
             reload()
-            viewModelScope.launch {
-                interactions.await()?.run { errors.collect { send(ProfileEvent.ShowError(it)) } }
-            }
         }
 
         /** Loads the profile and its relationship again. */
@@ -173,14 +168,9 @@ public class ProfileViewModel
                 headerState.update { it.finishedFollow(updated = outcome.valueOrNull()) }
                 if (outcome is Outcome.Failure) {
                     log.debug("follow change failed: ${outcome.error}")
-                    send(ProfileEvent.ShowError(outcome.error))
+                    eventChannel.trySend(PostNavigationEvent.ShowError(outcome.error))
                 }
             }
-        }
-
-        /** Asks the screen to open the editor of the account's own profile. */
-        public fun onEditProfile() {
-            send(ProfileEvent.EditProfile)
         }
 
         /**
@@ -194,54 +184,19 @@ public class ProfileViewModel
             isShownBefore = true
         }
 
-        /** Does what [action] asks on [post]: toggles and votes change it, the rest becomes an event. */
+        /** Does what [action] asks on [post]. */
         public fun onPostAction(
             post: Post,
             action: PostAction,
         ) {
-            when (action) {
-                PostAction.ToggleBoost -> {
-                    withInteractions { it.toggleBoost(post) }
-                }
-
-                PostAction.ToggleFavourite -> {
-                    withInteractions { it.toggleFavourite(post) }
-                }
-
-                PostAction.ToggleBookmark -> {
-                    withInteractions { it.toggleBookmark(post) }
-                }
-
-                is PostAction.ToggleReaction -> {
-                    withInteractions {
-                        it.toggleReaction(post = post, emoji = action.emoji, url = action.url)
-                    }
-                }
-
-                is PostAction.Vote -> {
-                    vote(post, action.choices)
-                }
-
-                is PostAction.OpenLink -> {
-                    viewModelScope.launch {
-                        send(
-                            action.link.toEvent(search = sessionLookup.await()?.search, log = log),
-                        )
-                    }
-                }
-
-                PostAction.OpenThread, is PostAction.OpenQuoted, is PostAction.OpenAuthor, PostAction.Reply,
-                PostAction.Quote, is PostAction.OpenEngagement,
-                is PostAction.OpenMedia,
-                -> {
-                    action.toNavigationEvent(post)?.let(::send)
-                }
-            }
+            feed.onPostAction(post = post, action = action)
         }
 
         /** Answers a tap on a link of the bio or of a field; a mention asks the server which profile it is. */
         public fun onLinkClick(link: RichLink) {
-            viewModelScope.launch { send(link.toEvent(search = sessionLookup.await()?.search, log = log)) }
+            viewModelScope.launch {
+                eventChannel.trySend(link.toNavigationEvent(search = sessionLookup.await()?.search, log = log))
+            }
         }
 
         /** One page of the account's posts at [cursor]; without a session the account counts as signed out. */
@@ -252,52 +207,8 @@ public class ProfileViewModel
                 log.debug("no session for the account")
                 return Outcome.Failure(SessionError.Unauthorized)
             }
-            return session.profiles.posts(accountId, cursor).also { log.debug(pageNote(it)) }
-        }
-
-        /** The locally changed posts; empty when there is no session. */
-        private fun interactionOverrides(): Flow<Map<String, Post>> =
-            flow {
-                val current = interactions.await()
-                if (current == null) emit(emptyMap()) else emitAll(current.overrides)
-            }
-
-        /** Runs [toggle] on the interactions, or tells the reader that the account is signed out. */
-        private fun withInteractions(toggle: (PostInteractions) -> Unit) {
-            viewModelScope.launch {
-                val current = interactions.await()
-                if (current == null) send(ProfileEvent.ShowError(SessionError.Unauthorized)) else toggle(current)
-            }
-        }
-
-        /** Votes for [choices] in the poll of [post] and keeps the poll the server answers with. */
-        private fun vote(
-            post: Post,
-            choices: List<Int>,
-        ) {
-            val poll = post.poll ?: return
-            viewModelScope.launch {
-                val session = sessionLookup.await()
-                val outcome = session?.run { publishing.vote(pollId = poll.id, choices = choices) }
-                when (outcome) {
-                    is Outcome.Success -> {
-                        pollOverrides.update { it + (post.id to outcome.value) }
-                    }
-
-                    is Outcome.Failure -> {
-                        log.debug("vote failed: ${outcome.error}")
-                        send(ProfileEvent.ShowError(outcome.error))
-                    }
-
-                    null -> {
-                        send(ProfileEvent.ShowError(SessionError.Unauthorized))
-                    }
-                }
-            }
-        }
-
-        /** Queues [event] for the screen. */
-        private fun send(event: ProfileEvent) {
-            eventChannel.trySend(event)
+            val outcome = session.profiles.posts(accountId, cursor).also { log.debug(pageNote(it)) }
+            if (outcome is Outcome.Success) feed.reconcile(outcome.value.items)
+            return outcome
         }
     }

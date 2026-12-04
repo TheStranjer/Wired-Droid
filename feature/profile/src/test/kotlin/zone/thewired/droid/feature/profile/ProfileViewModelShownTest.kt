@@ -2,7 +2,6 @@ package zone.thewired.droid.feature.profile
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
@@ -11,6 +10,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.testing.FailureDiagnostics
@@ -43,31 +43,16 @@ class ProfileViewModelShownTest {
         Dispatchers.resetMain()
     }
 
-    private fun newViewModel(accountId: String = "7") =
-        ProfileViewModel(
-            account = key.storageKey,
-            accountId = accountId,
-            sessions = SessionProvider { session },
-            log = diagnostics.log,
-        )
-
-    /** Collects the view model's events as a screen would; the list grows as events arrive. */
-    private fun TestScope.collectEvents(viewModel: ProfileViewModel): List<ProfileEvent> {
-        val events = mutableListOf<ProfileEvent>()
-        backgroundScope.launch { viewModel.events.collect { events += it } }
-        runCurrent()
-        return events
-    }
-
-    @Test
-    fun `asks the screen to open the editor`() =
-        runTest(dispatcher) {
-            val viewModel = newViewModel(accountId = key.userId)
-            val events = collectEvents(viewModel)
-            viewModel.onEditProfile()
-            runCurrent()
-            assertEquals(listOf<ProfileEvent>(ProfileEvent.EditProfile), events)
-        }
+    private fun TestScope.newViewModel(
+        store: PostStore =
+            PostStore(sessions = SessionProvider { session }, scope = backgroundScope, log = diagnostics.log),
+    ) = ProfileViewModel(
+        account = key.storageKey,
+        accountId = "7",
+        sessions = SessionProvider { session },
+        store = store,
+        log = diagnostics.log,
+    )
 
     @Test
     fun `does not load the profile again when it is shown the first time`() =

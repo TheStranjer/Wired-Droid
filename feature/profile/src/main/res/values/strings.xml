@@ -34,7 +34,6 @@
     <string name="profile_listens">recent listens</string>
     <string name="profile_listen_by">%1$s by %2$s</string>
     <string name="profile_listen_open">open what played</string>
-    <string name="profile_error">that did not work</string>
     <string name="profile_edit_cancel">cancel edit</string>
     <string name="profile_edit_header_image">header image</string>
     <string name="profile_edit_avatar_image">avatar</string>

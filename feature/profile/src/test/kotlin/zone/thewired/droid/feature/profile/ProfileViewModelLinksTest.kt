@@ -11,12 +11,14 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.core.ui.post.PostAction
+import zone.thewired.droid.core.ui.post.PostNavigationEvent
 import zone.thewired.droid.core.ui.richtext.RichLink
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -45,12 +47,20 @@ class ProfileViewModelLinksTest {
         Dispatchers.resetMain()
     }
 
-    private fun newViewModel(sessions: SessionProvider = SessionProvider { session }) =
-        ProfileViewModel(account = key.storageKey, accountId = "7", sessions = sessions, log = diagnostics.log)
+    private fun TestScope.newViewModel(
+        sessions: SessionProvider = SessionProvider { session },
+        store: PostStore = PostStore(sessions = sessions, scope = backgroundScope, log = diagnostics.log),
+    ) = ProfileViewModel(
+        account = key.storageKey,
+        accountId = "7",
+        sessions = sessions,
+        store = store,
+        log = diagnostics.log,
+    )
 
     /** Collects the view model's events as a screen would; the list grows as events arrive. */
-    private fun TestScope.collectEvents(viewModel: ProfileViewModel): List<ProfileEvent> {
-        val events = mutableListOf<ProfileEvent>()
+    private fun TestScope.collectEvents(viewModel: ProfileViewModel): List<PostNavigationEvent> {
+        val events = mutableListOf<PostNavigationEvent>()
         backgroundScope.launch { viewModel.events.collect { events += it } }
         runCurrent()
         return events
@@ -69,9 +79,9 @@ class ProfileViewModelLinksTest {
             runCurrent()
             assertEquals(
                 listOf(
-                    ProfileEvent.OpenHashtag("wired"),
-                    ProfileEvent.OpenUrl("https://example.com/a"),
-                    ProfileEvent.OpenProfile("9"),
+                    PostNavigationEvent.OpenHashtag("wired"),
+                    PostNavigationEvent.OpenUrl("https://example.com/a"),
+                    PostNavigationEvent.OpenProfile("9"),
                 ),
                 events,
             )
@@ -86,7 +96,7 @@ class ProfileViewModelLinksTest {
             val events = collectEvents(viewModel)
             viewModel.onLinkClick(mention)
             runCurrent()
-            assertEquals(listOf<ProfileEvent>(ProfileEvent.OpenUrl("https://x/@lain")), events)
+            assertEquals(listOf<PostNavigationEvent>(PostNavigationEvent.OpenUrl("https://x/@lain")), events)
         }
 
     @Test
@@ -97,7 +107,10 @@ class ProfileViewModelLinksTest {
             val events = collectEvents(viewModel)
             viewModel.onPostAction(post, PostAction.OpenLink(mention))
             runCurrent()
-            assertEquals(listOf<ProfileEvent>(ProfileEvent.ShowError(SessionError.Network("down"))), events)
+            assertEquals(
+                listOf<PostNavigationEvent>(PostNavigationEvent.ShowError(SessionError.Network("down"))),
+                events,
+            )
         }
 
     @Test
@@ -107,6 +120,6 @@ class ProfileViewModelLinksTest {
             val events = collectEvents(viewModel)
             viewModel.onLinkClick(mention)
             runCurrent()
-            assertEquals(listOf<ProfileEvent>(ProfileEvent.ShowError(SessionError.Unauthorized)), events)
+            assertEquals(listOf<PostNavigationEvent>(PostNavigationEvent.ShowError(SessionError.Unauthorized)), events)
         }
 }
