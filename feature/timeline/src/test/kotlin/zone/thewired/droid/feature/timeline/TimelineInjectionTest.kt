@@ -14,6 +14,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.interactions.PostStore
+import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.ProtocolRegistry
@@ -56,6 +57,7 @@ class TimelineInjectionTest {
                 sessions = sessions,
                 hub = hub,
                 store = store,
+                signals = RefreshSignals(log),
                 log = log,
             )
         assertEquals(TimelineKind.Local, viewModel.kind.value)

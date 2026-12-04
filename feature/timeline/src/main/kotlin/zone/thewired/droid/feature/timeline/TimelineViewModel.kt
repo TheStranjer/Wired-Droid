@@ -29,6 +29,8 @@ import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.paging.sessionPager
+import zone.thewired.droid.core.data.refresh.RefreshSignal
+import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
@@ -65,6 +67,7 @@ public class TimelineViewModel
         sessions: SessionProvider,
         hub: StreamHub,
         store: PostStore,
+        signals: RefreshSignals,
         /** Where the steps of loading and voting are noted for failure reports. */
         private val log: LogSink,
     ) : ViewModel() {
@@ -89,6 +92,9 @@ public class TimelineViewModel
 
         /** Where requests to load the list again wait until the screen collects them. */
         private val refreshChannel = Channel<Unit>(Channel.CONFLATED)
+
+        /** Where automatic refreshes wait until the screen collects them. */
+        private val autoRefreshChannel = Channel<Unit>(Channel.CONFLATED)
 
         /** Where events wait until the screen collects them. */
         private val eventChannel = Channel<PostNavigationEvent>(Channel.BUFFERED)
@@ -122,6 +128,13 @@ public class TimelineViewModel
         /** Each item asks the screen to load the list again, as [showNew] does. */
         public val refreshRequests: Flow<Unit> = refreshChannel.receiveAsFlow()
 
+        /**
+         * Each item asks the screen to load the list again on its own: the app came back after a while, the
+         * stream reconnected, or the account posted. The screen does so only when the reader is at the top,
+         * so nobody loses their place.
+         */
+        public val autoRefreshes: Flow<Unit> = autoRefreshChannel.receiveAsFlow()
+
         /** What the screen should do once, such as opening a thread; each event arrives once. */
         public val events: Flow<PostNavigationEvent> = eventChannel.receiveAsFlow()
 
@@ -139,6 +152,9 @@ public class TimelineViewModel
 
         init {
             viewModelScope.launch { kindState.liveEvents(accountKey, hub).collect { onLiveEvent(it) } }
+            accountKey?.let { key ->
+                viewModelScope.launch { signals.signals.collect { onSignal(it, key) } }
+            }
         }
 
         /** Shows [kind], when both it and the shown timeline are one of home, local and federated. */
@@ -157,6 +173,12 @@ public class TimelineViewModel
             refreshChannel.trySend(Unit)
         }
 
+        /** The list started loading from the newest post again, so nothing counted so far waits any more. */
+        public fun onRefreshStarted() {
+            if (newCountState.value != 0) debug("refresh started, new count cleared")
+            newCountState.value = 0
+        }
+
         /** Does what [action] asks on [post]. */
         public fun onPostAction(
             post: Post,
@@ -168,6 +190,18 @@ public class TimelineViewModel
         /** Counts a new home post; other updates are not for this screen (deletions come through the feed). */
         private fun onLiveEvent(event: StreamEvent) {
             if (event is StreamEvent.NewPost && event.timeline == TimelineKind.Home) newCountState.update { it + 1 }
+        }
+
+        /** Asks for an automatic refresh when [signal] concerns the shown timeline of the account [key]. */
+        private fun onSignal(
+            signal: RefreshSignal,
+            key: AccountKey,
+        ) {
+            val isHome = kindState.value == TimelineKind.Home
+            signal.concerns(key = key, isHome = isHome)?.let { reason ->
+                debug("auto refresh requested ($reason)")
+                autoRefreshChannel.trySend(Unit)
+            }
         }
 
         /** One page of the timeline [shown] at [cursor]; without a session the account counts as signed out. */
@@ -199,4 +233,19 @@ public class TimelineViewModel
         private fun debug(message: String) {
             log.log(level = LogLevel.Debug, tag = LOG_TAG, message = message)
         }
+    }
+
+/**
+ * Why this signal makes the shown timeline of the account [key] stale, or null when it does not. A
+ * return concerns every timeline; a reconnect or a published post only the home one, where [isHome].
+ */
+internal fun RefreshSignal.concerns(
+    key: AccountKey,
+    isHome: Boolean,
+): String? =
+    when {
+        this is RefreshSignal.Resumed -> "resumed after ${awayFor.inWholeSeconds}s"
+        this is RefreshSignal.StreamReconnected && account == key && isHome -> "stream reconnected"
+        this is RefreshSignal.PostPublished && account == key && isHome -> "own post published"
+        else -> null
     }
