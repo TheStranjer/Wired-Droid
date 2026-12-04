@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.FilterContext
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.ui.post.PostList
 import kotlin.time.Instant
@@ -45,6 +46,7 @@ internal fun ProfileScreen(
                 now = now,
                 onAction = actions.onAction,
                 header = { ProfileHeader(state = header, actions = actions) },
+                filterContext = FilterContext.Account,
             )
         }
         SnackbarHost(hostState = snackbar, modifier = Modifier.align(Alignment.BottomStart))

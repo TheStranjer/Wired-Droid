@@ -37,7 +37,10 @@ import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.CustomEmoji
+import zone.thewired.droid.core.model.FilterAction
+import zone.thewired.droid.core.model.FilterContext
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.model.PostFilter
 import zone.thewired.droid.core.model.Profile
 import zone.thewired.droid.core.model.Relationship
 import zone.thewired.droid.core.protocol.session.SessionError
@@ -394,6 +397,27 @@ class ProfileScreenTest {
     fun `keeps the header while the profile refreshes`() {
         show(other().copy(isRefreshing = true))
         compose.onAllNodesWithText("Lain").onFirst().assertIsDisplayed()
+        compose.onNodeWithText("Present day, present time").assertIsDisplayed()
+    }
+
+    private fun filtered(action: FilterAction): Post {
+        val filter =
+            PostFilter(id = "f1", title = "spoilers", action = action, contexts = setOf(FilterContext.Account))
+        return ProfileFixtures.post("1").copy(filters = listOf(filter))
+    }
+
+    @Test
+    fun `collapses a profile post a filter matches`() {
+        show(other(), posts = listOf(filtered(FilterAction.Warn)))
+        compose.onNodeWithText("filtered: spoilers").assertIsDisplayed()
+        compose.onNodeWithText("Hello profile 1").assertDoesNotExist()
+    }
+
+    @Test
+    fun `hides a profile post a hiding filter matches`() {
+        show(other(), posts = listOf(filtered(FilterAction.Hide)))
+        compose.onNodeWithText("Hello profile 1").assertDoesNotExist()
+        compose.onNodeWithText("filtered:", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Present day, present time").assertIsDisplayed()
     }
 }

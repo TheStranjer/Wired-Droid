@@ -37,7 +37,10 @@ import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.FilterAction
+import zone.thewired.droid.core.model.FilterContext
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.model.PostFilter
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.ui.post.PostAction
 import kotlin.test.Test
@@ -249,5 +252,25 @@ class TimelineScreenTest {
         show(newCount = 0)
         compose.onNodeWithContentDescription("0 new").assertDoesNotExist()
         compose.onNodeWithText("[0 new]").assertDoesNotExist()
+    }
+
+    private fun filteredAtHome(): Post {
+        val filter =
+            PostFilter(id = "f1", title = "spoilers", action = FilterAction.Warn, contexts = setOf(FilterContext.Home))
+        return TimelineFixtures.post("1").copy(filters = listOf(filter))
+    }
+
+    @Test
+    fun `collapses a home post a filter matches`() {
+        show(kind = TimelineKind.Home, posts = listOf(filteredAtHome()))
+        compose.onNodeWithText("filtered: spoilers").assertIsDisplayed()
+        compose.onNodeWithText("Hello timeline 1").assertDoesNotExist()
+    }
+
+    @Test
+    fun `does not collapse it on a public timeline`() {
+        show(kind = TimelineKind.Local, posts = listOf(filteredAtHome()))
+        compose.onNodeWithText("Hello timeline 1").assertIsDisplayed()
+        compose.onNodeWithText("filtered: spoilers").assertDoesNotExist()
     }
 }

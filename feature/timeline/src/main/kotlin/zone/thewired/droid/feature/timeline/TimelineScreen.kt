@@ -66,6 +66,7 @@ internal fun TimelineScreen(
                 header = { TimelineHeader(kind = state.kind, onSelectKind = actions.onSelectKind) },
                 listState = listState,
                 contentPadding = PaddingValues(bottom = FLOATING_CLEARANCE),
+                filterContext = state.kind.filterContext(),
             )
         }
         if (state.newCount > 0) {
