@@ -3,6 +3,7 @@ package zone.thewired.droid.core.push
 import android.Manifest
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationChannelCompat
@@ -14,12 +15,18 @@ import zone.thewired.droid.core.protocol.session.PushNotice
 /** The id of the notification channel push notices go to. */
 private const val CHANNEL_ID = "push"
 
-/** A [PushNotifier] that posts to the Android notification manager. */
+/**
+ * A [PushNotifier] that posts to the Android notification manager. Tapping a notice opens the app at its
+ * [PushTarget].
+ */
 internal class SystemPushNotifier(
     /** The application context the notifications are posted from. */
     private val context: Context,
 ) : PushNotifier {
-    override fun show(notice: PushNotice) {
+    override fun show(
+        notice: PushNotice,
+        target: PushTarget,
+    ) {
         val isAllowed =
             Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
@@ -32,8 +39,8 @@ internal class SystemPushNotifier(
                 .setName(context.getString(R.string.push_channel_name))
                 .build(),
         )
-        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
-        val pending = launch?.let { PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE) }
+        // Two accounts' servers may hand out the same id, so the account is part of it.
+        val id = "${target.account} ${notice.notificationId ?: notice.hashCode()}".hashCode()
         val notification =
             NotificationCompat
                 .Builder(context, CHANNEL_ID)
@@ -41,8 +48,28 @@ internal class SystemPushNotifier(
                 .setContentTitle(notice.title)
                 .setContentText(notice.body)
                 .setAutoCancel(true)
-                .setContentIntent(pending)
+                .setContentIntent(opening(target = target, requestCode = id))
                 .build()
-        manager.notify(notice.notificationId?.hashCode() ?: notice.hashCode(), notification)
+        manager.notify(id, notification)
+    }
+
+    /**
+     * What a tap does: opens the app at [target], or null when the app cannot be launched. Pending intents
+     * that differ only in extras are one to the system, so each notification needs its own [requestCode].
+     */
+    private fun opening(
+        target: PushTarget,
+        requestCode: Int,
+    ): PendingIntent? {
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
+        launch.addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,
+        )
+        return PendingIntent.getActivity(
+            context,
+            requestCode,
+            launch.putPushTarget(target),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
     }
 }
