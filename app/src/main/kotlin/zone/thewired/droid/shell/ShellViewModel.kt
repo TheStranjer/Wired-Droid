@@ -16,8 +16,10 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import zone.thewired.droid.core.data.AccountAuthState
 import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.data.notifications.UnreadNotifications
 import zone.thewired.droid.core.datastore.AppSettingsRepository
 import zone.thewired.droid.core.designsystem.theme.ThemeName
@@ -38,7 +40,18 @@ class ShellViewModel
         private val sessions: SessionProvider,
         private val log: LogSink,
         private val unread: UnreadNotifications,
+        authState: AccountAuthState,
     ) : ViewModel() {
+        /** The accounts, with the one that must sign in again (the active one first), or null. */
+        private val accountsAndSignedOut: Flow<Pair<List<StoredAccount>, StoredAccount?>> =
+            combine(
+                flow = accounts.accounts,
+                flow2 = accounts.activeAccount,
+                flow3 = authState.needsSignIn,
+            ) { list, active, flagged ->
+                list to (active?.takeIf { it.key in flagged } ?: list.firstOrNull { it.key in flagged })
+            }
+
         /** The active account's custom emoji, loaded once per account; empty until then. */
         @OptIn(ExperimentalCoroutinesApi::class)
         private val emojis: Flow<List<CustomEmoji>> =
@@ -60,12 +73,12 @@ class ShellViewModel
         /** The chrome's state; it starts out loading until the accounts and settings are read. */
         val state: StateFlow<ShellUiState> =
             combine(
-                flow = accounts.accounts,
+                flow = accountsAndSignedOut,
                 flow2 = accounts.activeAccount,
                 flow3 = settings.settings,
                 flow4 = emojis,
                 flow5 = unreadCount,
-                transform = { list, active, current, loaded, unseen ->
+                transform = { (list, signedOut), active, current, loaded, unseen ->
                     ShellUiState(
                         themeName = themeNamed(current.themeId),
                         accounts = list,
@@ -73,6 +86,7 @@ class ShellViewModel
                         isLoading = false,
                         customEmojis = loaded,
                         unreadNotifications = unseen,
+                        signedOut = signedOut,
                     )
                 },
             ).stateIn(

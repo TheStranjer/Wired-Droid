@@ -242,6 +242,52 @@ class SignInViewModelTest {
             assertTrue(lines.none { AUTHORIZE_URL in it })
         }
 
+    /** Signs in again to [AGAIN_ADDRESS] and lets the field report the filled-in text. */
+    private fun TestScope.signInAgain(viewModel: SignInViewModel) {
+        viewModel.signInAgainTo(AGAIN_ADDRESS)
+        Snapshot.sendApplyNotifications()
+        runCurrent()
+    }
+
+    @Test
+    fun `signing in again connects to the address at once`() =
+        runTest(dispatcher) {
+            val starter = FakeStarter(result = BeginResult.OpenBrowser(url = AUTHORIZE_URL))
+            val viewModel = viewModelOf(starter)
+            val events = collectEvents(viewModel)
+            signInAgain(viewModel)
+            assertEquals(listOf(ServerAddress("example.social")), starter.servers)
+            assertEquals(listOf<SignInEvent>(SignInEvent.OpenBrowser(url = AUTHORIZE_URL)), events)
+            assertEquals(SignInStatus.WaitingForBrowser, viewModel.state.value.status)
+            assertEquals(AGAIN_ADDRESS, viewModel.address.text.toString())
+        }
+
+    @Test
+    fun `signing in again runs once per view model`() =
+        runTest(dispatcher) {
+            val starter = FakeStarter()
+            val savedState = SavedStateHandle()
+            val first = viewModelOf(starter, savedState = savedState)
+            runCurrent()
+            signInAgain(first)
+            signInAgain(first)
+            val recreated = viewModelOf(starter, savedState = savedState)
+            runCurrent()
+            signInAgain(recreated)
+            assertEquals(1, starter.servers.size)
+            assertEquals(AGAIN_ADDRESS, recreated.address.text.toString())
+        }
+
+    @Test
+    fun `typing after signing in again counts as an edit`() =
+        runTest(dispatcher) {
+            val viewModel = viewModelOf(FakeStarter(result = BeginResult.OpenBrowser(url = AUTHORIZE_URL)))
+            runCurrent()
+            signInAgain(viewModel)
+            type(viewModel, "other.social")
+            assertEquals(SignInStatus.Idle, viewModel.state.value.status)
+        }
+
     @Test
     fun `connecting again while checking asks only once`() =
         runTest(dispatcher) {
@@ -257,3 +303,6 @@ class SignInViewModelTest {
 
 /** The page a successful sign-in start asks the screen to open. */
 private const val AUTHORIZE_URL = "https://example.social/authorize"
+
+/** The server an account signs in again to. */
+private const val AGAIN_ADDRESS = "https://example.social"

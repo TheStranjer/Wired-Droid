@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -151,6 +152,17 @@ class EntriesTest {
         compose.onNodeWithContentDescription("connect").performClick()
         compose.waitUntil { opened.isNotEmpty() }
         assertEquals(listOf("https://example.social/authorize"), opened)
+    }
+
+    @Test
+    fun `sign in again starts the sign in for the server`() {
+        showEntry(
+            SignInAgain("https://example.social"),
+            signInResult = BeginResult.OpenBrowser(url = "https://example.social/authorize"),
+        )
+        compose.waitUntil { opened.isNotEmpty() }
+        assertEquals(listOf("https://example.social/authorize"), opened)
+        compose.onNode(hasSetTextAction()).assertTextContains("https://example.social")
     }
 
     @Test

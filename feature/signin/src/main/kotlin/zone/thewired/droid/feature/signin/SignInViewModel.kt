@@ -1,6 +1,7 @@
 package zone.thewired.droid.feature.signin
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -26,6 +27,9 @@ private const val LOG_TAG = "SignInViewModel"
 
 /** The key under which the typed address survives the view model being recreated. */
 private const val KEY_ADDRESS = "address"
+
+/** The key under which the view model remembers that [SignInViewModel.signInAgainTo] already ran. */
+private const val KEY_SIGN_IN_AGAIN = "sign_in_again"
 
 /** Holds the address being typed on the sign-in screen and starts the sign-in once it is connected. */
 @HiltViewModel
@@ -56,6 +60,9 @@ public class SignInViewModel
         /** The check of the last connect, so that typing can drop an answer nobody waits for anymore. */
         private var check: Job? = null
 
+        /** The address [signInAgainTo] filled in, until the field reports that edit; it is not a person's edit. */
+        private var filledIn: String? = null
+
         init {
             var previous = address.text.toString()
             viewModelScope.launch {
@@ -82,6 +89,19 @@ public class SignInViewModel
             }
         }
 
+        /**
+         * Fills in [address] and connects at once, for signing in again to a server the app knows. Only the first
+         * call of this view model counts, even after it is recreated.
+         */
+        public fun signInAgainTo(address: String) {
+            if (savedState.get<Boolean>(KEY_SIGN_IN_AGAIN) == true) return
+            savedState[KEY_SIGN_IN_AGAIN] = true
+            debug("sign in again requested")
+            filledIn = address
+            this.address.setTextAndPlaceCursorAtEnd(address)
+            connect()
+        }
+
         /** Shows how starting the sign-in ended, or opens the browser when it went well. */
         private suspend fun finish(result: BeginResult) {
             when (result) {
@@ -105,6 +125,11 @@ public class SignInViewModel
 
         /** Keeps [text] for a recreated view model and clears whatever was said about the previous address. */
         private fun onAddressEdited(text: String) {
+            if (text == filledIn) {
+                filledIn = null
+                savedState[KEY_ADDRESS] = text
+                return
+            }
             check?.cancel()
             savedState[KEY_ADDRESS] = text
             debug("address edited (${text.length} chars)")

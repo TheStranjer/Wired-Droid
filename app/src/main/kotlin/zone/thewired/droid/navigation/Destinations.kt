@@ -8,6 +8,13 @@ import zone.thewired.droid.core.model.EngagementKind
 @Serializable
 data object SignIn : NavKey
 
+/** The sign-in screen, started at once for [server], to sign an account in again. */
+@Serializable
+data class SignInAgain(
+    /** The origin of the account's server, `https://host[:port]`. */
+    val server: String,
+) : NavKey
+
 /** An account's home timeline. */
 @Serializable
 data class Home(

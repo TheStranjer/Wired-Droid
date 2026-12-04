@@ -15,7 +15,9 @@
     <string name="search_title">在联邦宇宙中搜索</string>
     <string name="settings_title">设置</string>
     <string name="share_scrobble">在 Wired Droid 上记录收听</string>
+    <string name="sign_in_again">重新登录</string>
     <string name="sign_in_title">登录</string>
+    <string name="signed_out_banner">%1$s 已退出登录</string>
     <string name="sign_out_confirm_body">%1$s 将在本手机及其服务器上退出登录。你可以随时重新登录。</string>
     <string name="sign_out_confirm_cancel">取消退出</string>
     <string name="sign_out_confirm_title">要退出登录吗？</string>

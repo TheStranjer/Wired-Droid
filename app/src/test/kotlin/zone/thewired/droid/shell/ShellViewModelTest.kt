@@ -13,6 +13,7 @@ import org.junit.Rule
 import zone.thewired.droid.TestDoubles.FakeAccountRepository
 import zone.thewired.droid.TestDoubles.FakeSettingsRepository
 import zone.thewired.droid.TestDoubles.account
+import zone.thewired.droid.core.data.AccountAuthState
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.notifications.UnreadNotifications
 import zone.thewired.droid.core.data.streaming.StreamHub
@@ -48,6 +49,8 @@ class ShellViewModelTest {
     @get:Rule
     val diagnostics = FailureDiagnostics()
 
+    private val authState = AccountAuthState(diagnostics.log)
+
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(dispatcher)
@@ -76,6 +79,7 @@ class ShellViewModelTest {
                     hub = StreamHub(sessions = unreadSessions, scope = backgroundScope),
                     log = diagnostics.log,
                 ),
+            authState = authState,
         )
     }
 
@@ -275,6 +279,37 @@ class ShellViewModelTest {
             accounts.activeAccount.value = null
             runCurrent()
             assertEquals(0, viewModel.state.value.unreadNotifications)
+        }
+
+    @Test
+    fun `names no signed-out account by default`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            subscribe(viewModel)
+            assertNull(viewModel.state.value.signedOut)
+        }
+
+    @Test
+    fun `names the active account when it must sign in again`() =
+        runTest(dispatcher) {
+            authState.onUnauthorized(bob.key)
+            authState.onUnauthorized(alice.key)
+            val viewModel = viewModel()
+            subscribe(viewModel)
+            assertEquals(alice, viewModel.state.value.signedOut)
+        }
+
+    @Test
+    fun `names another flagged account when the active one is fine`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            subscribe(viewModel)
+            authState.onUnauthorized(bob.key)
+            runCurrent()
+            assertEquals(bob, viewModel.state.value.signedOut)
+            authState.clear(bob.key)
+            runCurrent()
+            assertNull(viewModel.state.value.signedOut)
         }
 
     @Test

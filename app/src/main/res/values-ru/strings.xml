@@ -15,7 +15,9 @@
     <string name="search_title">искать в Федиверсе</string>
     <string name="settings_title">настройки</string>
     <string name="share_scrobble">заскробблить в Wired Droid</string>
+    <string name="sign_in_again">Войти снова</string>
     <string name="sign_in_title">Войти</string>
+    <string name="signed_out_banner">выполнен выход из %1$s</string>
     <string name="sign_out_confirm_body">Для %1$s будет выполнен выход на этом телефоне и на сервере аккаунта. Войти снова можно в любое время.</string>
     <string name="sign_out_confirm_cancel">отменить выход</string>
     <string name="sign_out_confirm_title">выйти?</string>

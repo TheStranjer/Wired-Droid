@@ -58,6 +58,13 @@ class ErrorBannerScreenshotTest {
     }
 
     @Test
+    fun `uses the retry label it is given`() {
+        compose.setContent { WiredTheme { ErrorBanner(message = "x", onRetry = {}, retryLabel = "sign in again") } }
+        compose.onNodeWithContentDescription("sign in again").assertExists()
+        compose.onNodeWithContentDescription("retry").assertDoesNotExist()
+    }
+
+    @Test
     fun `calls onRetry and onDismiss`() {
         var retries = 0
         var dismissals = 0
