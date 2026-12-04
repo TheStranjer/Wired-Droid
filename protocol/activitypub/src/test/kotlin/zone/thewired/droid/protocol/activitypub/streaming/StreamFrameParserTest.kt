@@ -90,8 +90,21 @@ class StreamFrameParserTest {
     }
 
     @Test
+    fun `an edit frame becomes an edited post`() {
+        val json = Fixtures.read("api/status-plain.json")
+        val expected = ApiJson.decodeFromString<StatusEntity>(json).toPost(host)
+        val event = StreamFrameParser.parse(frame("status.update", json), host)
+        assertEquals(StreamEvent.PostEdited(expected), event)
+    }
+
+    @Test
+    fun `an edit frame with a bad payload yields nothing`() {
+        assertNull(StreamFrameParser.parse(frame("status.update", "{}"), host))
+    }
+
+    @Test
     fun `an unknown event is ignored`() {
-        assertNull(StreamFrameParser.parse(frame("status.update", Fixtures.read("api/status-plain.json")), host))
+        assertNull(StreamFrameParser.parse(frame("announcement", Fixtures.read("api/status-plain.json")), host))
         assertNull(StreamFrameParser.parse(frame("filters_changed", "{}"), host))
     }
 

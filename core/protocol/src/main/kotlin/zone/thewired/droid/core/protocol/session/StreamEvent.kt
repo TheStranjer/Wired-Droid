@@ -17,6 +17,12 @@ public sealed interface StreamEvent {
         val post: Post,
     ) : StreamEvent
 
+    /** A post was edited; [post] is its new version. */
+    public data class PostEdited(
+        /** The post as it is now. */
+        val post: Post,
+    ) : StreamEvent
+
     /** A post was deleted. */
     public data class PostDeleted(
         /** The id of the deleted post. */

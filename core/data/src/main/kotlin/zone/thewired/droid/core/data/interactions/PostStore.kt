@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
@@ -28,7 +27,8 @@ private const val LOG_TAG = "PostStore"
  * vote made on one screen shows at once on every screen of the same account, which lays [apply] over the
  * posts it shows. Requests run in [scope], so they finish (and roll back on failure) even after the screen
  * that asked is gone. The store also keeps the ids of deleted posts, so every screen of the account drops
- * them. When an account leaves [accounts], its changes and deletions are forgotten.
+ * them, and replaces the posts the live updates say were edited. When an account leaves [accounts], its changes
+ * and deletions are forgotten.
  */
 public class PostStore(
     /** Opens the session of an account. */
@@ -39,7 +39,7 @@ public class PostStore(
     private val log: LogSink,
     /** The signed-in accounts, watched so a removed account's changes go with it. */
     accounts: Flow<List<StoredAccount>> = emptyFlow(),
-    /** The live updates of an account, from which the store learns of deleted posts. */
+    /** The live updates of an account, from which the store learns of deleted and edited posts. */
     private val streamEvents: (AccountKey) -> Flow<StreamEvent> = { emptyFlow() },
     /** The listens post lists show beside posts, or null where none are shown (tests). */
     public val listens: ShownListens? = null,
@@ -196,13 +196,20 @@ public class PostStore(
     }
 
     /**
-     * Marks the posts [account]'s live updates say were deleted, for as long as the caller collects; each screen
-     * that shows posts runs this in its own scope, so the stream stays open only while a list is on screen.
+     * Marks the posts [account]'s live updates say were deleted and replaces the ones they say were edited, for
+     * as long as the caller collects; each screen that shows posts runs this in its own scope, so the stream
+     * stays open only while a list is on screen.
      */
     public suspend fun followDeletions(account: AccountKey) {
-        streamEvents(account)
-            .filterIsInstance<StreamEvent.PostDeleted>()
-            .collect { markDeleted(account = account, postId = it.postId) }
+        streamEvents(account).collect { event ->
+            if (event is StreamEvent.PostDeleted) {
+                markDeleted(account = account, postId = event.postId)
+            }
+            if (event is StreamEvent.PostEdited) {
+                replace(account = account, post = event.post)
+                log.debug("stream: post edited (${event.post.id})")
+            }
+        }
     }
 }
 

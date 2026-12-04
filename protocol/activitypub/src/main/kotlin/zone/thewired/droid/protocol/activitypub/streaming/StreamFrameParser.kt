@@ -41,10 +41,26 @@ internal object StreamFrameParser {
         val fields = ApiJson.parseToJsonElement(frame) as? JsonObject ?: return null
         val event = fields.text("event") ?: return null
         val payload = fields.text("payload") ?: return null
-        return when (event) {
+        return eventOf(event = event, payload = payload, localHost = localHost)
+    }
+
+    /**
+     * The event named [event] carrying [payload], or null for a name this client does not read.
+     * `update` carries a new status and `status.update` the edited status.
+     */
+    private fun eventOf(
+        event: String,
+        payload: String,
+        localHost: String,
+    ): StreamEvent? =
+        when (event) {
             "update" -> {
                 val post = ApiJson.decodeFromString<StatusEntity>(payload).toPost(localHost)
                 StreamEvent.NewPost(timeline = TimelineKind.Home, post = post)
+            }
+
+            "status.update" -> {
+                StreamEvent.PostEdited(post = ApiJson.decodeFromString<StatusEntity>(payload).toPost(localHost))
             }
 
             "delete" -> {
@@ -69,7 +85,6 @@ internal object StreamFrameParser {
                 null
             }
         }
-    }
 }
 
 /** The text of the member [name]; null when it is missing, JSON null, an object or an array. */
