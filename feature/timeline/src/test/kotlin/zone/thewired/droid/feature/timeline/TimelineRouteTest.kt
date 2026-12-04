@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.timeline
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -67,6 +69,9 @@ class TimelineRouteTest {
     private val hubScope = CoroutineScope(SupervisorJob())
     private val signals = RefreshSignals(compose.log)
 
+    /** The view model of the timeline that [show] put on screen. */
+    private lateinit var shown: TimelineViewModel
+
     private val navigation =
         TimelineNavigation(
             post =
@@ -93,6 +98,7 @@ class TimelineRouteTest {
         kind: TimelineKind = TimelineKind.Home,
         isUriOpenable: Boolean = true,
         awaitedText: String = "Hello timeline 1",
+        setContent: (@Composable () -> Unit) -> Unit = { compose.setContent(it) },
     ) {
         session.timelines.timeline = { _, _ -> Outcome.Success(Page(posts, next = null, previous = null)) }
         session.streaming.events = { stream }
@@ -106,6 +112,7 @@ class TimelineRouteTest {
                 signals = signals,
                 log = compose.log,
             )
+        shown = viewModel
         val uriHandler =
             object : UriHandler {
                 override fun openUri(uri: String) {
@@ -113,7 +120,7 @@ class TimelineRouteTest {
                     opened += uri
                 }
             }
-        compose.setContent {
+        setContent {
             CompositionLocalProvider(LocalUriHandler provides uriHandler) {
                 WiredTheme {
                     TimelineRoute(
@@ -178,6 +185,42 @@ class TimelineRouteTest {
         show()
         compose.onNodeWithContentDescription("local").performClick()
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { "timeline Local null" in session.timelines.calls }
+        compose.onNodeWithContentDescription("local").assertIsSelected()
+    }
+
+    @Test
+    fun `starts the new timeline at the top after a switch`() {
+        show(posts = (1..MANY_POSTS).map { TimelineFixtures.post("$it") })
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(SCROLLED_INDEX)
+        // The header has scrolled off the screen, so the switch is asked of the view model.
+        compose.runOnIdle { shown.selectKind(TimelineKind.Local) }
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { "timeline Local null" in session.timelines.calls }
+        compose.waitUntilAtLeastOneExists(hasText("Hello timeline 1"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("Hello timeline 1").assertIsDisplayed()
+        compose.onNodeWithContentDescription("local").assertIsSelected()
+    }
+
+    @Test
+    fun `keeps the place when the screen is restored`() {
+        val restoration = StateRestorationTester(compose)
+        show(
+            posts = (1..MANY_POSTS).map { TimelineFixtures.post("$it") },
+            setContent = { restoration.setContent(it) },
+        )
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(SCROLLED_INDEX)
+        restoration.emulateSavedInstanceStateRestore()
+        compose.waitUntilAtLeastOneExists(hasText("Hello timeline $SCROLLED_INDEX"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("Hello timeline $SCROLLED_INDEX").assertIsDisplayed()
+        compose.onNodeWithContentDescription("home").assertDoesNotExist()
+    }
+
+    @Test
+    fun `keeps the shown timeline when the screen is restored`() {
+        val restoration = StateRestorationTester(compose)
+        show(setContent = { restoration.setContent(it) })
+        compose.onNodeWithContentDescription("local").performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { "timeline Local null" in session.timelines.calls }
+        restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithContentDescription("local").assertIsSelected()
     }
 
