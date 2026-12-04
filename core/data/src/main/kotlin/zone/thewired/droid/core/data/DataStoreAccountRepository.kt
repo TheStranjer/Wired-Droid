@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import zone.thewired.droid.core.data.timeline.TimelineCache
 import zone.thewired.droid.core.datastore.AppSettingsRepository
 import zone.thewired.droid.core.datastore.TokenStore
 import zone.thewired.droid.core.model.AccountKey
@@ -28,6 +29,8 @@ internal class DataStoreAccountRepository(
     private val tokens: TokenStore,
     /** Where the active account is remembered. */
     private val settings: AppSettingsRepository,
+    /** Where the account's saved timelines are forgotten when it is removed. */
+    private val cache: TimelineCache,
 ) : AccountRepository,
     AccountServerUpdates {
     override val accounts: Flow<List<StoredAccount>> = dataStore.data.map { it.toAccounts() }
@@ -53,6 +56,7 @@ internal class DataStoreAccountRepository(
 
     override suspend fun remove(key: AccountKey) {
         tokens.delete(key)
+        cache.forgetAccount(key)
         val updated =
             dataStore.edit { preferences ->
                 preferences[ACCOUNTS] = preferences.toAccounts().filterNot { it.key == key }.toJson()

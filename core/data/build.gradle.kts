@@ -9,6 +9,7 @@ android {
 }
 
 dependencies {
+    api(projects.core.database)
     api(projects.core.datastore)
     api(projects.core.logging)
     api(projects.core.model)
@@ -21,6 +22,7 @@ dependencies {
 
     testImplementation(projects.core.testing)
     testImplementation(libs.androidx.paging.testing)
+    testImplementation(libs.androidx.room.runtime)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.junit)
     testImplementation(libs.kotlinx.coroutines.test)
