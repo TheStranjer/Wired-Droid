@@ -44,6 +44,10 @@
     <string name="error_unsupported">unsupported</string>
     <string name="error_server">server</string>
     <string name="error_rate_limited">rate limited</string>
+    <plurals name="error_rate_limited_wait">
+        <item quantity="one">rate limited, try in %1$d second</item>
+        <item quantity="other">rate limited, try in %1$d seconds</item>
+    </plurals>
     <string name="post_action_failed">that did not work: %1$s</string>
     <string name="post_link_failed">nothing here can open that address</string>
     <string name="emoji_picker_title">pick an emoji</string>

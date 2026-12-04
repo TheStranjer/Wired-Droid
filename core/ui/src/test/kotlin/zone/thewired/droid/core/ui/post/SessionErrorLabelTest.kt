@@ -42,6 +42,20 @@ class SessionErrorLabelTest {
     }
 
     @Test
+    fun `names the wait of a rate limit`() {
+        compose.setContent {
+            WiredTheme {
+                Column {
+                    Text(SessionError.RateLimited(retryAfterSeconds = 1L).label())
+                    Text(SessionError.RateLimited(retryAfterSeconds = 42L).label())
+                }
+            }
+        }
+        compose.onNodeWithText("rate limited, try in 1 second").assertIsDisplayed()
+        compose.onNodeWithText("rate limited, try in 42 seconds").assertIsDisplayed()
+    }
+
+    @Test
     fun `unwraps the session error of a paging failure`() {
         val error = SessionError.RateLimited(retryAfterSeconds = 3L)
         assertEquals(error, SessionErrorException(error).toSessionError())
