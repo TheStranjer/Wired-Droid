@@ -34,12 +34,14 @@ public fun SearchRoute(
     val given = viewModelFactory?.let { viewModel<SearchViewModel>(factory = it) }
     val viewModel = given ?: hiltViewModel(creationCallback = create)
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val tab by viewModel.tab.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     PostEventEffect(events = viewModel.events, navigation = navigation, snackbar = snackbar)
     Box(modifier = modifier.fillMaxSize()) {
         SearchScreen(
             query = viewModel.query,
             state = state,
+            tab = tab,
             now = rememberNow(),
             actions =
                 SearchActions(
@@ -48,6 +50,8 @@ public fun SearchRoute(
                     onAction = viewModel::onPostAction,
                     onRetry = viewModel::onRetry,
                     onRefresh = viewModel::refresh,
+                    onSearch = viewModel::searchNow,
+                    onSelectTab = viewModel::selectTab,
                 ),
             modifier = Modifier.fillMaxSize(),
         )

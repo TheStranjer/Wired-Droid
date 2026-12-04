@@ -28,5 +28,11 @@ public sealed interface SearchUiState {
     ) : SearchUiState
 }
 
-/** Whether the search found no accounts, no hashtags and no posts. */
-internal fun SearchResults.isNothing(): Boolean = accounts.isEmpty() && hashtags.isEmpty() && posts.isEmpty()
+/** Whether nothing the search found shows under [tab]. */
+internal fun SearchResults.isNothing(tab: SearchTab): Boolean =
+    when (tab) {
+        SearchTab.All -> accounts.isEmpty() && hashtags.isEmpty() && posts.isEmpty()
+        SearchTab.Accounts -> accounts.isEmpty()
+        SearchTab.Hashtags -> hashtags.isEmpty()
+        SearchTab.Posts -> posts.isEmpty()
+    }

@@ -38,17 +38,22 @@ private const val STATUS_KEY = "wired:search:status"
 /** The key of the banner that says the last refresh failed. */
 private const val REFRESH_KEY = "wired:search:refresh"
 
+/** The key of the row with the result tabs. */
+private const val TABS_KEY = "wired:search:tabs"
+
 /**
  * The search screen: a field for the query and, below it in the same scrolling list, what [state] says
- * to show: a hint of what to try while idle, a progress bar while searching, the found accounts, hashtags and posts,
- * or why the search failed with a retry button. [now] is a parameter so the caller decides when ages tick.
- * Pulled down with results showing, it runs the query again; a failed refresh shows a banner above the results.
+ * to show: a hint of what to try while idle, a progress bar while searching, the tabs and the found results
+ * that [tab] picks, or why the search failed with a retry button. [now] is a parameter so the caller decides
+ * when ages tick. Pulled down with results showing, it runs the query again; a failed refresh shows a banner
+ * above the results.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SearchScreen(
     query: TextFieldState,
     state: SearchUiState,
+    tab: SearchTab,
     now: Instant,
     actions: SearchActions,
     modifier: Modifier = Modifier,
@@ -59,15 +64,16 @@ internal fun SearchScreen(
         modifier = modifier,
     ) {
         LazyColumn(modifier = Modifier.fillMaxSize().background(WiredTheme.colors.background)) {
-            item(key = FIELD_KEY) { SearchField(query = query) }
-            searchStateItems(state = state, now = now, actions = actions)
+            item(key = FIELD_KEY) { SearchField(query = query, onSearch = actions.onSearch) }
+            searchStateItems(state = state, tab = tab, now = now, actions = actions)
         }
     }
 }
 
-/** Adds the rows below the field that show what [state] says. */
+/** Adds the rows below the field that show what [state] says, with the results that [tab] picks. */
 private fun LazyListScope.searchStateItems(
     state: SearchUiState,
+    tab: SearchTab,
     now: Instant,
     actions: SearchActions,
 ) {
@@ -106,7 +112,8 @@ private fun LazyListScope.searchStateItems(
                     )
                 }
             }
-            searchResultItems(results = state.results, now = now, actions = actions)
+            item(key = TABS_KEY) { SearchTabs(selected = tab, onSelect = actions.onSelectTab) }
+            searchResultItems(results = state.results, tab = tab, now = now, actions = actions)
         }
     }
 }

@@ -21,37 +21,46 @@ private val HEADING_PADDING = 12.dp
 private const val NOTHING_KEY = "wired:search:nothing"
 
 /**
- * Adds what the search [results] hold to the list: the accounts, then the hashtags, then the posts,
- * each section under its heading and left out when empty, or one message when everything is empty.
+ * Adds what the search [results] hold under [tab] to the list: the accounts, then the hashtags, then the
+ * posts, each section under its heading and left out when empty or not picked, or one message when nothing
+ * is left to show.
  */
 internal fun LazyListScope.searchResultItems(
     results: SearchResults,
+    tab: SearchTab,
     now: Instant,
     actions: SearchActions,
 ) {
-    if (results.isNothing()) {
+    if (results.isNothing(tab)) {
         item(key = NOTHING_KEY) { NothingRow(text = stringResource(R.string.search_nothing)) }
         return
     }
     section(
         title = R.string.search_accounts,
         keyPrefix = "account",
-        items = results.accounts,
+        items = results.accounts.takeIf { tab.shows(SearchTab.Accounts) }.orEmpty(),
         key = { it.id },
     ) { account -> AccountRow(account = account, onClick = { actions.onOpenAccount(account.id) }) }
     section(
         title = R.string.search_hashtags,
         keyPrefix = "hashtag",
-        items = results.hashtags.distinct(),
+        items =
+            results.hashtags
+                .takeIf { tab.shows(SearchTab.Hashtags) }
+                .orEmpty()
+                .distinct(),
         key = { it },
     ) { name -> HashtagRow(name = name, onClick = { actions.onOpenHashtag(name) }) }
     section(
         title = R.string.search_posts,
         keyPrefix = "post",
-        items = results.posts,
+        items = results.posts.takeIf { tab.shows(SearchTab.Posts) }.orEmpty(),
         key = { it.timelineKey },
     ) { post -> PostCard(post = post, now = now, onAction = { actions.onAction(post, it) }) }
 }
+
+/** Whether the section of [kind] shows under this tab. */
+private fun SearchTab.shows(kind: SearchTab): Boolean = this == SearchTab.All || this == kind
 
 /** Adds a heading titled [title] and a row for each of [items], unless there are none. */
 private fun <T> LazyListScope.section(

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
@@ -48,6 +49,8 @@ class SearchScreenTest {
     private val performed = mutableListOf<Pair<String, PostAction>>()
     private var retries = 0
     private var refreshes = 0
+    private var searches = 0
+    private val picked = mutableListOf<SearchTab>()
 
     private val actions =
         SearchActions(
@@ -56,11 +59,14 @@ class SearchScreenTest {
             onAction = { post: Post, action -> performed += post.id to action },
             onRetry = { retries++ },
             onRefresh = { refreshes++ },
+            onSearch = { searches++ },
+            onSelectTab = { picked += it },
         )
 
     private fun show(
         state: SearchUiState,
         query: String = "",
+        tab: SearchTab = SearchTab.All,
     ) {
         field.setTextAndPlaceCursorAtEnd(query)
         compose.setContent {
@@ -68,6 +74,7 @@ class SearchScreenTest {
                 SearchScreen(
                     query = field,
                     state = state,
+                    tab = tab,
                     now = SearchFixtures.now,
                     actions = actions,
                     modifier = Modifier.fillMaxSize(),
@@ -105,6 +112,54 @@ class SearchScreenTest {
         show(SearchUiState.Idle, query = "cats")
         compose.onNode(hasSetTextAction()).performImeAction()
         assertEquals("cats", field.text.toString())
+        assertEquals(1, searches)
+    }
+
+    @Test
+    fun `shows the tabs above results`() {
+        show(SearchUiState.Results(SearchFixtures.results()), query = "lain")
+        listOf("[all]", "[accounts]", "[hashtags]", "[posts]").forEach {
+            compose.onNodeWithText(it).performScrollTo().assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `shows no tabs while idle`() {
+        show(SearchUiState.Idle)
+        listOf("[all]", "[accounts]", "[hashtags]", "[posts]").forEach {
+            compose.onNodeWithText(it).assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `reports the picked tab`() {
+        show(SearchUiState.Results(SearchFixtures.results()), query = "lain")
+        compose.onNodeWithText("[posts]").performScrollTo().performClick()
+        assertEquals(listOf(SearchTab.Posts), picked)
+    }
+
+    @Test
+    fun `the accounts tab shows only accounts`() {
+        show(SearchUiState.Results(SearchFixtures.results()), query = "lain", tab = SearchTab.Accounts)
+        compose.onNodeWithText("Lain 1").assertIsDisplayed()
+        compose.onNodeWithText("#wired").assertDoesNotExist()
+        compose.onNodeWithText("Hello search 1").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the hashtags tab shows only hashtags`() {
+        show(SearchUiState.Results(SearchFixtures.results()), query = "lain", tab = SearchTab.Hashtags)
+        compose.onNodeWithText("#wired").assertIsDisplayed()
+        compose.onNodeWithText("Lain 1").assertDoesNotExist()
+        compose.onNodeWithText("Hello search 1").assertDoesNotExist()
+    }
+
+    @Test
+    fun `says so when the picked tab found nothing`() {
+        val onlyAccounts = SearchFixtures.nothing().copy(accounts = listOf(SearchFixtures.account()))
+        show(SearchUiState.Results(onlyAccounts), query = "lain", tab = SearchTab.Posts)
+        compose.onNodeWithText("no results").assertIsDisplayed()
+        compose.onNodeWithText("Lain 1").assertDoesNotExist()
     }
 
     @Test

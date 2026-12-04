@@ -15,13 +15,16 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
@@ -32,9 +35,12 @@ import zone.thewired.droid.core.data.sessionFor
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.SearchApi
+import zone.thewired.droid.core.protocol.session.SearchResults
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.ui.post.PostAction
 import zone.thewired.droid.core.ui.post.PostFeed
@@ -55,7 +61,7 @@ private const val MIN_QUERY_LENGTH = 2
 private const val LOG_TAG = "SearchViewModel"
 
 /**
- * Holds the search of one account: the text being typed, what the server found for it, and the account's
+ * Holds the search of one account: the text being typed, the picked tab, what the server found, and the account's
  * local changes laid over the found posts (optimistic favourites, boosts, bookmarks and reactions, and
  * voted polls), which every screen of the account shares. It is built with the account's `storageKey`,
  * the same way as the timeline's view model.
@@ -86,6 +92,12 @@ public class SearchViewModel
         /** Whether the next run of the query is a refresh of the results shown. */
         private var isRefreshPending: Boolean = false
 
+        /** The queries the search key asked to run at once. */
+        private val submitted = MutableSharedFlow<String>(extraBufferCapacity = 1)
+
+        /** The tab the reader picked. */
+        private val tabState = MutableStateFlow(SearchTab.All)
+
         /** Where events wait until the screen collects them. */
         private val eventChannel = Channel<PostNavigationEvent>(Channel.BUFFERED)
 
@@ -109,7 +121,13 @@ public class SearchViewModel
         /** What the screen should do once, such as opening a thread; each event arrives once. */
         public val events: Flow<PostNavigationEvent> = eventChannel.receiveAsFlow()
 
-        /** What the search found for the query once the reader stopped typing, with local changes applied. */
+        /** Which kind of result the screen shows. */
+        public val tab: StateFlow<SearchTab> = tabState.asStateFlow()
+
+        /**
+         * What the search found for the query, once the reader stopped typing or pressed the search key, with
+         * local changes applied.
+         */
         public val state: StateFlow<SearchUiState> =
             combine(searches(), feed.overrides) { found, _ -> found.overlaid() }
                 .stateIn(
@@ -131,6 +149,21 @@ public class SearchViewModel
             retries.update { it + 1 }
         }
 
+        /** Shows only the kind of result [tab] names; what was found stays, so nothing is requested. */
+        public fun selectTab(tab: SearchTab) {
+            tabState.value = tab
+            debug("tab selected: ${tab.name.lowercase()}")
+        }
+
+        /**
+         * Runs the query in the field at once, without waiting for the reader to pause; the keyboard's search
+         * key calls it.
+         */
+        public fun searchNow() {
+            debug("search key pressed")
+            submitted.tryEmit(query.text.toString())
+        }
+
         /** Does what [action] asks on [post]. */
         public fun onPostAction(
             post: Post,
@@ -140,14 +173,16 @@ public class SearchViewModel
         }
 
         /**
-         * What each trimmed query, once the reader pauses, leads to: idle while it is short, otherwise
-         * searching and then the answer. A newer query, a retry or a refresh cancels the request still
-         * running.
+         * What each trimmed query, once the reader pauses or presses the search key, leads to: idle while it is
+         * short, otherwise searching and then the answer. A newer query, a retry or a refresh cancels the request
+         * still running.
          */
         @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
         private fun searches(): Flow<SearchUiState> =
             combine(
-                snapshotFlow { query.text.toString() }.debounce(DEBOUNCE).map { it.trim() }.distinctUntilChanged(),
+                merge(snapshotFlow { query.text.toString() }.debounce(DEBOUNCE), submitted)
+                    .map { it.trim() }
+                    .distinctUntilChanged(),
                 retries,
             ) { text, _ -> text }
                 .transformLatest { text ->
@@ -195,12 +230,38 @@ public class SearchViewModel
                             "${found.hashtags.size} hashtags",
                     )
                     feed.reconcile(found.posts)
-                    SearchUiState.Results(found)
+                    val shown =
+                        if (Handle.parse(text) == null) found else resolvedFirst(session.search, text, found)
+                    SearchUiState.Results(shown)
                 }
 
                 is Outcome.Failure -> {
                     debug("search failed: ${outcome.error}")
                     SearchUiState.Failed(outcome.error)
+                }
+            }
+        }
+
+        /**
+         * [found] with the account [text] names first, as [search] resolves it through the account's server, which
+         * may fetch it from its home server. A failure leaves [found] as it is.
+         */
+        private suspend fun resolvedFirst(
+            search: SearchApi,
+            text: String,
+            found: SearchResults,
+        ): SearchResults {
+            debug("handle query, resolving")
+            return when (val outcome = search.resolveAccount(text)) {
+                is Outcome.Success -> {
+                    debug("handle resolved")
+                    val author = outcome.value
+                    found.copy(accounts = listOf(author) + found.accounts.filterNot { it.id == author.id })
+                }
+
+                is Outcome.Failure -> {
+                    debug("handle not resolved: ${outcome.error}")
+                    found
                 }
             }
         }

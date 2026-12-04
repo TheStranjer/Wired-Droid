@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -104,6 +105,15 @@ class SearchRouteTest {
         compose.onNode(hasSetTextAction()).performTextInput("cats")
         compose.onNodeWithText("cats").assertIsDisplayed()
         assertEquals("cats", viewModel.query.text.toString())
+    }
+
+    @Test
+    fun `the search key searches at once`() {
+        session.search.search = { Outcome.Success(SearchFixtures.nothing()) }
+        show()
+        compose.onNode(hasSetTextAction()).performTextInput("cats")
+        compose.onNode(hasSetTextAction()).performImeAction()
+        compose.runOnIdle { assertEquals(listOf("search cats"), session.search.calls) }
     }
 
     @Test

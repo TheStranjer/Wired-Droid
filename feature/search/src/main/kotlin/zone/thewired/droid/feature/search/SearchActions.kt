@@ -15,4 +15,8 @@ internal data class SearchActions(
     val onRetry: () -> Unit,
     /** Runs the query again while the results stay. */
     val onRefresh: () -> Unit,
+    /** Runs the query in the field at once, when the keyboard's search key is pressed. */
+    val onSearch: () -> Unit,
+    /** Shows only the kind of result of the picked tab. */
+    val onSelectTab: (SearchTab) -> Unit,
 )
