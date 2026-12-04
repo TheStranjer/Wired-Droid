@@ -9,9 +9,11 @@ import org.junit.runner.RunWith
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.ProtocolId
 import zone.thewired.droid.core.model.ServerAddress
+import zone.thewired.droid.core.model.Visibility
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Instant
 
 @RunWith(AndroidJUnit4::class)
 class DataStoreModuleTest {
@@ -66,5 +68,32 @@ class DataStoreModuleTest {
             val dataStore = DataStoreModule.autoScrobblePreferences(context)
             val repository = DataStoreModule.autoScrobbleRepository(dataStore)
             assertEquals(AutoScrobbleSettings(), repository.settings.first())
+        }
+
+    @Test
+    fun `provides a draft store that round-trips a draft`() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val dataStore = DataStoreModule.draftPreferences(context)
+            val store = DataStoreModule.draftStore(dataStore)
+            val draft =
+                StoredDraft(
+                    context = "new",
+                    text = "hello",
+                    spoilerText = "",
+                    isSpoilerShown = false,
+                    visibility = Visibility.Public,
+                    isSensitive = false,
+                    isMarkdown = false,
+                    media = emptyList(),
+                    poll = null,
+                    addressed = emptyList(),
+                    idempotencyKey = "key",
+                    scheduledAt = null,
+                    language = null,
+                    savedAt = Instant.fromEpochMilliseconds(1L),
+                )
+            store.save("a", draft)
+            assertEquals(draft, store.draft("a", "new"))
         }
 }

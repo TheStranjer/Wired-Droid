@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.wired.android.library)
     alias(libs.plugins.wired.hilt)
+    alias(libs.plugins.wired.serialization)
 }
 
 android {
@@ -13,6 +14,7 @@ dependencies {
 
     implementation(libs.androidx.datastore.preferences)
     api(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.tink.android)
 
     testImplementation(libs.androidx.test.core)
