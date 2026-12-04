@@ -117,7 +117,11 @@ fun ShellScaffold(
     }
 }
 
-/** The top bar: the active account's avatar and handle, which open the account switcher when tapped. */
+/**
+ * The top bar: the active account's avatar and handle, which open the account
+ * switcher when tapped, and a ▾ that says it opens the account switcher;
+ * TalkBack announces the action as switching account.
+ */
 @Composable
 private fun ShellTopBar(
     account: StoredAccount,
@@ -137,22 +141,7 @@ private fun ShellTopBar(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 ),
     ) {
-        Row(
-            modifier =
-                Modifier
-                    .clickable(role = Role.Button) { isOpen = true }
-                    .defaultMinSize(minHeight = TARGET_HEIGHT)
-                    .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Avatar(url = account.avatarUrl, contentDescription = null, size = TOP_BAR_AVATAR)
-            Text(
-                text = account.handle.toString(),
-                color = WiredTheme.colors.barForeground,
-                style = MaterialTheme.typography.labelLarge,
-            )
-        }
+        AccountRow(account = account, onClick = { isOpen = true })
         AccountSwitcher(
             state = state,
             navigator = navigator,
@@ -170,6 +159,38 @@ private fun ShellTopBar(
                 onDismiss = { confirming = null },
             )
         }
+    }
+}
+
+/** The top bar's tappable row: [account]'s avatar and handle, then the ▾; [onClick] switches account. */
+@Composable
+private fun AccountRow(
+    account: StoredAccount,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val switchLabel = stringResource(R.string.account_switch)
+    Row(
+        modifier =
+            modifier
+                .clickable(role = Role.Button, onClickLabel = switchLabel, onClick = onClick)
+                .defaultMinSize(minHeight = TARGET_HEIGHT)
+                .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Avatar(url = account.avatarUrl, contentDescription = null, size = TOP_BAR_AVATAR)
+        Text(
+            text = account.handle.toString(),
+            color = WiredTheme.colors.barForeground,
+            style = MaterialTheme.typography.labelLarge,
+        )
+        Text(
+            text = stringResource(R.string.account_switcher_chevron),
+            color = WiredTheme.colors.accent,
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.clearAndSetSemantics { },
+        )
     }
 }
 

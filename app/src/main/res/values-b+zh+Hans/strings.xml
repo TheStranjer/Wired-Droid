@@ -2,6 +2,7 @@
 <resources>
     <string name="account_add">添加账号</string>
     <string name="account_sign_out">退出登录</string>
+    <string name="account_switch">切换账号</string>
     <string name="compose_title">撰写</string>
     <string name="edit_profile_title">编辑个人资料</string>
     <string name="engagement_title">互动的人</string>

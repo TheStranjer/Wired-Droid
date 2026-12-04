@@ -2,6 +2,7 @@
 <resources>
     <string name="account_add">Konto hinzufügen</string>
     <string name="account_sign_out">Abmelden</string>
+    <string name="account_switch">Konto wechseln</string>
     <string name="compose_title">Verfassen</string>
     <string name="edit_profile_title">Profil bearbeiten</string>
     <string name="engagement_title">wer interagiert hat</string>

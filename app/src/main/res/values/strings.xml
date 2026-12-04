@@ -16,6 +16,8 @@
         <item quantity="one">%1$d unread</item>
         <item quantity="other">%1$d unread</item>
     </plurals>
+    <string name="account_switch">switch account</string>
+    <string name="account_switcher_chevron" translatable="false">▾</string>
     <string name="account_add">add account</string>
     <string name="account_sign_out">sign out</string>
     <string name="sign_out_confirm_title">sign out?</string>

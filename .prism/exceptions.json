@@ -1,4 +1,5 @@
 {
+  "account_switch": ["es", "ru", "ja", "zh-Hans", "de"],
   "edit_profile_title": ["es", "ru", "ja", "zh-Hans", "de"],
   "engagement_title": ["es", "ru", "ja", "zh-Hans", "de"],
   "share_scrobble": ["es", "ru", "ja", "zh-Hans", "de"],
