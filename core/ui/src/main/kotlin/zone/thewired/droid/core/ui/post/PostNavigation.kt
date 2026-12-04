@@ -21,19 +21,27 @@ public data class PostNavigation(
 )
 
 /**
- * Carries out [event] when it is about going somewhere, and says whether it was; web addresses and failures
- * are not.
+ * Carries out [event] when it is about going somewhere, and says whether it was; web addresses, failures and
+ * notices are not.
  */
 public fun PostNavigation.handle(event: PostNavigationEvent): Boolean {
     when (event) {
         is PostNavigationEvent.OpenThread -> onOpenThread(event.postId)
+
         is PostNavigationEvent.OpenProfile -> onOpenProfile(event.accountId)
+
         is PostNavigationEvent.OpenMedia -> onOpenMedia(event.postId, event.index)
+
         is PostNavigationEvent.Reply -> onReply(event.postId)
+
         is PostNavigationEvent.Quote -> onQuote(event.postId)
+
         is PostNavigationEvent.OpenEngagement -> onOpenEngagement(event.postId, event.kind)
+
         is PostNavigationEvent.OpenHashtag -> onOpenHashtag(event.name)
-        is PostNavigationEvent.OpenUrl, is PostNavigationEvent.ShowError -> return false
+
+        is PostNavigationEvent.OpenUrl, is PostNavigationEvent.ShowError, is PostNavigationEvent.Notice,
+        -> return false
     }
     return true
 }

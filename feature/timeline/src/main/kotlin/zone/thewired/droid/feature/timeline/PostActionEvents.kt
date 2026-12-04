@@ -7,6 +7,7 @@ import zone.thewired.droid.core.protocol.session.ProfileLinkTarget
 import zone.thewired.droid.core.protocol.session.SearchApi
 import zone.thewired.droid.core.protocol.session.profileLinkTarget
 import zone.thewired.droid.core.ui.post.PostAction
+import zone.thewired.droid.core.ui.post.PostMenuAction
 import zone.thewired.droid.core.ui.richtext.RichLink
 
 /** The tag the link steps are logged under. */
@@ -40,6 +41,7 @@ internal fun PostAction.toNavigationEvent(post: Post): TimelineEvent? =
         PostAction.ToggleBookmark,
         is PostAction.ToggleReaction,
         is PostAction.Vote,
+        is PostMenuAction,
         -> null
     }
 

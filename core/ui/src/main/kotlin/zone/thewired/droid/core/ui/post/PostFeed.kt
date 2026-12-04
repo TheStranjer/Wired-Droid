@@ -19,10 +19,10 @@ private const val LOG_TAG = "PostFeed"
 /**
  * What a list of posts does with the reader's taps, shared by every screen that shows posts: changes
  * (favourite, boost, bookmark, reaction, vote) go through [store] for [account], so every screen of the account
- * sees them; links are resolved through the account's search; everything else becomes a [PostNavigationEvent]
- * handed to [send]. A failed change is handed to [send] as [PostNavigationEvent.ShowError]. Without an
- * [account] (a key that did not parse) every change shows the reader as signed out. While [scope] lives, the
- * feed follows the account's deletions.
+ * sees them; links are resolved through the account's search; what the overflow menu asks goes to
+ * [PostMenuHandler]; everything else becomes a [PostNavigationEvent] handed to [send]. A failed change is
+ * handed to [send] as [PostNavigationEvent.ShowError]. Without an [account] (a key that did not parse) every
+ * change shows the reader as signed out. While [scope] lives, the feed follows the account's deletions.
  */
 public class PostFeed(
     /** The account the posts are read as, or null when its key did not parse. */
@@ -43,6 +43,17 @@ public class PostFeed(
 
     /** The ids of the account's deleted posts, to drop from the list; empty without an account. */
     public val deleted: Flow<Set<String>> = account?.let { store.deleted(it) } ?: flowOf(emptySet())
+
+    /** Carries out what the overflow menu asks. */
+    private val menu =
+        PostMenuHandler(
+            account = account,
+            store = store,
+            session = session,
+            scope = scope,
+            log = log,
+            send = send,
+        )
 
     init {
         if (account != null) {
@@ -92,6 +103,10 @@ public class PostFeed(
             PostAction.Quote, is PostAction.OpenEngagement, is PostAction.OpenMedia,
             -> {
                 action.toNavigationEvent(post)?.let(send)
+            }
+
+            is PostMenuAction -> {
+                menu.handle(post = post, action = action)
             }
         }
     }

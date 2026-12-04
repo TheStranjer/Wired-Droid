@@ -22,6 +22,7 @@ import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.core.ui.post.PostAction
+import zone.thewired.droid.core.ui.post.PostMenuAction
 import zone.thewired.droid.core.ui.richtext.RichLink
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -76,6 +77,17 @@ class TimelineViewModelLinksTest {
         runCurrent()
         return events
     }
+
+    @Test
+    fun `says a menu action is unsupported here`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            val events = collectEvents(viewModel)
+            viewModel.onPostAction(post, PostMenuAction.Delete)
+            runCurrent()
+            val expected = TimelineEvent.ShowError(SessionError.Unsupported(capability = null))
+            assertEquals(listOf<TimelineEvent>(expected), events)
+        }
 
     @Test
     fun `turns links into events`() =

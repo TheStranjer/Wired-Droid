@@ -50,6 +50,12 @@ class PostNavigationTest {
     }
 
     @Test
+    fun `a notice is not navigation`() {
+        assertFalse(navigation.handle(PostNavigationEvent.Notice(PostNotice.Deleted)))
+        assertEquals(emptyList<String>(), went)
+    }
+
+    @Test
     fun `leaves web addresses and failures to the screen`() {
         assertFalse(navigation.handle(PostNavigationEvent.OpenUrl("https://x.example/p")))
         assertFalse(navigation.handle(PostNavigationEvent.ShowError(SessionError.NotFound)))

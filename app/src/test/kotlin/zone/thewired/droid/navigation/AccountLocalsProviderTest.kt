@@ -17,6 +17,7 @@ import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.has
 import zone.thewired.droid.core.ui.account.LocalAccountCapabilities
+import zone.thewired.droid.core.ui.account.LocalActiveAccountId
 import zone.thewired.droid.core.ui.account.LocalCustomEmojis
 import zone.thewired.droid.shell.ShellUiState
 import kotlin.test.Test
@@ -39,6 +40,27 @@ class AccountLocalsProviderTest {
                 Text("quotes=$hasQuotes emoji=[$shortcodes]")
             }
         }
+    }
+
+    /** Shows whose posts a card would take for its own under [state]. */
+    private fun probeId(state: ShellUiState) {
+        compose.setContent {
+            AccountLocalsProvider(state = state) {
+                Text("id=${LocalActiveAccountId.current ?: "none"}")
+            }
+        }
+    }
+
+    @Test
+    fun `provides the active account's id`() {
+        probeId(shellState(listOf(account("7"))))
+        compose.onNodeWithText("id=7").assertIsDisplayed()
+    }
+
+    @Test
+    fun `provides no id without an active account`() {
+        probeId(shellState(accounts = emptyList()))
+        compose.onNodeWithText("id=none").assertIsDisplayed()
     }
 
     @Test

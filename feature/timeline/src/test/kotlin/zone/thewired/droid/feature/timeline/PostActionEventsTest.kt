@@ -3,6 +3,7 @@ package zone.thewired.droid.feature.timeline
 import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.core.ui.post.PostAction
+import zone.thewired.droid.core.ui.post.PostMenuAction
 import zone.thewired.droid.core.ui.richtext.RichLink
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,6 +20,7 @@ class PostActionEventsTest {
             PostAction.ToggleBookmark,
             PostAction.ToggleReaction(emoji = "👍", url = null),
             PostAction.Vote(choices = listOf(0)),
+            PostMenuAction.Delete,
         ).forEach { action -> assertNull(action.toNavigationEvent(post)) }
     }
 

@@ -68,3 +68,9 @@ public sealed interface PostAction {
         val choices: List<Int>,
     ) : PostAction
 }
+
+/** What a post's overflow menu asks of the server; [PostFeed] hands these to its menu handler. */
+public sealed interface PostMenuAction : PostAction {
+    /** Deletes the post; the reader has already confirmed. */
+    public data object Delete : PostMenuAction
+}

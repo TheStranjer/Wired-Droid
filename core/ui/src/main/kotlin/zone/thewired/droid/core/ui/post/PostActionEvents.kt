@@ -39,6 +39,7 @@ public fun PostAction.toNavigationEvent(post: Post): PostNavigationEvent? =
         PostAction.ToggleBookmark,
         is PostAction.ToggleReaction,
         is PostAction.Vote,
+        is PostMenuAction,
         -> null
     }
 

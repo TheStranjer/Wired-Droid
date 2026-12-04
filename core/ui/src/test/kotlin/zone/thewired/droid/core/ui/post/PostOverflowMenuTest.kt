@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -39,6 +40,7 @@ import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.core.ui.account.LocalAccountCapabilities
+import zone.thewired.droid.core.ui.account.LocalActiveAccountId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -68,6 +70,7 @@ class PostOverflowMenuTest {
     private fun show(
         shown: Post = post,
         capabilities: Capabilities = Capabilities.NONE,
+        activeId: String? = null,
     ) {
         compose.setContent {
             val base = LocalContext.current
@@ -76,6 +79,7 @@ class PostOverflowMenuTest {
                 LocalContext provides RecordingContext(base, started),
                 LocalUriHandler provides uriHandler,
                 LocalAccountCapabilities provides capabilities,
+                LocalActiveAccountId provides activeId,
             ) {
                 WiredTheme(theme) {
                     Box(Modifier.background(WiredTheme.colors.background)) {
@@ -178,6 +182,66 @@ class PostOverflowMenuTest {
             compose.waitForIdle()
             compose.onNodeWithText("copy link").assertIsDisplayed()
             captureScreenRoboImage("build/outputs/roborazzi/PostOverflowMenu_${next.name}.png")
+        }
+    }
+
+    /** Shows the reader's own post and chooses delete in its menu. */
+    private fun askToDelete() {
+        show(activeId = post.author.id)
+        choose("delete")
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h900dp")
+    fun `delete asks first`() {
+        askToDelete()
+
+        compose.onNodeWithText("> delete this post?").assertIsDisplayed()
+        assertEquals(emptyList<PostAction>(), recorded)
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h900dp")
+    fun `confirming deletes`() {
+        askToDelete()
+
+        compose.onNodeWithText("[delete]").performClick()
+
+        assertEquals(listOf<PostAction>(PostMenuAction.Delete), recorded)
+        compose.onNodeWithText("> delete this post?").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h900dp")
+    fun `cancelling keeps the post`() {
+        askToDelete()
+
+        compose.onNodeWithText("[never mind]").performClick()
+
+        compose.onNodeWithText("> delete this post?").assertDoesNotExist()
+        assertEquals(emptyList<PostAction>(), recorded)
+    }
+
+    @Test
+    fun `others' posts have no delete`() {
+        show(activeId = "someone else")
+
+        compose.onNodeWithContentDescription("more").performClick()
+
+        compose.onNodeWithText("copy link").assertIsDisplayed()
+        compose.onNodeWithText("delete").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h900dp")
+    fun `the delete question`() {
+        askToDelete()
+
+        ThemeName.entries.forEach { next ->
+            theme = next
+            compose.waitForIdle()
+            compose.onNodeWithText("> delete this post?").assertIsDisplayed()
+            compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/PostDeleteDialog_${next.name}.png")
         }
     }
 

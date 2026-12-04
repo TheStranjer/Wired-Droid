@@ -94,6 +94,13 @@ class PostEventEffectTest {
     }
 
     @Test
+    fun `shows a notice`() {
+        show()
+        send(PostNavigationEvent.Notice(PostNotice.Deleted))
+        awaitText("post deleted")
+    }
+
+    @Test
     fun `names the error that stopped an action`() {
         show()
         send(PostNavigationEvent.ShowError(SessionError.NotFound))

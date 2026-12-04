@@ -62,4 +62,10 @@ public sealed interface PostNavigationEvent {
         /** Why it failed. */
         val error: SessionError,
     ) : PostNavigationEvent
+
+    /** Tells the reader that something worked. */
+    public data class Notice(
+        /** What worked. */
+        val notice: PostNotice,
+    ) : PostNavigationEvent
 }

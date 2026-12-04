@@ -15,8 +15,8 @@ import zone.thewired.droid.core.ui.R
 
 /**
  * Carries out a post list's [events]: navigation through [navigation], web addresses through the platform's
- * URI handler, and failures as a message in [snackbar] that names the error ("that did not work: not found")
- * or says that nothing could open the address.
+ * URI handler, and as a message in [snackbar] the notices, the failures, named by their error ("that did not
+ * work: not found"), and the addresses nothing could open.
  */
 @Composable
 public fun PostEventEffect(
@@ -30,7 +30,7 @@ public fun PostEventEffect(
     LaunchedEffect(events) {
         events.collect { event ->
             val isDone = currentNavigation.handle(event) || uriHandler.tryOpen(event)
-            if (!isDone) launch { snackbar.showSnackbar(resources.failureMessage(event)) }
+            if (!isDone) launch { snackbar.showSnackbar(resources.message(event)) }
         }
     }
 }
@@ -46,8 +46,24 @@ private fun UriHandler.tryOpen(event: PostNavigationEvent): Boolean {
     }
 }
 
-/** Why [event] could not be carried out: the failure's own label, or that nothing opens the address. */
-private fun Resources.failureMessage(event: PostNavigationEvent): String {
-    val error = (event as? PostNavigationEvent.ShowError)?.error ?: return getString(R.string.post_link_failed)
-    return getString(R.string.post_action_failed, getString(error.labelRes()))
-}
+/**
+ * What to say about [event]: a notice's own text, why something failed, or, for an address left over, that
+ * nothing opens it.
+ */
+private fun Resources.message(event: PostNavigationEvent): String =
+    when (event) {
+        is PostNavigationEvent.Notice -> {
+            getString(event.notice.message)
+        }
+
+        is PostNavigationEvent.ShowError -> {
+            getString(R.string.post_action_failed, getString(event.error.labelRes()))
+        }
+
+        is PostNavigationEvent.OpenThread, is PostNavigationEvent.OpenProfile, is PostNavigationEvent.OpenMedia,
+        is PostNavigationEvent.Reply, is PostNavigationEvent.Quote, is PostNavigationEvent.OpenEngagement,
+        is PostNavigationEvent.OpenHashtag, is PostNavigationEvent.OpenUrl,
+        -> {
+            getString(R.string.post_link_failed)
+        }
+    }

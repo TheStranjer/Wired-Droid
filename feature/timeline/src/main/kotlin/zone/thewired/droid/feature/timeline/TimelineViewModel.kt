@@ -46,6 +46,7 @@ import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.ui.post.PostAction
+import zone.thewired.droid.core.ui.post.PostMenuAction
 
 /** The name this view model writes its log lines under. */
 private const val LOG_TAG = "TimelineViewModel"
@@ -200,6 +201,10 @@ public class TimelineViewModel
                 is PostAction.OpenMedia,
                 -> {
                     action.toNavigationEvent(post)?.let(::send)
+                }
+
+                is PostMenuAction -> {
+                    send(TimelineEvent.ShowError(SessionError.Unsupported(capability = null)))
                 }
             }
         }

@@ -26,6 +26,11 @@
     <string name="post_share">share</string>
     <string name="post_open_in_browser">open in browser</string>
     <string name="post_link_copied">link copied</string>
+    <string name="post_delete">delete</string>
+    <string name="post_delete_title">delete this post?</string>
+    <string name="post_delete_body">it is removed from your profile and from the servers that have it. this can’t be undone.</string>
+    <string name="post_cancel">never mind</string>
+    <string name="post_deleted">post deleted</string>
     <string name="post_favourited_by">who favourited</string>
     <string name="post_who_boosted">who boosted</string>
     <string name="post_quoted_by">who quoted</string>
