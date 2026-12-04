@@ -37,6 +37,7 @@
     <string name="compose_remove">remove</string>
     <string name="compose_retry">retry</string>
     <string name="compose_upload_failed">upload failed</string>
+    <string name="compose_processing">processing…</string>
     <string name="compose_sensitive">sensitive</string>
     <string name="compose_add_option">add option</string>
     <string name="compose_multiple">multiple choice</string>

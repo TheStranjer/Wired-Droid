@@ -7,6 +7,12 @@ public sealed interface AttachmentStatus {
     /** The file is being read or sent. */
     public data object Uploading : AttachmentStatus
 
+    /** The server has the file under the id [mediaId] but is still processing it; a post waits for it. */
+    public data class Processing(
+        /** The id the server gave the file. */
+        val mediaId: String,
+    ) : AttachmentStatus
+
     /** The server has the file under the id [mediaId], and a post can attach it. */
     public data class Uploaded(
         /** The id the server gave the file. */

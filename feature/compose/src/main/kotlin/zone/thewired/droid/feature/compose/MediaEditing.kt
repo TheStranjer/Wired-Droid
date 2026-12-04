@@ -8,6 +8,18 @@ internal val ComposeUiState.mediaSlots: Int
 internal val ComposeUiState.isPollAllowed: Boolean
     get() = poll == null && attachments.isEmpty()
 
+/** Whether the server has the file, and with it the description that was sent along. */
+internal val AttachmentStatus.isOnServer: Boolean
+    get() = this is AttachmentStatus.Uploaded || this is AttachmentStatus.Processing
+
+/** Whether a file of the draft is still being processed by the server. */
+internal val ComposeUiState.isProcessingMedia: Boolean
+    get() = attachments.any { it.status is AttachmentStatus.Processing }
+
+/** Whether a send has to wait: a file is still uploading (added after send was pressed) or being processed. */
+internal val ComposeUiState.isAwaitingMedia: Boolean
+    get() = isProcessingMedia || attachments.any { it.status is AttachmentStatus.Uploading }
+
 /** This state with [added] attached after the others. */
 internal fun ComposeUiState.withAttachments(added: List<AttachmentState>): ComposeUiState =
     copy(attachments = attachments + added)
@@ -24,12 +36,11 @@ internal fun ComposeUiState.withAttachment(
     change: (AttachmentState) -> AttachmentState,
 ): ComposeUiState = copy(attachments = attachments.map { if (it.localId == localId) change(it) else it })
 
-/** This state with the description of the attachment [localId] set to [text], unless the file is uploaded. */
+/** This state with the description of the attachment [localId] set to [text], unless the server has the file. */
 internal fun ComposeUiState.withDescription(
     localId: String,
     text: String,
-): ComposeUiState =
-    withAttachment(localId) { if (it.status is AttachmentStatus.Uploaded) it else it.copy(description = text) }
+): ComposeUiState = withAttachment(localId) { if (it.status.isOnServer) it else it.copy(description = text) }
 
 /** This state with the sensitive flag flipped, which only matters while there is media. */
 internal fun ComposeUiState.withSensitiveToggled(): ComposeUiState =

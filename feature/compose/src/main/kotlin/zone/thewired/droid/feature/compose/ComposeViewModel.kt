@@ -140,23 +140,34 @@ public class ComposeViewModel
             mutableState.update { if (visibility in it.availableVisibilities) it.copy(visibility = visibility) else it }
         }
 
-        /** Publishes the draft; a success closes the composer, a failure keeps the draft and offers a retry. */
+        /**
+         * Publishes the draft once the server has its files ready; a success closes the composer, a failure,
+         * of the post or of a file waited for, keeps the draft and offers a retry.
+         */
         public fun send() {
             val draft = mutableState.value
             if (!draft.canSend()) return
             mutableState.update { it.copy(isSending = true, sendFailure = null) }
             debug("send requested (${draft.attachments.size} files, poll ${draft.poll != null})")
+            if (draft.isProcessingMedia) debug("send waits for processing")
             viewModelScope.launch {
-                val outcome = publish(draft)
-                debug("send finished: ${outcome::class.simpleName.orEmpty()}")
-                when (outcome) {
-                    is Outcome.Success -> {
-                        mutableState.update { it.copy(isSending = false) }
-                        queue(ComposeEvent.Sent(outcome.value))
-                    }
+                val ready = mutableState.first { !it.isAwaitingMedia }
+                val failed = ready.attachments.firstNotNullOfOrNull { it.status as? AttachmentStatus.Failed }
+                if (failed != null) {
+                    debug("send stopped: a file failed")
+                    failSend(failed.error)
+                } else {
+                    val outcome = publish(ready)
+                    debug("send finished: ${outcome::class.simpleName.orEmpty()}")
+                    when (outcome) {
+                        is Outcome.Success -> {
+                            mutableState.update { it.copy(isSending = false) }
+                            queue(ComposeEvent.Sent(outcome.value))
+                        }
 
-                    is Outcome.Failure -> {
-                        failSend(outcome.error)
+                        is Outcome.Failure -> {
+                            failSend(outcome.error)
+                        }
                     }
                 }
             }

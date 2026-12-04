@@ -50,9 +50,9 @@ internal fun AttachmentList(
 }
 
 /**
- * One attachment: a preview of the file, the field for its description, a progress bar while it uploads,
- * and the buttons to remove it or, after a failure, to try again. Once the file is uploaded the description
- * is sent and can no longer change.
+ * One attachment: a preview of the file, the field for its description, a progress bar while it uploads
+ * or the server processes it, and the buttons to remove it or, after a failure, to try again. Once the
+ * server has the file the description is sent and can no longer change.
  */
 @Composable
 private fun AttachmentEditor(
@@ -73,7 +73,7 @@ private fun AttachmentEditor(
             contentScale = ContentScale.Crop,
         )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ATTACHMENT_GAP)) {
-            val isLocked = attachment.status is AttachmentStatus.Uploaded
+            val isLocked = attachment.status.isOnServer
             val lockedNote: (@Composable () -> Unit)? =
                 if (isLocked) {
                     { LockedNote() }
@@ -100,7 +100,10 @@ private fun LockedNote(modifier: Modifier = Modifier) {
     Text(text = stringResource(R.string.compose_description_locked), modifier = modifier)
 }
 
-/** A progress bar while [attachment] uploads, or what failed and the button to retry, then the remove button. */
+/**
+ * A progress bar while [attachment] uploads or is processed (which it then says), or what failed and the
+ * button to retry; then the remove button.
+ */
 @Composable
 private fun AttachmentStatusLine(
     attachment: AttachmentState,
@@ -108,7 +111,8 @@ private fun AttachmentStatusLine(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ATTACHMENT_GAP)) {
-        if (attachment.status is AttachmentStatus.Uploading) {
+        val isProcessing = attachment.status is AttachmentStatus.Processing
+        if (attachment.status is AttachmentStatus.Uploading || isProcessing) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
         Row(
@@ -116,6 +120,14 @@ private fun AttachmentStatusLine(
             horizontalArrangement = Arrangement.spacedBy(ATTACHMENT_GAP),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (isProcessing) {
+                Text(
+                    text = stringResource(R.string.compose_processing),
+                    modifier = Modifier.weight(1f),
+                    color = WiredTheme.colors.dim,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
             if (attachment.status is AttachmentStatus.Failed) {
                 Text(
                     text = stringResource(R.string.compose_upload_failed),
