@@ -53,6 +53,7 @@ class ComposeEditorsScreenTest {
             onSelectVisibility = {},
             onToggleRecipient = {},
             onSend = {},
+            onDismissSendFailure = {},
             onClose = {},
             media = ComposeTestDoubles.mediaActions(calls),
             poll = ComposeTestDoubles.pollActions(calls),

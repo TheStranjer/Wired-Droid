@@ -64,7 +64,7 @@ class ComposeRouteTest {
         pickedUris: List<String>? = null,
     ) {
         session.publishing.publish = { draft ->
-            drafts += draft
+            drafts += draft.copy(idempotencyKey = null)
             Outcome.Success(SampleData.post("99"))
         }
         session.publishing.upload = { Outcome.Success(ComposeTestDoubles.attachment("id-${it.fileName}")) }
@@ -133,7 +133,7 @@ class ComposeRouteTest {
         session.publishing.publish = { Outcome.Failure(SessionError.NotFound) }
         compose.onNode(hasSetTextAction()).performTextInput("Hello world")
         compose.onNodeWithContentDescription("send").performClick()
-        compose.waitUntilAtLeastOneExists(hasText("that did not work"), timeoutMillis = WAIT_MILLIS)
+        compose.waitUntilAtLeastOneExists(hasText("couldn’t send: not found"), timeoutMillis = WAIT_MILLIS)
         compose.onNodeWithText("Hello world").assertIsDisplayed()
         assertEquals(emptyList(), went)
     }

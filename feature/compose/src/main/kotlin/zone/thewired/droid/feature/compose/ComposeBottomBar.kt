@@ -58,14 +58,25 @@ internal fun ComposeBottomBar(
             }
             Spacer(modifier = Modifier.weight(1f))
             RemainingCount(remaining = state.remaining)
-            GlyphButton(
-                glyph = Glyph.Send,
-                label = stringResource(if (state.isSending) R.string.compose_sending else R.string.compose_send),
-                onClick = actions.onSend,
-                enabled = state.canSend(),
-            )
+            SendButton(state = state, onSend = actions.onSend)
         }
     }
+}
+
+/** The send button, enabled while [state] can be sent; it shows an hourglass while the post is being sent. */
+@Composable
+private fun SendButton(
+    state: ComposeUiState,
+    onSend: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    GlyphButton(
+        glyph = if (state.isSending) Glyph.Hourglass else Glyph.Send,
+        label = stringResource(if (state.isSending) R.string.compose_sending else R.string.compose_send),
+        onClick = onSend,
+        modifier = modifier,
+        enabled = state.canSend(),
+    )
 }
 
 /**

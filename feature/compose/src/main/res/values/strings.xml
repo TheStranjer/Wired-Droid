@@ -28,6 +28,7 @@
     <string name="compose_send">send</string>
     <string name="compose_sending">sending…</string>
     <string name="compose_failed">that did not work</string>
+    <string name="compose_send_failed">couldn’t send: %1$s</string>
     <string name="compose_add_media">media</string>
     <string name="compose_add_poll">poll</string>
     <string name="compose_emoji">emoji</string>

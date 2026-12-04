@@ -74,6 +74,7 @@ class ComposeScreenTest {
             onSelectVisibility = { picked += it },
             onToggleRecipient = { toggled += it },
             onSend = { sends++ },
+            onDismissSendFailure = {},
             onClose = { closes++ },
             media = ComposeTestDoubles.mediaActions(),
             poll = ComposeTestDoubles.pollActions(),

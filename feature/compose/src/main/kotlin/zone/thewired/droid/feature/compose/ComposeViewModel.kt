@@ -34,6 +34,7 @@ import zone.thewired.droid.core.protocol.has
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
+import java.util.UUID
 
 /** The name this view model writes its log lines under. */
 private const val LOG_TAG = "ComposeViewModel"
@@ -83,6 +84,12 @@ public class ComposeViewModel
         /** Where events wait until the screen collects them. */
         private val eventChannel = Channel<ComposeEvent>(Channel.BUFFERED)
 
+        /**
+         * The key that makes the server create this draft's post once, however often a send is retried. It is
+         * replaced only after a failure the server answered, which means it created nothing.
+         */
+        private var idempotencyKey: String = UUID.randomUUID().toString()
+
         /** The key of the account that writes, or null when [account] is malformed. */
         private val key: AccountKey? = AccountKey.parse(account)
 
@@ -128,33 +135,42 @@ public class ComposeViewModel
             viewModelScope.launch { prepare() }
         }
 
-        /** Shows the content warning field, or hides it and leaves the warning out of the post. */
-        public fun toggleSpoiler() {
-            mutableState.update { it.copy(isSpoilerShown = !it.isSpoilerShown) }
-        }
-
         /** Picks [visibility] for the post, when the server offers it. */
         public fun selectVisibility(visibility: Visibility) {
             mutableState.update { if (visibility in it.availableVisibilities) it.copy(visibility = visibility) else it }
         }
 
-        /** Publishes the draft; a success closes the composer, a failure keeps the draft and tells the reader. */
+        /** Publishes the draft; a success closes the composer, a failure keeps the draft and offers a retry. */
         public fun send() {
             val draft = mutableState.value
             if (!draft.canSend()) return
-            mutableState.update { it.copy(isSending = true) }
+            mutableState.update { it.copy(isSending = true, sendFailure = null) }
             debug("send requested (${draft.attachments.size} files, poll ${draft.poll != null})")
             viewModelScope.launch {
                 val outcome = publish(draft)
                 debug("send finished: ${outcome::class.simpleName.orEmpty()}")
-                mutableState.update { it.copy(isSending = false) }
-                queue(
-                    when (outcome) {
-                        is Outcome.Success -> ComposeEvent.Sent(outcome.value)
-                        is Outcome.Failure -> ComposeEvent.ShowError(outcome.error)
-                    },
-                )
+                when (outcome) {
+                    is Outcome.Success -> {
+                        mutableState.update { it.copy(isSending = false) }
+                        queue(ComposeEvent.Sent(outcome.value))
+                    }
+
+                    is Outcome.Failure -> {
+                        failSend(outcome.error)
+                    }
+                }
             }
+        }
+
+        /** Shows [error] with a retry; after a failure the server answered, the next send gets a new key. */
+        private fun failSend(error: SessionError) {
+            if (error is SessionError.Network) {
+                debug("send failed without an answer: idempotency key kept")
+            } else {
+                idempotencyKey = UUID.randomUUID().toString()
+                debug("send failed with an answer: new idempotency key")
+            }
+            mutableState.update { it.copy(isSending = false, sendFailure = error) }
         }
 
         /** Loads the post being answered again, after it failed or when the reader asks from the dialog. */
@@ -240,8 +256,9 @@ public class ComposeViewModel
 
         /** Publishes [draft]; without a session the account counts as signed out. */
         private suspend fun publish(draft: ComposeUiState): Outcome<Post> =
-            sessionLookup.await()?.run { publishing.publish(draft.toPostDraft(replyToId)) }
-                ?: Outcome.Failure(SessionError.Unauthorized)
+            sessionLookup.await()?.run {
+                publishing.publish(draft.toPostDraft(replyToId = replyToId, idempotencyKey = idempotencyKey))
+            } ?: Outcome.Failure(SessionError.Unauthorized)
 
         /** Queues [event] for the screen. */
         internal fun queue(event: ComposeEvent) {

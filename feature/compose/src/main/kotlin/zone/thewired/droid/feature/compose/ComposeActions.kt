@@ -17,6 +17,8 @@ internal data class ComposeActions(
     val onToggleRecipient: (Handle) -> Unit,
     /** Publishes the post. */
     val onSend: () -> Unit,
+    /** Hides the failure of the last send. */
+    val onDismissSendFailure: () -> Unit,
     /** Leaves the composer without sending. */
     val onClose: () -> Unit,
     /** Changes the media of the post. */
@@ -39,6 +41,7 @@ internal fun ComposeViewModel.toActions(
         onSelectVisibility = this::selectVisibility,
         onToggleRecipient = this::toggleRecipient,
         onSend = this::send,
+        onDismissSendFailure = this::dismissSendFailure,
         onClose = onClose,
         media =
             MediaActions(
