@@ -156,6 +156,53 @@ class PushRegistrarTest {
         }
 
     @Test
+    fun `start forgets accounts removed before a restart`() =
+        runTest {
+            val harness = Harness(this, diagnostics.log, AppSettings(isPushEnabled = true))
+            harness.registrations.keys = setOf("gone-key")
+            val one = harness.addAccount("1")
+            started(harness)
+            assertEquals(
+                listOf("register ${one.key.storageKey}", "unregister gone-key"),
+                harness.gateway.calls,
+            )
+            assertEquals(setOf(one.key.storageKey), harness.registrations.keys)
+        }
+
+    @Test
+    fun `registrations are saved as they change`() =
+        runTest {
+            val harness = Harness(this, diagnostics.log, AppSettings(isPushEnabled = true))
+            val one = harness.addAccount("1")
+            val two = harness.addAccount("2")
+            started(harness)
+            assertEquals(setOf(one.key.storageKey, two.key.storageKey), harness.registrations.keys)
+            harness.accounts.list.value = listOf(one)
+            runCurrent()
+            assertEquals(setOf(one.key.storageKey), harness.registrations.keys)
+            val saves = harness.registrations.saves
+            // A new emission with the same accounts: only a name changed.
+            harness.accounts.list.value = listOf(one.copy(displayName = "Renamed"))
+            runCurrent()
+            assertEquals(saves, harness.registrations.saves)
+        }
+
+    @Test
+    fun `disable before the first pass uses the saved set`() =
+        runTest {
+            val harness = Harness(this, diagnostics.log)
+            val one = harness.addAccount("1")
+            harness.registrations.keys = setOf(one.key.storageKey)
+            harness.registrar.disable()
+            runCurrent()
+            val session = harness.sessions.getValue(one.key)
+            val pushCalls = session.push.calls
+            assertTrue("unsubscribe" in pushCalls)
+            assertEquals(listOf("unregister ${one.key.storageKey}"), harness.gateway.calls)
+            assertTrue(harness.registrations.keys.isEmpty())
+        }
+
+    @Test
     fun `start runs only once`() =
         runTest {
             val harness = Harness(this, diagnostics.log, AppSettings(isPushEnabled = true))

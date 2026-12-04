@@ -10,6 +10,7 @@ import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.datastore.AppSettingsRepository
 import zone.thewired.droid.core.datastore.PushMarkStore
+import zone.thewired.droid.core.datastore.PushRegistrationStore
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Handle
@@ -86,6 +87,21 @@ internal object PushTestDoubles {
         }
     }
 
+    /** The registered accounts held in memory. */
+    class MemoryRegistrations : PushRegistrationStore {
+        var keys: Set<String> = emptySet()
+
+        /** How many times the set was saved. */
+        var saves: Int = 0
+
+        override suspend fun registered(): Set<String> = keys
+
+        override suspend fun setRegistered(accounts: Set<String>) {
+            keys = accounts
+            saves++
+        }
+    }
+
     /** A [KeepAwake] that counts its calls. */
     class CountingKeepAwake : KeepAwake {
         var acquired: Int = 0
@@ -153,6 +169,7 @@ internal object PushTestDoubles {
         val gateway = FakeGateway()
         val settings = MemorySettings(initial)
         val accounts = MemoryAccounts()
+        val registrations = MemoryRegistrations()
         val sessions = mutableMapOf<AccountKey, FakeAccountSession>()
 
         val registrar =
@@ -161,6 +178,7 @@ internal object PushTestDoubles {
                 accounts = accounts,
                 sessions = SessionProvider { key -> sessions[key] },
                 settings = settings,
+                store = registrations,
                 scope = test.backgroundScope,
                 log = log,
             )

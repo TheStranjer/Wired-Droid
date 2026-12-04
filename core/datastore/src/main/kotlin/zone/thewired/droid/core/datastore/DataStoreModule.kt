@@ -66,6 +66,13 @@ internal object DataStoreModule {
         @PushMarkPreferences dataStore: DataStore<Preferences>,
     ): PushMarkStore = DataStorePushMarkStore(dataStore)
 
+    /** The store push keeps its registered accounts in, in the same file as the marks. */
+    @Provides
+    @Singleton
+    fun pushRegistrationStore(
+        @PushMarkPreferences dataStore: DataStore<Preferences>,
+    ): PushRegistrationStore = DataStorePushRegistrationStore(dataStore)
+
     /** The DataStore file that holds the auto-scrobble settings. */
     @Provides
     @Singleton
