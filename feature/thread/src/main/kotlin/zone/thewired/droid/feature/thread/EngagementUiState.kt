@@ -17,6 +17,10 @@ public sealed interface EngagementUiState {
         val isLoadingMore: Boolean = false,
         /** Why the last attempt at the next page failed, or null when it did not. */
         val moreError: SessionError? = null,
+        /** Whether a newer copy of the accounts is being fetched while these stay on screen. */
+        val isRefreshing: Boolean = false,
+        /** Why the last refresh failed, or null when it did not; the accounts shown are the older copy. */
+        val refreshError: SessionError? = null,
     ) : EngagementUiState
 
     /** The accounts could not be fetched. */

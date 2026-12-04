@@ -14,6 +14,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -42,6 +44,7 @@ class EngagementScreenTest {
     private val opened = mutableListOf<String>()
     private var retries = 0
     private var moreRequests = 0
+    private var refreshes = 0
     private var kind by mutableStateOf(EngagementKind.Favourites)
 
     private val alice = account(id = "1", name = "Alice")
@@ -59,11 +62,13 @@ class EngagementScreenTest {
         hasMore: Boolean = false,
         isLoadingMore: Boolean = false,
         moreError: SessionError? = null,
+        refreshError: SessionError? = null,
     ) = EngagementUiState.Loaded(
         groups = listOf(EngagementGroup(reaction = null, accounts = listOf(alice, bob))),
         hasMore = hasMore,
         isLoadingMore = isLoadingMore,
         moreError = moreError,
+        refreshError = refreshError,
     )
 
     private fun show(state: EngagementUiState) {
@@ -72,9 +77,13 @@ class EngagementScreenTest {
                 EngagementScreen(
                     state = state,
                     kind = kind,
-                    onOpenProfile = { opened += it },
-                    onRetry = { retries++ },
-                    onLoadMore = { moreRequests++ },
+                    actions =
+                        EngagementActions(
+                            onOpenProfile = { opened += it },
+                            onRetry = { retries++ },
+                            onLoadMore = { moreRequests++ },
+                            onRefresh = { refreshes++ },
+                        ),
                 )
             }
         }
@@ -177,6 +186,38 @@ class EngagementScreenTest {
     }
 
     @Test
+    fun `shows a failed refresh above the accounts`() {
+        show(loaded(refreshError = SessionError.NotFound))
+        val banner = compose.onNodeWithText("couldn’t refresh: not found")
+        banner.assertIsDisplayed()
+        val aliceTop = compose.onNodeWithText("Alice").getUnclippedBoundsInRoot().top
+        assertTrue(banner.getUnclippedBoundsInRoot().top < aliceTop)
+        compose.onNodeWithContentDescription("retry").performClick()
+        assertEquals(1, refreshes)
+        assertEquals(0, retries)
+    }
+
+    @Test
+    fun `pulling down asks for a refresh`() {
+        show(loaded())
+        pullDown()
+        assertEquals(1, refreshes)
+    }
+
+    @Test
+    fun `pulling down an empty list asks for a refresh`() {
+        val groups = listOf(EngagementGroup(reaction = null, accounts = emptyList()))
+        show(EngagementUiState.Loaded(groups = groups, hasMore = false))
+        pullDown()
+        assertEquals(1, refreshes)
+    }
+
+    private fun pullDown() {
+        compose.onRoot().performTouchInput { swipeDown(startY = top + PULL_START, endY = bottom) }
+        compose.waitForIdle()
+    }
+
+    @Test
     fun `titles each kind of list`() {
         show(EngagementUiState.Loading)
         val titles =
@@ -192,3 +233,6 @@ class EngagementScreenTest {
         }
     }
 }
+
+/** How far below the top of the screen a pull starts, in pixels, to be clear of the heading. */
+private const val PULL_START = 100f

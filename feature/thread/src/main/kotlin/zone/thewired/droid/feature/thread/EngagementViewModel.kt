@@ -29,9 +29,18 @@ import zone.thewired.droid.core.protocol.session.map
 private const val LOG_TAG = "EngagementViewModel"
 
 /**
+ * Writes one step of the engagement view model to the log. Internal because the view model calls it
+ * from outside this file's facade class, where a private function would need a synthetic accessor.
+ */
+internal fun LogSink.debug(message: String) {
+    log(level = LogLevel.Debug, tag = LOG_TAG, message = message)
+}
+
+/**
  * Holds the accounts behind one kind of engagement with one post: who favourited, boosted or quoted
  * it, page by page, or who reacted to it, grouped by emoji. It is built with the account's
- * `storageKey`, the id of the post and the kind, and loads the accounts when it is created.
+ * `storageKey`, the id of the post and the kind, loads the accounts when it is created and fetches them
+ * again when asked to refresh.
  */
 @HiltViewModel(assistedFactory = EngagementViewModel.Factory::class)
 public class EngagementViewModel
@@ -75,13 +84,25 @@ public class EngagementViewModel
             if (current.value !is EngagementUiState.Loading) load()
         }
 
-        /** Fetches the next page, if there is one and it is not already on its way. */
+        /**
+         * Fetches the accounts again from the first page while the shown ones stay; a failure keeps them and
+         * says why.
+         */
+        public fun refresh() {
+            when (val shown = current.value) {
+                is EngagementUiState.Loaded -> if (!shown.isRefreshing && !shown.isLoadingMore) refreshShown(shown)
+                is EngagementUiState.Failed -> load()
+                EngagementUiState.Loading -> Unit
+            }
+        }
+
+        /** Fetches the next page, if there is one and neither it nor a refresh is already on its way. */
         public fun loadMore() {
             val shown = current.value as? EngagementUiState.Loaded ?: return
-            if (!shown.hasMore || shown.isLoadingMore) return
+            if (!shown.hasMore || shown.isLoadingMore || shown.isRefreshing) return
             val loading = shown.copy(isLoadingMore = true, moreError = null)
             current.value = loading
-            debug("more requested")
+            log.debug("more requested")
             viewModelScope.launch {
                 val outcome =
                     sessionLookup.await()?.page(nextCursor.value) ?: Outcome.Failure(SessionError.Unauthorized)
@@ -92,44 +113,66 @@ public class EngagementViewModel
                         }
 
                         is Outcome.Failure -> {
-                            debug("more failed: ${outcome.error}")
+                            log.debug("more failed: ${outcome.error}")
                             loading.copy(isLoadingMore = false, moreError = outcome.error)
                         }
                     }
             }
         }
 
-        /** Shows the loading state and fetches the accounts; without a session the account counts as signed out. */
+        /** Shows the loading state and fetches the accounts. */
         private fun load() {
             current.value = EngagementUiState.Loading
-            debug("load requested (${kind.name.lowercase()})")
+            log.debug("load requested (${kind.name.lowercase()})")
             viewModelScope.launch {
-                val session = sessionLookup.await()
-                if (session == null) debug("no session for the account")
-                val outcome =
-                    when {
-                        session == null -> Outcome.Failure(SessionError.Unauthorized)
-                        kind == EngagementKind.Reactions -> session.reactions()
-                        else -> session.firstPage()
-                    }
                 current.value =
-                    when (outcome) {
+                    when (val outcome = firstFetch()) {
                         is Outcome.Success -> {
                             outcome.value
                         }
 
                         is Outcome.Failure -> {
-                            debug("load failed: ${outcome.error}")
+                            log.debug("load failed: ${outcome.error}")
                             EngagementUiState.Failed(outcome.error)
                         }
                     }
             }
         }
 
+        /** Fetches a newer copy of the accounts while [shown] stays on screen. */
+        private fun refreshShown(shown: EngagementUiState.Loaded) {
+            current.value = shown.copy(isRefreshing = true, refreshError = null)
+            log.debug("refresh requested (${kind.name.lowercase()})")
+            viewModelScope.launch {
+                current.value =
+                    when (val outcome = firstFetch()) {
+                        is Outcome.Success -> {
+                            outcome.value
+                        }
+
+                        is Outcome.Failure -> {
+                            log.debug("refresh failed: ${outcome.error}")
+                            shown.copy(isRefreshing = false, refreshError = outcome.error)
+                        }
+                    }
+            }
+        }
+
+        /** The accounts from the start of the list; without a session the account counts as signed out. */
+        private suspend fun firstFetch(): Outcome<EngagementUiState.Loaded> {
+            val session = sessionLookup.await()
+            if (session == null) log.debug("no session for the account")
+            return when {
+                session == null -> Outcome.Failure(SessionError.Unauthorized)
+                kind == EngagementKind.Reactions -> session.reactions()
+                else -> session.firstPage()
+            }
+        }
+
         /** Every reaction on the post, one group per emoji; the list is not paged. */
         private suspend fun AccountSession.reactions(): Outcome<EngagementUiState.Loaded> =
             interactions.reactionAccounts(postId).map { reactions ->
-                debug("reactions arrived: ${reactions.size} emoji")
+                log.debug("reactions arrived: ${reactions.size} emoji")
                 val groups = reactions.map { EngagementGroup(reaction = it.reaction, accounts = it.accounts) }
                 EngagementUiState.Loaded(groups = groups, hasMore = false)
             }
@@ -185,11 +228,6 @@ public class EngagementViewModel
         private fun keepCursor(page: Page<Author>) {
             nextCursor.value = page.next
             val cursor = if (page.next == null) "absent" else "present"
-            debug("page arrived: ${page.items.size} accounts, next cursor $cursor")
-        }
-
-        /** Writes one step to the log. */
-        private fun debug(message: String) {
-            log.log(level = LogLevel.Debug, tag = LOG_TAG, message = message)
+            log.debug("page arrived: ${page.items.size} accounts, next cursor $cursor")
         }
     }

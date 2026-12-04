@@ -14,6 +14,7 @@ dependencies {
     api(projects.core.model)
     api(projects.core.protocol)
     api(projects.core.ui)
+    api(libs.compose.foundation)
     api(libs.compose.runtime)
     api(libs.compose.ui)
     api(libs.kotlinx.coroutines.core)
@@ -22,7 +23,6 @@ dependencies {
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
-    implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
     implementation(libs.compose.ui.unit)
 

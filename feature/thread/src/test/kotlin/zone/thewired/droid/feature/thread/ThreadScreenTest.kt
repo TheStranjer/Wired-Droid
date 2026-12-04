@@ -12,6 +12,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -37,6 +39,7 @@ class ThreadScreenTest {
 
     private val performed = mutableListOf<Pair<String, PostAction>>()
     private var retries = 0
+    private var refreshes = 0
 
     private fun show(state: ThreadUiState) {
         compose.setContent {
@@ -46,6 +49,7 @@ class ThreadScreenTest {
                     now = ThreadFixtures.now,
                     onAction = { post, action -> performed += post.id to action },
                     onRetry = { retries++ },
+                    onRefresh = { refreshes++ },
                 )
             }
         }
@@ -123,6 +127,33 @@ class ThreadScreenTest {
         compose.onNodeWithText("public").assertIsDisplayed()
         compose.onNodeWithText("3 replies").assertIsDisplayed()
     }
+
+    @Test
+    fun `shows a failed refresh above the posts`() {
+        show(ThreadUiState.Loaded(ThreadFixtures.thread(), refreshError = SessionError.NotFound))
+        compose.onNodeWithText("couldn’t refresh: not found").assertIsDisplayed()
+        compose.onNodeWithText("Hello focus").assertIsDisplayed()
+        val banner = compose.onNodeWithText("couldn’t refresh: not found").getUnclippedBoundsInRoot().top
+        val focus = compose.onNodeWithText("Hello focus").getUnclippedBoundsInRoot().top
+        assertTrue(banner < focus, "banner at $banner, focus at $focus")
+        compose.onNodeWithContentDescription("retry").performClick()
+        assertEquals(1, refreshes)
+        assertEquals(0, retries)
+    }
+
+    @Test
+    fun `draws a failed refresh`() {
+        show(ThreadUiState.Loaded(ThreadFixtures.thread(), refreshError = SessionError.NotFound))
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `pulling down asks for a refresh`() {
+        show(ThreadUiState.Loaded(ThreadFixtures.thread().copy(ancestors = emptyList())))
+        compose.onRoot().performTouchInput { swipeDown(startY = top + PULL_START, endY = bottom) }
+        compose.waitForIdle()
+        assertEquals(1, refreshes)
+    }
 }
 
 /** How far a reply to a reply is indented, in dp. */
@@ -130,3 +161,6 @@ private const val INDENT_DP = 12f
 
 /** How far an indent may be off, in dp, to allow for rounding to whole pixels. */
 private const val TOLERANCE = 0.5f
+
+/** How far below the top of the screen a pull starts, in pixels, to be clear of the heading. */
+private const val PULL_START = 100f

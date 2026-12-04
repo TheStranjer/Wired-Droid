@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -22,6 +24,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.component.BracketButton
+import zone.thewired.droid.core.designsystem.component.ErrorBanner
 import zone.thewired.droid.core.designsystem.component.PromptHeader
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.CustomEmoji
@@ -30,8 +33,10 @@ import zone.thewired.droid.core.model.Reaction
 import zone.thewired.droid.core.model.spokenName
 import zone.thewired.droid.core.ui.account.AccountRow
 import zone.thewired.droid.core.ui.post.ListFailure
+import zone.thewired.droid.core.ui.post.label
 import zone.thewired.droid.core.ui.text.EmojiSet
 import zone.thewired.droid.core.ui.text.EmojiText
+import zone.thewired.droid.core.ui.R as UiR
 
 /** The space beside the header, around the progress bar and beside an emoji heading. */
 private val SCREEN_PADDING = 12.dp
@@ -45,16 +50,15 @@ private const val FOOTER_KEY = "footer"
 /**
  * The accounts behind one [kind] of engagement with a post: a heading, then the accounts, those of a
  * reaction list under a heading per emoji. While [state] is loading it shows a progress bar, and when
- * it failed the reason with a button that calls [onRetry]. Tapping an account calls [onOpenProfile]
- * with its id, and the button below a list that has more calls [onLoadMore].
+ * it failed the reason with a retry button. Pulled down, it fetches the accounts again; a failed refresh
+ * shows a banner above them. What the reader asks for goes through [actions].
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 public fun EngagementScreen(
     state: EngagementUiState,
     kind: EngagementKind,
-    onOpenProfile: (accountId: String) -> Unit,
-    onRetry: () -> Unit,
-    onLoadMore: () -> Unit,
+    actions: EngagementActions,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background)) {
@@ -63,14 +67,28 @@ public fun EngagementScreen(
             modifier = Modifier.padding(horizontal = SCREEN_PADDING),
         )
         if (state is EngagementUiState.Loaded) {
-            EngagementList(
-                state = state,
-                onOpenProfile = onOpenProfile,
-                onLoadMore = onLoadMore,
+            PullToRefreshBox(
+                isRefreshing = state.isRefreshing,
+                onRefresh = actions.onRefresh,
                 modifier = Modifier.weight(1f),
-            )
+            ) {
+                Column {
+                    state.refreshError?.let { error ->
+                        ErrorBanner(
+                            message = stringResource(UiR.string.list_refresh_failed, error.label()),
+                            onRetry = actions.onRefresh,
+                        )
+                    }
+                    EngagementList(
+                        state = state,
+                        onOpenProfile = actions.onOpenProfile,
+                        onLoadMore = actions.onLoadMore,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
         } else if (state is EngagementUiState.Failed) {
-            ListFailure(error = state.error, onRetry = onRetry)
+            ListFailure(error = state.error, onRetry = actions.onRetry)
         } else {
             LoadingBar()
         }
@@ -96,12 +114,17 @@ private fun EngagementList(
     modifier: Modifier = Modifier,
 ) {
     if (state.groups.all { it.accounts.isEmpty() }) {
-        Text(
-            text = stringResource(R.string.engagement_empty),
-            modifier = modifier.padding(horizontal = SCREEN_PADDING),
-            color = WiredTheme.colors.dim,
-            style = MaterialTheme.typography.bodyMedium,
-        )
+        // A list of one line, because the pull to refresh gesture needs something that scrolls.
+        LazyColumn(modifier = modifier.fillMaxSize()) {
+            item {
+                Text(
+                    text = stringResource(R.string.engagement_empty),
+                    modifier = Modifier.padding(horizontal = SCREEN_PADDING),
+                    color = WiredTheme.colors.dim,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
     } else {
         LazyColumn(modifier = modifier.fillMaxWidth()) {
             state.groups.forEach { engagementGroup(group = it, onOpenProfile = onOpenProfile) }
