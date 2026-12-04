@@ -20,6 +20,7 @@ import zone.thewired.droid.core.designsystem.component.ScreenHeader
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Chat
 import zone.thewired.droid.core.model.ConversationSummary
+import zone.thewired.droid.core.ui.list.TabReselectEffect
 import zone.thewired.droid.core.ui.post.RefreshBannerReveal
 import zone.thewired.droid.core.ui.post.pagedListFooter
 import zone.thewired.droid.core.ui.post.pagedListRefreshBanner
@@ -37,7 +38,8 @@ private const val SCREEN_HEADER_KEY = "wired:dms:screen-header"
 /**
  * The private messages: the screen's header, a row that switches between conversations and chats where the
  * server has both, then the shown list, all scrolling together and pulled down to refresh. [now] is a
- * parameter so the caller decides when ages tick.
+ * parameter so the caller decides when ages tick. Tapping the messages tab again scrolls to the top and
+ * refreshes the shown list.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,9 +55,11 @@ internal fun MessagesScreen(
     val shown: LazyPagingItems<*> = if (isChats) chats else conversations
     val listState = rememberLazyListState()
     RefreshBannerReveal(items = shown, listState = listState)
+    val refreshShown = { if (isChats) chats.refresh() else conversations.refresh() }
+    TabReselectEffect(listState = listState, onReselect = refreshShown)
     PullToRefreshBox(
         isRefreshing = shown.loadState.refresh is LoadState.Loading && shown.itemCount > 0,
-        onRefresh = { shown.refresh() },
+        onRefresh = refreshShown,
         modifier = modifier.fillMaxSize().background(WiredTheme.colors.background),
     ) {
         LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
