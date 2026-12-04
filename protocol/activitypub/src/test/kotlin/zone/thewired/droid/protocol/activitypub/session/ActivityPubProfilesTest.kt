@@ -7,6 +7,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import zone.thewired.droid.core.model.Relationship
+import zone.thewired.droid.core.model.Visibility
 import zone.thewired.droid.core.protocol.session.AccountPostsFilter
 import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.EditableProfile
@@ -30,6 +31,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ActivityPubProfilesTest {
@@ -85,9 +87,37 @@ class ActivityPubProfilesTest {
                             ProfileFieldEdit(name = "Website", value = "https://ada.example"),
                             ProfileFieldEdit(name = "Pronouns", value = "she/her"),
                         ),
+                    defaultVisibility = Visibility.Public,
+                    defaultLanguage = "en",
                 )
             assertEquals(Outcome.Success(expected), profiles.editableProfile())
             assertEquals(HttpMethod.Get, mock.requests.single().method)
+        }
+
+    @Test
+    fun `editableProfile reads a followers-only default`() =
+        runTest {
+            val body =
+                Fixtures
+                    .read("api/verify-credentials.json")
+                    .replace(""""privacy": "public"""", """"privacy": "private"""")
+            val (_, profiles) = profiles(VERIFY_PATH to MockAnswer(body = body))
+            val profile = assertIs<Outcome.Success<EditableProfile>>(profiles.editableProfile()).value
+            assertEquals(Visibility.FollowersOnly, profile.defaultVisibility)
+        }
+
+    @Test
+    fun `editableProfile treats an empty language and privacy as unknown`() =
+        runTest {
+            val body =
+                Fixtures
+                    .read("api/verify-credentials.json")
+                    .replace(""""language": "en"""", """"language": """"")
+                    .replace(""""privacy": "public"""", """"privacy": """"")
+            val (_, profiles) = profiles(VERIFY_PATH to MockAnswer(body = body))
+            val profile = assertIs<Outcome.Success<EditableProfile>>(profiles.editableProfile()).value
+            assertNull(profile.defaultVisibility)
+            assertNull(profile.defaultLanguage)
         }
 
     @Test

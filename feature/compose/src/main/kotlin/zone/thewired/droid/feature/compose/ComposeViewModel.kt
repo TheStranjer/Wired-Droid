@@ -51,7 +51,8 @@ private const val SPOILER_KEY = "spoiler"
  * none. Editing the media and the
  * poll is `ComposeViewModel.addMedia` and its siblings, in `ComposeMediaEditing.kt` and
  * `ComposePollEditing.kt`, which keeps this class small, as does `ComposeReplyRecovery.kt` for going on
- * without a reply target and `ComposeDraftSaving.kt` for keeping the draft on the device.
+ * without a reply target, `ComposeDraftSaving.kt` for keeping the draft on the device and
+ * `ComposeDefaultVisibility.kt` for starting at the account's default visibility.
  */
 @HiltViewModel(assistedFactory = ComposeViewModel.Factory::class)
 public class ComposeViewModel
@@ -114,6 +115,10 @@ public class ComposeViewModel
 
         /** Whether a kept draft was put back. */
         internal var isDraftRestored = false
+
+        /** Whether the reader picked a visibility, which a default never overrides. */
+        internal var isVisibilityChosen = false
+            private set
 
         /** The recipients of the kept draft, applied once the reply target is known; null without a kept draft. */
         internal var keptAddressed: List<String>? = null
@@ -184,7 +189,9 @@ public class ComposeViewModel
 
         /** Picks [visibility] for the post, when the server offers it. */
         public fun selectVisibility(visibility: Visibility) {
-            mutableState.update { if (visibility in it.availableVisibilities) it.copy(visibility = visibility) else it }
+            if (visibility !in mutableState.value.availableVisibilities) return
+            isVisibilityChosen = true
+            mutableState.update { it.copy(visibility = visibility) }
         }
 
         /**
@@ -248,8 +255,8 @@ public class ComposeViewModel
         }
 
         /**
-         * Applies the server's limits, puts back the kept draft and loads the posts being answered and quoted,
-         * when there are any.
+         * Applies the server's limits and the account's default visibility, puts back the kept draft and loads
+         * the posts being answered and quoted, when there are any.
          */
         private suspend fun prepare() {
             val stored = accountLookup.await()
@@ -264,6 +271,7 @@ public class ComposeViewModel
                     )
                 }
             }
+            applyDefaultVisibility(sessionLookup.await())
             restoreDraft()
             if (replyToId != null) loadReply(replyToId)
             if (quoteId != null) loadQuote(quoteId)

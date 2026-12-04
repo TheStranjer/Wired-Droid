@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -21,9 +22,11 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -50,6 +53,7 @@ import zone.thewired.droid.feature.compose.ComposeTestDoubles.now
 import zone.thewired.droid.feature.compose.ComposeTestDoubles.target
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -224,8 +228,9 @@ class ComposeScreenTest {
     fun `shows the quoted post under the quote heading`() {
         show(ComposeUiState(text = "look", quoteOf = target()))
         compose.onNodeWithText("> quote").assertIsDisplayed()
-        compose.onNodeWithText("Lain", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithText("Hello target", useUnmergedTree = true).assertIsDisplayed()
+        // The tool row may wrap on this narrow screen, which can leave the quote below the fold.
+        compose.onNodeWithText("Lain", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Hello target", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         compose.onRoot().captureRoboImage()
     }
 
@@ -368,6 +373,18 @@ class ComposeScreenTest {
         compose.onNodeWithContentDescription("direct").performClick()
         compose.onNodeWithText("unlisted").assertIsDisplayed()
         compose.onNodeWithText("local").assertDoesNotExist()
+    }
+
+    @Test
+    fun `names the visibility beside its glyph`() {
+        show(ComposeUiState(visibility = Visibility.FollowersOnly))
+        compose.onAllNodesWithContentDescription("followers").assertCountEquals(1)
+        // The name has no semantics of its own, so it shows as the room it takes before the next button.
+        compose.onNodeWithText("followers").assertDoesNotExist()
+        val button = compose.onNodeWithContentDescription("followers").getUnclippedBoundsInRoot()
+        val next = compose.onNodeWithContentDescription("media").getUnclippedBoundsInRoot()
+        assertTrue(next.left - button.right > 24.dp)
+        compose.onRoot().captureRoboImage()
     }
 
     @Test
