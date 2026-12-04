@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.StoredAccount
@@ -13,7 +14,6 @@ import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
-import zone.thewired.droid.core.protocol.session.InteractionApi
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
 import java.util.concurrent.ConcurrentHashMap
@@ -53,6 +53,24 @@ public class PostStore(
         post: Post,
     ): Post = stateOf(account).overrides.value[post.id]?.copy(boost = post.boost) ?: post
 
+    /**
+     * Takes [fresh], posts just loaded from the server for [account]: each replaces the local change of its id,
+     * so counts and changes made elsewhere show, except while a request for that id is on its way. Posts without
+     * a local change are not stored.
+     */
+    public fun reconcile(
+        account: AccountKey,
+        fresh: List<Post>,
+    ) {
+        val posts = stateOf(account)
+        val loaded = fresh.associateBy { it.id }
+        val replaced = (posts.overrides.value.keys - posts.inFlight).mapNotNull { loaded[it] }
+        if (replaced.isNotEmpty()) {
+            posts.overrides.update { changes -> changes + replaced.associateBy { it.id } }
+            log.debug("fresh copies replaced ${replaced.size} changes")
+        }
+    }
+
     /** Flips [account]'s favourite on [post] at once, then asks the server; rolls back on failure. */
     public suspend fun toggleFavourite(
         account: AccountKey,
@@ -69,7 +87,6 @@ public class PostStore(
                     favouritesCount = current.favouritesCount.adjustedBy(isFavourited),
                 )
             },
-            request = { flipped -> setFavourite(postId = flipped.id, favourite = flipped.isFavourited) },
         )
 
     /** Flips [account]'s boost on [post] at once, then asks the server; rolls back on failure. */
@@ -88,7 +105,6 @@ public class PostStore(
                     boostsCount = current.boostsCount.adjustedBy(isBoosted),
                 )
             },
-            request = { flipped -> setBoost(postId = flipped.id, boost = flipped.isBoosted) },
         )
 
     /** Flips [account]'s bookmark on [post] at once, then asks the server; rolls back on failure. */
@@ -101,7 +117,6 @@ public class PostStore(
             post = post,
             kind = "bookmark",
             flip = { current -> current.copy(isBookmarked = !current.isBookmarked) },
-            request = { flipped -> setBookmark(postId = flipped.id, bookmark = flipped.isBookmarked) },
         )
 
     /**
@@ -119,9 +134,6 @@ public class PostStore(
             post = post,
             kind = "reaction",
             flip = { current -> current.copy(reactions = current.reactions.toggled(emoji = emoji, url = url)) },
-            request = { flipped ->
-                setReaction(postId = flipped.id, emoji = emoji, react = flipped.reactions.hasMine(emoji))
-            },
         )
 
     /** Votes for [choices] on the poll of [post] as [account] and keeps the poll the server answers. */
@@ -158,77 +170,35 @@ public class PostStore(
     private fun stateOf(account: AccountKey): AccountPosts = states.getOrPut(account) { AccountPosts() }
 
     /**
-     * Flips [post] for [account] at once with [flip] and sends [request] in [scope]; [kind] names the change in
-     * the log. A post with a request on its way is skipped.
+     * Shows [flip] of [post] for [account] at once. Unless a request for the post is on its way, sends rounds of
+     * requests in [scope] until the server holds what the reader last asked for; a tap while one is on its way
+     * only records the new intent, which the running rounds pick up, and answers [PostChange.Skipped].
+     * [kind] names the change in the log.
      */
     private suspend fun toggle(
         account: AccountKey,
         post: Post,
         kind: String,
         flip: (Post) -> Post,
-        request: suspend InteractionApi.(Post) -> Outcome<Post>,
     ): PostChange {
         val posts = stateOf(account)
+        val current = posts.wanted(post)
+        posts.store(flip(current))
         if (!posts.inFlight.add(post.id)) {
-            log.debug("$kind skipped (${post.id}): a request is on its way")
+            log.debug("$kind queued (${post.id}): a request is on its way")
             return PostChange.Skipped
         }
-        val previous = posts.overrides.value[post.id] ?: post
-        val flipped = flip(previous)
-        posts.store(flipped)
         log.debug("$kind requested (${post.id})")
-        val toggle = Toggle(account = account, kind = kind, previous = previous, flipped = flipped)
-        return scope.async { send(posts, toggle, request) }.await()
+        return scope
+            .async { posts.sync(base = current, log = log) { sessions.session(account)?.interactions } }
+            .await()
     }
-
-    /** Sends [request] for [toggle] and stores in [posts] what came of it. */
-    private suspend fun send(
-        posts: AccountPosts,
-        toggle: Toggle,
-        request: suspend InteractionApi.(Post) -> Outcome<Post>,
-    ): PostChange =
-        try {
-            when (val outcome = sessions.session(toggle.account)?.run { interactions.request(toggle.flipped) }) {
-                null -> {
-                    log.debug("no session for the account")
-                    posts.store(toggle.previous)
-                    PostChange.Failed(SessionError.Unauthorized)
-                }
-
-                is Outcome.Success -> {
-                    val confirmed = outcome.value.copy(boost = toggle.flipped.boost)
-                    posts.store(confirmed)
-                    log.debug("${toggle.kind} answered (${toggle.flipped.id})")
-                    PostChange.Applied(confirmed)
-                }
-
-                is Outcome.Failure -> {
-                    posts.store(toggle.previous)
-                    log.debug("${toggle.kind} failed (${toggle.flipped.id}): ${outcome.error}")
-                    PostChange.Failed(outcome.error)
-                }
-            }
-        } finally {
-            posts.inFlight.remove(toggle.flipped.id)
-        }
 
     /** Drops [account]'s changes; a screen still holding its old flow sees it emptied. */
     private fun forget(account: AccountKey) {
         states.remove(account)?.run { overrides.value = emptyMap() }
         log.debug("account removed, its changes forgotten (${account.server.origin})")
     }
-
-    /** One toggle on its way: whose it is, its log [kind], the post before and after the flip. */
-    private data class Toggle(
-        /** Whose toggle it is. */
-        val account: AccountKey,
-        /** The name of the change in the log. */
-        val kind: String,
-        /** The post to go back to on failure. */
-        val previous: Post,
-        /** The post as shown while the request is on its way. */
-        val flipped: Post,
-    )
 }
 
 /** Calls [action] for every account seen in these lists and then gone from them. */
