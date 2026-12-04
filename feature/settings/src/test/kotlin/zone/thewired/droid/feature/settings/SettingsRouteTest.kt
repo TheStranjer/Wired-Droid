@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -91,6 +92,17 @@ class SettingsRouteTest {
         compose.onNodeWithText("show avatars").performClick()
         compose.onNodeWithText("show media previews").performClick()
         compose.waitUntil { !repository.current.value.areAvatarsShown && !repository.current.value.isMediaShown }
+    }
+
+    @Test
+    fun `saves the listen display`() {
+        show()
+        compose.onNodeWithText("show listens on posts").performScrollTo().performClick()
+        compose.waitUntil { !repository.current.value.areListensShown }
+        compose.onNodeWithText("show listens on posts").performScrollTo().performClick()
+        compose.waitUntil { repository.current.value.areListensShown }
+        compose.onNodeWithContentDescription("more").performScrollTo().performClick()
+        compose.waitUntil { repository.current.value.listenMaxAgeAmount == 3 }
     }
 
     @Test

@@ -20,6 +20,13 @@
     <string name="settings_push_no_distributor">install a UnifiedPush distributor app, such as ntfy, to get push notifications</string>
     <string name="settings_push_failed">push failed: %1$s</string>
     <string name="settings_listening">listening</string>
+    <string name="settings_listens_shown">show listens on posts</string>
+    <string name="settings_listen_age">hide listens older than</string>
+    <string name="settings_listen_age_less">less</string>
+    <string name="settings_listen_age_more">more</string>
+    <string name="settings_listen_age_minutes">minutes</string>
+    <string name="settings_listen_age_hours">hours</string>
+    <string name="settings_listen_age_days">days</string>
     <string name="settings_autoscrobble">auto-scrobble</string>
     <string name="settings_diagnostics">diagnostics</string>
     <string name="settings_diagnostics_body">share the app’s recent log when reporting a problem; tokens and passwords are removed</string>

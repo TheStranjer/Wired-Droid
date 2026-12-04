@@ -1,5 +1,7 @@
 package zone.thewired.droid.feature.settings
 
+import zone.thewired.droid.core.datastore.ListenAgeUnit
+
 /** What the settings screen reports back: each thing the person can change or ask for. */
 public data class SettingsActions(
     /** Applies the theme with this lowercase id. */
@@ -10,6 +12,10 @@ public data class SettingsActions(
     val onSetMedia: (Boolean) -> Unit,
     /** Turns push notifications on or off. */
     val onSetPush: (Boolean) -> Unit,
+    /** Shows or hides listens on posts. */
+    val onSetListensShown: (Boolean) -> Unit,
+    /** Hides listens older than this amount of this unit. */
+    val onSetListenMaxAge: (Int, ListenAgeUnit) -> Unit,
     /** Shares the diagnostics. */
     val onShareLogs: () -> Unit,
     /** Opens the auto-scrobble settings. */

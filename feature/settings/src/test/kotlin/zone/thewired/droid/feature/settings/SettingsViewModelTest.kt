@@ -12,6 +12,8 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import zone.thewired.droid.core.datastore.AppSettings
+import zone.thewired.droid.core.datastore.ListenAgeUnit
+import zone.thewired.droid.core.datastore.listenMaxAge
 import zone.thewired.droid.core.logging.LogBuffer
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.protocol.Capability
@@ -28,6 +30,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -108,6 +113,33 @@ class SettingsViewModelTest {
             viewModel.setMediaShown(isShown = true)
             runCurrent()
             assertTrue(repository.current.value.isMediaShown)
+        }
+
+    @Test
+    fun `hides and shows listens`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            viewModel.setListensShown(isShown = false)
+            runCurrent()
+            assertFalse(repository.current.value.areListensShown)
+            viewModel.setListensShown(isShown = true)
+            runCurrent()
+            assertTrue(repository.current.value.areListensShown)
+        }
+
+    @Test
+    fun `sets the listen age and keeps it between 1 and 99`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            viewModel.setListenMaxAge(30, ListenAgeUnit.Minutes)
+            runCurrent()
+            assertEquals(30.minutes, repository.current.value.listenMaxAge())
+            viewModel.setListenMaxAge(0, ListenAgeUnit.Hours)
+            runCurrent()
+            assertEquals(1.hours, repository.current.value.listenMaxAge())
+            viewModel.setListenMaxAge(500, ListenAgeUnit.Days)
+            runCurrent()
+            assertEquals(99.days, repository.current.value.listenMaxAge())
         }
 
     @Test

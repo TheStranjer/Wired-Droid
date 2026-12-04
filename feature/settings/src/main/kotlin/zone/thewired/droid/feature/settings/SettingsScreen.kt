@@ -22,8 +22,9 @@ import zone.thewired.droid.core.push.PushStatus
 
 /**
  * The settings: the theme, what to display, push notifications with where they stand ([pushStatus]),
- * the way to the auto-scrobble settings and the diagnostics to share when reporting a problem. It only
- * reports what the person chose, to [actions]; [SettingsRoute] connects it to the view model.
+ * whether and how old listens show on posts, the way to the auto-scrobble settings and the diagnostics
+ * to share when reporting a problem. It only reports what the person chose, to [actions];
+ * [SettingsRoute] connects it to the view model.
  */
 @Composable
 public fun SettingsScreen(
@@ -56,6 +57,11 @@ public fun SettingsScreen(
         )
         PushSection(isEnabled = settings.isPushEnabled, status = pushStatus, onSetPush = actions.onSetPush)
         PromptHeader(title = stringResource(R.string.settings_listening))
+        ListenDisplaySection(
+            settings = settings,
+            onShowChange = actions.onSetListensShown,
+            onSetMaxAge = actions.onSetListenMaxAge,
+        )
         BracketButton(label = stringResource(R.string.settings_autoscrobble), onClick = actions.onOpenAutoScrobble)
         PromptHeader(title = stringResource(R.string.settings_diagnostics))
         Text(

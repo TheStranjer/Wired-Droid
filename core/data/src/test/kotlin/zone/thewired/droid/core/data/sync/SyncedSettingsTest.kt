@@ -1,6 +1,7 @@
 package zone.thewired.droid.core.data.sync
 
 import zone.thewired.droid.core.datastore.AppSettings
+import zone.thewired.droid.core.datastore.ListenAgeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -43,6 +44,21 @@ class SyncedSettingsTest {
         val document =
             SyncedSettings(version = 1, themeId = "lain", areAvatarsShown = true, isMediaShown = true, updatedAt = 1)
         assertEquals(true, settings.withSynced(document).isPushEnabled)
+    }
+
+    @Test
+    fun `the listen display never syncs`() {
+        val settings =
+            AppSettings(
+                areListensShown = false,
+                listenMaxAgeAmount = 5,
+                listenMaxAgeUnit = ListenAgeUnit.Hours,
+                themeId = "lain",
+            )
+        assertEquals(AppSettings(themeId = "lain"), settings.syncedFieldsOnly())
+        val document =
+            SyncedSettings(version = 1, themeId = "bnet", areAvatarsShown = true, isMediaShown = true, updatedAt = 1)
+        assertEquals(settings.copy(themeId = "bnet"), settings.withSynced(document))
     }
 
     @Test

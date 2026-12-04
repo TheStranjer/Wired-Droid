@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.datastore.AppSettingsRepository
+import zone.thewired.droid.core.datastore.ListenAgeUnit
 import zone.thewired.droid.core.logging.LogBuffer
 import zone.thewired.droid.core.push.PushStatus
 import zone.thewired.droid.core.push.PushSwitch
@@ -60,6 +61,20 @@ public class SettingsViewModel
         /** Shows or hides media previews. */
         public fun setMediaShown(isShown: Boolean) {
             update { it.copy(isMediaShown = isShown) }
+        }
+
+        /** Shows or hides post authors' latest listens on their posts. */
+        public fun setListensShown(isShown: Boolean) {
+            update { it.copy(areListensShown = isShown) }
+        }
+
+        /** Hides listens older than [amount] [unit]s; the amount is kept between 1 and 99. */
+        public fun setListenMaxAge(
+            amount: Int,
+            unit: ListenAgeUnit,
+        ) {
+            val kept = amount.coerceIn(minimumValue = MIN_LISTEN_MAX_AGE, maximumValue = MAX_LISTEN_MAX_AGE)
+            update { it.copy(listenMaxAgeAmount = kept, listenMaxAgeUnit = unit) }
         }
 
         /** Turns push on or off. */
