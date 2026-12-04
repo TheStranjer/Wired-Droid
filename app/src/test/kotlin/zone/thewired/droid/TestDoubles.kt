@@ -450,6 +450,7 @@ internal object TestDoubles {
                 sessions = sessions,
                 hub = hub,
                 unread = UnreadNotifications(sessions = sessions, hub = hub, log = log),
+                store = storeOf(session),
                 log = log,
             )
         return viewModelFactory { initializer { viewModel } }

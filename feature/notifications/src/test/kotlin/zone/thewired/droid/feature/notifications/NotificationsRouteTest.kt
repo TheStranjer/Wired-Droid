@@ -24,6 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.notifications.UnreadNotifications
 import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
@@ -35,6 +36,7 @@ import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.core.ui.post.PostNavigation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -52,7 +54,7 @@ class NotificationsRouteTest {
     private val hubScope = CoroutineScope(SupervisorJob())
 
     private val navigation =
-        NotificationsNavigation(
+        PostNavigation(
             onOpenThread = { went += "thread $it" },
             onOpenProfile = { went += "profile $it" },
             onOpenMedia = { postId, index -> went += "media $postId $index" },
@@ -82,6 +84,7 @@ class NotificationsRouteTest {
                 sessions = sessions,
                 hub = hub,
                 unread = UnreadNotifications(sessions = sessions, hub = hub, log = compose.log),
+                store = PostStore(sessions = sessions, scope = hubScope, log = compose.log),
                 log = compose.log,
             )
         val uriHandler =
@@ -195,7 +198,7 @@ class NotificationsRouteTest {
         val content = """<p>See <a href="https://x.example/p">page</a></p>"""
         show(listOf(mention(content)), isUriOpenable = false, awaitedText = "See")
         compose.onNodeWithText("See", substring = true, useUnmergedTree = true).performFirstLinkClick()
-        compose.waitUntilAtLeastOneExists(hasText("that did not work"), timeoutMillis = WAIT_MILLIS)
+        compose.waitUntilAtLeastOneExists(hasText("nothing here can open that address"), timeoutMillis = WAIT_MILLIS)
         assertEquals(emptyList(), opened)
     }
 
@@ -204,8 +207,8 @@ class NotificationsRouteTest {
         session.interactions.setFavourite = { _, _ -> Outcome.Failure(SessionError.NotFound) }
         show(listOf(mention()), awaitedText = "Iwakura mentioned you")
         compose.onNodeWithContentDescription("favourite 3").performClick()
-        compose.waitUntilAtLeastOneExists(hasText("that did not work"), timeoutMillis = WAIT_MILLIS)
-        compose.onNodeWithText("that did not work").assertIsDisplayed()
+        compose.waitUntilAtLeastOneExists(hasText("that did not work: not found"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("that did not work: not found").assertIsDisplayed()
     }
 }
 

@@ -21,5 +21,4 @@
         <item quantity="one">%1$d new</item>
         <item quantity="other">%1$d new</item>
     </plurals>
-    <string name="notifications_failed">that did not work</string>
 </resources>
