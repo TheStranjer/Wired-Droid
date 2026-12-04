@@ -3,6 +3,11 @@ package zone.thewired.droid.navigation
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.navigation3.runtime.NavKey
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 
 /**
  * Moves around the app (decision 8): one back stack per tab in [stacks], the shown tab in [selected].
@@ -26,12 +31,23 @@ class Navigator(
     /** Every screen shown, bottom first: what the display draws. */
     val shown: List<NavKey> get() = visibleTabs.flatMap { stacks.getValue(it) }
 
+    /** Each item: the tab tapped again while its first screen was shown. */
+    private val reselected =
+        MutableSharedFlow<Tab>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** For each tab, its items of [reselected], made once so collectors keep the same flow. */
+    private val reselections: Map<Tab, Flow<Unit>> =
+        Tab.entries.associateWith { tab -> reselected.filter { it == tab }.map { } }
+
     /** A navigator with one back stack, [backStack], as the Home tab: for the sign-in flow and tests. */
     constructor(backStack: MutableList<NavKey>) :
         this(stacks = mapOf(Tab.Home to backStack), selected = mutableStateOf(Tab.Home))
 
     /** The back stack of [tab]. */
     fun stack(tab: Tab): List<NavKey> = stacks.getValue(tab)
+
+    /** Each item: [tab] was tapped again while its first screen was shown, so its list should go to the top. */
+    fun reselections(tab: Tab): Flow<Unit> = reselections.getValue(tab)
 
     /** Shows [key] on top of the shown tab's screens. */
     fun open(key: NavKey) {
@@ -47,8 +63,21 @@ class Navigator(
         }
     }
 
-    /** Shows [tab] with its screens as they were left; a tab this navigator has no stack for is ignored. */
+    /**
+     * Shows [tab] with its screens as they were left. Tapping the tab already shown goes back to its first
+     * screen, or, when that is shown, asks its list to go to the top. A tab without a stack is ignored.
+     */
     fun switchTab(tab: Tab) {
-        if (tab in stacks) selected.value = tab
+        val stack = stacks[tab] ?: return
+        when {
+            tab != selected.value -> selected.value = tab
+            stack.size > 1 -> popToRoot(stack)
+            else -> reselected.tryEmit(tab)
+        }
+    }
+
+    /** Removes every screen of [stack] above its first one. */
+    private fun popToRoot(stack: MutableList<NavKey>) {
+        while (stack.size > 1) stack.removeAt(stack.lastIndex)
     }
 }

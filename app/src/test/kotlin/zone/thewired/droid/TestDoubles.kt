@@ -117,14 +117,21 @@ internal object TestDoubles {
             )
         }
 
-    /** A factory of a timeline view model of the first test account that serves [posts] as the timeline [kind]. */
+    /**
+     * A factory of a timeline view model of the first test account that serves [posts] as the timeline [kind]
+     * and calls [onLoad] each time a page of it is asked for.
+     */
     fun timelineViewModelFactory(
         kind: TimelineKind = TimelineKind.Home,
         posts: List<Post> = listOf(timelinePost()),
+        onLoad: () -> Unit = {},
     ): ViewModelProvider.Factory {
         val owner = account("1").key
         val session = FakeAccountSession(account = owner)
-        session.timelines.timeline = { _, _ -> Outcome.Success(Page(items = posts, next = null, previous = null)) }
+        session.timelines.timeline = { _, _ ->
+            onLoad()
+            Outcome.Success(Page(items = posts, next = null, previous = null))
+        }
         val viewModel =
             TimelineViewModel(
                 account = owner.storageKey,

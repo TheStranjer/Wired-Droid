@@ -54,7 +54,6 @@ import zone.thewired.droid.navigation.Media
 import zone.thewired.droid.navigation.Navigator
 import zone.thewired.droid.navigation.SignIn
 import zone.thewired.droid.navigation.Tab
-import zone.thewired.droid.navigation.tabRoot
 
 /** The size of the active account's avatar in the top bar. */
 private val TOP_BAR_AVATAR = 24.dp
@@ -86,9 +85,10 @@ private fun NavKey.showsShellBars(): Boolean =
 
 /**
  * The app's frame: a top bar with the active account and a bottom bar of tabs
- * around [content]. [currentKey] is the screen shown; the tab that leads to it
- * is marked. The bars are absent without an active account and on the
- * full-screen screens: [SignIn], [Compose], [EditProfile], [Chat] and [Media].
+ * around [content]. The tab whose back stack is shown is marked, on its first
+ * screen and on every screen pushed on it. [currentKey] is the screen shown: the
+ * bars are absent without an active account and on the full-screen screens:
+ * [SignIn], [Compose], [EditProfile], [Chat] and [Media].
  */
 @Composable
 fun ShellScaffold(
@@ -108,13 +108,8 @@ fun ShellScaffold(
             account?.let { ShellTopBar(account = it, state = state, navigator = navigator, actions = actions) }
         },
         bottomBar = {
-            account?.let { signedIn ->
-                ShellBottomBar(
-                    account = signedIn,
-                    navigator = navigator,
-                    currentKey = currentKey,
-                    unread = state.unreadNotifications,
-                )
+            if (account != null) {
+                ShellBottomBar(navigator = navigator, unread = state.unreadNotifications)
             }
         },
     ) { padding ->
@@ -179,14 +174,12 @@ private fun ShellTopBar(
 }
 
 /**
- * The bottom bar: five tabs under a thin line, the one that leads to [currentKey] marked
+ * The bottom bar: five tabs under a thin line, the one [navigator] shows marked
  * and the notifications tab badged with the [unread] count.
  */
 @Composable
 private fun ShellBottomBar(
-    account: StoredAccount,
     navigator: Navigator,
-    currentKey: NavKey,
     unread: Int,
     modifier: Modifier = Modifier,
 ) {
@@ -217,7 +210,7 @@ private fun ShellBottomBar(
             tabs.forEach { tab ->
                 TabButton(
                     tab = tab,
-                    isCurrent = currentKey == tabRoot(tab.tab, account.key),
+                    isCurrent = navigator.currentTab == tab.tab,
                     onClick = { navigator.switchTab(tab.tab) },
                     modifier = Modifier.weight(1f),
                 )

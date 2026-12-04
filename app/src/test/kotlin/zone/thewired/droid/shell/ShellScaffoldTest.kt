@@ -40,6 +40,7 @@ import zone.thewired.droid.navigation.Home
 import zone.thewired.droid.navigation.Media
 import zone.thewired.droid.navigation.Navigator
 import zone.thewired.droid.navigation.Tab
+import zone.thewired.droid.navigation.Thread
 import zone.thewired.droid.navigation.tabRoot
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -114,6 +115,21 @@ class ShellScaffoldTest {
         show(navigator = navigator)
         compose.onNodeWithText("search").performClick()
         assertEquals(Tab.Search, navigator.currentTab)
+    }
+
+    @Test
+    fun `marks the tab of a pushed screen`() {
+        val thread = Thread(account = storageKey, postId = "1")
+        val navigator =
+            Navigator(
+                stacks = Tab.entries.associateWith { mutableListOf(tabRoot(it, active.key)) },
+                selected = mutableStateOf(Tab.Notifications),
+            )
+        navigator.open(thread)
+        currentKey.value = thread
+        show(navigator = navigator)
+        compose.onNodeWithText("notifs").assertIsSelected()
+        compose.onNodeWithText("home").assertIsNotSelected()
     }
 
     @Test

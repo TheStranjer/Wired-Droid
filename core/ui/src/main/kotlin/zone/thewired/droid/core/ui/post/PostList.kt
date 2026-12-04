@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.ui.list.TabReselectEffect
 import kotlin.time.Instant
 
 /** The key of the header row, which no post's key can equal. */
@@ -26,7 +27,7 @@ private const val CLOSING_KEY = "wired:list:closing"
  * gets the post an action was taken on. [now] is a parameter so the caller decides when ages tick;
  * [listState] lets the caller scroll the list. [contentPadding] is the space around the posts, e.g.
  * room for a floating button. Above the posts, a banner says when the last refresh failed, with a
- * retry button.
+ * retry button. Tapping its bottom-bar tab again scrolls it to the top and refreshes it.
  */
 @Composable
 public fun PostList(
@@ -42,6 +43,7 @@ public fun PostList(
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     RefreshBannerReveal(items = posts, listState = listState)
+    TabReselectEffect(listState = listState, onReselect = posts::refresh)
     LazyColumn(modifier = modifier.fillMaxSize(), state = listState, contentPadding = contentPadding) {
         if (header != null) {
             item(key = HEADER_KEY, contentType = HEADER_KEY) { header() }
