@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -23,6 +24,7 @@ import zone.thewired.droid.AutoScrobbleTestDoubles.autoScrobbleOfferViewModelFac
 import zone.thewired.droid.FilterTestDoubles.filterEditorViewModelFactory
 import zone.thewired.droid.FilterTestDoubles.filtersViewModelFactory
 import zone.thewired.droid.TestDoubles.account
+import zone.thewired.droid.TestDoubles.composeViewModelFactory
 import zone.thewired.droid.TestDoubles.messagesViewModelFactory
 import zone.thewired.droid.TestDoubles.notificationsViewModelFactory
 import zone.thewired.droid.TestDoubles.profileViewModelFactory
@@ -73,6 +75,8 @@ class WiredDroidAppTest {
         state: ShellUiState = shellState(listOf(account("1"))),
         sharedLink: String? = null,
         onSharedLinkOpen: () -> Unit = {},
+        onWritingChange: (Boolean) -> Unit = {},
+        composeFactory: ViewModelProvider.Factory? = null,
     ) {
         current.value = state
         compose.setContent {
@@ -84,6 +88,8 @@ class WiredDroidAppTest {
                     onSignOut = {},
                     sharedLink = sharedLink,
                     onSharedLinkOpen = onSharedLinkOpen,
+                    onWritingChange = onWritingChange,
+                    composeViewModelFactory = composeFactory,
                     scrobbleViewModelFactory = scrobbleFactory,
                     autoScrobbleOfferViewModelFactory = offerFactory,
                     signInViewModelFactory = signInFactory,
@@ -164,6 +170,22 @@ class WiredDroidAppTest {
         compose.onAllNodesWithText("@user1@example.social").assertCountEquals(2)
         compose.onNodeWithContentDescription("add filter").performClick()
         compose.onNodeWithText("> new filter").assertIsDisplayed()
+    }
+
+    @Test
+    fun `tells when the reader is writing`() {
+        val writing = mutableListOf<Boolean>()
+        show(onWritingChange = { writing += it }, composeFactory = composeViewModelFactory())
+        compose.onNodeWithText("Hello timeline").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(listOf(false), writing) }
+
+        compose.onNodeWithContentDescription("post").performClick()
+        compose.onNodeWithText("> new post").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(listOf(false, true), writing) }
+
+        compose.runOnIdle { checkNotNull(backOwner).onBackPressedDispatcher.onBackPressed() }
+        compose.waitUntil(timeoutMillis = LOAD_WAIT_MILLIS) { writing.size == 3 }
+        compose.runOnIdle { assertEquals(listOf(false, true, false), writing) }
     }
 
     @Test

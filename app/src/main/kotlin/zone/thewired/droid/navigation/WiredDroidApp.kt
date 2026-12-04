@@ -10,6 +10,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModelProvider
+import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
@@ -57,6 +58,7 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * [sharedLink] is a link another app shared, opened in the scrobble form once an account is active;
  * [onSharedLinkOpen] is told when it has been opened.
  * [onPostPublish] is told the account and the post whenever the composer published one.
+ * [onWritingChange] is told whether the composer or the scrobble form is shown, so pop-ups can wait.
  */
 @Composable
 fun WiredDroidApp(
@@ -67,6 +69,7 @@ fun WiredDroidApp(
     sharedLink: String? = null,
     onSharedLinkOpen: () -> Unit = {},
     onPostPublish: (account: String, post: Post) -> Unit = { _, _ -> },
+    onWritingChange: (Boolean) -> Unit = {},
     browserLauncher: BrowserLauncher = CustomTabsBrowserLauncher(),
     composeViewModelFactory: ViewModelProvider.Factory? = null,
     scrobbleViewModelFactory: ViewModelProvider.Factory? = null,
@@ -117,6 +120,7 @@ fun WiredDroidApp(
             modifier = modifier,
             sharedLink = sharedLink,
             onSharedLinkOpen = onSharedLinkOpen,
+            onWritingChange = onWritingChange,
         )
     }
 }
@@ -130,6 +134,7 @@ private fun AccountNavigation(
     modifier: Modifier = Modifier,
     sharedLink: String? = null,
     onSharedLinkOpen: () -> Unit = {},
+    onWritingChange: (Boolean) -> Unit = {},
 ) {
     val start: NavKey = state.active?.let { Home(it.key.storageKey) } ?: SignIn
     key(start) {
@@ -142,6 +147,7 @@ private fun AccountNavigation(
                 modifier = modifier,
                 sharedLink = sharedLink,
                 onSharedLinkOpen = onSharedLinkOpen,
+                onWritingChange = onWritingChange,
             )
         }
     }
@@ -160,6 +166,7 @@ private fun ShellNavigation(
     modifier: Modifier = Modifier,
     sharedLink: String? = null,
     onSharedLinkOpen: () -> Unit = {},
+    onWritingChange: (Boolean) -> Unit = {},
 ) {
     // Composable calls behind `?.let` are safe: the caller's key(start) changes exactly when the account does.
     val navigator = state.active?.let { rememberTabNavigator(it.key) } ?: rememberSignInNavigator()
@@ -172,36 +179,13 @@ private fun ShellNavigation(
     )
     SignedInAgainEffect(signedOut = state.signedOut, top = navigator.shown.lastOrNull(), navigator = navigator)
     val handle = state.active?.run { handle.toString() }
-    val provider =
-        entryProvider<NavKey> {
-            signInEntry(dependencies.browserLauncher, dependencies.signInViewModelFactory)
-            homeEntry(navigator, dependencies.timelineViewModelFactory)
-            hashtagEntry(navigator, dependencies.timelineViewModelFactory)
-            bookmarksEntry(navigator, dependencies.timelineViewModelFactory)
-            notificationsEntry(navigator, dependencies.notificationsViewModelFactory)
-            searchEntry(navigator, dependencies.searchViewModelFactory)
-            directMessagesEntry(navigator, dependencies.messagesViewModelFactory)
-            chatEntry(navigator, dependencies.chatViewModelFactory, handle)
-            profileEntry(navigator, dependencies.profileViewModelFactory)
-            editProfileEntry(navigator, dependencies.profileViewModelFactory, handle)
-            threadEntry(navigator, dependencies.threadViewModelFactory)
-            engagementEntry(navigator, dependencies.engagementViewModelFactory)
-            composeEntry(navigator, dependencies.composeViewModelFactory, dependencies.onPostPublished)
-            scrobbleEntry(
-                navigator = navigator,
-                factory = dependencies.scrobbleViewModelFactory,
-                offerFactory = dependencies.autoScrobbleOfferViewModelFactory,
-            )
-            settingsEntry(navigator, dependencies.settingsViewModelFactory, activeAccount = account)
-            filtersEntry(navigator, dependencies.filtersViewModelFactory, handle = handle)
-            filterEditorEntry(navigator, dependencies.filterEditorViewModelFactory)
-            autoScrobbleSettingsEntry(dependencies.autoScrobbleSettingsViewModelFactory)
-            mediaEntry(navigator, dependencies.mediaViewModelFactory)
-        }
+    val provider = appEntries(navigator = navigator, dependencies = dependencies, handle = handle, account = account)
+    val currentKey = navigator.shown.lastOrNull() ?: start
+    WritingEffect(currentKey = currentKey, onWritingChange = onWritingChange)
     ShellScaffold(
         state = state,
         navigator = navigator,
-        currentKey = navigator.shown.lastOrNull() ?: start,
+        currentKey = currentKey,
         actions = actions,
         modifier = modifier,
     ) {
@@ -210,6 +194,53 @@ private fun ShellNavigation(
             onBack = navigator::back,
         )
     }
+}
+
+/**
+ * Every destination's screen, moved through with [navigator] and built from [dependencies], for the active
+ * account's [handle] and storage key [account]; both are null without one.
+ */
+private fun appEntries(
+    navigator: Navigator,
+    dependencies: EntryDependencies,
+    handle: String?,
+    account: String?,
+): (NavKey) -> NavEntry<NavKey> =
+    entryProvider<NavKey> {
+        signInEntry(dependencies.browserLauncher, dependencies.signInViewModelFactory)
+        homeEntry(navigator, dependencies.timelineViewModelFactory)
+        hashtagEntry(navigator, dependencies.timelineViewModelFactory)
+        bookmarksEntry(navigator, dependencies.timelineViewModelFactory)
+        notificationsEntry(navigator, dependencies.notificationsViewModelFactory)
+        searchEntry(navigator, dependencies.searchViewModelFactory)
+        directMessagesEntry(navigator, dependencies.messagesViewModelFactory)
+        chatEntry(navigator, dependencies.chatViewModelFactory, handle)
+        profileEntry(navigator, dependencies.profileViewModelFactory)
+        editProfileEntry(navigator, dependencies.profileViewModelFactory, handle)
+        threadEntry(navigator, dependencies.threadViewModelFactory)
+        engagementEntry(navigator, dependencies.engagementViewModelFactory)
+        composeEntry(navigator, dependencies.composeViewModelFactory, dependencies.onPostPublished)
+        scrobbleEntry(
+            navigator = navigator,
+            factory = dependencies.scrobbleViewModelFactory,
+            offerFactory = dependencies.autoScrobbleOfferViewModelFactory,
+        )
+        settingsEntry(navigator, dependencies.settingsViewModelFactory, activeAccount = account)
+        filtersEntry(navigator, dependencies.filtersViewModelFactory, handle = handle)
+        filterEditorEntry(navigator, dependencies.filterEditorViewModelFactory)
+        autoScrobbleSettingsEntry(dependencies.autoScrobbleSettingsViewModelFactory)
+        mediaEntry(navigator, dependencies.mediaViewModelFactory)
+    }
+
+/** Tells [onWritingChange] whether [currentKey] is a screen the reader writes in: [Compose] or [Scrobble]. */
+@Composable
+private fun WritingEffect(
+    currentKey: NavKey,
+    onWritingChange: (Boolean) -> Unit,
+) {
+    val isWriting = currentKey is Compose || currentKey is Scrobble
+    val currentOnWritingChange by rememberUpdatedState(onWritingChange)
+    SideEffect(key1 = isWriting) { currentOnWritingChange(isWriting) }
 }
 
 /** Goes back from [SignInAgain] once no account must sign in again, so a finished sign-in returns to the app. */
