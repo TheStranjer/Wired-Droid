@@ -24,6 +24,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.AutoScrobbleTestDoubles.autoScrobbleOfferViewModelFactory
 import zone.thewired.droid.AutoScrobbleTestDoubles.autoScrobbleSettingsViewModelFactory
 import zone.thewired.droid.TestDoubles.chatViewModelFactory
 import zone.thewired.droid.TestDoubles.composeViewModelFactory
@@ -40,6 +41,7 @@ import zone.thewired.droid.TestDoubles.threadViewModelFactory
 import zone.thewired.droid.TestDoubles.timelineViewModelFactory
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.data.signin.BeginResult
+import zone.thewired.droid.core.datastore.AutoScrobbleOptIn
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.model.Post
@@ -86,6 +88,7 @@ class EntriesTest {
         sendResult: Outcome<Post> = Outcome.Success(SampleData.post()),
         profileAccountId: String = "1",
         quoteId: String? = null,
+        offerOptIn: AutoScrobbleOptIn = AutoScrobbleOptIn.On,
     ) {
         val composeFactory = composeViewModelFactory(sendResult, quoteId)
         val settingsFactory = settingsViewModelFactory()
@@ -101,6 +104,7 @@ class EntriesTest {
         val notificationsFactory = notificationsViewModelFactory()
         val profileFactory = profileViewModelFactory(profileAccountId)
         val scrobbleFactory = scrobbleViewModelFactory()
+        val offerFactory = autoScrobbleOfferViewModelFactory(offerOptIn)
         val launcher = BrowserLauncher { _, url -> opened += url }
         compose.setContent {
             val backStack = remember { mutableStateListOf(*listOfNotNull(root, key).toTypedArray()) }
@@ -123,7 +127,7 @@ class EntriesTest {
                             threadEntry(navigator, threadFactory)
                             engagementEntry(navigator, engagementFactory)
                             composeEntry(navigator, composeFactory)
-                            scrobbleEntry(navigator, scrobbleFactory)
+                            scrobbleEntry(navigator, scrobbleFactory, offerFactory)
                             settingsEntry(navigator, settingsFactory)
                             autoScrobbleSettingsEntry(autoScrobbleFactory)
                             mediaEntry(navigator, mediaFactory)
@@ -359,6 +363,24 @@ class EntriesTest {
         compose.onNodeWithContentDescription("close").performClick()
         compose.onNodeWithText("> scrobble").assertDoesNotExist()
         compose.onNodeWithText("Hello timeline").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the scrobble form offers auto-scrobble once`() {
+        showEntry(Scrobble("a"), offerOptIn = AutoScrobbleOptIn.Undecided)
+        compose.onNodeWithText("> auto-scrobble?").assertIsDisplayed()
+        compose.onNodeWithText("[no thanks]").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("> auto-scrobble?").assertDoesNotExist()
+        compose.onNodeWithText("> scrobble").assertIsDisplayed()
+    }
+
+    @Test
+    fun `saying yes opens its settings`() {
+        showEntry(Scrobble("a"), offerOptIn = AutoScrobbleOptIn.Undecided)
+        compose.onNodeWithText("[yes]").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("> notification access"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("> notification access").performScrollTo().assertIsDisplayed()
     }
 
     @Test

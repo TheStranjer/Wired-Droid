@@ -49,8 +49,9 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * [signInViewModelFactory], [timelineViewModelFactory], [searchViewModelFactory],
  * [messagesViewModelFactory], [chatViewModelFactory], [mediaViewModelFactory],
  * [threadViewModelFactory], [notificationsViewModelFactory], [profileViewModelFactory],
- * [engagementViewModelFactory] and [scrobbleViewModelFactory] build those screens' view models when
- * they are not null; Hilt does otherwise. The sign-in page opens through [browserLauncher].
+ * [engagementViewModelFactory], [scrobbleViewModelFactory] and [autoScrobbleOfferViewModelFactory] build
+ * those screens' view models when they are not null; Hilt does otherwise. The sign-in page opens through
+ * [browserLauncher].
  * [sharedLink] is a link another app shared, opened in the scrobble form once an account is active;
  * [onSharedLinkOpen] is told when it has been opened.
  */
@@ -77,40 +78,62 @@ fun WiredDroidApp(
     notificationsViewModelFactory: ViewModelProvider.Factory? = null,
     profileViewModelFactory: ViewModelProvider.Factory? = null,
     engagementViewModelFactory: ViewModelProvider.Factory? = null,
+    autoScrobbleOfferViewModelFactory: ViewModelProvider.Factory? = null,
 ) {
     if (state.isLoading) {
         Box(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background))
     } else {
-        val start: NavKey = state.active?.let { Home(it.key.storageKey) } ?: SignIn
-        key(start) {
-            AccountLocalsProvider(state = state) {
-                ShellNavigation(
-                    state = state,
-                    start = start,
-                    actions = AccountActions(onSwitchAccount = onSwitchAccount, onSignOut = onSignOut),
-                    dependencies =
-                        EntryDependencies(
-                            browserLauncher = browserLauncher,
-                            composeViewModelFactory = composeViewModelFactory,
-                            scrobbleViewModelFactory = scrobbleViewModelFactory,
-                            settingsViewModelFactory = settingsViewModelFactory,
-                            autoScrobbleSettingsViewModelFactory = autoScrobbleSettingsViewModelFactory,
-                            signInViewModelFactory = signInViewModelFactory,
-                            mediaViewModelFactory = mediaViewModelFactory,
-                            timelineViewModelFactory = timelineViewModelFactory,
-                            searchViewModelFactory = searchViewModelFactory,
-                            messagesViewModelFactory = messagesViewModelFactory,
-                            chatViewModelFactory = chatViewModelFactory,
-                            threadViewModelFactory = threadViewModelFactory,
-                            notificationsViewModelFactory = notificationsViewModelFactory,
-                            profileViewModelFactory = profileViewModelFactory,
-                            engagementViewModelFactory = engagementViewModelFactory,
-                        ),
-                    modifier = modifier,
-                    sharedLink = sharedLink,
-                    onSharedLinkOpen = onSharedLinkOpen,
-                )
-            }
+        AccountNavigation(
+            state = state,
+            actions = AccountActions(onSwitchAccount = onSwitchAccount, onSignOut = onSignOut),
+            dependencies =
+                EntryDependencies(
+                    browserLauncher = browserLauncher,
+                    composeViewModelFactory = composeViewModelFactory,
+                    scrobbleViewModelFactory = scrobbleViewModelFactory,
+                    autoScrobbleOfferViewModelFactory = autoScrobbleOfferViewModelFactory,
+                    settingsViewModelFactory = settingsViewModelFactory,
+                    autoScrobbleSettingsViewModelFactory = autoScrobbleSettingsViewModelFactory,
+                    signInViewModelFactory = signInViewModelFactory,
+                    mediaViewModelFactory = mediaViewModelFactory,
+                    timelineViewModelFactory = timelineViewModelFactory,
+                    searchViewModelFactory = searchViewModelFactory,
+                    messagesViewModelFactory = messagesViewModelFactory,
+                    chatViewModelFactory = chatViewModelFactory,
+                    threadViewModelFactory = threadViewModelFactory,
+                    notificationsViewModelFactory = notificationsViewModelFactory,
+                    profileViewModelFactory = profileViewModelFactory,
+                    engagementViewModelFactory = engagementViewModelFactory,
+                ),
+            modifier = modifier,
+            sharedLink = sharedLink,
+            onSharedLinkOpen = onSharedLinkOpen,
+        )
+    }
+}
+
+/** The navigation of the active account, which starts over whenever that account changes. */
+@Composable
+private fun AccountNavigation(
+    state: ShellUiState,
+    actions: AccountActions,
+    dependencies: EntryDependencies,
+    modifier: Modifier = Modifier,
+    sharedLink: String? = null,
+    onSharedLinkOpen: () -> Unit = {},
+) {
+    val start: NavKey = state.active?.let { Home(it.key.storageKey) } ?: SignIn
+    key(start) {
+        AccountLocalsProvider(state = state) {
+            ShellNavigation(
+                state = state,
+                start = start,
+                actions = actions,
+                dependencies = dependencies,
+                modifier = modifier,
+                sharedLink = sharedLink,
+                onSharedLinkOpen = onSharedLinkOpen,
+            )
         }
     }
 }
@@ -163,7 +186,11 @@ private fun ShellNavigation(
                     threadEntry(navigator, dependencies.threadViewModelFactory)
                     engagementEntry(navigator, dependencies.engagementViewModelFactory)
                     composeEntry(navigator, dependencies.composeViewModelFactory)
-                    scrobbleEntry(navigator, dependencies.scrobbleViewModelFactory)
+                    scrobbleEntry(
+                        navigator = navigator,
+                        factory = dependencies.scrobbleViewModelFactory,
+                        offerFactory = dependencies.autoScrobbleOfferViewModelFactory,
+                    )
                     settingsEntry(navigator, dependencies.settingsViewModelFactory)
                     autoScrobbleSettingsEntry(dependencies.autoScrobbleSettingsViewModelFactory)
                     mediaEntry(navigator, dependencies.mediaViewModelFactory)
