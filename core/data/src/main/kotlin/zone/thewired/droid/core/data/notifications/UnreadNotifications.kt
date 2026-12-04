@@ -14,6 +14,8 @@ import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.core.model.Notification
+import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.StreamEvent
 import java.util.concurrent.ConcurrentHashMap
@@ -26,7 +28,8 @@ private const val LOG_TAG = "UnreadNotifications"
 /**
  * How many notifications each account has not read: asked of the server when someone starts
  * watching, raised by one for each notification that streams in, and set to zero when the
- * account marks its notifications read. One instance serves the whole app.
+ * account marks its notifications read. Marking read and refreshing also evict the displayed
+ * notifications the account has read. One instance serves the whole app.
  */
 @Singleton
 public class UnreadNotifications
@@ -38,6 +41,8 @@ public class UnreadNotifications
         private val hub: StreamHub,
         /** Receives the breadcrumbs. */
         private val log: LogSink,
+        /** Drops displayed notifications the account has read. */
+        private val eviction: NotificationEviction = NotificationEviction { _, _, _ -> },
     ) {
         /** The unread count of each account that has one. */
         private val counts = MutableStateFlow<Map<AccountKey, Int>>(emptyMap())
@@ -63,10 +68,18 @@ public class UnreadNotifications
                 counts.map { it[key] ?: 0 }.distinctUntilChanged().collect { send(it) }
             }
 
-        /** Asks the server for the unread count of [key]; the count stays as it is when that fails. */
+        /**
+         * Asks the server for the unread count of [key]; the count stays as it is when that fails. Then
+         * evicts the displayed notifications the server's read marker shows as read.
+         */
         public suspend fun refresh(key: AccountKey) {
             debug("refresh requested (${key.server.origin})")
-            when (val outcome = sessions.session(key)?.run { notifications.unreadCount() }) {
+            val session = sessions.session(key)
+            if (session == null) {
+                debug("refresh failed: no session")
+                return
+            }
+            when (val outcome = session.notifications.unreadCount()) {
                 is Outcome.Success -> {
                     counts.update { it + (key to outcome.value) }
                     debug("unread count: ${outcome.value}")
@@ -75,41 +88,60 @@ public class UnreadNotifications
                 is Outcome.Failure -> {
                     debug("refresh failed: ${outcome.error}")
                 }
-
-                null -> {
-                    debug("refresh failed: no session")
-                }
             }
+            evictRead(key = key, session = session)
         }
 
         /**
          * Sets the count of [key] to zero at once, then tells the server that everything up to the
-         * notification [newestId] was read, unless that is already what it was last told for [key]. When
-         * telling fails, the next call tries again and the next [refresh] corrects the count.
+         * notification [newestId] was read, unless that is already what it was last told for [key]. Either
+         * way it evicts the displayed notifications that are now read; [loaded] are the notifications the screen
+         * just loaded. When telling fails, the next call tries again and the next [refresh] corrects the count.
          */
         public suspend fun markRead(
             key: AccountKey,
             newestId: String,
+            loaded: List<Notification> = emptyList(),
         ) {
             counts.update { it + (key to 0) }
             if (markedUpTo[key] == newestId) {
                 debug("already marked read up to $newestId")
+                eviction.evict(account = key, notifications = loaded, lastReadId = newestId)
                 return
             }
             when (val outcome = sessions.session(key)?.run { notifications.markRead(newestId) }) {
                 is Outcome.Success -> {
                     markedUpTo[key] = newestId
                     debug("marked read up to $newestId")
+                    eviction.evict(account = key, notifications = loaded, lastReadId = newestId)
                 }
 
                 is Outcome.Failure -> {
                     debug("mark read failed: ${outcome.error}")
+                    eviction.evict(account = key, notifications = loaded, lastReadId = null)
                 }
 
                 null -> {
                     debug("mark read failed: no session")
                 }
             }
+        }
+
+        /** Reads [key]'s read marker through [session] and evicts what it shows as read. */
+        private suspend fun evictRead(
+            key: AccountKey,
+            session: AccountSession,
+        ) {
+            val marker = session.notifications.readMarker()
+            val lastReadId = (marker as? Outcome.Success)?.value
+            debug(
+                when {
+                    marker is Outcome.Failure -> "read marker failed: ${marker.error}"
+                    lastReadId == null -> "read marker: none"
+                    else -> "read marker: $lastReadId"
+                },
+            )
+            eviction.evict(account = key, notifications = emptyList(), lastReadId = lastReadId)
         }
 
         /** Raises the count of [key] by one. */

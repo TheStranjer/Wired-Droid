@@ -187,16 +187,17 @@ public class NotificationsViewModel
 
 /**
  * Marks everything up to the first notification of [outcome], the newest page of the account [key], as
- * read, and tells [note]. A failed or empty page marks nothing.
+ * read, tells [note], and evicts what the page shows as seen. A failed or empty page marks nothing.
  */
 internal suspend fun UnreadNotifications.markNewestRead(
     key: AccountKey?,
     outcome: Outcome<Page<Notification>>,
     note: (String) -> Unit,
 ) {
-    val newest = (outcome as? Outcome.Success)?.run { value.items.firstOrNull() } ?: return
+    val page = (outcome as? Outcome.Success)?.value ?: return
+    val newest = page.items.firstOrNull() ?: return
     key?.let { reader ->
-        markRead(key = reader, newestId = newest.id)
+        markRead(key = reader, newestId = newest.id, loaded = page.items)
         note("marked read up to ${newest.id}")
     }
 }

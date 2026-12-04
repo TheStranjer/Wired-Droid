@@ -21,6 +21,7 @@ import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.interactions.PostChange
 import zone.thewired.droid.core.data.interactions.PostStore
+import zone.thewired.droid.core.data.notifications.NotificationEviction
 import zone.thewired.droid.core.data.notifications.UnreadNotifications
 import zone.thewired.droid.core.data.paging.SessionErrorException
 import zone.thewired.droid.core.data.streaming.StreamHub
@@ -80,13 +81,14 @@ class NotificationsViewModelTest {
         account: String = key.storageKey,
         log: LogSink = diagnostics.log,
         store: PostStore = PostStore(sessions = sessions, scope = hubScope, log = log),
+        eviction: NotificationEviction = NotificationEviction { _, _, _ -> },
     ): NotificationsViewModel {
         val hub = StreamHub(sessions = sessions, scope = hubScope)
         return NotificationsViewModel(
             account = account,
             sessions = sessions,
             hub = hub,
-            unread = UnreadNotifications(sessions = sessions, hub = hub, log = log),
+            unread = UnreadNotifications(sessions = sessions, hub = hub, log = log, eviction = eviction),
             store = store,
             log = log,
         )
@@ -139,6 +141,20 @@ class NotificationsViewModelTest {
                 listOf("notifications null", "markRead n1", "notifications older"),
                 session.notifications.calls,
             )
+        }
+
+    @Test
+    fun `loading the first page evicts what it shows as read`() =
+        runTest(dispatcher) {
+            val unseen = NotificationFixtures.notification(NotificationType.Follow, id = "3", post = null)
+            val seen = NotificationFixtures.notification(NotificationType.Follow, id = "2", post = null)
+            session.notifications.notifications = { page(unseen, seen.copy(isSeen = true)) }
+            session.notifications.markRead = { Outcome.Success(Unit) }
+            val evicted = mutableListOf<Pair<List<String>, String?>>()
+            val eviction =
+                NotificationEviction { _, items, lastReadId -> evicted += items.map { it.id } to lastReadId }
+            newViewModel(eviction = eviction).notifications.asSnapshot()
+            assertEquals(listOf<Pair<List<String>, String?>>(listOf("3", "2") to "3"), evicted)
         }
 
     @Test
