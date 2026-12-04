@@ -4,6 +4,7 @@ import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Profile
 import zone.thewired.droid.core.model.Relationship
+import zone.thewired.droid.core.protocol.session.AccountPostsFilter
 import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.EditableProfile
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -22,6 +23,11 @@ public class FakeProfileApi : ProfileApi {
 
     /** The answer to [posts]. */
     public var posts: suspend (String, Cursor?) -> Outcome<Page<Post>> = { _, _ -> UNSUPPORTED }
+
+    /** The answer to [posts] with a filter; by default it ignores the filter and answers as [posts] does. */
+    public var filteredPosts: suspend (String, Cursor?, AccountPostsFilter) -> Outcome<Page<Post>> =
+        // `this.posts.invoke` names the property; a bare `posts(...)` is the member function and would recurse.
+        { accountId, cursor, _ -> this.posts.invoke(accountId, cursor) }
 
     /** The answer to [followers]. */
     public var followers: suspend (String, Cursor?) -> Outcome<Page<Author>> = { _, _ -> UNSUPPORTED }
@@ -59,9 +65,11 @@ public class FakeProfileApi : ProfileApi {
     override suspend fun posts(
         accountId: String,
         cursor: Cursor?,
+        filter: AccountPostsFilter,
     ): Outcome<Page<Post>> {
-        calls += "posts $accountId ${FakeDefaults.label(cursor)}"
-        return posts.invoke(accountId, cursor)
+        val suffix = if (filter == AccountPostsFilter.WithReplies) "" else " ${filter.name}"
+        calls += "posts $accountId ${FakeDefaults.label(cursor)}$suffix"
+        return filteredPosts.invoke(accountId, cursor, filter)
     }
 
     override suspend fun followers(

@@ -7,6 +7,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import zone.thewired.droid.core.model.Relationship
+import zone.thewired.droid.core.protocol.session.AccountPostsFilter
 import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.EditableProfile
 import zone.thewired.droid.core.protocol.session.MediaUpload
@@ -48,6 +49,10 @@ class ActivityPubProfilesTest {
         val mock = MockApi(answers.toMap())
         return mock to ActivityPubProfiles(api = mock.client, account = mock.account)
     }
+
+    /** Profiles whose account statuses answer the home timeline fixture. */
+    private fun statuses(): Pair<MockApi, ActivityPubProfiles> =
+        profiles("$accountPath/statuses" to MockAnswer(body = Fixtures.read("api/timeline-home.json")))
 
     @Test
     fun `profile reads the account and maps it`() =
@@ -229,6 +234,55 @@ class ActivityPubProfilesTest {
             val (mock, profiles) = profiles("$accountPath/statuses" to MockAnswer(body = "[]"))
             assertEquals(Outcome.Success(Page(emptyList(), null, null)), profiles.posts(accountId, cursor = null))
             assertEquals(setOf("limit"), mock.parameters().names())
+        }
+
+    @Test
+    fun `posts without replies asks to exclude them`() =
+        runTest {
+            val (mock, profiles) = statuses()
+            assertIs<Outcome.Success<*>>(
+                profiles.posts(accountId, cursor = null, filter = AccountPostsFilter.Posts),
+            )
+            val parameters = mock.parameters()
+            assertEquals(setOf("limit", "exclude_replies"), parameters.names())
+            assertEquals("true", parameters["exclude_replies"])
+        }
+
+    @Test
+    fun `media posts ask for media only`() =
+        runTest {
+            val (mock, profiles) = statuses()
+            assertIs<Outcome.Success<*>>(
+                profiles.posts(accountId, cursor = null, filter = AccountPostsFilter.Media),
+            )
+            val parameters = mock.parameters()
+            assertEquals(setOf("limit", "only_media"), parameters.names())
+            assertEquals("true", parameters["only_media"])
+        }
+
+    @Test
+    fun `pinned posts ask for the pinned ones`() =
+        runTest {
+            val (mock, profiles) = statuses()
+            assertIs<Outcome.Success<*>>(
+                profiles.posts(accountId, cursor = null, filter = AccountPostsFilter.Pinned),
+            )
+            val parameters = mock.parameters()
+            assertEquals(setOf("limit", "pinned"), parameters.names())
+            assertEquals("true", parameters["pinned"])
+        }
+
+    @Test
+    fun `a filter goes with a cursor`() =
+        runTest {
+            val (mock, profiles) = statuses()
+            assertIs<Outcome.Success<*>>(
+                profiles.posts(accountId, Cursor("max_id=5"), AccountPostsFilter.Pinned),
+            )
+            val parameters = mock.parameters()
+            assertEquals("true", parameters["pinned"])
+            assertEquals("5", parameters["max_id"])
+            assertEquals("20", parameters["limit"])
         }
 
     @Test
