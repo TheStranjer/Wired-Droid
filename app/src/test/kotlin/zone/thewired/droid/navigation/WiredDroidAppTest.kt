@@ -37,7 +37,8 @@ class WiredDroidAppTest {
     @get:Rule
     val compose = WiredComposeRule()
 
-    private val timelineFactory = timelineViewModelFactory()
+    private var timelineLoads = 0
+    private val timelineFactory = timelineViewModelFactory(onLoad = { timelineLoads++ })
     private val messagesFactory = messagesViewModelFactory()
     private val searchFactory = searchViewModelFactory()
     private val notificationsFactory = notificationsViewModelFactory()
@@ -101,6 +102,16 @@ class WiredDroidAppTest {
     }
 
     @Test
+    fun `tapping home again on the timeline refreshes it`() {
+        show()
+        compose.onNodeWithText("Hello timeline").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(1, timelineLoads) }
+        tab("home").performClick()
+        compose.waitUntil(timeoutMillis = LOAD_WAIT_MILLIS) { timelineLoads == 2 }
+        compose.onNodeWithText("Hello timeline").assertIsDisplayed()
+    }
+
+    @Test
     fun `going back from a tab's first screen shows home`() {
         show()
         tab("search").performClick()
@@ -130,3 +141,6 @@ class WiredDroidAppTest {
         assertEquals(0, opened)
     }
 }
+
+/** How long a test lets the timeline load before it gives up. */
+private const val LOAD_WAIT_MILLIS = 10_000L

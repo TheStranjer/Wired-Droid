@@ -3,6 +3,7 @@ package zone.thewired.droid.core.ui.post
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -22,6 +23,7 @@ import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -34,6 +36,7 @@ import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.ui.list.LocalTabReselections
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -235,6 +238,42 @@ class PostListTest {
         show(PagingData.from(emptyList(), states(refresh = LoadState.Loading)))
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).assertIsDisplayed()
         compose.onNodeWithText("nothing here yet").assertDoesNotExist()
+    }
+
+    @Test
+    fun `goes to the top and refreshes when its tab is tapped again`() {
+        var loads = 0
+        val many = List(MANY_POSTS) { first.copy(id = "p$it", content = "<p>Body $it</p>") }
+        val pager =
+            sessionPager<Post> {
+                loads++
+                Outcome.Success(Page(items = many, next = null, previous = null))
+            }
+        val reselections = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+        compose.setContent {
+            val posts = pager.flow.collectAsLazyPagingItems()
+            CompositionLocalProvider(LocalTabReselections provides reselections) {
+                WiredTheme {
+                    PostList(
+                        posts = posts,
+                        now = PostFixtures.now,
+                        onAction = { _, _ -> },
+                        modifier = Modifier.testTag("list"),
+                    )
+                }
+            }
+        }
+        compose.waitUntilExactlyOneExists(hasText("Body 0"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithTag("list").performScrollToIndex(MANY_POSTS - 1)
+        compose.onNodeWithText("Body 0").assertDoesNotExist()
+        compose.runOnIdle { reselections.tryEmit(Unit) }
+        // Paging delivers through the main looper, which waiting on a plain counter never runs by itself.
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) {
+            compose.waitForIdle()
+            loads == 2
+        }
+        compose.waitUntilExactlyOneExists(hasText("Body 0"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("Body 0").assertIsDisplayed()
     }
 }
 
