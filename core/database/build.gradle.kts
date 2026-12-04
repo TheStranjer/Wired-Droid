@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.wired.android.library)
     alias(libs.plugins.wired.hilt)
     alias(libs.plugins.wired.room)
+    alias(libs.plugins.wired.serialization)
 }
 
 android {
@@ -9,7 +10,9 @@ android {
 }
 
 dependencies {
+    api(projects.core.model)
     api(libs.androidx.room.runtime)
+    implementation(libs.kotlinx.serialization.json)
 
     testImplementation(projects.core.testing)
     testImplementation(libs.androidx.test.core)
