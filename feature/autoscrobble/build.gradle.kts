@@ -15,6 +15,7 @@ dependencies {
     api(libs.kotlinx.coroutines.core)
 
     implementation(projects.core.protocol)
+    implementation(libs.androidx.core)
 
     testImplementation(projects.core.testing)
     testImplementation(libs.androidx.test.core)

@@ -8,10 +8,11 @@ import zone.thewired.droid.di.ImageEntryPoint
 import zone.thewired.droid.di.PushEntryPoint
 import zone.thewired.droid.di.ServerRefreshEntryPoint
 import zone.thewired.droid.di.SettingsSyncEntryPoint
+import zone.thewired.droid.feature.autoscrobble.AutoScrobbleEntryPoint
 
 /**
  * The application: the root of the Hilt object graph, and where the settings sync, the server
- * refresh and push are started.
+ * refresh, push and the auto-scrobble prompts are started.
  */
 @HiltAndroidApp
 class WiredDroidApplication : Application() {
@@ -30,6 +31,10 @@ class WiredDroidApplication : Application() {
         EntryPointAccessors
             .fromApplication(this, PushEntryPoint::class.java)
             .pushRegistrar()
+            .start()
+        EntryPointAccessors
+            .fromApplication(this, AutoScrobbleEntryPoint::class.java)
+            .listenPrompts()
             .start()
     }
 }

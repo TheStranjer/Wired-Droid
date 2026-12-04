@@ -5,4 +5,7 @@
 -->
 <resources>
     <string name="autoscrobble_listener_label">Wired Droid auto-scrobble</string>
+    <string name="autoscrobble_channel_name">listens to check</string>
+    <string name="autoscrobble_check_title">check this listen</string>
+    <string name="autoscrobble_check_text">%1$s · %2$s</string>
 </resources>

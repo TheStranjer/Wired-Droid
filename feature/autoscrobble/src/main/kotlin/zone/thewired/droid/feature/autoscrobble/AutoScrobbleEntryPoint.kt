@@ -5,7 +5,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import zone.thewired.droid.core.logging.LogSink
 
-/** Gives the listener service what Hilt cannot inject into it. */
+/** Gives the listener service and the application what Hilt cannot inject into them. */
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 public interface AutoScrobbleEntryPoint {
@@ -14,4 +14,7 @@ public interface AutoScrobbleEntryPoint {
 
     /** The app's log. */
     public fun logSink(): LogSink
+
+    /** The prompts the application starts. */
+    public fun listenPrompts(): ListenPrompts
 }

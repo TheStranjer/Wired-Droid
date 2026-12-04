@@ -17,6 +17,7 @@ import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.ServerLimits
 import zone.thewired.droid.core.protocol.session.ScrobbleDraft
+import kotlin.time.Instant
 
 /** The fakes of the auto-scrobbler's tests. */
 internal object AutoScrobbleTestDoubles {
@@ -36,6 +37,34 @@ internal object AutoScrobbleTestDoubles {
         queue: ListenQueue,
         log: LogSink,
     ): ListenDelivery = ListenDelivery(queue, SessionProvider { null }, log)
+
+    /** An unconfirmed listen with the id [id], for one account. */
+    fun listen(id: String): PendingListen =
+        PendingListen(
+            id = id,
+            player = "com.spotify.music",
+            draft = ScrobbleDraft(title = "Duvet", artist = "bôa"),
+            accounts = setOf(account("1").key.storageKey),
+            isConfirmed = false,
+            queuedAt = Instant.fromEpochMilliseconds(0),
+        )
+
+    /** A notifier that records what it was asked to show and remove. */
+    class RecordingNotifier : ListenNotifier {
+        /** The ids of the listens shown, in order. */
+        val shown: MutableList<String> = mutableListOf()
+
+        /** The ids of the listens removed, in order. */
+        val cancelled: MutableList<String> = mutableListOf()
+
+        override fun show(listen: PendingListen) {
+            shown += listen.id
+        }
+
+        override fun cancel(id: String) {
+            cancelled += id
+        }
+    }
 
     /** Auto-scrobble settings held in memory. */
     class FakeAutoScrobbleRepository(

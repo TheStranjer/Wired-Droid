@@ -61,6 +61,14 @@ class NowPlayingListenerTest {
         assertSame(scrobbler(), scrobbler())
     }
 
+    @Test
+    fun `hilt gives the application the listen prompts`() {
+        val context: Application = ApplicationProvider.getApplicationContext()
+        val entryPoint = EntryPointAccessors.fromApplication(context, AutoScrobbleEntryPoint::class.java)
+
+        assertIs<ListenPrompts>(entryPoint.listenPrompts())
+    }
+
     /** The sink the service gets from the object graph, which must be the auto-scrobbler. */
     private fun scrobbler(): AutoScrobbler {
         val context: Application = ApplicationProvider.getApplicationContext()
