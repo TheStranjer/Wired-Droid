@@ -40,7 +40,7 @@ internal fun reconnectDelay(failures: Int): Duration =
     (1L shl failures.coerceAtMost(MAX_DOUBLINGS)).coerceAtMost(MAX_DELAY_SECONDS).seconds
 
 /**
- * The streaming connection of one account: opens the socket, hands out its text frames
+ * The streaming connection of one account: opens the socket, hands out its frames
  * and opens it again, after a growing wait, whenever it ends.
  *
  * The token travels only in the `Sec-WebSocket-Protocol` header, which is how the streaming API takes it;
@@ -58,21 +58,29 @@ internal class StreamConnection(
     private val url: String = "$origin$STREAMING_PATH"
 
     /**
-     * The text of every frame the server sends, across reconnections.
+     * Every frame the server sends, across reconnections, with a [StreamFrame.Reopened] each time a
+     * connection opens after the first.
      *
      * Ends only when the server refuses the token (status 401 or 403) or the collector stops.
      */
-    fun texts(): Flow<String> =
+    fun frames(): Flow<StreamFrame> =
         flow {
             var failures = 0
             var isRejected = false
+            var hasOpened = false
             while (!isRejected) {
                 var hasFrames = false
                 isRejected =
-                    connectOnce { text ->
-                        hasFrames = true
-                        emit(text)
-                    } == Ending.Rejected
+                    connectOnce(
+                        onOpen = {
+                            if (hasOpened) emit(StreamFrame.Reopened)
+                            hasOpened = true
+                        },
+                        onText = { text ->
+                            hasFrames = true
+                            emit(StreamFrame.Text(text))
+                        },
+                    ) == Ending.Rejected
                 if (!isRejected) {
                     if (hasFrames) failures = 0
                     delay(reconnectDelay(failures))
@@ -81,13 +89,20 @@ internal class StreamConnection(
             }
         }
 
-    /** Opens the socket once and passes each text frame to [onText] until the connection ends. */
-    private suspend fun connectOnce(onText: suspend (String) -> Unit): Ending =
+    /**
+     * Opens the socket once, calls [onOpen] when the handshake succeeded and passes each text frame to
+     * [onText] until the connection ends.
+     */
+    private suspend fun connectOnce(
+        onOpen: suspend () -> Unit,
+        onText: suspend (String) -> Unit,
+    ): Ending =
         try {
             http.webSocket(
                 urlString = url,
                 request = { header(key = HttpHeaders.SecWebSocketProtocol, value = token) },
             ) {
+                onOpen()
                 for (frame in incoming) {
                     if (frame is Frame.Text) onText(frame.readText())
                 }
