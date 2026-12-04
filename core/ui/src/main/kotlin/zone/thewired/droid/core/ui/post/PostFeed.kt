@@ -1,0 +1,107 @@
+package zone.thewired.droid.core.ui.post
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import zone.thewired.droid.core.data.interactions.PostChange
+import zone.thewired.droid.core.data.interactions.PostStore
+import zone.thewired.droid.core.logging.LogLevel
+import zone.thewired.droid.core.logging.LogSink
+import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.protocol.session.AccountSession
+import zone.thewired.droid.core.protocol.session.SessionError
+
+/** The name the feed writes its log lines under. */
+private const val LOG_TAG = "PostFeed"
+
+/**
+ * What a list of posts does with the reader's taps, shared by every screen that shows posts: changes
+ * (favourite, boost, bookmark, reaction, vote) go through [store] for [account], so every screen of the account
+ * sees them; links are resolved through the account's search; everything else becomes a [PostNavigationEvent]
+ * handed to [send]. A failed change is handed to [send] as [PostNavigationEvent.ShowError]. Without an
+ * [account] (a key that did not parse) every change shows the reader as signed out.
+ */
+public class PostFeed(
+    /** The account the posts are read as, or null when its key did not parse. */
+    private val account: AccountKey?,
+    /** Where the local changes live. */
+    private val store: PostStore,
+    /** Opens the account's session; asked only when a link needs resolving. */
+    private val session: suspend () -> AccountSession?,
+    /** Where the work runs; the screen's view model scope. */
+    private val scope: CoroutineScope,
+    /** Receives the breadcrumbs. */
+    private val log: LogSink,
+    /** Hands an event to the screen. */
+    private val send: (PostNavigationEvent) -> Unit,
+) {
+    /** The posts the account changed locally, by id; empty without an account. */
+    public val overrides: Flow<Map<String, Post>> = account?.let { store.overrides(it) } ?: flowOf(emptyMap())
+
+    /** [post] with the account's local change laid over it. */
+    public fun overlay(post: Post): Post = account?.let { store.apply(account = it, post = post) } ?: post
+
+    /** Takes [fresh], posts just loaded from the server, so they replace settled local changes. */
+    public fun reconcile(fresh: List<Post>) {
+        account?.let { store.reconcile(account = it, fresh = fresh) }
+    }
+
+    /** Does what [action] asks on [post]: changes go to the store, the rest becomes an event. */
+    public fun onPostAction(
+        post: Post,
+        action: PostAction,
+    ) {
+        when (action) {
+            PostAction.ToggleBoost -> {
+                change { store.toggleBoost(account = it, post = post) }
+            }
+
+            PostAction.ToggleFavourite -> {
+                change { store.toggleFavourite(account = it, post = post) }
+            }
+
+            PostAction.ToggleBookmark -> {
+                change { store.toggleBookmark(account = it, post = post) }
+            }
+
+            is PostAction.ToggleReaction -> {
+                change { store.toggleReaction(account = it, post = post, emoji = action.emoji, url = action.url) }
+            }
+
+            is PostAction.Vote -> {
+                change { store.vote(account = it, post = post, choices = action.choices) }
+            }
+
+            is PostAction.OpenLink -> {
+                scope.launch { send(action.link.toNavigationEvent(search = session()?.search, log = log)) }
+            }
+
+            PostAction.OpenThread, is PostAction.OpenQuoted, is PostAction.OpenAuthor, PostAction.Reply,
+            PostAction.Quote, is PostAction.OpenEngagement, is PostAction.OpenMedia,
+            -> {
+                action.toNavigationEvent(post)?.let(send)
+            }
+        }
+    }
+
+    /** Runs [request] for the account in [scope] and shows its failure; without an account shows signed out. */
+    private fun change(request: suspend (AccountKey) -> PostChange) {
+        val key = account
+        if (key == null) {
+            debug("no session for the account")
+            send(PostNavigationEvent.ShowError(SessionError.Unauthorized))
+            return
+        }
+        scope.launch {
+            val change = request(key)
+            if (change is PostChange.Failed) send(PostNavigationEvent.ShowError(change.error))
+        }
+    }
+
+    /** Writes one step to the log. */
+    private fun debug(message: String) {
+        log.log(level = LogLevel.Debug, tag = LOG_TAG, message = message)
+    }
+}

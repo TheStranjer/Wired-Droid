@@ -8,7 +8,7 @@ android {
 }
 
 dependencies {
-    implementation(projects.core.data)
+    api(projects.core.data)
     implementation(projects.core.designsystem)
     api(projects.core.model)
     api(projects.core.protocol)
