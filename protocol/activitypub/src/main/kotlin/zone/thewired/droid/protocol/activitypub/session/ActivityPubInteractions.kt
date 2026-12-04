@@ -25,7 +25,7 @@ private const val STATUS_PATH = "/api/v1/statuses/"
 /** The path of one status's emoji reactions, for servers that have them. */
 private const val REACTIONS_PATH = "/api/v1/pleroma/statuses/"
 
-/** Favouriting, boosting, bookmarking, reacting and reading who did, through the Mastodon client API. */
+/** Favouriting, boosting, bookmarking, pinning, reacting and reading who did, through the Mastodon client API. */
 internal class ActivityPubInteractions(
     /** The client every call goes through. */
     val api: ApiClient,
@@ -71,6 +71,11 @@ internal class ActivityPubInteractions(
         postId: String,
         bookmark: Boolean,
     ): Outcome<Post> = action(postId = postId, name = if (bookmark) "bookmark" else "unbookmark")
+
+    override suspend fun setPinned(
+        postId: String,
+        pin: Boolean,
+    ): Outcome<Post> = action(postId = postId, name = if (pin) "pin" else "unpin")
 
     override suspend fun setReaction(
         postId: String,

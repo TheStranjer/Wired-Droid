@@ -5,7 +5,11 @@ import zone.thewired.droid.core.model.Post
 
 /**
  * Reacting to posts and reading who did. Each call that changes a post returns it as it is afterwards.
+ *
+ * Default bodies are plain JVM default methods: every implementation is built from source with this
+ * interface, so the compiler's extra copies for older binaries are left out.
  */
+@JvmDefaultWithoutCompatibility
 public interface InteractionApi {
     /** Favourites the post [postId] when [favourite] is true, removes the favourite otherwise. */
     public suspend fun setFavourite(
@@ -24,6 +28,15 @@ public interface InteractionApi {
         postId: String,
         bookmark: Boolean,
     ): Outcome<Post>
+
+    /**
+     * Pins the reader's own post [postId] to their profile when [pin] is true, unpins it otherwise. Answers
+     * that it is unsupported unless the implementation says otherwise.
+     */
+    public suspend fun setPinned(
+        postId: String,
+        pin: Boolean,
+    ): Outcome<Post> = Outcome.Failure(SessionError.Unsupported(capability = null))
 
     /** Reacts to the post [postId] with [emoji] when [react] is true, removes the reaction otherwise. */
     public suspend fun setReaction(
