@@ -3,7 +3,9 @@ package zone.thewired.droid.shell
 import android.app.Application
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -47,6 +49,7 @@ class ShellScreenshotTest {
     private val state = mutableStateOf(shellState(accounts = emptyList()))
     private val switched = mutableListOf<AccountKey>()
     private val signedOut = mutableListOf<AccountKey>()
+    private var refreshed = 0
     private val settingsFactory = settingsViewModelFactory()
     private val signInFactory = signInViewModelFactory()
     private val timelineFactory = timelineViewModelFactory()
@@ -61,6 +64,7 @@ class ShellScreenshotTest {
                     state = state.value,
                     onSwitchAccount = { switched += it },
                     onSignOut = { signedOut += it },
+                    onRefreshUnread = { refreshed++ },
                     settingsViewModelFactory = settingsFactory,
                     signInViewModelFactory = signInFactory,
                     timelineViewModelFactory = timelineFactory,
@@ -129,6 +133,47 @@ class ShellScreenshotTest {
         compose.onNodeWithText("sign out").assertIsDisplayed()
         compose.onNodeWithText("settings").assertIsDisplayed()
         captureScreenRoboImage()
+    }
+
+    @Test
+    fun `opening the switcher asks for fresh counts`() {
+        show(shellState(listOf(account("1"), account("2"))))
+        compose.waitForIdle()
+        assertEquals(0, refreshed)
+        openSwitcher()
+        compose.waitForIdle()
+        assertEquals(1, refreshed)
+    }
+
+    @OptIn(ExperimentalRoborazziApi::class)
+    @Test
+    fun `the switcher badges each account with its unread count`() {
+        val first = account("1")
+        val second = account("2")
+        val counts = mapOf(first.key to 2, second.key to 5)
+        show(shellState(listOf(first, second)).copy(unreadNotifications = 2, unreadByAccount = counts))
+        openSwitcher()
+        compose.onNodeWithContentDescription("5 unread", useUnmergedTree = true).assertIsDisplayed()
+        captureScreenRoboImage()
+    }
+
+    @Test
+    fun `an account with no unread shows no badge`() {
+        val second = account("2")
+        show(shellState(listOf(account("1"), second)).copy(unreadByAccount = mapOf(second.key to 0)))
+        openSwitcher()
+        compose.onNodeWithText("add account").assertIsDisplayed()
+        compose
+            .onAllNodes(hasContentDescription("unread", substring = true), useUnmergedTree = true)
+            .assertCountEquals(0)
+    }
+
+    @Test
+    fun `the switcher spells a large count as 99+`() {
+        val second = account("2")
+        show(shellState(listOf(account("1"), second)).copy(unreadByAccount = mapOf(second.key to 120)))
+        openSwitcher()
+        compose.onNodeWithText("99+", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test

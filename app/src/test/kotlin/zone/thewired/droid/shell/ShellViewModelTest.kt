@@ -122,6 +122,12 @@ class ShellViewModelTest {
         sessionsByAccount[key] = session
     }
 
+    /** How often the session of [key]'s account was asked for its unread count. */
+    private fun unreadAsked(key: AccountKey): Int {
+        val session = sessionsByAccount.getValue(key) as FakeAccountSession
+        return session.notifications.calls.count { it == "unreadCount" }
+    }
+
     /** Gives [key]'s account a session whose custom emoji are [answer]. */
     private fun answerEmojis(
         key: AccountKey,
@@ -325,6 +331,31 @@ class ShellViewModelTest {
             accounts.activeAccount.value = null
             runCurrent()
             assertEquals(0, viewModel.state.value.unreadNotifications)
+        }
+
+    @Test
+    fun `refreshing unread asks only the other accounts`() =
+        runTest(dispatcher) {
+            answerUnread(alice.key, count = 3)
+            answerUnread(bob.key, count = 7)
+            val viewModel = viewModel()
+            subscribe(viewModel)
+            viewModel.refreshUnread()
+            runCurrent()
+            assertEquals(mapOf(alice.key to 3, bob.key to 7), viewModel.state.value.unreadByAccount)
+            assertEquals(1, unreadAsked(alice.key))
+            assertEquals(1, unreadAsked(bob.key))
+            assertTrue(diagnostics.log.entries.any { it.message == "unread refresh requested for 1 accounts" })
+        }
+
+    @Test
+    fun `the other accounts' counts are unknown until refreshed`() =
+        runTest(dispatcher) {
+            answerUnread(alice.key, count = 3)
+            answerUnread(bob.key, count = 7)
+            val viewModel = viewModel()
+            subscribe(viewModel)
+            assertEquals(mapOf(alice.key to 3), viewModel.state.value.unreadByAccount)
         }
 
     @Test

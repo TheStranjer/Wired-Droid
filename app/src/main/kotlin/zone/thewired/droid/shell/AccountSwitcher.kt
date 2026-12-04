@@ -6,6 +6,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
@@ -25,9 +26,10 @@ private const val CURRENT_MARK = "> "
 private const val OTHER_MARK = "  "
 
 /**
- * The menu behind the top bar: one row per account with the active one marked,
- * then adding an account, the active one's bookmarks, signing it out (after asking)
- * and the settings.
+ * The menu behind the top bar: one row per account with the active one marked
+ * and its unread count badged, then adding an account, the active one's bookmarks,
+ * signing it out (after asking) and the settings. Opening it asks for fresh counts
+ * through [actions].
  */
 @Composable
 fun AccountSwitcher(
@@ -38,12 +40,16 @@ fun AccountSwitcher(
     onSignOutRequest: (StoredAccount) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    SideEffect(key1 = menu.isOpen) {
+        if (menu.isOpen) actions.onRefreshUnread()
+    }
     DropdownMenu(expanded = menu.isOpen, onDismissRequest = menu.onDismiss, modifier = modifier) {
         state.accounts.forEach { account ->
             val isCurrent = account.key == state.active?.key
             SwitcherItem(
                 text = "${if (isCurrent) CURRENT_MARK else OTHER_MARK}${account.handle}",
                 isSelected = isCurrent,
+                unread = state.unreadByAccount[account.key] ?: 0,
                 onClick = {
                     menu.onDismiss()
                     actions.onSwitchAccount(account.key)
@@ -84,14 +90,25 @@ fun AccountSwitcher(
     }
 }
 
-/** One row of the account menu: [text] in the monospace face, at least 48dp tall. */
+/**
+ * One row of the account menu: [text] in the monospace face, at least 48dp tall;
+ * [unread] above zero shows as a badge at its end.
+ */
 @Composable
 private fun SwitcherItem(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isSelected: Boolean = false,
+    unread: Int = 0,
 ) {
+    // Null, not an empty slot, without a badge: an empty one would still take an icon's space.
+    val badge: (@Composable () -> Unit)? =
+        if (unread > 0) {
+            { UnreadBadge(count = unread) }
+        } else {
+            null
+        }
     DropdownMenuItem(
         text = {
             Text(
@@ -102,5 +119,6 @@ private fun SwitcherItem(
         },
         onClick = onClick,
         modifier = modifier.semantics { selected = isSelected },
+        trailingIcon = badge,
     )
 }

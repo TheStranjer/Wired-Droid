@@ -63,6 +63,7 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * [onPostPublish] is told the account and the post whenever the composer published one.
  * [pushTarget] is a tapped push notification, opened as its account, which becomes active first;
  * [onPushTargetOpen] is told when it has been opened or dropped.
+ * [onRefreshUnread] is called each time the account switcher opens.
  */
 @Composable
 fun WiredDroidApp(
@@ -70,6 +71,7 @@ fun WiredDroidApp(
     onSwitchAccount: (AccountKey) -> Unit,
     onSignOut: (AccountKey) -> Unit,
     modifier: Modifier = Modifier,
+    onRefreshUnread: () -> Unit = {},
     sharedLink: String? = null,
     onSharedLinkOpen: () -> Unit = {},
     onPostPublish: (account: String, post: Post) -> Unit = { _, _ -> },
@@ -100,7 +102,12 @@ fun WiredDroidApp(
     } else {
         AccountNavigation(
             state = state,
-            actions = AccountActions(onSwitchAccount = onSwitchAccount, onSignOut = onSignOut),
+            actions =
+                AccountActions(
+                    onSwitchAccount = onSwitchAccount,
+                    onSignOut = onSignOut,
+                    onRefreshUnread = onRefreshUnread,
+                ),
             dependencies =
                 EntryDependencies(
                     browserLauncher = browserLauncher,

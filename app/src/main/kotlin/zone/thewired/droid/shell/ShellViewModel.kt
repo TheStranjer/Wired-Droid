@@ -70,8 +70,12 @@ class ShellViewModel
             accounts.activeAccount
                 .map { it?.key }
                 .distinctUntilChanged()
-                .flatMapLatest { key -> key?.let { unreadOf(it) } ?: flowOf(0) }
+                .flatMapLatest { key -> key?.let { unread.count(it) } ?: flowOf(0) }
                 .onStart { emit(0) }
+
+        /** The active account's live unread count, with the last known count of every account. */
+        private val unreadCounts: Flow<Pair<Int, Map<AccountKey, Int>>> =
+            combine(unreadCount, unread.all) { active, byAccount -> active to byAccount }
 
         /** The chrome's state; it starts out loading until the accounts and settings are read. */
         val state: StateFlow<ShellUiState> =
@@ -80,8 +84,8 @@ class ShellViewModel
                 flow2 = accounts.activeAccount,
                 flow3 = settings.settings,
                 flow4 = emojis,
-                flow5 = unreadCount,
-                transform = { (list, signedOut), active, current, loaded, unseen ->
+                flow5 = unreadCounts,
+                transform = { (list, signedOut), active, current, loaded, (unseen, byAccount) ->
                     ShellUiState(
                         themeName = themeNamed(current.themeId),
                         accounts = list,
@@ -90,6 +94,7 @@ class ShellViewModel
                         customEmojis = loaded,
                         unreadNotifications = unseen,
                         signedOut = signedOut,
+                        unreadByAccount = byAccount,
                     )
                 },
             ).stateIn(
@@ -109,6 +114,16 @@ class ShellViewModel
             viewModelScope.launch { accounts.setActive(key) }
         }
 
+        /**
+         * Asks the servers of the accounts other than the active one for their unread counts, so the account switcher
+         * shows fresh numbers; the active account's count is already followed live.
+         */
+        fun refreshUnread() {
+            val current = state.value
+            val others = current.accounts.map { it.key }.filterNot { it == current.active?.key }
+            viewModelScope.launch { unread.refreshEach(others) }
+        }
+
         /** Signs [key] out: its push subscription and token are ended on the server, then the account is forgotten. */
         fun signOut(key: AccountKey) {
             val _ = signOuts.signOut(key)
@@ -122,12 +137,6 @@ class ShellViewModel
             val key = AccountKey.parse(account) ?: return
             refreshSignals.emit(RefreshSignal.PostPublished(account = key, post = post))
         }
-
-        /**
-         * The live unread notification count of [key]. A function, because inside an initializer `unread`
-         * names the constructor parameter, which leaves the property unused.
-         */
-        private fun unreadOf(key: AccountKey): Flow<Int> = unread.count(key)
 
         private companion object {
             /** How long the state stays hot after the last collector leaves, so a rotation does not reload it. */

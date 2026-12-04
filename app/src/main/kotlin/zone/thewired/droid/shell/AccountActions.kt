@@ -8,4 +8,6 @@ data class AccountActions(
     val onSwitchAccount: (AccountKey) -> Unit,
     /** Signs the account out. */
     val onSignOut: (AccountKey) -> Unit,
+    /** Asks for fresh unread counts of the other accounts. */
+    val onRefreshUnread: () -> Unit = {},
 )

@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -35,11 +34,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import zone.thewired.droid.R
@@ -65,9 +62,6 @@ private val TAB_ICON_SIZE = 24.dp
 
 /** The height every touch target has at least. */
 private val TARGET_HEIGHT = 48.dp
-
-/** The largest unread count a badge spells out; above it the badge says there are more. */
-private const val MAX_SHOWN = 99
 
 /** One button of the bottom bar: its label and the tab it shows. */
 private data class ShellTab(
@@ -288,25 +282,6 @@ private fun TabButton(
             style = MaterialTheme.typography.labelSmall,
             color = if (isCurrent) WiredTheme.colors.borderFocus else WiredTheme.colors.barForeground,
             maxLines = 1,
-        )
-    }
-}
-
-/** The number [count] of unread items on a tab's icon, read out as such. */
-@Composable
-private fun UnreadBadge(
-    count: Int,
-    modifier: Modifier = Modifier,
-) {
-    val described = pluralStringResource(R.plurals.tab_unread, count, count)
-    Badge(
-        modifier = modifier.clearAndSetSemantics { contentDescription = described },
-        containerColor = WiredTheme.colors.accent,
-        contentColor = WiredTheme.colors.background,
-    ) {
-        Text(
-            text = if (count > MAX_SHOWN) stringResource(R.string.tab_badge_overflow) else count.toString(),
-            style = MaterialTheme.typography.labelSmall,
         )
     }
 }
