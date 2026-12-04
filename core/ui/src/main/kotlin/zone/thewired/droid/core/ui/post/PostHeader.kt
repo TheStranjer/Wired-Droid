@@ -28,6 +28,9 @@ import kotlin.time.Instant
 /** The gap between the avatar, the names and the time. */
 private val HEADER_GAP = 8.dp
 
+/** The gap between the edited marker and the time. */
+private val EDITED_GAP = 4.dp
+
 /** The glyph that marks a boost. */
 private const val BOOST_GLYPH = "↻"
 
@@ -132,6 +135,28 @@ internal fun PostHeader(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelMedium,
+            )
+        }
+        PostTime(post = post, now = now)
+    }
+}
+
+/** The age of [post] and, when it was edited, the dim `edited` marker beside it. */
+@Composable
+private fun PostTime(
+    post: Post,
+    now: Instant,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(EDITED_GAP),
+    ) {
+        if (post.editedAt != null) {
+            Text(
+                text = stringResource(R.string.post_edited),
+                color = WiredTheme.colors.dim,
+                style = MaterialTheme.typography.labelSmall,
             )
         }
         RelativeTime(then = post.createdAt, now = now)
