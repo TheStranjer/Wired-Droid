@@ -51,6 +51,8 @@ public fun SettingsRoute(
                         viewModel.setPushEnabled(isEnabled)
                     }
                 },
+                onSetListensShown = viewModel::setListensShown,
+                onSetListenMaxAge = viewModel::setListenMaxAge,
                 onShareLogs = viewModel::shareLogs,
                 onOpenAutoScrobble = onOpenAutoScrobble,
             )

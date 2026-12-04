@@ -1,15 +1,18 @@
 package zone.thewired.droid.feature.settings
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -22,6 +25,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.datastore.AppSettings
+import zone.thewired.droid.core.datastore.ListenAgeUnit
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.push.PushStatus
@@ -39,6 +43,8 @@ class SettingsScreenTest {
     private val avatarChoices = mutableListOf<Boolean>()
     private val mediaChoices = mutableListOf<Boolean>()
     private val pushChoices = mutableListOf<Boolean>()
+    private val listenChoices = mutableListOf<Boolean>()
+    private val listenAges = mutableListOf<Pair<Int, ListenAgeUnit>>()
     private var shareCount = 0
     private var autoScrobbleOpens = 0
 
@@ -60,6 +66,8 @@ class SettingsScreenTest {
             onSetAvatars = { avatarChoices += it },
             onSetMedia = { mediaChoices += it },
             onSetPush = { pushChoices += it },
+            onSetListensShown = { listenChoices += it },
+            onSetListenMaxAge = { amount, unit -> listenAges += amount to unit },
             onShareLogs = { shareCount++ },
             onOpenAutoScrobble = { autoScrobbleOpens++ },
         )
@@ -168,5 +176,56 @@ class SettingsScreenTest {
         show()
         compose.onNodeWithText("push notifications").performClick()
         assertEquals(listOf(true), pushChoices)
+    }
+
+    @Test
+    fun `shows the listen switch as stored and reports it`() {
+        show()
+        compose
+            .onNodeWithText("show listens on posts")
+            .performScrollTo()
+            .assertIsOn()
+            .performClick()
+        assertEquals(listOf(false), listenChoices)
+    }
+
+    @Test
+    fun `hides the age while listens are hidden`() {
+        show(AppSettings(areListensShown = false))
+        compose.onNodeWithText("show listens on posts").performScrollTo().assertIsOff()
+        compose.onNodeWithText("hide listens older than").assertDoesNotExist()
+    }
+
+    @Test
+    fun `steps the listen age`() {
+        show()
+        compose.onNodeWithContentDescription("less").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("more").performScrollTo().performClick()
+        assertEquals(listOf(1 to ListenAgeUnit.Days, 3 to ListenAgeUnit.Days), listenAges)
+    }
+
+    @Test
+    fun `picks the listen age unit`() {
+        show()
+        compose.onNodeWithText("[hours]").performScrollTo().performClick()
+        assertEquals(listOf(2 to ListenAgeUnit.Hours), listenAges)
+        compose.onNodeWithText("[days]").assertIsSelected()
+    }
+
+    @Test
+    fun `disables the steps at the ends`() {
+        var amount by mutableIntStateOf(1)
+        compose.setContent {
+            WiredTheme {
+                SettingsScreen(
+                    settings = AppSettings(listenMaxAgeAmount = amount),
+                    pushStatus = PushStatus.Off,
+                    actions = actions(),
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("less").assertIsNotEnabled()
+        amount = 99
+        compose.onNodeWithContentDescription("more").assertIsNotEnabled()
     }
 }

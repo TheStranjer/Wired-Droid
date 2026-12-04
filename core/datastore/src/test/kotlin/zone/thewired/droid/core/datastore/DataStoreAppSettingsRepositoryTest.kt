@@ -1,6 +1,8 @@
 package zone.thewired.droid.core.datastore
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -15,15 +17,45 @@ class DataStoreAppSettingsRepositoryTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private fun TestScope.openRepository() =
-        DataStoreAppSettingsRepository(
-            PreferenceDataStoreFactory.create(scope = backgroundScope) { File(folder.root, "settings.preferences_pb") },
-        )
+    private fun TestScope.openStore() =
+        PreferenceDataStoreFactory.create(scope = backgroundScope) { File(folder.root, "settings.preferences_pb") }
+
+    private fun TestScope.openRepository() = DataStoreAppSettingsRepository(openStore())
 
     @Test
     fun `an empty store reads as the defaults`() =
         runTest {
-            assertEquals(AppSettings(), openRepository().settings.first())
+            val settings = openRepository().settings.first()
+            assertEquals(AppSettings(), settings)
+            assertEquals(true, settings.areListensShown)
+            assertEquals(2, settings.listenMaxAgeAmount)
+            assertEquals(ListenAgeUnit.Days, settings.listenMaxAgeUnit)
+        }
+
+    @Test
+    fun `the listen display is updated and read back`() =
+        runTest {
+            val repository = openRepository()
+            repository.update {
+                it.copy(areListensShown = false, listenMaxAgeAmount = 30, listenMaxAgeUnit = ListenAgeUnit.Minutes)
+            }
+            assertEquals(
+                AppSettings(
+                    areListensShown = false,
+                    listenMaxAgeAmount = 30,
+                    listenMaxAgeUnit = ListenAgeUnit.Minutes,
+                ),
+                repository.settings.first(),
+            )
+        }
+
+    @Test
+    fun `an unknown listen age unit reads as days`() =
+        runTest {
+            val store = openStore()
+            store.edit { it[stringPreferencesKey("listen_max_age_unit")] = "Weeks" }
+            val settings = DataStoreAppSettingsRepository(store).settings.first()
+            assertEquals(ListenAgeUnit.Days, settings.listenMaxAgeUnit)
         }
 
     @Test

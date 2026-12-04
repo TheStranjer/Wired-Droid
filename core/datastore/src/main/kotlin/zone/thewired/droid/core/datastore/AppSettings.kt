@@ -1,5 +1,13 @@
 package zone.thewired.droid.core.datastore
 
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+
+/** How many units old a listen may be by default and still show on posts. */
+private const val DEFAULT_LISTEN_MAX_AGE = 2
+
 /** The settings that apply to the whole app rather than to one account. */
 public data class AppSettings(
     /**
@@ -15,4 +23,18 @@ public data class AppSettings(
     val activeAccount: String? = null,
     /** Whether push notifications are on; a device setting that never syncs. */
     val isPushEnabled: Boolean = false,
+    /** Whether post authors' latest listens show on their posts. */
+    val areListensShown: Boolean = true,
+    /** How many [listenMaxAgeUnit]s old a listen may be and still show on posts; 1 to 99. */
+    val listenMaxAgeAmount: Int = DEFAULT_LISTEN_MAX_AGE,
+    /** The unit of [listenMaxAgeAmount]. */
+    val listenMaxAgeUnit: ListenAgeUnit = ListenAgeUnit.Days,
 )
+
+/** The oldest age at which a listen still shows on posts. */
+public fun AppSettings.listenMaxAge(): Duration =
+    when (listenMaxAgeUnit) {
+        ListenAgeUnit.Minutes -> listenMaxAgeAmount.minutes
+        ListenAgeUnit.Hours -> listenMaxAgeAmount.hours
+        ListenAgeUnit.Days -> listenMaxAgeAmount.days
+    }

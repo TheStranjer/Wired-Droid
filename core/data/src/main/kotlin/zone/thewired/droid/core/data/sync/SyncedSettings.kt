@@ -48,10 +48,11 @@ internal fun AppSettings.withSynced(synced: SyncedSettings): AppSettings =
     )
 
 /**
- * These settings without the fields that never sync (the active account and the push switch, both
- * device settings), so two values are equal when their synced fields are.
+ * These settings with only the synced fields kept and every device setting (the active account, the push
+ * switch, the listen display) at its default, so two values are equal when their synced fields are.
  */
-internal fun AppSettings.syncedFieldsOnly(): AppSettings = copy(activeAccount = null, isPushEnabled = false)
+internal fun AppSettings.syncedFieldsOnly(): AppSettings =
+    AppSettings(themeId = themeId, areAvatarsShown = areAvatarsShown, isMediaShown = isMediaShown)
 
 /** This document as JSON text. */
 internal fun SyncedSettings.toJson(): String = syncJson.encodeToString(SyncedSettings.serializer(), this)

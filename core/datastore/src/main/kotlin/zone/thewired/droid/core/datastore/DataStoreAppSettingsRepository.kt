@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -22,6 +23,9 @@ public class DataStoreAppSettingsRepository(
             preferences[AVATARS_SHOWN] = updated.areAvatarsShown
             preferences[MEDIA_SHOWN] = updated.isMediaShown
             preferences[PUSH_ENABLED] = updated.isPushEnabled
+            preferences[LISTENS_SHOWN] = updated.areListensShown
+            preferences[LISTEN_MAX_AGE_AMOUNT] = updated.listenMaxAgeAmount
+            preferences[LISTEN_MAX_AGE_UNIT] = updated.listenMaxAgeUnit.name
             val account = updated.activeAccount
             if (account == null) {
                 preferences.remove(ACTIVE_ACCOUNT)
@@ -40,6 +44,11 @@ public class DataStoreAppSettingsRepository(
             isMediaShown = this[MEDIA_SHOWN] ?: defaults.isMediaShown,
             activeAccount = this[ACTIVE_ACCOUNT],
             isPushEnabled = this[PUSH_ENABLED] ?: defaults.isPushEnabled,
+            areListensShown = this[LISTENS_SHOWN] ?: defaults.areListensShown,
+            listenMaxAgeAmount = this[LISTEN_MAX_AGE_AMOUNT] ?: defaults.listenMaxAgeAmount,
+            listenMaxAgeUnit =
+                this[LISTEN_MAX_AGE_UNIT]?.let { stored -> ListenAgeUnit.entries.firstOrNull { it.name == stored } }
+                    ?: defaults.listenMaxAgeUnit,
         )
     }
 
@@ -58,5 +67,14 @@ public class DataStoreAppSettingsRepository(
 
         /** The key of [AppSettings.isPushEnabled]. */
         val PUSH_ENABLED = booleanPreferencesKey("push_enabled")
+
+        /** The key of [AppSettings.areListensShown]. */
+        val LISTENS_SHOWN = booleanPreferencesKey("listens_shown")
+
+        /** The key of [AppSettings.listenMaxAgeAmount]. */
+        val LISTEN_MAX_AGE_AMOUNT = intPreferencesKey("listen_max_age_amount")
+
+        /** The key of [AppSettings.listenMaxAgeUnit]. */
+        val LISTEN_MAX_AGE_UNIT = stringPreferencesKey("listen_max_age_unit")
     }
 }
