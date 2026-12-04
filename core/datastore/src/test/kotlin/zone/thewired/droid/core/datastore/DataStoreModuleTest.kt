@@ -49,6 +49,17 @@ class DataStoreModuleTest {
         }
 
     @Test
+    fun `provides a push registration store that round-trips a set`() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val dataStore = DataStoreModule.pushMarkPreferences(context)
+            val store = DataStoreModule.pushRegistrationStore(dataStore)
+            assertEquals(emptySet(), store.registered())
+            store.setRegistered(setOf("a"))
+            assertEquals(setOf("a"), store.registered())
+        }
+
+    @Test
     fun `provides an auto-scrobble repository that answers the defaults`() =
         runTest {
             val context = ApplicationProvider.getApplicationContext<Context>()

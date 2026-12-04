@@ -13,6 +13,7 @@ import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.data.sync.ApplicationScope
 import zone.thewired.droid.core.datastore.AppSettingsRepository
+import zone.thewired.droid.core.datastore.PushRegistrationStore
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
@@ -25,7 +26,9 @@ private const val LOG_TAG = "PushRegistrar"
 /**
  * Decides which accounts are registered for push (decision 14): while push is on, every account
  * is registered with the distributor under its storage key, new accounts as they appear and
- * removed ones dropped. Turning push off unsubscribes and unregisters every account.
+ * removed ones dropped. Turning push off unsubscribes and unregisters every account. The set of
+ * registered accounts is kept on disk, so a restart neither forgets an account that is gone nor
+ * leaves one registered after push is turned off.
  */
 @Singleton
 public class PushRegistrar
@@ -39,6 +42,8 @@ public class PushRegistrar
         private val sessions: SessionProvider,
         /** Holds the push switch. */
         private val settings: AppSettingsRepository,
+        /** Keeps the registered accounts across restarts. */
+        private val store: PushRegistrationStore,
         /** The scope the registrar runs in. */
         @param:ApplicationScope private val scope: CoroutineScope,
         /** Receives the breadcrumbs. */
@@ -63,6 +68,8 @@ public class PushRegistrar
         public fun start() {
             if (!hasStarted.compareAndSet(expect = false, update = true)) return
             scope.launch {
+                registered.value = store.registered()
+                debug("loaded ${registered.value.size} registrations")
                 settings.settings
                     .map { it.isPushEnabled }
                     .distinctUntilChanged()
@@ -93,7 +100,9 @@ public class PushRegistrar
 
         override suspend fun disable() {
             settings.update { it.copy(isPushEnabled = false) }
-            for (key in registered.value) {
+            // Before the first pass has loaded the set, it is only on disk.
+            val keys = registered.value.ifEmpty { store.registered() }
+            for (key in keys) {
                 // The outcome is ignored: the server forgets subscriptions that are dead.
                 val session = AccountKey.parse(key)?.let { sessions.session(it) }
                 if (session != null) {
@@ -102,6 +111,7 @@ public class PushRegistrar
                 gateway.unregister(key)
             }
             registered.value = emptySet()
+            store.setRegistered(emptySet())
             mutableStatus.value = PushStatus.Off
             debug("push turned off")
         }
@@ -113,13 +123,14 @@ public class PushRegistrar
         }
 
         /** Registers the accounts of [list] that are new and unregisters the ones that are gone. */
-        private fun registerAll(list: List<StoredAccount>) {
+        private suspend fun registerAll(list: List<StoredAccount>) {
             val keys = list.map { it.key.storageKey }.toSet()
             val added = keys - registered.value
             val removed = registered.value - keys
             added.forEach(gateway::register)
             removed.forEach(gateway::unregister)
             registered.value = keys
+            if (added.isNotEmpty() || removed.isNotEmpty()) store.setRegistered(keys)
             debug("registered ${added.size}, dropped ${removed.size}")
         }
 
