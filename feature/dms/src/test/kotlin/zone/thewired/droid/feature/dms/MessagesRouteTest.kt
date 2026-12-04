@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.dms
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
@@ -12,6 +13,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import org.junit.After
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -26,6 +28,7 @@ import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.core.ui.list.LocalTabReselections
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -38,6 +41,8 @@ class MessagesRouteTest {
     private val key = SampleData.accountKey()
     private val went = mutableListOf<String>()
     private val hubScope = CoroutineScope(SupervisorJob())
+    private val reselections = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private lateinit var session: FakeAccountSession
 
     private val navigation =
         MessagesNavigation(
@@ -52,7 +57,7 @@ class MessagesRouteTest {
 
     private fun show(hasChats: Boolean) {
         val features = if (hasChats) setOf(Capability.ChatMessages) else emptySet()
-        val session = FakeAccountSession(account = key, capabilities = Capabilities(features))
+        session = FakeAccountSession(account = key, capabilities = Capabilities(features))
         session.directMessages.conversations = {
             Outcome.Success(Page(listOf(DmsFixtures.conversation()), next = null, previous = null))
         }
@@ -67,14 +72,43 @@ class MessagesRouteTest {
                 log = compose.log,
             )
         compose.setContent {
-            WiredTheme {
-                MessagesRoute(
-                    account = key.storageKey,
-                    navigation = navigation,
-                    viewModelFactory = viewModelFactory { initializer { viewModel } },
-                )
+            CompositionLocalProvider(LocalTabReselections provides reselections) {
+                WiredTheme {
+                    MessagesRoute(
+                        account = key.storageKey,
+                        navigation = navigation,
+                        viewModelFactory = viewModelFactory { initializer { viewModel } },
+                    )
+                }
             }
         }
+    }
+
+    /** How many pages of conversations were asked for. */
+    private fun conversationLoads(): Int = session.directMessages.calls.count { it.startsWith("conversations ") }
+
+    /** How many pages of chats were asked for. */
+    private fun chatLoads(): Int = session.directMessages.calls.count { it.startsWith("chats ") }
+
+    @Test
+    fun `tapping the tab again refreshes the conversations`() {
+        show(hasChats = false)
+        compose.waitUntilAtLeastOneExists(hasText("Hello direct"), timeoutMillis = WAIT_MILLIS)
+        assertEquals(1, conversationLoads())
+        compose.runOnIdle { reselections.tryEmit(Unit) }
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { conversationLoads() == 2 }
+    }
+
+    @Test
+    fun `tapping the tab again refreshes the chats when they are shown`() {
+        show(hasChats = true)
+        compose.waitUntilAtLeastOneExists(hasText("Hello chat"), timeoutMillis = WAIT_MILLIS)
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { conversationLoads() == 1 }
+        assertEquals(1, chatLoads())
+        compose.runOnIdle { reselections.tryEmit(Unit) }
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { chatLoads() == 2 }
+        compose.waitForIdle()
+        assertEquals(1, conversationLoads())
     }
 
     @Test

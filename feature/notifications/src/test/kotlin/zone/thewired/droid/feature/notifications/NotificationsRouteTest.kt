@@ -44,6 +44,7 @@ import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.core.ui.list.LocalTabReselections
 import zone.thewired.droid.core.ui.post.PostNavigation
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -62,6 +63,7 @@ class NotificationsRouteTest {
     private val stream = MutableSharedFlow<StreamEvent>(extraBufferCapacity = 8)
     private val hubScope = CoroutineScope(SupervisorJob())
     private val signals = RefreshSignals(compose.log)
+    private val reselections = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     private val navigation =
         PostNavigation(
@@ -106,7 +108,10 @@ class NotificationsRouteTest {
                 }
             }
         compose.setContent {
-            CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+            CompositionLocalProvider(
+                LocalUriHandler provides uriHandler,
+                LocalTabReselections provides reselections,
+            ) {
                 WiredTheme {
                     NotificationsRoute(
                         account = key.storageKey,
@@ -155,17 +160,30 @@ class NotificationsRouteTest {
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { loadCount() == 2 }
     }
 
+    /** Mentions of the posts 1 to [MANY_NOTIFICATIONS], in that order. */
+    private fun manyMentions(): List<Notification> =
+        (1..MANY_NOTIFICATIONS).map { number ->
+            NotificationFixtures.notification(
+                NotificationType.Mention,
+                id = "n$number",
+                post = NotificationFixtures.post("$number"),
+            )
+        }
+
+    @Test
+    fun `tapping the tab again goes to the newest and refreshes`() {
+        show(manyMentions(), awaitedText = "Hello notification 1")
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(SCROLLED_INDEX)
+        compose.onNodeWithText("Hello notification 1").assertDoesNotExist()
+        compose.runOnIdle { reselections.tryEmit(Unit) }
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { loadCount() == 2 }
+        compose.waitUntilAtLeastOneExists(hasText("Hello notification 1"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("Hello notification 1").assertIsDisplayed()
+    }
+
     @Test
     fun `keeps the reader's place when scrolled`() {
-        val many =
-            (1..MANY_NOTIFICATIONS).map { number ->
-                NotificationFixtures.notification(
-                    NotificationType.Mention,
-                    id = "n$number",
-                    post = NotificationFixtures.post("$number"),
-                )
-            }
-        show(many, awaitedText = "Hello notification 1")
+        show(manyMentions(), awaitedText = "Hello notification 1")
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(SCROLLED_INDEX)
         compose.runOnIdle { signals.emit(RefreshSignal.Resumed(awayFor = 5.minutes)) }
         compose.waitForIdle()

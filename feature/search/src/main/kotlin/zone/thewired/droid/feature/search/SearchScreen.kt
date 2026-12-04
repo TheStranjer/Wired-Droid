@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
@@ -19,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.component.ErrorBanner
 import zone.thewired.droid.core.designsystem.component.ScreenHeader
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.ui.list.TabReselectEffect
 import zone.thewired.droid.core.ui.post.ListFailure
 import zone.thewired.droid.core.ui.post.label
 import kotlin.time.Instant
@@ -50,7 +52,8 @@ private const val TABS_KEY = "wired:search:tabs"
  * [state] says to show: a hint of what to try while idle, a progress bar while searching, the tabs and the
  * found results that [tab] picks, or why the search failed with a retry button. [now] is a parameter so the
  * caller decides when ages tick. Pulled down with results showing, it runs the query again; a failed refresh
- * shows a banner above the results.
+ * shows a banner above the results. Tapping the search tab again scrolls back to the field and runs the query
+ * again.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,12 +65,17 @@ internal fun SearchScreen(
     actions: SearchActions,
     modifier: Modifier = Modifier,
 ) {
+    val listState = rememberLazyListState()
+    TabReselectEffect(listState = listState, onReselect = actions.onRefresh)
     PullToRefreshBox(
         isRefreshing = (state as? SearchUiState.Results)?.isRefreshing == true,
         onRefresh = actions.onRefresh,
         modifier = modifier,
     ) {
-        LazyColumn(modifier = Modifier.fillMaxSize().background(WiredTheme.colors.background)) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().background(WiredTheme.colors.background),
+            state = listState,
+        ) {
             item(key = HEADER_KEY, contentType = HEADER_KEY) {
                 ScreenHeader(title = stringResource(R.string.search_header))
             }

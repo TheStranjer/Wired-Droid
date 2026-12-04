@@ -78,11 +78,9 @@ class ThreadViewModelTest {
         return events
     }
 
-    /** The thread the view model shows, which must be loaded. */
-    private fun ThreadViewModel.shown(): PostThread = assertIs<ThreadUiState.Loaded>(state.value).thread
-
-    /** Every post of the thread the view model shows, in reading order. */
-    private fun ThreadViewModel.shownPosts(): List<Post> = shown().let { it.ancestors + it.focus + it.descendants }
+    /** Every post of the thread the view model shows, which must be loaded, in reading order. */
+    private fun ThreadViewModel.shownPosts(): List<Post> =
+        assertIs<ThreadUiState.Loaded>(state.value).thread.let { it.ancestors + it.focus + it.descendants }
 
     /** The post [id] of the thread the view model shows. */
     private fun ThreadViewModel.shownPost(id: String): Post = shownPosts().first { it.id == id }

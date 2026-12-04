@@ -25,6 +25,7 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Notification
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.ui.list.TabReselectEffect
 import zone.thewired.droid.core.ui.post.PostAction
 import zone.thewired.droid.core.ui.post.RefreshBannerReveal
 import zone.thewired.droid.core.ui.post.pagedListFooter
@@ -42,7 +43,8 @@ private const val HEADER_KEY = "wired:notifications:header"
  * empty list a message or the error. While [newCount] is above zero a button pinned at the top says how
  * many new notifications wait and calls [onShowNew]. [now] is a parameter so the caller decides when
  * ages tick; [listState] lets it scroll the list. Above the notifications, a banner says when the last
- * refresh failed, with a retry button.
+ * refresh failed, with a retry button. Tapping the notifications tab again scrolls to the newest and
+ * refreshes.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,6 +59,7 @@ internal fun NotificationsScreen(
     listState: LazyListState = rememberLazyListState(),
 ) {
     RefreshBannerReveal(items = items, listState = listState)
+    TabReselectEffect(listState = listState, onReselect = items::refresh)
     PullToRefreshBox(
         isRefreshing = items.loadState.refresh is LoadState.Loading && items.itemCount > 0,
         onRefresh = { items.refresh() },
