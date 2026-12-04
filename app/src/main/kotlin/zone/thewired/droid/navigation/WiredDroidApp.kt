@@ -15,6 +15,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.core.push.PushTarget
 import zone.thewired.droid.navigation.entries.autoScrobbleSettingsEntry
 import zone.thewired.droid.navigation.entries.chatEntry
 import zone.thewired.droid.navigation.entries.composeEntry
@@ -31,6 +32,7 @@ import zone.thewired.droid.navigation.entries.searchEntry
 import zone.thewired.droid.navigation.entries.settingsEntry
 import zone.thewired.droid.navigation.entries.signInEntry
 import zone.thewired.droid.navigation.entries.threadEntry
+import zone.thewired.droid.push.destination
 import zone.thewired.droid.shell.AccountActions
 import zone.thewired.droid.shell.ShellScaffold
 import zone.thewired.droid.shell.ShellUiState
@@ -50,6 +52,8 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * [browserLauncher].
  * [sharedLink] is a link another app shared, opened in the scrobble form once an account is active;
  * [onSharedLinkOpen] is told when it has been opened.
+ * [pushTarget] is a tapped push notification, opened as its account, which becomes active first;
+ * [onPushTargetOpen] is told when it has been opened or dropped.
  */
 @Composable
 fun WiredDroidApp(
@@ -59,6 +63,8 @@ fun WiredDroidApp(
     modifier: Modifier = Modifier,
     sharedLink: String? = null,
     onSharedLinkOpen: () -> Unit = {},
+    pushTarget: PushTarget? = null,
+    onPushTargetOpen: () -> Unit = {},
     browserLauncher: BrowserLauncher = CustomTabsBrowserLauncher(),
     composeViewModelFactory: ViewModelProvider.Factory? = null,
     scrobbleViewModelFactory: ViewModelProvider.Factory? = null,
@@ -104,6 +110,8 @@ fun WiredDroidApp(
             modifier = modifier,
             sharedLink = sharedLink,
             onSharedLinkOpen = onSharedLinkOpen,
+            pushTarget = pushTarget,
+            onPushTargetOpen = onPushTargetOpen,
         )
     }
 }
@@ -117,6 +125,8 @@ private fun AccountNavigation(
     modifier: Modifier = Modifier,
     sharedLink: String? = null,
     onSharedLinkOpen: () -> Unit = {},
+    pushTarget: PushTarget? = null,
+    onPushTargetOpen: () -> Unit = {},
 ) {
     val start: NavKey = state.active?.let { Home(it.key.storageKey) } ?: SignIn
     key(start) {
@@ -129,6 +139,8 @@ private fun AccountNavigation(
                 modifier = modifier,
                 sharedLink = sharedLink,
                 onSharedLinkOpen = onSharedLinkOpen,
+                pushTarget = pushTarget,
+                onPushTargetOpen = onPushTargetOpen,
             )
         }
     }
@@ -147,6 +159,8 @@ private fun ShellNavigation(
     modifier: Modifier = Modifier,
     sharedLink: String? = null,
     onSharedLinkOpen: () -> Unit = {},
+    pushTarget: PushTarget? = null,
+    onPushTargetOpen: () -> Unit = {},
 ) {
     // Composable calls behind `?.let` are safe: the caller's key(start) changes exactly when the account does.
     val navigator = state.active?.let { rememberTabNavigator(it.key) } ?: rememberSignInNavigator()
@@ -155,6 +169,13 @@ private fun ShellNavigation(
         account = state.active?.run { key.storageKey },
         navigator = navigator,
         onOpen = onSharedLinkOpen,
+    )
+    PushTargetEffect(
+        target = pushTarget,
+        state = state,
+        actions = actions,
+        navigator = navigator,
+        onOpen = onPushTargetOpen,
     )
     val provider =
         entryProvider<NavKey> {
@@ -206,6 +227,41 @@ private fun SharedLinkEffect(
         if (link != null && account != null) {
             navigator.open(Scrobble(account = account, link = link))
             currentOnOpen()
+        }
+    }
+}
+
+/**
+ * Opens [target] once its account is the active one in [state], switching to that account through [actions]
+ * first, then reports it through [onOpen]. A target of an account that is no longer signed in is dropped.
+ */
+@Composable
+private fun PushTargetEffect(
+    target: PushTarget?,
+    state: ShellUiState,
+    actions: AccountActions,
+    navigator: Navigator,
+    onOpen: () -> Unit,
+) {
+    val currentOnOpen by rememberUpdatedState(onOpen)
+    val active = state.active?.run { key.storageKey }
+    SideEffect(key1 = target, key2 = active) {
+        if (target != null) {
+            val owner = state.accounts.firstOrNull { it.key.storageKey == target.account }
+            when {
+                owner == null -> {
+                    currentOnOpen()
+                }
+
+                target.account != active -> {
+                    actions.onSwitchAccount(owner.key)
+                }
+
+                else -> {
+                    navigator.open(target.destination())
+                    currentOnOpen()
+                }
+            }
         }
     }
 }

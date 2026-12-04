@@ -21,6 +21,7 @@ import zone.thewired.droid.core.push.PushTestDoubles.MemoryMarks
 import zone.thewired.droid.core.push.PushTestDoubles.page
 import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.core.testing.FakeAccountSession
+import zone.thewired.droid.core.testing.SampleData
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -39,6 +40,7 @@ class PushCatchUpTest {
     private val session = FakeAccountSession(account.key)
     private val marks = MemoryMarks()
     private val shown = mutableListOf<PushNotice>()
+    private val targets = mutableListOf<PushTarget>()
     private val displayedStore = MemoryDisplayed()
     private val displayed = DisplayedNotifications(displayedStore, PushTestDoubles.fixedClock, diagnostics.log)
     private val catchUp =
@@ -47,7 +49,10 @@ class PushCatchUpTest {
             marks = marks,
             displayed = displayed,
             text = PushNoticeText(ApplicationProvider.getApplicationContext<Application>()),
-            notifier = { notice -> shown += notice },
+            notifier = { notice, target ->
+                shown += notice
+                targets += target
+            },
             log = diagnostics.log,
         )
 
@@ -243,6 +248,23 @@ class PushCatchUpTest {
 
             assertEquals(2, session.notifications.calls.size)
             assertEquals(listOf<String?>("2", "3"), shownIds())
+        }
+
+    @Test
+    fun `a shown notice carries its target`() =
+        runTest {
+            val mention =
+                PushTestDoubles.notification("1").copy(
+                    post = SampleData.post("4"),
+                    account = SampleData.author("9"),
+                )
+            session.notifications.notifications = {
+                Outcome.Success(Page(items = listOf(mention), next = null, previous = null))
+            }
+
+            catchUp.catchUp(account.key)
+
+            assertEquals(listOf(PushTarget(storageKey, "4", "9")), targets)
         }
 
     @Test
