@@ -13,6 +13,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.notifications.UnreadNotifications
 import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.logging.LogSink
@@ -41,6 +42,9 @@ class NotificationsInjectionTest {
     @Inject
     lateinit var log: LogSink
 
+    @Inject
+    lateinit var store: PostStore
+
     @Before
     fun setUp() {
         hilt.inject()
@@ -54,6 +58,7 @@ class NotificationsInjectionTest {
                 sessions = sessions,
                 hub = hub,
                 unread = unread,
+                store = store,
                 log = log,
             )
         assertSame(viewModel.notifications, viewModel.notifications)
