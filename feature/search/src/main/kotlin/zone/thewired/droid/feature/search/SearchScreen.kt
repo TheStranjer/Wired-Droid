@@ -97,13 +97,7 @@ private fun LazyListScope.searchStateItems(
         }
 
         SearchUiState.Searching -> {
-            item(key = STATUS_KEY) {
-                LinearProgressIndicator(
-                    modifier = Modifier.fillMaxWidth().padding(PROGRESS_PADDING),
-                    color = WiredTheme.colors.accent,
-                    trackColor = WiredTheme.colors.borderIdle,
-                )
-            }
+            item(key = STATUS_KEY) { SearchProgress() }
         }
 
         is SearchUiState.Failed -> {
@@ -120,7 +114,17 @@ private fun LazyListScope.searchStateItems(
                 }
             }
             item(key = TABS_KEY) { SearchTabs(selected = tab, onSelect = actions.onSelectTab) }
-            searchResultItems(results = state.results, tab = tab, now = now, actions = actions)
+            searchResultItems(state = state, tab = tab, now = now, actions = actions)
         }
     }
+}
+
+/** The bar that shows a request is on its way. */
+@Composable
+internal fun SearchProgress(modifier: Modifier = Modifier) {
+    LinearProgressIndicator(
+        modifier = modifier.fillMaxWidth().padding(PROGRESS_PADDING),
+        color = WiredTheme.colors.accent,
+        trackColor = WiredTheme.colors.borderIdle,
+    )
 }

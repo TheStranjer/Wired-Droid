@@ -12,4 +12,5 @@
     <string name="search_hashtags">hashtags</string>
     <string name="search_posts">posts</string>
     <string name="search_nothing">no results</string>
+    <string name="search_more">more</string>
 </resources>
