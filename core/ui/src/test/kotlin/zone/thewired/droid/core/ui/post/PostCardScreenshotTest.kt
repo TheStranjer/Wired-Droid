@@ -57,6 +57,23 @@ class PostCardScreenshotTest {
     fun `draws a plain post`() = capture(PostFixtures.post())
 
     @Test
+    fun `a preview without actions`() {
+        compose.setContent {
+            WiredTheme(ThemeName.Wired) {
+                Box(Modifier.background(WiredTheme.colors.background)) {
+                    PostCard(
+                        post = PostFixtures.post().copy(reactions = PostFixtures.reactions()),
+                        now = PostFixtures.now,
+                        onAction = {},
+                        areActionsShown = false,
+                    )
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
     fun `draws a boosted post`() = capture(PostFixtures.boosted())
 
     @Test

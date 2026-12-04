@@ -153,6 +153,15 @@ class ComposeScreenTest {
         compose.onNodeWithText("Hello target").assertIsDisplayed()
         compose.onNodeWithText("replying to", substring = true).assertDoesNotExist()
         compose.onNodeWithContentDescription("unlisted").assertIsDisplayed()
+        compose.onNodeWithContentDescription("reply", substring = true).assertDoesNotExist()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `shows the account that writes`() {
+        show(ComposeUiState(accountHandle = "@lain@wired.example"))
+        compose.onNodeWithText("@lain@wired.example").assertIsDisplayed()
+        compose.onNodeWithText("> new post").assertIsDisplayed()
         compose.onRoot().captureRoboImage()
     }
 

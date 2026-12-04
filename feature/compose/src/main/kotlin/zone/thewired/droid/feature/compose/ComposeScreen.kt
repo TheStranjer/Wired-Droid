@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.ErrorBanner
 import zone.thewired.droid.core.designsystem.component.GlyphButton
-import zone.thewired.droid.core.designsystem.component.PromptHeader
+import zone.thewired.droid.core.designsystem.component.ScreenHeader
 import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.ui.post.PostCard
@@ -50,12 +50,12 @@ private val SCREEN_PADDING = 12.dp
 private const val MIN_LINES = 6
 
 /**
- * The composer: a heading with a close button, the post being replied to, the optional content warning
- * and the text of the post, the post being quoted, its media and poll, and a bottom bar. The text field is
- * focused when the screen opens. A reply target that could not be loaded shows a banner above the draft, and
- * going on without it opens a dialog that asks who may see the reply. A failed send shows a banner with a
- * retry above the bottom bar. Other failures show through [snackbar]; [now] is a parameter so the caller
- * decides when ages tick.
+ * The composer: a heading that shows the writing account, with a close button, a preview of the post being
+ * replied to, the optional content warning and the text of the post, the post being quoted, its media and
+ * poll, and a bottom bar. The text field is focused when the screen opens. A reply target that could not be
+ * loaded shows a banner above the draft, and going on without it opens a dialog that asks who may see the
+ * reply. A failed send shows a banner with a retry above the bottom bar. Other failures show through
+ * [snackbar]; [now] is a parameter so the caller decides when ages tick.
  */
 @Composable
 internal fun ComposeScreen(
@@ -80,6 +80,7 @@ internal fun ComposeScreen(
     ) {
         ComposeTopRow(
             title = state.heading(),
+            account = state.accountHandle,
             onClose = actions.onClose,
             onOpenDrafts = actions.onOpenDrafts,
         )
@@ -126,7 +127,9 @@ private fun ComposeBody(
         if (state.isLoadingReply || state.isLoadingQuote) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
-        state.replyTo?.let { target -> PostCard(post = target, now = now, onAction = {}) }
+        state.replyTo?.let { target ->
+            PostCard(post = target, now = now, onAction = {}, areActionsShown = false)
+        }
         if (state.replyRecipients.isNotEmpty()) {
             ReplyRecipients(state = state, onToggle = actions.onToggleRecipient)
         }
@@ -148,24 +151,31 @@ private fun ComposeBody(
     }
 }
 
-/** The heading [title], `[drafts]` when [onOpenDrafts] is given, and the button that closes the composer. */
+/**
+ * The heading [title] with the writing [account] when it is known, the button that closes the composer, and
+ * `[drafts]` below them when [onOpenDrafts] is given: on one line with both, a long handle would leave the
+ * title no room on a narrow phone.
+ */
 @Composable
 private fun ComposeTopRow(
     title: String,
+    account: String?,
     onClose: () -> Unit,
     onOpenDrafts: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = SCREEN_PADDING),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        PromptHeader(
-            title = title,
-            modifier = Modifier.weight(1f),
-        )
-        onOpenDrafts?.let { BracketButton(label = stringResource(R.string.compose_drafts), onClick = it) }
-        GlyphButton(glyph = Glyph.Close, label = stringResource(R.string.compose_close), onClick = onClose)
+    Column(modifier = modifier.fillMaxWidth().padding(horizontal = SCREEN_PADDING)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ScreenHeader(title = title, modifier = Modifier.weight(1f), account = account)
+            GlyphButton(glyph = Glyph.Close, label = stringResource(R.string.compose_close), onClick = onClose)
+        }
+        onOpenDrafts?.let { openDrafts ->
+            BracketButton(
+                label = stringResource(R.string.compose_drafts),
+                onClick = openDrafts,
+                modifier = Modifier.align(Alignment.End),
+            )
+        }
     }
 }
 
