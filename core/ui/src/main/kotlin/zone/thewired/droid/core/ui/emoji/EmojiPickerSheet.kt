@@ -25,11 +25,13 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -77,6 +79,8 @@ internal fun EmojiPickerContent(
     val query = rememberTextFieldState()
     val text = query.text.toString()
     val sections = remember(emojis, text, isCustomAllowed) { pickerSections(emojis, text, isCustomAllowed) }
+    val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val cellSize = CELL_SIZE * scale
     Column(modifier = modifier.padding(horizontal = SHEET_PADDING)) {
         PromptHeader(title = stringResource(R.string.emoji_picker_title))
         OutlinedTextField(
@@ -94,8 +98,8 @@ internal fun EmojiPickerContent(
                 style = MaterialTheme.typography.bodyMedium,
             )
         } else {
-            LazyVerticalGrid(columns = GridCells.Adaptive(CELL_SIZE), modifier = Modifier.fillMaxWidth()) {
-                pickerItems(sections = sections, onPick = onPick)
+            LazyVerticalGrid(columns = GridCells.Adaptive(cellSize), modifier = Modifier.fillMaxWidth()) {
+                pickerItems(sections = sections, cellSize = cellSize, onPick = onPick)
             }
         }
     }
@@ -114,7 +118,7 @@ private fun pickerFieldColors(): TextFieldColors =
         cursorColor = WiredTheme.colors.accent,
     )
 
-/** The width of one cell, and the least a touch target may be. */
+/** The width of one cell at the normal font size, and the least a touch target may be. */
 private val CELL_SIZE = 48.dp
 
 /** The size of a custom emoji's image inside its cell. */
@@ -123,16 +127,17 @@ private val CUSTOM_IMAGE_SIZE = 32.dp
 /** The size of a Unicode emoji inside its cell. */
 private val UNICODE_FONT_SIZE = 28.sp
 
-/** Adds each of [sections] to the grid: a full-width heading, then its emoji as cells. */
+/** Adds each of [sections] to the grid: a full-width heading, then its emoji as cells of [cellSize]. */
 private fun LazyGridScope.pickerItems(
     sections: List<PickerSection>,
+    cellSize: Dp,
     onPick: (EmojiChoice) -> Unit,
 ) {
     sections.forEach { section ->
         item(span = { GridItemSpan(maxLineSpan) }) {
             SectionHeading(title = section.heading())
         }
-        items(section.choices) { choice -> EmojiCell(choice = choice, onPick = onPick) }
+        items(section.choices) { choice -> EmojiCell(choice = choice, cellSize = cellSize, onPick = onPick) }
     }
 }
 
@@ -161,15 +166,19 @@ private fun SectionHeading(
     )
 }
 
-/** One 48dp button that sends [choice] to [onPick]: a custom emoji as its image, a Unicode emoji as text. */
+/**
+ * One button, 48dp at the normal font size and larger as the font grows, that sends [choice] to [onPick]:
+ * a custom emoji as its image, a Unicode emoji as text.
+ */
 @Composable
 private fun EmojiCell(
     choice: EmojiChoice,
+    cellSize: Dp,
     onPick: (EmojiChoice) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = modifier.size(CELL_SIZE).clickable(role = Role.Button) { onPick(choice) },
+        modifier = modifier.size(cellSize).clickable(role = Role.Button) { onPick(choice) },
         contentAlignment = Alignment.Center,
     ) {
         val url = choice.url
@@ -183,7 +192,7 @@ private fun EmojiCell(
             AsyncImage(
                 model = url,
                 contentDescription = ":${choice.emoji}:",
-                modifier = Modifier.size(CUSTOM_IMAGE_SIZE),
+                modifier = Modifier.size(CUSTOM_IMAGE_SIZE * (cellSize / CELL_SIZE)),
             )
         }
     }

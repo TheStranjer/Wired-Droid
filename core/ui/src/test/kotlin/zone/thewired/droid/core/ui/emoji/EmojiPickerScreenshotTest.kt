@@ -8,7 +8,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -53,5 +55,23 @@ class EmojiPickerScreenshotTest {
             compose.waitForIdle()
             compose.onRoot().captureRoboImage("build/outputs/roborazzi/EmojiPicker_${next.name}.png")
         }
+    }
+
+    @Test
+    fun `draws the picker at double font size`() {
+        compose.setContent {
+            val density = Density(density = LocalDensity.current.density, fontScale = 2f)
+            CompositionLocalProvider(LocalDensity provides density) {
+                WiredTheme(ThemeName.Wired) {
+                    Box(Modifier.background(WiredTheme.colors.barBackground).height(480.dp)) {
+                        CompositionLocalProvider(LocalCustomEmojis provides emojis) {
+                            EmojiPickerContent(isCustomAllowed = true, onPick = {})
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/EmojiPicker_large_font.png")
     }
 }

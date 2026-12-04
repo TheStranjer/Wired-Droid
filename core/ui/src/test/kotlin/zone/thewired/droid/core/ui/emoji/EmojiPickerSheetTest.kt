@@ -1,12 +1,18 @@
 package zone.thewired.droid.core.ui.emoji
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -39,6 +45,20 @@ class EmojiPickerSheetTest {
             WiredTheme {
                 CompositionLocalProvider(LocalCustomEmojis provides emojis) {
                     EmojiPickerSheet(onPick = { picked += it }, onDismiss = {}, isCustomAllowed = isCustomAllowed)
+                }
+            }
+        }
+    }
+
+    // The content without the sheet: the sheet's own window would replace the density given here.
+    private fun showContentAtFontScale(fontScale: Float) {
+        compose.setContent {
+            WiredTheme {
+                CompositionLocalProvider(
+                    LocalCustomEmojis provides emojis,
+                    LocalDensity provides Density(density = LocalDensity.current.density, fontScale = fontScale),
+                ) {
+                    EmojiPickerContent(isCustomAllowed = true, onPick = {})
                 }
             }
         }
@@ -101,6 +121,36 @@ class EmojiPickerSheetTest {
         compose.onNodeWithContentDescription(":wiredcat:").assertDoesNotExist()
         compose.onNodeWithText("cats").assertDoesNotExist()
         compose.onNodeWithText("👍").assertExists()
+    }
+
+    @Test
+    fun `cells keep 48dp at the normal font size`() {
+        show()
+
+        compose.onNodeWithContentDescription("👍").assertHeightIsEqualTo(48.dp)
+    }
+
+    @Test
+    fun `cells grow with the font size`() {
+        showContentAtFontScale(2f)
+
+        compose.onNodeWithContentDescription("👍").assertHeightIsAtLeast(96.dp).assertWidthIsAtLeast(96.dp)
+    }
+
+    @Test
+    fun `cells never shrink below 48dp`() {
+        showContentAtFontScale(0.85f)
+
+        compose.onNodeWithContentDescription("👍").assertHeightIsEqualTo(48.dp)
+    }
+
+    @Test
+    fun `custom emoji grow with the font size`() {
+        showContentAtFontScale(2f)
+
+        compose
+            .onNodeWithContentDescription(":wiredcat:", useUnmergedTree = true)
+            .assertHeightIsAtLeast(64.dp)
     }
 
     @Test
