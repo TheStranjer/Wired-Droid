@@ -11,6 +11,7 @@ import zone.thewired.droid.R
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.feature.compose.ComposeRoute
 import zone.thewired.droid.navigation.Compose
+import zone.thewired.droid.navigation.Drafts
 import zone.thewired.droid.navigation.Navigator
 
 /**
@@ -36,6 +37,7 @@ internal fun EntryProviderScope<NavKey>.composeEntry(
             },
             onClose = navigator::back,
             modifier = Modifier.semantics { paneTitle = title },
+            onOpenDrafts = { navigator.open(Drafts(account = key.account)) },
             viewModelFactory = factory,
         )
     }

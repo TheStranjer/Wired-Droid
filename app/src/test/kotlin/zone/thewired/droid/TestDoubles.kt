@@ -8,7 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.update
 import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.StoredAccount
@@ -55,6 +55,7 @@ import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.core.trackinfo.TrackLookupChain
 import zone.thewired.droid.feature.compose.ComposeDependencies
 import zone.thewired.droid.feature.compose.ComposeViewModel
+import zone.thewired.droid.feature.compose.DraftsViewModel
 import zone.thewired.droid.feature.compose.MediaReader
 import zone.thewired.droid.feature.dms.ChatViewModel
 import zone.thewired.droid.feature.dms.MessagesViewModel
@@ -347,7 +348,7 @@ internal object TestDoubles {
                         sessions = SessionProvider { session },
                         accounts = FakeAccountRepository(listOf(owner)),
                         reader = MediaReader { null },
-                        drafts = forgetfulDraftStore(),
+                        drafts = ListedDraftStore(),
                         clock = Clock.System,
                         log = LogSink { _, _, _ -> },
                     ),
@@ -356,26 +357,44 @@ internal object TestDoubles {
         return viewModelFactory { initializer { viewModel } }
     }
 
-    /** A draft store that keeps nothing. */
-    private fun forgetfulDraftStore(): DraftStore =
-        object : DraftStore {
-            override fun drafts(account: String): Flow<List<StoredDraft>> = flowOf(emptyList())
+    /** A factory of a drafts view model of the first test account that lists [drafts]. */
+    fun draftsViewModelFactory(drafts: List<StoredDraft> = emptyList()): ViewModelProvider.Factory {
+        val owner = account("1")
+        val viewModel =
+            DraftsViewModel(
+                account = owner.key.storageKey,
+                drafts = ListedDraftStore(drafts),
+                accounts = FakeAccountRepository(listOf(owner)),
+                log = LogSink { _, _, _ -> },
+            )
+        return viewModelFactory { initializer { viewModel } }
+    }
 
-            override suspend fun draft(
-                account: String,
-                context: String,
-            ): StoredDraft? = null
+    /** A draft store that lists [initial] until each is deleted; it saves nothing and restores nothing. */
+    private class ListedDraftStore(
+        initial: List<StoredDraft> = emptyList(),
+    ) : DraftStore {
+        private val kept = MutableStateFlow(initial)
 
-            override suspend fun save(
-                account: String,
-                draft: StoredDraft,
-            ) = Unit
+        override fun drafts(account: String): Flow<List<StoredDraft>> = kept
 
-            override suspend fun delete(
-                account: String,
-                context: String,
-            ) = Unit
+        override suspend fun draft(
+            account: String,
+            context: String,
+        ): StoredDraft? = null
+
+        override suspend fun save(
+            account: String,
+            draft: StoredDraft,
+        ) = Unit
+
+        override suspend fun delete(
+            account: String,
+            context: String,
+        ) {
+            kept.update { list -> list.filterNot { it.context == context } }
         }
+    }
 
     /** A factory of a scrobble view model of the first test account, whose server keeps listens. */
     fun scrobbleViewModelFactory(): ViewModelProvider.Factory {

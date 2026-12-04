@@ -13,6 +13,8 @@ internal data class EntryDependencies(
     val browserLauncher: BrowserLauncher,
     /** Builds the composer's view model, or null to let Hilt do it. */
     val composeViewModelFactory: ViewModelProvider.Factory?,
+    /** Builds the view model of the drafts list, or null to let Hilt do it. */
+    val draftsViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the view model of the scrobble form, or null to let Hilt do it. */
     val scrobbleViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the view model of the auto-scrobble offer, or null to let Hilt do it. */
