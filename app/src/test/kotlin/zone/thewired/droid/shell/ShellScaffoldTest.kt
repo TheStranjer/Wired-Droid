@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -93,6 +95,24 @@ class ShellScaffoldTest {
         compose.onNodeWithText("content").assertIsDisplayed()
         compose.onNodeWithText(handle).assertIsDisplayed()
         tabLabels.forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+    }
+
+    @Test
+    fun `the account row says it switches accounts`() {
+        show()
+        compose
+            .onNode(hasText(handle) and hasClickAction())
+            .assert(
+                SemanticsMatcher("click label is switch account") {
+                    it.config[SemanticsActions.OnClick].label == "switch account"
+                },
+            )
+    }
+
+    @Test
+    fun `the chevron is not read out`() {
+        show()
+        compose.onAllNodesWithText("▾").assertCountEquals(0)
     }
 
     @Test

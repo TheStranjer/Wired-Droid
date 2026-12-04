@@ -2,6 +2,7 @@
 <resources>
     <string name="account_add">добавить аккаунт</string>
     <string name="account_sign_out">Выйти</string>
+    <string name="account_switch">сменить аккаунт</string>
     <string name="compose_title">Написать</string>
     <string name="edit_profile_title">Редактировать профиль</string>
     <string name="engagement_title">кто взаимодействовал</string>
