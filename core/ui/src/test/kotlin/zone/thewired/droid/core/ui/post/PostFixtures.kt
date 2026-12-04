@@ -4,6 +4,8 @@ import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Boost
 import zone.thewired.droid.core.model.CustomEmoji
 import zone.thewired.droid.core.model.Handle
+import zone.thewired.droid.core.model.LinkCard
+import zone.thewired.droid.core.model.LinkCardKind
 import zone.thewired.droid.core.model.MediaAttachment
 import zone.thewired.droid.core.model.MediaType
 import zone.thewired.droid.core.model.Poll
@@ -56,6 +58,18 @@ object PostFixtures {
             lengthMillis = 205_000,
             externalLink = "https://music.example/duvet",
             createdAt = now - 5.minutes,
+        )
+
+    /** A link card with an image. */
+    val card: LinkCard =
+        LinkCard(
+            url = "https://example.org/article",
+            title = "An article",
+            description = "What it says",
+            imageUrl = "https://example.org/preview.png",
+            imageDescription = "A chart",
+            providerName = "Example",
+            kind = LinkCardKind.Link,
         )
 
     /** A plain public post by [lain], five minutes old, with 2 replies, 3 boosts and 4 favourites. */

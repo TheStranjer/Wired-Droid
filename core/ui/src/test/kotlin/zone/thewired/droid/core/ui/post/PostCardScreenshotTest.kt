@@ -158,6 +158,13 @@ class PostCardScreenshotTest {
     }
 
     @Test
+    fun `draws a link card`() = capture(PostFixtures.post().copy(card = PostFixtures.card))
+
+    @Test
+    fun `draws a link card without an image`() =
+        capture(PostFixtures.post().copy(card = PostFixtures.card.copy(imageUrl = null, imageDescription = null)))
+
+    @Test
     fun `draws a quote post`() = capture(PostFixtures.quoting(Quote.Shown(PostFixtures.quoted())))
 
     @Test
