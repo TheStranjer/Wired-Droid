@@ -1,5 +1,6 @@
 package zone.thewired.droid.core.testing.session
 
+import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Profile
 import zone.thewired.droid.core.model.Relationship
@@ -21,6 +22,12 @@ public class FakeProfileApi : ProfileApi {
 
     /** The answer to [posts]. */
     public var posts: suspend (String, Cursor?) -> Outcome<Page<Post>> = { _, _ -> UNSUPPORTED }
+
+    /** The answer to [followers]. */
+    public var followers: suspend (String, Cursor?) -> Outcome<Page<Author>> = { _, _ -> UNSUPPORTED }
+
+    /** The answer to [following]. */
+    public var following: suspend (String, Cursor?) -> Outcome<Page<Author>> = { _, _ -> UNSUPPORTED }
 
     /** The answer to [relationship]. */
     public var relationship: suspend (String) -> Outcome<Relationship> = { UNSUPPORTED }
@@ -55,6 +62,22 @@ public class FakeProfileApi : ProfileApi {
     ): Outcome<Page<Post>> {
         calls += "posts $accountId ${FakeDefaults.label(cursor)}"
         return posts.invoke(accountId, cursor)
+    }
+
+    override suspend fun followers(
+        accountId: String,
+        cursor: Cursor?,
+    ): Outcome<Page<Author>> {
+        calls += "followers $accountId ${FakeDefaults.label(cursor)}"
+        return followers.invoke(accountId, cursor)
+    }
+
+    override suspend fun following(
+        accountId: String,
+        cursor: Cursor?,
+    ): Outcome<Page<Author>> {
+        calls += "following $accountId ${FakeDefaults.label(cursor)}"
+        return following.invoke(accountId, cursor)
     }
 
     override suspend fun relationship(accountId: String): Outcome<Relationship> {

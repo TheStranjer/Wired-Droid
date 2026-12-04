@@ -1,5 +1,6 @@
 package zone.thewired.droid.core.protocol.session
 
+import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Profile
 import zone.thewired.droid.core.model.Relationship
@@ -16,6 +17,18 @@ public interface ProfileApi {
         accountId: String,
         cursor: Cursor?,
     ): Outcome<Page<Post>>
+
+    /** One page of the accounts that follow the account [accountId], starting at [cursor] or at the newest. */
+    public suspend fun followers(
+        accountId: String,
+        cursor: Cursor?,
+    ): Outcome<Page<Author>>
+
+    /** One page of the accounts the account [accountId] follows, starting at [cursor] or at the newest. */
+    public suspend fun following(
+        accountId: String,
+        cursor: Cursor?,
+    ): Outcome<Page<Author>>
 
     /** How the signed-in account relates to the account [accountId]. */
     public suspend fun relationship(accountId: String): Outcome<Relationship>

@@ -74,6 +74,15 @@ class FakeAccountSessionTest {
         }
 
     @Test
+    fun `follow lists are unsupported and recorded by default`() =
+        runTest {
+            assertEquals(unsupported, session.profiles.followers("7", null))
+            assertEquals(unsupported, session.profiles.following("7", Cursor("c3")))
+
+            assertEquals(listOf("followers 7 null", "following 7 c3"), session.profiles.calls)
+        }
+
+    @Test
     fun `notification, search and publishing calls are unsupported and recorded by default`() =
         runTest {
             val upload =
