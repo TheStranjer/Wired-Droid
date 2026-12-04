@@ -3,9 +3,11 @@
   "edit_profile_title": ["es", "ru", "ja", "zh-Hans", "de"],
   "engagement_title": ["es", "ru", "ja", "zh-Hans", "de"],
   "share_scrobble": ["es", "ru", "ja", "zh-Hans", "de"],
+  "sign_in_again": ["es", "ru", "ja", "zh-Hans", "de"],
   "sign_out_confirm_body": ["es", "ru", "ja", "zh-Hans", "de"],
   "sign_out_confirm_cancel": ["es", "ru", "ja", "zh-Hans", "de"],
   "sign_out_confirm_title": ["es", "ru", "ja", "zh-Hans", "de"],
+  "signed_out_banner": ["es", "ru", "ja", "zh-Hans", "de"],
   "tab_notifications":["es", "ru", "ja", "zh-Hans", "de"],
   "tab_unread": ["es", "ru", "ja", "zh-Hans", "de"]
 }

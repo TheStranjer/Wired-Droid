@@ -15,7 +15,9 @@
     <string name="search_title">buscar en el fediverso</string>
     <string name="settings_title">Configuración</string>
     <string name="share_scrobble">hacer scrobble en Wired Droid</string>
+    <string name="sign_in_again">Volver a iniciar sesión</string>
     <string name="sign_in_title">Iniciar sesión</string>
+    <string name="signed_out_banner">se cerró la sesión de %1$s</string>
     <string name="sign_out_confirm_body">Se cerrará la sesión de %1$s en este teléfono y en su servidor. Puedes volver a iniciar sesión en cualquier momento.</string>
     <string name="sign_out_confirm_cancel">cancelar cierre de sesión</string>
     <string name="sign_out_confirm_title">¿cerrar sesión?</string>

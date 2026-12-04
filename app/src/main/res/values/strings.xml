@@ -25,6 +25,8 @@
     <string name="sign_out_confirm_cancel">cancel sign-out</string>
     <string name="settings_title">settings</string>
     <string name="sign_in_title">sign in</string>
+    <string name="signed_out_banner">signed out of %1$s</string>
+    <string name="sign_in_again">sign in again</string>
     <string name="notifications_title">notifications</string>
     <string name="search_title">search the fediverse</string>
     <string name="messages_title">messages</string>

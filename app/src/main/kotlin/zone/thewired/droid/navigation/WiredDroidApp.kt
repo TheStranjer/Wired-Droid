@@ -13,6 +13,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
+import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.navigation.entries.autoScrobbleSettingsEntry
@@ -156,6 +157,7 @@ private fun ShellNavigation(
         navigator = navigator,
         onOpen = onSharedLinkOpen,
     )
+    SignedInAgainEffect(signedOut = state.signedOut, top = navigator.shown.lastOrNull(), navigator = navigator)
     val provider =
         entryProvider<NavKey> {
             signInEntry(dependencies.browserLauncher, dependencies.signInViewModelFactory)
@@ -190,6 +192,18 @@ private fun ShellNavigation(
             entries = rememberShownEntries(navigator = navigator, entryProvider = provider),
             onBack = navigator::back,
         )
+    }
+}
+
+/** Goes back from [SignInAgain] once no account must sign in again, so a finished sign-in returns to the app. */
+@Composable
+private fun SignedInAgainEffect(
+    signedOut: StoredAccount?,
+    top: NavKey?,
+    navigator: Navigator,
+) {
+    SideEffect(key1 = signedOut, key2 = top) {
+        if (top is SignInAgain && signedOut == null) navigator.back()
     }
 }
 

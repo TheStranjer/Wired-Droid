@@ -178,6 +178,37 @@ class ShellScreenshotTest {
     }
 
     @Test
+    fun `shows the signed-out banner and opens sign in again`() {
+        show(shellState(listOf(account("1"))).copy(signedOut = account("1")))
+        compose.onNodeWithText("signed out of @user1@example.social").assertIsDisplayed()
+        compose.onRoot().captureRoboImage()
+        compose.onNodeWithContentDescription("sign in again").performClick()
+        compose.onNodeWithText("> connect to your server").assertIsDisplayed()
+        compose.onNodeWithText("home").assertDoesNotExist()
+        compose.onNodeWithText("signed out of @user1@example.social").assertDoesNotExist()
+    }
+
+    @Test
+    fun `shows no banner on full-screen screens`() {
+        val key = Compose(account = account("1").key.storageKey)
+        compose.setContent {
+            WiredTheme {
+                ShellScaffold(
+                    state = shellState(listOf(account("1"))).copy(signedOut = account("1")),
+                    navigator = Navigator(mutableListOf<NavKey>(key)),
+                    currentKey = key,
+                    actions = AccountActions(onSwitchAccount = {}, onSignOut = {}),
+                ) {
+                    Text("> new post")
+                }
+            }
+        }
+        compose.onNodeWithText("> new post").assertIsDisplayed()
+        compose.onNodeWithText("signed out of @user1@example.social").assertDoesNotExist()
+        compose.onNodeWithContentDescription("sign in again").assertDoesNotExist()
+    }
+
+    @Test
     fun `opens the settings from the switcher`() {
         show(shellState(listOf(account("1"))))
         openSwitcher()

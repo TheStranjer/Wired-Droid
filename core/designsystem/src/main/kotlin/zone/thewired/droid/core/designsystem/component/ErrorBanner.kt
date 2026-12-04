@@ -28,7 +28,7 @@ private val BANNER_PADDING = 8.dp
  * A failure shown inline: [message] in the body face and the error colour, on the bar background inside a
  * thin error-coloured border, with a `[retry]` button when [onRetry] is given and a `[dismiss]` button when
  * [onDismiss] is given. Screen readers hear the message as soon as it appears or changes (a polite live
- * region) and each button by its label.
+ * region) and each button by its label. [retryLabel] is the label of the retry button; `retry` when null.
  */
 @Composable
 public fun ErrorBanner(
@@ -36,6 +36,7 @@ public fun ErrorBanner(
     modifier: Modifier = Modifier,
     onRetry: (() -> Unit)? = null,
     onDismiss: (() -> Unit)? = null,
+    retryLabel: String? = null,
 ) {
     Row(
         modifier =
@@ -56,7 +57,7 @@ public fun ErrorBanner(
             color = WiredTheme.colors.error,
             style = MaterialTheme.typography.bodyMedium,
         )
-        onRetry?.let { BracketButton(label = stringResource(R.string.banner_retry), onClick = it) }
+        onRetry?.let { BracketButton(label = retryLabel ?: stringResource(R.string.banner_retry), onClick = it) }
         onDismiss?.let { BracketButton(label = stringResource(R.string.banner_dismiss), onClick = it) }
     }
 }

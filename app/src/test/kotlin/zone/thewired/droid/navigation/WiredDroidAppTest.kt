@@ -3,10 +3,12 @@ package zone.thewired.droid.navigation
 import android.app.Application
 import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -48,6 +50,9 @@ class WiredDroidAppTest {
     private val offerFactory = autoScrobbleOfferViewModelFactory()
     private var backOwner: OnBackPressedDispatcherOwner? = null
 
+    /** The state the app is shown with; a test changes it to recompose the app. */
+    private val current = mutableStateOf(shellState(emptyList()))
+
     /** The bottom bar's tab with this label; any same-named screen content comes before it. */
     private fun tab(name: String) = compose.onAllNodesWithText(name).onLast()
 
@@ -56,11 +61,12 @@ class WiredDroidAppTest {
         sharedLink: String? = null,
         onSharedLinkOpen: () -> Unit = {},
     ) {
+        current.value = state
         compose.setContent {
             backOwner = LocalOnBackPressedDispatcherOwner.current
-            WiredTheme(state.themeName) {
+            WiredTheme(current.value.themeName) {
                 WiredDroidApp(
-                    state = state,
+                    state = current.value,
                     onSwitchAccount = {},
                     onSignOut = {},
                     sharedLink = sharedLink,
@@ -76,6 +82,16 @@ class WiredDroidAppTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun `leaves sign in again once the account is signed in`() {
+        show(shellState(listOf(account("1"))).copy(signedOut = account("1")))
+        compose.onNodeWithContentDescription("sign in again").performClick()
+        compose.onNodeWithText("> connect to your server").assertIsDisplayed()
+        compose.runOnIdle { current.value = current.value.copy(signedOut = null) }
+        compose.onNodeWithText("Hello timeline").assertIsDisplayed()
+        compose.onNodeWithText("> connect to your server").assertDoesNotExist()
     }
 
     @Test
