@@ -34,6 +34,8 @@ internal fun SettingSwitch(
     ) {
         Text(
             text = label,
+            // A long label, such as a handle, wraps instead of squeezing the switch out.
+            modifier = Modifier.weight(1f),
             color = WiredTheme.colors.foreground,
             style = MaterialTheme.typography.labelLarge,
         )

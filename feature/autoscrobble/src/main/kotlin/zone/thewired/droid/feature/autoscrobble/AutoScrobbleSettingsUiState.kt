@@ -12,4 +12,8 @@ public data class AutoScrobbleSettingsUiState(
     val isPriorityBypassed: Boolean = false,
     /** Who sees listens. */
     val visibility: Visibility = Visibility.Public,
+    /** Every app seen playing, except ignored ones, by name. */
+    val players: List<PlayerRow> = emptyList(),
+    /** Every signed-in account, in the account list's order. */
+    val accounts: List<AccountRow> = emptyList(),
 )

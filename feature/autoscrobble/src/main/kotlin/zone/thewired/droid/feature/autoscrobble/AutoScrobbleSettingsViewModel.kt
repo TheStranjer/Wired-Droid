@@ -11,12 +11,16 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.AccountRepository
+import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.datastore.AutoScrobbleOptIn
 import zone.thewired.droid.core.datastore.AutoScrobbleRepository
 import zone.thewired.droid.core.datastore.AutoScrobbleSettings
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.Visibility
+import zone.thewired.droid.core.nowplaying.PlayerCatalogue
+import zone.thewired.droid.core.nowplaying.PlayerMode
+import zone.thewired.droid.core.nowplaying.isIgnored
 import javax.inject.Inject
 
 /** The name this class writes its log lines under. */
@@ -38,14 +42,19 @@ public class AutoScrobbleSettingsViewModel
         private val access: ListenerAccess,
         /** Receives the breadcrumbs. */
         private val log: LogSink,
+        /** Names the apps. */
+        private val labels: PlayerLabels,
     ) : ViewModel() {
         /** Whether notification access was on when last asked. */
         private val accessFlow = MutableStateFlow(access.isGranted())
 
         /** What the screen shows; the defaults until the first read. */
         public val state: StateFlow<AutoScrobbleSettingsUiState> =
-            combine(repository.settings, accessFlow) { settings, hasAccess ->
-                uiState(settings = settings, hasAccess = hasAccess)
+            combine(repository.settings, accounts.accounts, accessFlow) { settings, signedIn, hasAccess ->
+                uiState(settings = settings, hasAccess = hasAccess).copy(
+                    players = playerRows(settings),
+                    accounts = accountRows(settings = settings, signedIn = signedIn),
+                )
             }.stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(stopTimeoutMillis = STOP_TIMEOUT_MILLIS),
@@ -87,6 +96,43 @@ public class AutoScrobbleSettingsViewModel
             update { it.copy(visibility = visibility) }
         }
 
+        /** Sets the mode of the app [player]. */
+        public fun setPlayerMode(
+            player: String,
+            mode: PlayerMode,
+        ) {
+            debug("mode $player=$mode")
+            update { it.withPlayerMode(player = player, mode = mode) }
+        }
+
+        /** Sets whether [account] (a storage key) takes listens; turning it on opts in. */
+        public fun setAccountOn(
+            account: String,
+            isOn: Boolean,
+        ) {
+            debug("account on=$isOn")
+            update { it.withAccountOn(account = account, isOn = isOn) }
+        }
+
+        /** Sets whether [account] takes listens from the app [player]; nothing changes while the account is off. */
+        public fun setAccountPlayer(
+            account: String,
+            player: String,
+            isAllowed: Boolean,
+        ) {
+            debug("account player $player allowed=$isAllowed")
+            update { it.withAccountPlayer(account = account, player = player, isAllowed = isAllowed) }
+        }
+
+        /** Every app seen playing, except ignored ones, named and sorted by name. */
+        private fun playerRows(settings: AutoScrobbleSettings): List<PlayerRow> =
+            settings.seenPlayers
+                .asSequence()
+                .filterNot { PlayerCatalogue.profile(it).isIgnored }
+                .map { PlayerRow(packageName = it, label = labels.label(it), mode = settings.modeOf(it)) }
+                .sortedBy { it.label.lowercase() }
+                .toList()
+
         /** Applies [transform] to the stored settings. */
         private fun update(transform: (AutoScrobbleSettings) -> AutoScrobbleSettings) {
             viewModelScope.launch { repository.update(transform) }
@@ -109,3 +155,18 @@ internal fun uiState(
         isPriorityBypassed = settings.isPriorityBypassed,
         visibility = settings.visibility,
     )
+
+/** One row for each of the [signedIn] accounts, in their order. */
+internal fun accountRows(
+    settings: AutoScrobbleSettings,
+    signedIn: List<StoredAccount>,
+): List<AccountRow> =
+    signedIn.map { account ->
+        val key = account.key.storageKey
+        AccountRow(
+            key = key,
+            handle = account.handle.toString(),
+            isOn = key in settings.accountPlayers,
+            players = settings.accountPlayers[key].orEmpty(),
+        )
+    }

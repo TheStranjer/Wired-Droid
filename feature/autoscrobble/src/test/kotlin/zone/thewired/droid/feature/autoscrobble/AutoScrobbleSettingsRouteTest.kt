@@ -19,6 +19,7 @@ import zone.thewired.droid.core.datastore.AutoScrobbleOptIn
 import zone.thewired.droid.core.datastore.AutoScrobbleSettings
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Visibility
+import zone.thewired.droid.core.nowplaying.PlayerMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -45,6 +46,7 @@ class AutoScrobbleSettingsRouteTest {
             accounts = AutoScrobbleTestDoubles.FakeAccountRepository(listOf(AutoScrobbleTestDoubles.account("1"))),
             access = { isAccessGranted },
             log = compose.log,
+            labels = { it },
         )
 
     private fun show(viewModel: AutoScrobbleSettingsViewModel = viewModel()) {
@@ -57,6 +59,16 @@ class AutoScrobbleSettingsRouteTest {
     private fun tap(text: String) {
         compose.onNodeWithText(text).performScrollTo().performClick()
         compose.waitForIdle()
+    }
+
+    @Test
+    fun `stores an app's next mode`() {
+        repository.settings.value = AutoScrobbleSettings(seenPlayers = setOf("com.spotify.music"))
+        show()
+
+        tap("[always]")
+
+        compose.waitUntil { repository.settings.value.playerModes["com.spotify.music"] == PlayerMode.Ask }
     }
 
     @Test

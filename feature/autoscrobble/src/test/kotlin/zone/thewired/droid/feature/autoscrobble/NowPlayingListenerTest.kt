@@ -78,6 +78,14 @@ class NowPlayingListenerTest {
         assertIs<SystemListenerAccess>(entryPoint.listenerAccess())
     }
 
+    @Test
+    fun `hilt names apps from the package manager`() {
+        val context: Application = ApplicationProvider.getApplicationContext()
+        val entryPoint = EntryPointAccessors.fromApplication(context, AccessEntryPoint::class.java)
+
+        assertIs<PackageManagerPlayerLabels>(entryPoint.playerLabels())
+    }
+
     /** The sink the service gets from the object graph, which must be the auto-scrobbler. */
     private fun scrobbler(): AutoScrobbler {
         val context: Application = ApplicationProvider.getApplicationContext()
@@ -87,12 +95,15 @@ class NowPlayingListenerTest {
         return sink
     }
 
-    /** Reads the listener access out of the object graph. */
+    /** Reads what the settings screen needs from the system out of the object graph. */
     @EntryPoint
     @InstallIn(SingletonComponent::class)
     interface AccessEntryPoint {
         /** What tells the settings screen whether notification access is on. */
         fun listenerAccess(): ListenerAccess
+
+        /** What names the apps on the settings screen. */
+        fun playerLabels(): PlayerLabels
     }
 
     /** What the app module provides and the library modules do not: the protocol registry and the log. */

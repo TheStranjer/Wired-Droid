@@ -30,4 +30,11 @@
     <string name="autoscrobble_visibility_unlisted">unlisted</string>
     <string name="autoscrobble_visibility_followers">followers only</string>
     <string name="autoscrobble_visibility_direct">mentioned people only</string>
+    <string name="autoscrobble_players_header">apps</string>
+    <string name="autoscrobble_players_empty">apps show up here once they have played something</string>
+    <string name="autoscrobble_mode_always">always</string>
+    <string name="autoscrobble_mode_ask">ask</string>
+    <string name="autoscrobble_mode_never">off</string>
+    <string name="autoscrobble_player_mode">%1$s: %2$s</string>
+    <string name="autoscrobble_accounts_header">accounts</string>
 </resources>
