@@ -48,7 +48,7 @@ class DmsInjectionTest {
         val account = SampleData.accountKey().storageKey
         assertEquals(
             MessagesSection.Conversations,
-            MessagesViewModel(account = account, sessions = sessions, hub = hub, log = log).section.value,
+            MessagesViewModel(account = account, sessions = sessions, hub = hub, log = log).state.value.section,
         )
         val chat =
             ChatViewModel(
@@ -59,7 +59,7 @@ class DmsInjectionTest {
                 savedState = SavedStateHandle(),
                 log = log,
             )
-        assertEquals("1", chat.ownId)
+        assertEquals("1", chat.state.value.ownId)
     }
 
     /** What the app module provides and the library modules do not: the protocol registry and the log. */

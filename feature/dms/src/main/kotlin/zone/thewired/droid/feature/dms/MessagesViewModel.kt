@@ -77,15 +77,20 @@ public class MessagesViewModel
         private val pickedSection = MutableStateFlow<MessagesSection?>(null)
 
         /** Whether the account's server has chats; false until the session is known. */
-        public val hasChats: StateFlow<Boolean> =
+        private val hasChats: Flow<Boolean> =
             flow { emit(sessionLookup.await()?.run { capabilities.has(Capability.ChatMessages) } == true) }
-                .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
 
-        /** The section shown: the picked one, else chats where there are some, else conversations. */
-        public val section: StateFlow<MessagesSection> =
+        /**
+         * What the screen shows besides the lists: whether there are chats, and the section shown (the picked one,
+         * else chats where there are some, else conversations).
+         */
+        public val state: StateFlow<MessagesUiState> =
             combine(hasChats, pickedSection) { isChatAvailable, picked ->
-                if (isChatAvailable) picked ?: MessagesSection.Chats else MessagesSection.Conversations
-            }.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = MessagesSection.Conversations)
+                MessagesUiState(
+                    hasChats = isChatAvailable,
+                    section = if (isChatAvailable) picked ?: MessagesSection.Chats else MessagesSection.Conversations,
+                )
+            }.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = MessagesUiState())
 
         /** Counts the times the conversations must be loaded again; each change starts a new load. */
         private val conversationReloads = MutableStateFlow(0)
@@ -142,7 +147,7 @@ public class MessagesViewModel
 
         /** One page from the session, or an unauthorized failure when the account has no session. */
         private suspend fun <T> load(fetch: suspend (AccountSession) -> Outcome<Page<T>>): Outcome<Page<T>> {
-            debug("page requested (${section.value})")
+            debug("page requested (${state.value.section})")
             val session =
                 sessionLookup.await() ?: run {
                     debug("no session for the account")

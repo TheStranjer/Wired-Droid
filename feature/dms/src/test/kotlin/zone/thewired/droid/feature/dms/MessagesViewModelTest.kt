@@ -87,12 +87,18 @@ class MessagesViewModelTest {
     )
 
     @Test
+    fun `the state starts on conversations without chats`() =
+        runTest(dispatcher) {
+            assertEquals(MessagesUiState(), newViewModel(withChats).state.value)
+        }
+
+    @Test
     fun `starts on chats when the server has them`() =
         runTest(dispatcher) {
             val viewModel = newViewModel(withChats)
             runCurrent()
-            assertEquals(true, viewModel.hasChats.value)
-            assertEquals(MessagesSection.Chats, viewModel.section.value)
+            assertEquals(true, viewModel.state.value.hasChats)
+            assertEquals(MessagesSection.Chats, viewModel.state.value.section)
         }
 
     @Test
@@ -100,16 +106,16 @@ class MessagesViewModelTest {
         runTest(dispatcher) {
             val viewModel = newViewModel(withoutChats)
             runCurrent()
-            assertEquals(false, viewModel.hasChats.value)
-            assertEquals(MessagesSection.Conversations, viewModel.section.value)
+            assertEquals(false, viewModel.state.value.hasChats)
+            assertEquals(MessagesSection.Conversations, viewModel.state.value.section)
         }
 
     @Test
     fun `starts on conversations until the session is known`() =
         runTest(dispatcher) {
             val viewModel = newViewModel(withChats)
-            assertEquals(false, viewModel.hasChats.value)
-            assertEquals(MessagesSection.Conversations, viewModel.section.value)
+            assertEquals(false, viewModel.state.value.hasChats)
+            assertEquals(MessagesSection.Conversations, viewModel.state.value.section)
         }
 
     @Test
@@ -117,8 +123,8 @@ class MessagesViewModelTest {
         runTest(dispatcher) {
             val viewModel = newViewModel(session = null)
             runCurrent()
-            assertEquals(false, viewModel.hasChats.value)
-            assertEquals(MessagesSection.Conversations, viewModel.section.value)
+            assertEquals(false, viewModel.state.value.hasChats)
+            assertEquals(MessagesSection.Conversations, viewModel.state.value.section)
         }
 
     @Test
@@ -126,7 +132,7 @@ class MessagesViewModelTest {
         runTest(dispatcher) {
             val viewModel = newViewModel(account = "garbage")
             runCurrent()
-            assertEquals(MessagesSection.Conversations, viewModel.section.value)
+            assertEquals(MessagesSection.Conversations, viewModel.state.value.section)
         }
 
     @Test
@@ -136,10 +142,10 @@ class MessagesViewModelTest {
             runCurrent()
             viewModel.selectSection(MessagesSection.Conversations)
             runCurrent()
-            assertEquals(MessagesSection.Conversations, viewModel.section.value)
+            assertEquals(MessagesSection.Conversations, viewModel.state.value.section)
             viewModel.selectSection(MessagesSection.Chats)
             runCurrent()
-            assertEquals(MessagesSection.Chats, viewModel.section.value)
+            assertEquals(MessagesSection.Chats, viewModel.state.value.section)
         }
 
     @Test
@@ -149,7 +155,7 @@ class MessagesViewModelTest {
             runCurrent()
             viewModel.selectSection(MessagesSection.Chats)
             runCurrent()
-            assertEquals(MessagesSection.Conversations, viewModel.section.value)
+            assertEquals(MessagesSection.Conversations, viewModel.state.value.section)
         }
 
     @Test

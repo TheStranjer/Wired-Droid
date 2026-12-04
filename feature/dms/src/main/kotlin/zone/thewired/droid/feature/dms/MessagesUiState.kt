@@ -1,11 +1,11 @@
 package zone.thewired.droid.feature.dms
 
 /** What the messages screen shows besides the lists themselves. */
-internal data class MessagesUiState(
+public data class MessagesUiState(
     /** Whether the server has chats, so that there is something to switch between. */
-    val hasChats: Boolean,
+    val hasChats: Boolean = false,
     /** The section shown. */
-    val section: MessagesSection,
+    val section: MessagesSection = MessagesSection.Conversations,
 )
 
 /** What the messages screen can ask for, bundled so the screen takes one parameter for them. */

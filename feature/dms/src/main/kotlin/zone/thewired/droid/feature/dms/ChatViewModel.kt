@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.paging.sessionPager
@@ -92,29 +93,23 @@ public class ChatViewModel
         /** The ids of the messages this view model sent, so their echo on the stream is not loaded twice. */
         private val sentIds: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
-        /** Whether a message is on its way. */
-        private val sendingState = MutableStateFlow(false)
-
         /** The other account of the chat, once known. */
         private val participantState = MutableStateFlow<Author?>(null)
 
         /** Where events wait until the screen collects them. */
         private val eventChannel = Channel<ChatEvent>(Channel.BUFFERED)
 
-        /** The server's id of the account this view model acts as, to tell its messages from the others'. */
-        public val ownId: String? = AccountKey.parse(account)?.userId
+        /** What the screen shows besides the messages; every change goes through [update]. */
+        private val stateFlow = MutableStateFlow(ChatUiState(ownId = AccountKey.parse(account)?.userId.orEmpty()))
+
+        /** What the screen shows besides the messages. */
+        public val state: StateFlow<ChatUiState> = stateFlow.asStateFlow()
 
         /**
          * The next message as it is typed; the screen's field edits it directly, so no keystroke is lost. It
          * is kept in the saved state, so it survives the process.
          */
         public val draft: TextFieldState = TextFieldState(initialText = savedState[DRAFT_KEY] ?: "")
-
-        /** Whether a message is on its way; sending is off meanwhile. */
-        public val sending: StateFlow<Boolean> = sendingState.asStateFlow()
-
-        /** The other account of the chat, or null when it is not known (yet). */
-        public val participant: StateFlow<Author?> = participantState.asStateFlow()
 
         /** What the screen should do once, such as showing a failure; each event arrives once. */
         public val events: Flow<ChatEvent> = eventChannel.receiveAsFlow()
@@ -131,7 +126,13 @@ public class ChatViewModel
             viewModelScope.launch {
                 snapshotFlow { draft.text.toString() }.collect { savedState[DRAFT_KEY] = it }
             }
-            viewModelScope.launch { participantState.value = findParticipant() }
+            viewModelScope.launch {
+                val participant = findParticipant()
+                val handle = participant?.run { handle.toString() }
+                participantState.value = participant
+                stateFlow.update { it.copy(handle = handle) }
+                debug("participant: ${handle ?: "none"}")
+            }
             AccountKey.parse(account)?.let { key ->
                 viewModelScope.launch {
                     hub
@@ -148,8 +149,8 @@ public class ChatViewModel
          */
         public fun send() {
             val text = draft.text.toString().trim()
-            if (text.isEmpty() || sendingState.value) return
-            sendingState.value = true
+            if (text.isEmpty() || stateFlow.value.isSending) return
+            stateFlow.update { it.copy(isSending = true) }
             debug("send requested (${text.length} chars)")
             viewModelScope.launch {
                 val session = sessionLookup.await()
@@ -171,7 +172,7 @@ public class ChatViewModel
                         eventChannel.trySend(ChatEvent.ShowError(SessionError.Unauthorized))
                     }
                 }
-                sendingState.value = false
+                stateFlow.update { it.copy(isSending = false) }
             }
         }
 
