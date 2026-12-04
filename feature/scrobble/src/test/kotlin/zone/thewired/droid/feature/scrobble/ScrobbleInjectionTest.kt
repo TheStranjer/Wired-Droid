@@ -8,6 +8,8 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import dagger.hilt.components.SingletonComponent
+import io.ktor.client.HttpClient
+import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -17,10 +19,13 @@ import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.core.testing.mockHttpClient
+import zone.thewired.droid.core.trackinfo.LookupResult
 import zone.thewired.droid.core.trackinfo.TrackLookupChain
 import javax.inject.Inject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -60,7 +65,15 @@ class ScrobbleInjectionTest {
         assertEquals(LookupState.Idle, viewModel.state.value.lookup)
     }
 
-    /** What the app module provides and the library modules do not: the protocol registry and the log. */
+    @Test
+    fun `the injected chain tries YouTube for its links only`() {
+        runBlocking {
+            assertEquals<LookupResult>(LookupResult.NotHandled, lookups.lookup("https://example.com/"))
+            assertIs<LookupResult.Failed>(lookups.lookup("https://youtu.be/dQw4w9WgXcQ"))
+        }
+    }
+
+    /** What the app module provides and the library modules do not: the protocol registry, the log and HTTP. */
     @Module
     @InstallIn(SingletonComponent::class)
     object AppProvidedModule {
@@ -69,5 +82,8 @@ class ScrobbleInjectionTest {
 
         @Provides
         fun logSink(): LogSink = LogSink { _, _, _ -> }
+
+        @Provides
+        fun http(): HttpClient = mockHttpClient(emptyMap())
     }
 }
