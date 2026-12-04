@@ -10,9 +10,12 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -122,6 +125,15 @@ class ThreadRouteTest {
     }
 
     @Test
+    fun `fetches the thread again when pulled down`() {
+        show(ThreadFixtures.thread().copy(ancestors = emptyList()))
+        awaitText("Hello focus")
+        compose.onRoot().performTouchInput { swipeDown(startY = top + PULL_START, endY = bottom) }
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { session.timelines.calls.size == 2 }
+        assertEquals(listOf("thread 3", "thread 3"), session.timelines.calls)
+    }
+
+    @Test
     fun `opens the composer as a reply to the focus`() {
         show()
         awaitText("Hello focus")
@@ -214,3 +226,6 @@ class ThreadRouteTest {
 
 /** How long a test lets the view model do its work on its own threads before it gives up. */
 private const val WAIT_MILLIS = 10_000L
+
+/** How far below the top of the screen a pull starts, in pixels, to be clear of the heading. */
+private const val PULL_START = 100f

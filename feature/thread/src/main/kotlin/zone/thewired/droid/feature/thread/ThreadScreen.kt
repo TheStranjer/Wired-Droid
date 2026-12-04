@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -21,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.component.BracketButton
+import zone.thewired.droid.core.designsystem.component.ErrorBanner
 import zone.thewired.droid.core.designsystem.component.PromptHeader
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
@@ -49,13 +52,16 @@ private val FAILURE_GAP = 8.dp
  * its left edge and followed by its details, and the replies. While [state] is loading it shows a
  * progress bar, and when it failed the reason with a retry button. [now] is a parameter so the caller
  * decides when ages tick; a post's reply action reaches the caller through [onAction].
+ * Pulled down, it fetches the thread again through [onRefresh]; a failed refresh shows a banner above the posts.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ThreadScreen(
     state: ThreadUiState,
     now: Instant,
     onAction: (Post, PostAction) -> Unit,
     onRetry: () -> Unit,
+    onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background)) {
@@ -64,7 +70,21 @@ internal fun ThreadScreen(
             modifier = Modifier.padding(horizontal = SCREEN_PADDING),
         )
         if (state is ThreadUiState.Loaded) {
-            ThreadPosts(thread = state.thread, now = now, onAction = onAction, modifier = Modifier.weight(1f))
+            PullToRefreshBox(
+                isRefreshing = state.isRefreshing,
+                onRefresh = onRefresh,
+                modifier = Modifier.weight(1f),
+            ) {
+                Column {
+                    state.refreshError?.let { error ->
+                        ErrorBanner(
+                            message = stringResource(UiR.string.list_refresh_failed, error.label()),
+                            onRetry = onRefresh,
+                        )
+                    }
+                    ThreadPosts(thread = state.thread, now = now, onAction = onAction, modifier = Modifier.weight(1f))
+                }
+            }
         } else if (state is ThreadUiState.Failed) {
             FailedThread(error = state.error, onRetry = onRetry)
         } else {

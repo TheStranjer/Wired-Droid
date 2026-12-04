@@ -266,4 +266,90 @@ class ThreadViewModelTest {
                 events,
             )
         }
+
+    @Test
+    fun `refreshing keeps the thread and then shows the new copy`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            runCurrent()
+            val newer = thread.copy(descendants = thread.descendants + SampleData.post("4").copy(replyToId = "2"))
+            val gate = CompletableDeferred<Outcome<PostThread>>()
+            session.timelines.thread = { gate.await() }
+            viewModel.refresh()
+            runCurrent()
+            viewModel.refresh()
+            runCurrent()
+            assertEquals(ThreadUiState.Loaded(thread, isRefreshing = true), viewModel.state.value)
+            assertEquals(listOf("thread 2", "thread 2"), session.timelines.calls)
+            gate.complete(Outcome.Success(newer))
+            runCurrent()
+            assertEquals(ThreadUiState.Loaded(newer), viewModel.state.value)
+        }
+
+    @Test
+    fun `a failed refresh keeps the thread and says why`() =
+        runTest(dispatcher) {
+            val lines = mutableListOf<String>()
+            val viewModel = newViewModel(log = { _, _, message -> lines += message })
+            runCurrent()
+            val error = SessionError.Network(detail = "down")
+            session.timelines.thread = { Outcome.Failure(error) }
+            viewModel.refresh()
+            runCurrent()
+            assertEquals(ThreadUiState.Loaded(thread, refreshError = error), viewModel.state.value)
+            assertEquals(
+                listOf("refresh requested (2)", "refresh failed: $error"),
+                lines.takeLast(2),
+            )
+        }
+
+    @Test
+    fun `refreshing a failed thread loads it again`() =
+        runTest(dispatcher) {
+            session.timelines.thread = { Outcome.Failure(SessionError.NotFound) }
+            val viewModel = newViewModel()
+            runCurrent()
+            val gate = CompletableDeferred<Outcome<PostThread>>()
+            session.timelines.thread = { gate.await() }
+            viewModel.refresh()
+            runCurrent()
+            assertEquals(ThreadUiState.Loading, viewModel.state.value)
+            gate.complete(Outcome.Success(thread))
+            runCurrent()
+            assertEquals(ThreadUiState.Loaded(thread), viewModel.state.value)
+            assertEquals(listOf("thread 2", "thread 2"), session.timelines.calls)
+        }
+
+    @Test
+    fun `refreshing while loading does nothing`() =
+        runTest(dispatcher) {
+            val gate = CompletableDeferred<Outcome<PostThread>>()
+            session.timelines.thread = { gate.await() }
+            val viewModel = newViewModel()
+            runCurrent()
+            viewModel.refresh()
+            runCurrent()
+            assertEquals(listOf("thread 2"), session.timelines.calls)
+            gate.complete(Outcome.Success(thread))
+            runCurrent()
+            assertEquals(ThreadUiState.Loaded(thread), viewModel.state.value)
+        }
+
+    @Test
+    fun `the overlay keeps the refresh flags`() =
+        runTest(dispatcher) {
+            session.interactions.setFavourite = { _, favourite ->
+                Outcome.Success(focus.copy(isFavourited = favourite))
+            }
+            val viewModel = newViewModel()
+            runCurrent()
+            session.timelines.thread = { CompletableDeferred<Outcome<PostThread>>().await() }
+            viewModel.refresh()
+            runCurrent()
+            viewModel.onPostAction(focus, PostAction.ToggleFavourite)
+            runCurrent()
+            val shown = assertIs<ThreadUiState.Loaded>(viewModel.state.value)
+            assertEquals(true, shown.isRefreshing)
+            assertEquals(true, shown.thread.focus.isFavourited)
+        }
 }

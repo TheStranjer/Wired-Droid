@@ -26,6 +26,7 @@ import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.PostThread
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.ui.post.PostAction
 import zone.thewired.droid.core.ui.post.PostFeed
@@ -38,7 +39,8 @@ private const val LOG_TAG = "ThreadViewModel"
  * Holds one thread of one account: the posts before and after the one that was opened, with the
  * account's local changes laid over them (optimistic favourites, boosts, bookmarks and reactions, and
  * voted polls), which every screen of the account shares. It is built with the account's `storageKey`
- * and the id of the post to open the thread at, and loads the thread when it is created.
+ * and the id of the post to open the thread at, loads the thread when it is created and fetches it
+ * again when asked to refresh.
  */
 @HiltViewModel(assistedFactory = ThreadViewModel.Factory::class)
 public class ThreadViewModel
@@ -97,6 +99,18 @@ public class ThreadViewModel
             if (fetched.value !is ThreadUiState.Loading) load()
         }
 
+        /**
+         * Fetches the thread again while the shown copy stays: a success replaces it, a failure keeps it and
+         * says why. A thread that failed to load is loaded again from scratch; one still loading is left alone.
+         */
+        public fun refresh() {
+            when (val shown = fetched.value) {
+                is ThreadUiState.Loaded -> if (!shown.isRefreshing) refreshShown(shown)
+                is ThreadUiState.Failed -> load()
+                ThreadUiState.Loading -> Unit
+            }
+        }
+
         /** Does what [action] asks on [post]. */
         public fun onPostAction(
             post: Post,
@@ -105,23 +119,15 @@ public class ThreadViewModel
             feed.onPostAction(post = post, action = action)
         }
 
-        /** Shows the loading state and fetches the thread; without a session the account counts as signed out. */
+        /** Shows the loading state and fetches the thread. */
         private fun load() {
             fetched.value = ThreadUiState.Loading
             debug("load requested ($postId)")
             viewModelScope.launch {
-                val session = sessionLookup.await()
-                if (session == null) debug("no session for the account")
-                val outcome = session?.run { timelines.thread(postId) } ?: Outcome.Failure(SessionError.Unauthorized)
                 fetched.value =
-                    when (outcome) {
+                    when (val outcome = fetchThread()) {
                         is Outcome.Success -> {
-                            val posts = outcome.value.ancestors.size + 1 + outcome.value.descendants.size
-                            debug("thread arrived: $posts posts")
-                            feed.reconcile(
-                                outcome.value.ancestors + outcome.value.focus + outcome.value.descendants,
-                            )
-                            ThreadUiState.Loaded(outcome.value)
+                            arrived(outcome.value)
                         }
 
                         is Outcome.Failure -> {
@@ -130,6 +136,40 @@ public class ThreadViewModel
                         }
                     }
             }
+        }
+
+        /** Fetches a newer copy of the thread while [shown] stays on screen. */
+        private fun refreshShown(shown: ThreadUiState.Loaded) {
+            fetched.value = shown.copy(isRefreshing = true, refreshError = null)
+            debug("refresh requested ($postId)")
+            viewModelScope.launch {
+                fetched.value =
+                    when (val outcome = fetchThread()) {
+                        is Outcome.Success -> {
+                            arrived(outcome.value)
+                        }
+
+                        is Outcome.Failure -> {
+                            debug("refresh failed: ${outcome.error}")
+                            shown.copy(isRefreshing = false, refreshError = outcome.error)
+                        }
+                    }
+            }
+        }
+
+        /** Asks the server for the thread; without a session the account counts as signed out. */
+        private suspend fun fetchThread(): Outcome<PostThread> {
+            val session = sessionLookup.await()
+            if (session == null) debug("no session for the account")
+            return session?.run { timelines.thread(postId) } ?: Outcome.Failure(SessionError.Unauthorized)
+        }
+
+        /** The state that shows [thread], fresh from the server; its posts replace settled local changes. */
+        private fun arrived(thread: PostThread): ThreadUiState.Loaded {
+            val posts = thread.ancestors + thread.focus + thread.descendants
+            debug("thread arrived: ${posts.size} posts")
+            feed.reconcile(posts)
+            return ThreadUiState.Loaded(thread)
         }
 
         /** [shown] with the local changes laid over every post of a loaded thread. */
@@ -142,7 +182,7 @@ public class ThreadViewModel
                     focus = feed.overlay(thread.focus),
                     descendants = thread.descendants.map(feed::overlay),
                 )
-            return ThreadUiState.Loaded(changed)
+            return shown.copy(thread = changed)
         }
 
         /** Writes one step to the log. */

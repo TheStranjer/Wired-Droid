@@ -299,4 +299,121 @@ class EngagementViewModelTest {
                 lines,
             )
         }
+
+    @Test
+    fun `refreshing keeps the accounts and then shows the new copy`() =
+        runTest(dispatcher) {
+            session.interactions.favouritedBy = { _, _ -> page(first, next = cursor) }
+            val viewModel = newViewModel()
+            runCurrent()
+            val gate = CompletableDeferred<Outcome<Page<Author>>>()
+            session.interactions.favouritedBy = { _, _ -> gate.await() }
+            viewModel.refresh()
+            runCurrent()
+            viewModel.refresh()
+            viewModel.loadMore()
+            runCurrent()
+            assertEquals(loaded(first, hasMore = true).copy(isRefreshing = true), viewModel.state.value)
+            assertEquals(listOf("favouritedBy 7 null", "favouritedBy 7 null"), session.interactions.calls)
+            gate.complete(page(second, third))
+            runCurrent()
+            assertEquals(loaded(second, third), viewModel.state.value)
+        }
+
+    @Test
+    fun `a failed refresh keeps the accounts and says why`() =
+        runTest(dispatcher) {
+            val lines = mutableListOf<String>()
+            twoPages { page(third) }
+            val viewModel = newViewModel(log = { _, _, message -> lines += message })
+            runCurrent()
+            val error = SessionError.Network(detail = "down")
+            session.interactions.favouritedBy = { _, _ -> Outcome.Failure(error) }
+            viewModel.refresh()
+            runCurrent()
+            assertEquals(
+                loaded(first, second, hasMore = true).copy(refreshError = error),
+                viewModel.state.value,
+            )
+            assertEquals(
+                listOf("refresh requested (favourites)", "refresh failed: $error"),
+                lines.takeLast(2),
+            )
+            twoPages { page(third) }
+            viewModel.loadMore()
+            runCurrent()
+            assertEquals("favouritedBy 7 older", session.interactions.calls.last())
+        }
+
+    @Test
+    fun `refreshing a failed list loads it again`() =
+        runTest(dispatcher) {
+            session.interactions.favouritedBy = { _, _ -> Outcome.Failure(SessionError.NotFound) }
+            val viewModel = newViewModel()
+            runCurrent()
+            session.interactions.favouritedBy = { _, _ -> page(first) }
+            viewModel.refresh()
+            assertEquals(EngagementUiState.Loading, viewModel.state.value)
+            runCurrent()
+            assertEquals(loaded(first), viewModel.state.value)
+        }
+
+    @Test
+    fun `refreshing while loading does nothing`() =
+        runTest(dispatcher) {
+            val gate = CompletableDeferred<Outcome<Page<Author>>>()
+            session.interactions.favouritedBy = { _, _ -> gate.await() }
+            val viewModel = newViewModel()
+            runCurrent()
+            viewModel.refresh()
+            runCurrent()
+            assertEquals(listOf("favouritedBy 7 null"), session.interactions.calls)
+            gate.complete(page(first))
+            runCurrent()
+            assertEquals(loaded(first), viewModel.state.value)
+        }
+
+    @Test
+    fun `refreshing while the next page is on its way does nothing`() =
+        runTest(dispatcher) {
+            val gate = CompletableDeferred<Outcome<Page<Author>>>()
+            twoPages { gate.await() }
+            val viewModel = newViewModel()
+            runCurrent()
+            viewModel.loadMore()
+            runCurrent()
+            viewModel.refresh()
+            runCurrent()
+            assertEquals(loaded(first, second, hasMore = true, isLoadingMore = true), viewModel.state.value)
+            assertEquals(listOf("favouritedBy 7 null", "favouritedBy 7 older"), session.interactions.calls)
+        }
+
+    @Test
+    fun `refreshing reactions reloads every group`() =
+        runTest(dispatcher) {
+            val fire = Reaction(emoji = "🔥", url = null, count = 1, isMine = false)
+            val cat = Reaction(emoji = "🐱", url = null, count = 1, isMine = false)
+            session.interactions.reactionAccounts = {
+                Outcome.Success(listOf(ReactionAccounts(reaction = fire, accounts = listOf(first))))
+            }
+            val viewModel = newViewModel(kind = EngagementKind.Reactions)
+            runCurrent()
+            session.interactions.reactionAccounts = {
+                Outcome.Success(
+                    listOf(
+                        ReactionAccounts(reaction = fire, accounts = listOf(second)),
+                        ReactionAccounts(reaction = cat, accounts = listOf(third)),
+                    ),
+                )
+            }
+            viewModel.refresh()
+            runCurrent()
+            val groups =
+                listOf(
+                    EngagementGroup(reaction = fire, accounts = listOf(second)),
+                    EngagementGroup(reaction = cat, accounts = listOf(third)),
+                )
+            assertEquals(EngagementUiState.Loaded(groups = groups, hasMore = false), viewModel.state.value)
+            assertEquals(listOf("reactionAccounts 7", "reactionAccounts 7"), session.interactions.calls)
+        }
 }

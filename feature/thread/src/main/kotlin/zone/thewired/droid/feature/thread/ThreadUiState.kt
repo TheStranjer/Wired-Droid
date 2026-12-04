@@ -12,6 +12,10 @@ public sealed interface ThreadUiState {
     public data class Loaded(
         /** The conversation around the post that was opened. */
         val thread: PostThread,
+        /** Whether a newer copy of the thread is being fetched while this one stays on screen. */
+        val isRefreshing: Boolean = false,
+        /** Why the last refresh failed, or null when it did not; the thread shown is the older copy. */
+        val refreshError: SessionError? = null,
     ) : ThreadUiState
 
     /** The thread could not be fetched. */
