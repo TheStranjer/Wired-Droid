@@ -5,6 +5,9 @@
   "source_url": "https://github.com/mastodon/mastodon",
   "description": "A test server.",
   "configuration": {
+    "urls": {
+      "streaming": "wss://streaming.mastodon.test"
+    },
     "statuses": {
       "max_characters": 1000,
       "max_media_attachments": 6,

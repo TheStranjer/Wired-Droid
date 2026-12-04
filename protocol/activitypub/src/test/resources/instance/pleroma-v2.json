@@ -1,0 +1,1 @@
+{"domain":"pleroma.test","title":"Pleroma Test","version":"3.0.0 (compatible; Pleroma 2.10.2)","configuration":{"urls":{"streaming":"wss://pleroma.test"},"statuses":{"max_characters":5000,"max_media_attachments":1000},"polls":{"max_options":20,"max_characters_per_option":200,"min_expiration":0,"max_expiration":31536000}}}

@@ -12,4 +12,6 @@ internal data class InstanceV2ConfigurationEntity(
     @SerialName("media_attachments") val mediaAttachments: MediaConfigEntity? = null,
     /** The limits on polls. */
     val polls: PollsConfigEntity? = null,
+    /** The server's own addresses; null when it names none. */
+    val urls: InstanceUrlsEntity? = null,
 )

@@ -2,8 +2,10 @@ package zone.thewired.droid.protocol.activitypub.streaming
 
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.websocket.WebSockets
+import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
@@ -24,7 +26,10 @@ import kotlinx.coroutines.withContext
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.ServerAddress
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.session.StreamEvent
+import zone.thewired.droid.core.testing.Fixtures
 import zone.thewired.droid.protocol.activitypub.ActivityPub
 import zone.thewired.droid.protocol.activitypub.api.ApiClient
 import zone.thewired.droid.protocol.activitypub.session.ActivityPubStreaming
@@ -36,6 +41,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import io.ktor.server.websocket.WebSockets as ServerWebSockets
+
+/** The path of the instance document that names the streaming origin. */
+private const val INSTANCE_PATH = "/api/v2/instance"
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ActivityPubStreamingTest {
@@ -56,14 +64,52 @@ class ActivityPubStreamingTest {
         http: HttpClient,
         account: AccountKey = this.account,
         scheme: String = "ws",
+        capabilities: Capabilities = Capabilities(setOf(Capability.Streaming)),
+        log: LogSink = LogSink { _, _, _ -> },
     ): ActivityPubStreaming =
         ActivityPubStreaming(
-            api = ApiClient(http = http, server = account.server, token = token, log = LogSink { _, _, _ -> }),
+            api = ApiClient(http = http, server = account.server, token = token, log = log),
             account = account,
+            capabilities = capabilities,
             http = http,
             token = token,
             scheme = scheme,
         )
+
+    /** Answers a request for the instance document as a server without one does. */
+    private fun MockRequestHandleScope.noInstance(): HttpResponseData =
+        respond(content = "", status = HttpStatusCode.NotFound)
+
+    /**
+     * A client whose server answers the instance request with [document] and refuses every other request,
+     * recording the URL and subprotocol of each of those in [requests].
+     */
+    private fun naming(
+        document: String,
+        requests: MutableList<Pair<Url, String?>>,
+    ): HttpClient =
+        HttpClient(
+            MockEngine { request ->
+                if (request.url.encodedPath == INSTANCE_PATH) {
+                    respond(content = document, status = HttpStatusCode.OK)
+                } else {
+                    requests += request.url to request.headers[HttpHeaders.SecWebSocketProtocol]
+                    respond(content = "", status = HttpStatusCode.Unauthorized)
+                }
+            },
+        ) { install(WebSockets) }
+
+    /** The URL a `wss` stream of [account] connects to when the instance document is [document]. */
+    private suspend fun connectedUrl(
+        document: String,
+        account: AccountKey = this.account,
+    ): Url {
+        val requests = mutableListOf<Pair<Url, String?>>()
+        val http = naming(document, requests)
+        streaming(http, account, scheme = "wss").events().toList()
+        http.close()
+        return requests.single().first
+    }
 
     /** A server that sends connection number `n` the frames of `script(n)` and then closes it. */
     private fun scripted(
@@ -103,9 +149,13 @@ class ActivityPubStreamingTest {
     ): HttpClient =
         HttpClient(
             MockEngine { request ->
-                attempts.incrementAndGet()
-                urls += request.url.toString() + " " + request.headers[HttpHeaders.SecWebSocketProtocol].orEmpty()
-                respond(content = "", status = answer())
+                if (request.url.encodedPath == INSTANCE_PATH) {
+                    noInstance()
+                } else {
+                    attempts.incrementAndGet()
+                    urls += request.url.toString() + " " + request.headers[HttpHeaders.SecWebSocketProtocol].orEmpty()
+                    respond(content = "", status = answer())
+                }
             },
         ) { install(WebSockets) }
 
@@ -206,9 +256,13 @@ class ActivityPubStreamingTest {
         runTest {
             val attempts = AtomicInteger()
             val engine =
-                MockEngine {
-                    if (attempts.getAndIncrement() < 3) throw IOException("network is down")
-                    respond(content = "", status = HttpStatusCode.Unauthorized)
+                MockEngine { request ->
+                    if (request.url.encodedPath == INSTANCE_PATH) {
+                        noInstance()
+                    } else {
+                        if (attempts.getAndIncrement() < 3) throw IOException("network is down")
+                        respond(content = "", status = HttpStatusCode.Unauthorized)
+                    }
                 }
             val http = HttpClient(engine) { install(WebSockets) }
             assertEquals(emptyList<StreamEvent>(), streaming(http).events().toList())
@@ -239,7 +293,10 @@ class ActivityPubStreamingTest {
             val remote = account.copy(server = ServerAddress("example.social", 8443))
             streaming(http, remote, scheme = "wss").events().toList()
             val api = ApiClient(http = http, server = account.server, token = token, log = LogSink { _, _, _ -> })
-            ActivityPubStreaming(api = api, account = account, http = http, token = token).events().toList()
+            val capabilities = Capabilities(setOf(Capability.Streaming))
+            ActivityPubStreaming(api = api, account = account, capabilities = capabilities, http = http, token = token)
+                .events()
+                .toList()
             val (remoteUrl, remoteToken) = urls[0].split(' ')
             val (localUrl, localToken) = urls[1].split(' ')
             assertEquals(2, urls.size)
@@ -256,6 +313,71 @@ class ActivityPubStreamingTest {
             assertEquals("/api/v1/streaming", local.encodedPath)
             assertEquals("stream=user", local.encodedQuery)
             assertTrue(listOf(remoteUrl, localUrl).none { token in it })
+            http.close()
+        }
+
+    @Test
+    fun `opens no connection without the streaming capability`() =
+        runTest {
+            val engine = MockEngine { respond(content = "", status = HttpStatusCode.Unauthorized) }
+            val http = HttpClient(engine) { install(WebSockets) }
+            val streaming = streaming(http, capabilities = Capabilities.NONE)
+            assertEquals(emptyList<StreamEvent>(), streaming.events().toList())
+            assertTrue(engine.requestHistory.isEmpty())
+            http.close()
+        }
+
+    @Test
+    fun `connects to the streaming origin the server names`() =
+        runTest {
+            val requests = mutableListOf<Pair<Url, String?>>()
+            val http = naming(Fixtures.read("instance/mastodon-v2.json"), requests)
+            streaming(http, scheme = "wss").events().toList()
+            val (url, subprotocol) = requests.single()
+            assertEquals("wss", url.protocol.name)
+            assertEquals("streaming.mastodon.test", url.host)
+            assertEquals("/api/v1/streaming", url.encodedPath)
+            assertEquals("stream=user", url.encodedQuery)
+            assertEquals(token, subprotocol)
+            assertTrue(token !in url.toString())
+            http.close()
+        }
+
+    @Test
+    fun `every server family names a streaming origin the same way`() =
+        runTest {
+            assertEquals("pleroma.test", connectedUrl(Fixtures.read("instance/pleroma-v2.json")).host)
+        }
+
+    @Test
+    fun `falls back to the account host when the named origin uses another scheme`() =
+        runTest {
+            val document = """{"configuration":{"urls":{"streaming":"https://elsewhere.test"}}}"""
+            assertEquals("localhost", connectedUrl(document).host)
+        }
+
+    @Test
+    fun `falls back to the account host when the named origin has no host`() =
+        runTest {
+            val document = """{"configuration":{"urls":{"streaming":"wss://"}}}"""
+            val remote = account.copy(server = ServerAddress("example.social"))
+            assertEquals("example.social", connectedUrl(document, remote).host)
+        }
+
+    @Test
+    fun `falls back to the account host when the instance names no origin`() =
+        runTest {
+            assertEquals("localhost", connectedUrl("""{"configuration":{}}""").host)
+        }
+
+    @Test
+    fun `logs where it connects but never the token`() =
+        runTest {
+            val lines = mutableListOf<String>()
+            val http = naming(Fixtures.read("instance/mastodon-v2.json"), mutableListOf())
+            streaming(http, scheme = "wss", log = { _, _, message -> lines += message }).events().toList()
+            assertTrue("connecting to streaming.mastodon.test" in lines)
+            assertTrue(lines.none { token in it })
             http.close()
         }
 
