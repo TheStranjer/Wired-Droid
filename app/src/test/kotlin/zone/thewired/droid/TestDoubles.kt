@@ -209,6 +209,7 @@ internal object TestDoubles {
                 chatId = "c1",
                 sessions = SessionProvider { session },
                 hub = hubOf(session),
+                savedState = SavedStateHandle(),
                 log = LogSink { _, _, _ -> },
             )
         return viewModelFactory { initializer { viewModel } }

@@ -2,6 +2,8 @@ package zone.thewired.droid.feature.dms
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
+import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
@@ -52,9 +54,13 @@ private const val CHAT_ID = "chatId"
 /** The name this view model writes its log lines under. */
 private const val LOG_TAG = "ChatViewModel"
 
+/** The key the draft is kept under in the saved state. */
+private const val DRAFT_KEY = "draft"
+
 /**
  * Holds one chat of one account: its messages, the draft of the next one and the sending of it. It
- * is built with the account's `storageKey` and the chat's id.
+ * is built with the account's `storageKey` and the chat's id. The draft outlives the process through
+ * the saved state.
  */
 @HiltViewModel(assistedFactory = ChatViewModel.Factory::class)
 public class ChatViewModel
@@ -64,6 +70,7 @@ public class ChatViewModel
         @Assisted(CHAT_ID) private val chatId: String,
         sessions: SessionProvider,
         hub: StreamHub,
+        savedState: SavedStateHandle,
         /** Where the steps of the loads and sends are noted. */
         private val log: LogSink,
     ) : ViewModel() {
@@ -95,8 +102,11 @@ public class ChatViewModel
         /** The server's id of the account this view model acts as, to tell its messages from the others'. */
         public val ownId: String? = AccountKey.parse(account)?.userId
 
-        /** The next message as it is typed; the screen's field edits it directly, so no keystroke is lost. */
-        public val draft: TextFieldState = TextFieldState()
+        /**
+         * The next message as it is typed; the screen's field edits it directly, so no keystroke is lost. It
+         * is kept in the saved state, so it survives the process.
+         */
+        public val draft: TextFieldState = TextFieldState(initialText = savedState[DRAFT_KEY] ?: "")
 
         /** Whether a message is on its way; sending is off meanwhile. */
         public val sending: StateFlow<Boolean> = sendingState.asStateFlow()
@@ -115,6 +125,10 @@ public class ChatViewModel
                 .cachedIn(viewModelScope)
 
         init {
+            if (draft.text.isNotEmpty()) debug("draft restored from saved state (${draft.text.length} chars)")
+            viewModelScope.launch {
+                snapshotFlow { draft.text.toString() }.collect { savedState[DRAFT_KEY] = it }
+            }
             viewModelScope.launch { participantState.value = findParticipant() }
             AccountKey.parse(account)?.let { key ->
                 viewModelScope.launch {

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -68,6 +69,7 @@ class ChatRouteTest {
                 chatId = "c1",
                 sessions = SessionProvider { session },
                 hub = StreamHub(sessions = SessionProvider { session }, scope = hubScope),
+                savedState = SavedStateHandle(),
                 log = compose.log,
             )
         val uriHandler =
