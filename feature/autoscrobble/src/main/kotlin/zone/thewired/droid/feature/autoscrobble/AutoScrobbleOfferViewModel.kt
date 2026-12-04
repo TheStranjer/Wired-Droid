@@ -45,6 +45,9 @@ public class AutoScrobbleOfferViewModel
         /** The storage keys of the accounts the reader ticked. */
         private val chosen = MutableStateFlow(emptySet<String>())
 
+        /** Whether the reader backed out of the question, which hides the offer for this view model's life. */
+        private val putOff = MutableStateFlow(false)
+
         /** Where [openSettings] queues its event until the screen collects it. */
         private val settingsChannel = Channel<Unit>(Channel.BUFFERED)
 
@@ -55,9 +58,13 @@ public class AutoScrobbleOfferViewModel
                 flow2 = accounts.accounts,
                 flow3 = step,
                 flow4 = chosen,
-                transform = { settings, signedIn, isChoosing, ticked ->
+                flow5 = putOff,
+                transform = { settings, signedIn, isChoosing, ticked, isOfferPutOff ->
                     AutoScrobbleOfferUiState(
-                        isShown = settings.optIn == AutoScrobbleOptIn.Undecided && signedIn.isNotEmpty(),
+                        isShown =
+                            settings.optIn == AutoScrobbleOptIn.Undecided &&
+                                signedIn.isNotEmpty() &&
+                                !isOfferPutOff,
                         isChoosingAccounts = isChoosing,
                         accounts =
                             signedIn.map { account ->
@@ -104,6 +111,16 @@ public class AutoScrobbleOfferViewModel
         /** Goes back from the account choice to the question. */
         public fun back() {
             step.value = false
+        }
+
+        /** The reader pressed back: from the account choice back to the question, from the question away for now. */
+        public fun dismiss() {
+            if (step.value) {
+                back()
+            } else {
+                debug("put off")
+                putOff.value = true
+            }
         }
 
         /** The reader said no. */
