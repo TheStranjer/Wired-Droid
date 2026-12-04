@@ -26,11 +26,13 @@ private const val PROMPT_GLYPH = "> "
 
 /**
  * The field the query is typed into: monospace, with a prompt glyph in front. The search starts by
- * itself while typing, so the keyboard's search key only puts the keyboard away.
+ * itself while typing; the keyboard's search key runs the query at once, through [onSearch], and puts
+ * the keyboard away.
  */
 @Composable
 internal fun SearchField(
     query: TextFieldState,
+    onSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val focus = LocalFocusManager.current
@@ -42,7 +44,10 @@ internal fun SearchField(
         placeholder = { Text(text = stringResource(R.string.search_hint)) },
         lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        onKeyboardAction = { focus.clearFocus() },
+        onKeyboardAction = {
+            focus.clearFocus()
+            onSearch()
+        },
         colors =
             OutlinedTextFieldDefaults.colors(
                 focusedTextColor = WiredTheme.colors.foreground,
