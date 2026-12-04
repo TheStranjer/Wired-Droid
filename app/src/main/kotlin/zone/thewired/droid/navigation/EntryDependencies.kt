@@ -47,4 +47,6 @@ internal data class EntryDependencies(
     val engagementViewModelFactory: ViewModelProvider.Factory?,
     /** Told when the composer published a post: the `storageKey` of the account and the post. */
     val onPostPublished: (account: String, post: Post) -> Unit,
+    /** Builds the view model of a profile's listens, or null to let Hilt do it. */
+    val listenHistoryViewModelFactory: ViewModelProvider.Factory?,
 )

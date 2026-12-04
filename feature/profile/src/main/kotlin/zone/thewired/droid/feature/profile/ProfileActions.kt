@@ -10,6 +10,8 @@ internal data class ProfileActions(
     val onToggleFollow: () -> Unit,
     /** Opens the editor of the account's own profile. */
     val onEditProfile: () -> Unit,
+    /** Opens every listen of the account. */
+    val onOpenListens: () -> Unit,
     /** Does something with a post, such as favouriting it. */
     val onAction: (Post, PostAction) -> Unit,
     /** Loads the profile again after it failed. */

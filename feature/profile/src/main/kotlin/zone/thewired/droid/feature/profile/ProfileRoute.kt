@@ -50,6 +50,7 @@ public fun ProfileRoute(
             ProfileActions(
                 onToggleFollow = viewModel::toggleFollow,
                 onEditProfile = navigation.onEditProfile,
+                onOpenListens = { navigation.onOpenListens(accountId) },
                 onAction = viewModel::onPostAction,
                 onRetry = viewModel::reload,
                 onRefresh = {
