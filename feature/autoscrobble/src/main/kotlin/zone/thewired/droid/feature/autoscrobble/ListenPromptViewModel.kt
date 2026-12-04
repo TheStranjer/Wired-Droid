@@ -52,13 +52,21 @@ public class ListenPromptViewModel
         /** What the reader changed, by listen id. */
         private val edits = MutableStateFlow<Map<String, ScrobbleDraft>>(emptyMap())
 
+        /** The ids of listens the reader put off with back; asked again when the app next comes to the front. */
+        private val putOff = MutableStateFlow(emptySet<String>())
+
         /** The listen behind [prompt] as queued, with the fields the pop-up does not show. */
         private var asked: PendingListen? = null
 
         /** The listen to check, or null when none waits. */
         public val prompt: StateFlow<ListenPromptUiState?> =
-            combine(queue.listens, accounts.accounts, edits) { listens, signedIn, edited ->
-                val oldest = listens.firstOrNull { !it.isConfirmed }
+            combine(
+                flow = queue.listens,
+                flow2 = accounts.accounts,
+                flow3 = edits,
+                flow4 = putOff,
+            ) { listens, signedIn, edited, hidden ->
+                val oldest = listens.firstOrNull { !it.isConfirmed && it.id !in hidden }
                 asked = oldest
                 oldest?.let { promptFor(listen = it, draft = edited[it.id] ?: it.draft, signedIn = signedIn) }
             }.stateIn(
@@ -105,9 +113,20 @@ public class ListenPromptViewModel
             }
         }
 
+        /** The reader pressed back on the shown listen: hides it until the app comes to the front again. */
+        public fun later() {
+            val listen = asked ?: return
+            debug("listen put off")
+            putOff.update { it + listen.id }
+        }
+
         /** The app came to the front ([isVisible]) or left it. */
         public fun setVisible(isVisible: Boolean) {
             visibility.update(isShown = isVisible)
+            if (isVisible && putOff.value.isNotEmpty()) {
+                debug("put-off listens asked again")
+                putOff.value = emptySet()
+            }
         }
 
         /** Applies [change] to the draft of the listen being checked, if any. */
@@ -116,9 +135,10 @@ public class ListenPromptViewModel
             edits.update { it + (listen.id to change(it[listen.id] ?: listen.draft)) }
         }
 
-        /** Drops what the reader changed in the listen [id]. */
+        /** Drops what the reader changed in the listen [id], and that they put it off. */
         private fun forget(id: String) {
             edits.update { it - id }
+            putOff.update { it - id }
         }
 
         /** Writes one step to the log. */

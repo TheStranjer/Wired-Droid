@@ -23,7 +23,6 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertTrue
 
 /** What the pop-up draws and reports. */
 @RunWith(AndroidJUnit4::class)
@@ -67,6 +66,7 @@ class ListenPromptDialogTest {
                 onAlbumChange = { report("album $it", current.copy(album = it)) },
                 onPost = { report("post") },
                 onSkip = { report("skip") },
+                onLater = { report("later") },
             )
         current = shown
         compose.setContent {
@@ -114,15 +114,15 @@ class ListenPromptDialogTest {
     }
 
     @Test
-    fun `stays up when the reader goes back`() {
+    fun `reports later when the reader goes back`() {
         show()
 
         compose.runOnUiThread {
             assertIs<ComponentDialog>(ShadowDialog.getLatestDialog()).onBackPressedDispatcher.onBackPressed()
         }
+        compose.waitForIdle()
 
-        compose.onNodeWithText("> check this listen").assertIsDisplayed()
-        assertTrue(reports.isEmpty())
+        assertEquals(listOf("later"), reports)
     }
 
     @Test

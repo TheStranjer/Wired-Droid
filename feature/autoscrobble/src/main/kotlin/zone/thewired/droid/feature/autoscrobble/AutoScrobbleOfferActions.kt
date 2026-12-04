@@ -12,4 +12,6 @@ internal data class AutoScrobbleOfferActions(
     val onConfirmAccounts: () -> Unit,
     /** Goes back from the account choice to the question. */
     val onBack: () -> Unit,
+    /** Back or a tap outside: see [AutoScrobbleOfferViewModel.dismiss]. */
+    val onDismiss: () -> Unit,
 )

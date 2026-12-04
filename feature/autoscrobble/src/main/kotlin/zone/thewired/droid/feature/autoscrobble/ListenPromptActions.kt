@@ -12,4 +12,6 @@ internal data class ListenPromptActions(
     val onPost: () -> Unit,
     /** Drops the listen. */
     val onSkip: () -> Unit,
+    /** Back or a tap outside: puts the listen off. */
+    val onLater: () -> Unit,
 )
