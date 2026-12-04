@@ -16,6 +16,7 @@ import zone.thewired.droid.core.protocol.session.ProfileEdit
 import zone.thewired.droid.core.protocol.session.PushNotice
 import zone.thewired.droid.core.protocol.session.PushSubscription
 import zone.thewired.droid.core.protocol.session.ScrobbleDraft
+import zone.thewired.droid.core.protocol.session.SearchType
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.core.protocol.session.TimelineKind
@@ -79,13 +80,17 @@ class FakeAccountSessionTest {
             assertEquals(unsupported, session.notifications.notifications(null))
             assertEquals(unsupported, session.search.search("cats"))
             assertEquals(unsupported, session.search.resolveAccount("https://x.example/@a"))
+            assertEquals(unsupported, session.search.searchPage("cats", SearchType.Posts, 20))
             assertEquals(unsupported, session.publishing.publish(PostDraft("hi", Visibility.Public)))
             assertEquals(unsupported, session.publishing.delete("7"))
             assertEquals(unsupported, session.publishing.upload(upload))
             assertEquals(unsupported, session.publishing.vote("p1", listOf(0, 1)))
 
             assertEquals(listOf("notifications null"), session.notifications.calls)
-            assertEquals(listOf("search cats", "resolveAccount https://x.example/@a"), session.search.calls)
+            assertEquals(
+                listOf("search cats", "resolveAccount https://x.example/@a", "searchPage cats posts 20"),
+                session.search.calls,
+            )
             assertEquals(
                 listOf(
                     "publish PostDraft(text=hi, visibility=Public, spoilerText=, isSensitive=false, " +
