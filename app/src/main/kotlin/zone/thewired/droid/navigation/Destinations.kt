@@ -92,6 +92,13 @@ data class Compose(
     val quoteId: String? = null,
 ) : NavKey
 
+/** The kept drafts of an account, to resume or delete. */
+@Serializable
+data class Drafts(
+    /** The `storageKey` of the account whose drafts these are. */
+    val account: String,
+) : NavKey
+
 /** The scrobble form: post what an account is listening to, starting from the link [link] when it is given. */
 @Serializable
 data class Scrobble(

@@ -5,6 +5,7 @@
     <string name="account_switch">切换账号</string>
     <string name="bookmarks_title">书签</string>
     <string name="compose_title">撰写</string>
+    <string name="drafts_pane_title">草稿</string>
     <string name="edit_profile_title">编辑个人资料</string>
     <string name="engagement_title">互动的人</string>
     <string name="home_title">有线机器人</string>
