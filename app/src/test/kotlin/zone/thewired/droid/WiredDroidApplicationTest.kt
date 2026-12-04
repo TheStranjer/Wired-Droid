@@ -11,6 +11,7 @@ import org.robolectric.annotation.Config
 import zone.thewired.droid.di.PushEntryPoint
 import zone.thewired.droid.di.ServerRefreshEntryPoint
 import zone.thewired.droid.di.SettingsSyncEntryPoint
+import zone.thewired.droid.feature.autoscrobble.AutoScrobbleEntryPoint
 import kotlin.test.Test
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
@@ -49,5 +50,13 @@ class WiredDroidApplicationTest {
         val application = ApplicationProvider.getApplicationContext<Context>()
         val registrar = EntryPointAccessors.fromApplication(application, PushEntryPoint::class.java).pushRegistrar()
         assertTrue(registrar.isStarted)
+    }
+
+    @Test
+    fun `starting the application starts the auto-scrobble prompts`() {
+        val application = ApplicationProvider.getApplicationContext<Context>()
+        val prompts =
+            EntryPointAccessors.fromApplication(application, AutoScrobbleEntryPoint::class.java).listenPrompts()
+        assertTrue(prompts.isStarted)
     }
 }
