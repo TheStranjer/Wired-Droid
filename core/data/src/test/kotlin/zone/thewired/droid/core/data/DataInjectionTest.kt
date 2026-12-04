@@ -19,6 +19,7 @@ import org.robolectric.annotation.Config
 import zone.thewired.droid.core.data.TestDoubles.FakeAdapter
 import zone.thewired.droid.core.data.TestDoubles.account
 import zone.thewired.droid.core.data.interactions.PostStore
+import zone.thewired.droid.core.data.listens.LatestListens
 import zone.thewired.droid.core.data.notifications.UnreadNotifications
 import zone.thewired.droid.core.data.signin.CompleteResult
 import zone.thewired.droid.core.data.signin.RedirectUri
@@ -56,6 +57,9 @@ class DataInjectionTest {
     @Inject
     lateinit var samePosts: PostStore
 
+    @Inject
+    lateinit var listens: LatestListens
+
     @Before
     fun setUp() {
         hilt.inject()
@@ -87,6 +91,12 @@ class DataInjectionTest {
         assertSame(posts, samePosts)
         assertEquals(emptyMap(), posts.overrides(SampleData.accountKey()).value)
     }
+
+    @Test
+    fun `hilt provides latest listens that start empty`() =
+        runTest {
+            assertEquals(emptyMap(), listens.latest(SampleData.accountKey()).first())
+        }
 
     @Module
     @InstallIn(SingletonComponent::class)
