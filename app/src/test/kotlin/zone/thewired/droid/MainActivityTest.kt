@@ -1,5 +1,6 @@
 package zone.thewired.droid
 
+import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
@@ -16,6 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
+import zone.thewired.droid.feature.autoscrobble.AutoScrobbleOffer
 import kotlin.test.Test
 import kotlin.test.assertFalse
 
@@ -35,6 +37,16 @@ class MainActivityTest {
         compose.waitUntilAtLeastOneExists(hasText("> connect to your server"), timeoutMillis = SIGN_IN_TIMEOUT_MILLIS)
         compose.onNodeWithText("> connect to your server").assertIsDisplayed()
         compose.onRoot().captureRoboImage()
+    }
+
+    /** The scrobble form hands the offer a view model; only a Hilt activity can build the offer's own. */
+    @Test
+    fun `hilt gives the auto-scrobble offer its view model, which stays away without an account`() {
+        compose.runOnUiThread { compose.activity.setContent { AutoScrobbleOffer(onOpenSettings = {}) } }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("> connect to your server").assertDoesNotExist()
+        compose.onNodeWithText("> auto-scrobble?").assertDoesNotExist()
     }
 
     @Test

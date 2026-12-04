@@ -4,22 +4,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import zone.thewired.droid.feature.autoscrobble.AutoScrobbleOffer
+import zone.thewired.droid.feature.autoscrobble.AutoScrobbleOfferViewModel
 import zone.thewired.droid.feature.scrobble.R
 import zone.thewired.droid.feature.scrobble.ScrobbleRoute
+import zone.thewired.droid.navigation.AutoScrobbleSettings
 import zone.thewired.droid.navigation.Navigator
 import zone.thewired.droid.navigation.Scrobble
 
 /**
- * Registers the Scrobble destination: the scrobble form of `feature/scrobble`. It goes back through
- * [navigator] once the listen was posted or the reader closes it. Its view model comes from Hilt unless
- * a [factory] is given; tests pass a factory of fakes.
+ * Registers the Scrobble destination: the scrobble form of `feature/scrobble`, with the auto-scrobble offer
+ * over it while the reader hasn't decided. It goes back through [navigator] once the listen was posted or the
+ * reader closes it. The view models come from Hilt unless a [factory] (the form's) or an [offerFactory] (the
+ * offer's) is given; tests pass factories of fakes.
  */
 internal fun EntryProviderScope<NavKey>.scrobbleEntry(
     navigator: Navigator,
     factory: ViewModelProvider.Factory?,
+    offerFactory: ViewModelProvider.Factory?,
 ) {
     entry<Scrobble> { key ->
         val title = stringResource(R.string.scrobble_header)
@@ -31,5 +38,8 @@ internal fun EntryProviderScope<NavKey>.scrobbleEntry(
             modifier = Modifier.semantics { paneTitle = title },
             viewModelFactory = factory,
         )
+        val offerModel =
+            offerFactory?.let { given -> viewModel<AutoScrobbleOfferViewModel>(factory = given) } ?: hiltViewModel()
+        AutoScrobbleOffer(onOpenSettings = { navigator.open(AutoScrobbleSettings) }, viewModel = offerModel)
     }
 }

@@ -14,6 +14,8 @@ internal data class EntryDependencies(
     val composeViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the view model of the scrobble form, or null to let Hilt do it. */
     val scrobbleViewModelFactory: ViewModelProvider.Factory?,
+    /** Builds the view model of the auto-scrobble offer, or null to let Hilt do it. */
+    val autoScrobbleOfferViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the view model of the media viewer, or null to let Hilt do it. */
     val mediaViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the search view model, or null to let Hilt do it. */

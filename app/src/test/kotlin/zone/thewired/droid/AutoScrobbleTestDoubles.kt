@@ -5,14 +5,17 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.flow.MutableStateFlow
 import zone.thewired.droid.TestDoubles.FakeAccountRepository
+import zone.thewired.droid.TestDoubles.account
+import zone.thewired.droid.core.datastore.AutoScrobbleOptIn
 import zone.thewired.droid.core.datastore.AutoScrobbleRepository
 import zone.thewired.droid.core.logging.LogSink
+import zone.thewired.droid.feature.autoscrobble.AutoScrobbleOfferViewModel
 import zone.thewired.droid.feature.autoscrobble.AutoScrobbleSettingsViewModel
 import zone.thewired.droid.feature.autoscrobble.ListenerAccess
 import zone.thewired.droid.feature.autoscrobble.PlayerLabels
 import zone.thewired.droid.core.datastore.AutoScrobbleSettings as StoredAutoScrobbleSettings
 
-/** Fakes for the tests that open the auto-scrobble settings. */
+/** Fakes for the tests that open the auto-scrobble settings or the scrobble form's offer. */
 internal object AutoScrobbleTestDoubles {
     /** A factory of an auto-scrobble settings view model over in-memory stores, without notification access. */
     fun autoScrobbleSettingsViewModelFactory(): ViewModelProvider.Factory {
@@ -27,9 +30,25 @@ internal object AutoScrobbleTestDoubles {
         return viewModelFactory { initializer { viewModel } }
     }
 
-    /** An auto-scrobble repository held in memory. */
-    private class FakeAutoScrobbleRepository : AutoScrobbleRepository {
-        override val settings = MutableStateFlow(StoredAutoScrobbleSettings())
+    /**
+     * A factory of an auto-scrobble offer view model for one account, over in-memory stores. The reader's choice
+     * starts at [optIn]: on unless a test wants the offer over the scrobble form.
+     */
+    fun autoScrobbleOfferViewModelFactory(optIn: AutoScrobbleOptIn = AutoScrobbleOptIn.On): ViewModelProvider.Factory {
+        val viewModel =
+            AutoScrobbleOfferViewModel(
+                repository = FakeAutoScrobbleRepository(StoredAutoScrobbleSettings(optIn = optIn)),
+                accounts = FakeAccountRepository(listOf(account("1"))),
+                log = LogSink { _, _, _ -> },
+            )
+        return viewModelFactory { initializer { viewModel } }
+    }
+
+    /** An auto-scrobble repository held in memory, holding [initial] at first. */
+    private class FakeAutoScrobbleRepository(
+        initial: StoredAutoScrobbleSettings = StoredAutoScrobbleSettings(),
+    ) : AutoScrobbleRepository {
+        override val settings = MutableStateFlow(initial)
 
         override suspend fun update(transform: (StoredAutoScrobbleSettings) -> StoredAutoScrobbleSettings) {
             settings.value = transform(settings.value)

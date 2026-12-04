@@ -12,6 +12,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.AutoScrobbleTestDoubles.autoScrobbleOfferViewModelFactory
 import zone.thewired.droid.TestDoubles.account
 import zone.thewired.droid.TestDoubles.messagesViewModelFactory
 import zone.thewired.droid.TestDoubles.notificationsViewModelFactory
@@ -41,6 +42,7 @@ class WiredDroidAppTest {
     private val profileFactory = profileViewModelFactory()
     private val scrobbleFactory = scrobbleViewModelFactory()
     private val signInFactory = signInViewModelFactory()
+    private val offerFactory = autoScrobbleOfferViewModelFactory()
 
     /** The bottom bar's tab with this label; any same-named screen content comes before it. */
     private fun tab(name: String) = compose.onAllNodesWithText(name).onLast()
@@ -59,6 +61,7 @@ class WiredDroidAppTest {
                     sharedLink = sharedLink,
                     onSharedLinkOpen = onSharedLinkOpen,
                     scrobbleViewModelFactory = scrobbleFactory,
+                    autoScrobbleOfferViewModelFactory = offerFactory,
                     signInViewModelFactory = signInFactory,
                     timelineViewModelFactory = timelineFactory,
                     messagesViewModelFactory = messagesFactory,
