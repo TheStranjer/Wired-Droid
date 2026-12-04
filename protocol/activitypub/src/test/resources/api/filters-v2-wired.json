@@ -1,0 +1,23 @@
+[
+  {
+    "id": "0190a0a0-0000-7000-8000-000000000012",
+    "title": "spoilers",
+    "context": ["home", "public"],
+    "expires_at": null,
+    "filter_action": "blur",
+    "keywords": [
+      {"id": "0190a0a0-0000-7000-8000-000000000031", "keyword": "finale", "whole_word": true},
+      {"id": "0190a0a0-0000-7000-8000-000000000032", "keyword": "season 3", "whole_word": false}
+    ],
+    "statuses": []
+  },
+  {
+    "id": "0190a0a0-0000-7000-8000-000000000013",
+    "title": "politics",
+    "context": ["notifications", "thread"],
+    "expires_at": "2027-01-01T00:00:00.000Z",
+    "filter_action": "hide",
+    "keywords": [{"id": "0190a0a0-0000-7000-8000-000000000033", "keyword": "vote", "whole_word": true}],
+    "statuses": []
+  }
+]

@@ -46,4 +46,10 @@ public enum class Capability {
 
     /** Posting and listing what an account listened to. */
     Scrobbles,
+
+    /**
+     * Content filters that group several keywords under one title, warn or hide, and that the server applies
+     * itself.
+     */
+    FilterGroups,
 }

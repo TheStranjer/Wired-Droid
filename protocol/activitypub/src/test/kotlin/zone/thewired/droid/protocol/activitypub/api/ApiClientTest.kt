@@ -258,6 +258,19 @@ class ApiClientTest {
         }
 
     @Test
+    fun `puts a json body`() =
+        runTest {
+            val body = buildJsonObject { put("theme", "lain") }
+            val outcome = answering(body = """{"id":"9"}""").putJson<Item>(PATH, body)
+            assertEquals(Outcome.Success(Response(Item("9"), null, null)), outcome)
+            val request = requests.single()
+            assertEquals(HttpMethod.Put, request.method)
+            val sent = assertIs<TextContent>(request.body)
+            assertEquals("""{"theme":"lain"}""", sent.text)
+            assertEquals(ContentType.Application.Json, sent.contentType.withoutParameters())
+        }
+
+    @Test
     fun `delete maps any body to unit`() =
         runTest {
             val withBody = answering(body = "{}").delete<Unit>(PATH)

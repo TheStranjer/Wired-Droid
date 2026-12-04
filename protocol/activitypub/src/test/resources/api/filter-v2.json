@@ -1,0 +1,12 @@
+{
+  "id": "12",
+  "title": "spoilers",
+  "context": ["home", "public"],
+  "expires_at": null,
+  "filter_action": "warn",
+  "keywords": [
+    {"id": "31", "keyword": "finale", "whole_word": true},
+    {"id": "32", "keyword": "season 3", "whole_word": false}
+  ],
+  "statuses": []
+}
