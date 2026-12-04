@@ -359,6 +359,19 @@ class SearchViewModelTest {
         }
 
     @Test
+    fun `leaves out a deleted post`() =
+        runTest(dispatcher) {
+            val store =
+                PostStore(sessions = SessionProvider { session }, scope = backgroundScope, log = diagnostics.log)
+            val viewModel = newViewModel(store = store)
+            val states = showFound(viewModel)
+            store.markDeleted(key, post.id)
+            runCurrent()
+            assertEquals(emptyList(), states.latestPosts())
+            assertEquals(SearchUiState.Results(found.copy(posts = emptyList())), states.last())
+        }
+
+    @Test
     fun `reports a failed toggle and puts the post back`() =
         runTest(dispatcher) {
             session.interactions.setFavourite = { _, _ -> Outcome.Failure(SessionError.NotFound) }

@@ -82,9 +82,12 @@ public class ThreadViewModel
                 send = { eventChannel.trySend(it) },
             )
 
-        /** What the screen shows: loading, the thread with the local changes applied, or why it failed. */
+        /**
+         * What the screen shows: loading, the thread with the local changes applied and the deleted posts left
+         * out, or why it failed.
+         */
         public val state: StateFlow<ThreadUiState> =
-            combine(fetched, feed.overrides) { shown, _ -> overlayThread(shown) }
+            combine(fetched, feed.overrides, feed.deleted) { shown, _, deleted -> overlayThread(shown, deleted) }
                 .stateIn(viewModelScope, SharingStarted.Eagerly, ThreadUiState.Loading)
 
         /** What the screen should do once, such as opening a profile; each event arrives once. */
@@ -172,15 +175,22 @@ public class ThreadViewModel
             return ThreadUiState.Loaded(thread)
         }
 
-        /** [shown] with the local changes laid over every post of a loaded thread. */
-        private fun overlayThread(shown: ThreadUiState): ThreadUiState {
+        /**
+         * [shown] with the local changes laid over every post of a loaded thread and the [deleted] posts left out;
+         * a thread whose opened post was deleted shows as not found.
+         */
+        private fun overlayThread(
+            shown: ThreadUiState,
+            deleted: Set<String>,
+        ): ThreadUiState {
             if (shown !is ThreadUiState.Loaded) return shown
             val thread = shown.thread
+            if (thread.focus.id in deleted) return ThreadUiState.Failed(SessionError.NotFound)
             val changed =
                 thread.copy(
-                    ancestors = thread.ancestors.map(feed::overlay),
+                    ancestors = thread.ancestors.filterNot { it.id in deleted }.map(feed::overlay),
                     focus = feed.overlay(thread.focus),
-                    descendants = thread.descendants.map(feed::overlay),
+                    descendants = thread.descendants.filterNot { it.id in deleted }.map(feed::overlay),
                 )
             return shown.copy(thread = changed)
         }

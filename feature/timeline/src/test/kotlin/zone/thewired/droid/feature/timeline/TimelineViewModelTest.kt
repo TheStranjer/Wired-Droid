@@ -363,10 +363,30 @@ class TimelineViewModelTest {
     @Test
     fun `hides a deleted post`() =
         runTest(dispatcher) {
-            val viewModel = newViewModel()
+            val sessions = SessionProvider { session }
+            val store =
+                PostStore(
+                    sessions = sessions,
+                    scope = hubScope,
+                    log = diagnostics.log,
+                    streamEvents = { StreamHub(sessions = sessions, scope = hubScope).events(it) },
+                )
+            val viewModel = newViewModel(store = store)
             runCurrent()
             assertEquals(listOf(first, second), viewModel.posts.asSnapshot())
             stream.emit(StreamEvent.PostDeleted("1"))
+            runCurrent()
+            assertEquals(listOf(second), viewModel.posts.asSnapshot())
+        }
+
+    @Test
+    fun `hides a post deleted on another screen`() =
+        runTest(dispatcher) {
+            val store =
+                PostStore(sessions = SessionProvider { session }, scope = hubScope, log = diagnostics.log)
+            val viewModel = newViewModel(store = store)
+            assertEquals(listOf(first, second), viewModel.posts.asSnapshot())
+            store.markDeleted(key, "1")
             runCurrent()
             assertEquals(listOf(second), viewModel.posts.asSnapshot())
         }
