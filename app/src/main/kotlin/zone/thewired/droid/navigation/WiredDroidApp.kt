@@ -19,6 +19,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.navigation.entries.autoScrobbleSettingsEntry
 import zone.thewired.droid.navigation.entries.chatEntry
 import zone.thewired.droid.navigation.entries.composeEntry
 import zone.thewired.droid.navigation.entries.directMessagesEntry
@@ -44,12 +45,12 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * The app's navigation (decision 8): one Navigation 3 back stack inside the shell's chrome.
  * It starts at the active account's [Home], or at [SignIn] without one, and starts over
  * whenever the active account changes. While [ShellUiState.isLoading] it shows only the background.
- * [composeViewModelFactory], [settingsViewModelFactory], [signInViewModelFactory],
- * [timelineViewModelFactory], [searchViewModelFactory], [messagesViewModelFactory],
- * [chatViewModelFactory], [mediaViewModelFactory], [threadViewModelFactory],
- * [notificationsViewModelFactory], [profileViewModelFactory], [engagementViewModelFactory] and
- * [scrobbleViewModelFactory] build those screens' view models when they are not null; Hilt does
- * otherwise. The sign-in page opens through [browserLauncher].
+ * [composeViewModelFactory], [settingsViewModelFactory], [autoScrobbleSettingsViewModelFactory],
+ * [signInViewModelFactory], [timelineViewModelFactory], [searchViewModelFactory],
+ * [messagesViewModelFactory], [chatViewModelFactory], [mediaViewModelFactory],
+ * [threadViewModelFactory], [notificationsViewModelFactory], [profileViewModelFactory],
+ * [engagementViewModelFactory] and [scrobbleViewModelFactory] build those screens' view models when
+ * they are not null; Hilt does otherwise. The sign-in page opens through [browserLauncher].
  * [sharedLink] is a link another app shared, opened in the scrobble form once an account is active;
  * [onSharedLinkOpen] is told when it has been opened.
  */
@@ -65,6 +66,7 @@ fun WiredDroidApp(
     composeViewModelFactory: ViewModelProvider.Factory? = null,
     scrobbleViewModelFactory: ViewModelProvider.Factory? = null,
     settingsViewModelFactory: ViewModelProvider.Factory? = null,
+    autoScrobbleSettingsViewModelFactory: ViewModelProvider.Factory? = null,
     signInViewModelFactory: ViewModelProvider.Factory? = null,
     mediaViewModelFactory: ViewModelProvider.Factory? = null,
     timelineViewModelFactory: ViewModelProvider.Factory? = null,
@@ -92,6 +94,7 @@ fun WiredDroidApp(
                             composeViewModelFactory = composeViewModelFactory,
                             scrobbleViewModelFactory = scrobbleViewModelFactory,
                             settingsViewModelFactory = settingsViewModelFactory,
+                            autoScrobbleSettingsViewModelFactory = autoScrobbleSettingsViewModelFactory,
                             signInViewModelFactory = signInViewModelFactory,
                             mediaViewModelFactory = mediaViewModelFactory,
                             timelineViewModelFactory = timelineViewModelFactory,
@@ -162,6 +165,7 @@ private fun ShellNavigation(
                     composeEntry(navigator, dependencies.composeViewModelFactory)
                     scrobbleEntry(navigator, dependencies.scrobbleViewModelFactory)
                     settingsEntry(navigator, dependencies.settingsViewModelFactory)
+                    autoScrobbleSettingsEntry(dependencies.autoScrobbleSettingsViewModelFactory)
                     mediaEntry(navigator, dependencies.mediaViewModelFactory)
                 },
         )

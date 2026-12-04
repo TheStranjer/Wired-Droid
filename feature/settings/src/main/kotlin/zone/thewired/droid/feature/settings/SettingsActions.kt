@@ -12,4 +12,6 @@ public data class SettingsActions(
     val onSetPush: (Boolean) -> Unit,
     /** Shares the diagnostics. */
     val onShareLogs: () -> Unit,
+    /** Opens the auto-scrobble settings. */
+    val onOpenAutoScrobble: () -> Unit,
 )
