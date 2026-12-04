@@ -26,7 +26,10 @@ private val ISO_DURATION =
 
 /** What a web page's head says about it, read by [PageMetadata.parse]. */
 public data class PageMetadata(
-    /** The `content` of each `<meta>` tag by its `property` or `name`, lowercased; the first of a key wins. */
+    /**
+     * The `content` of each `<meta>` tag by its `property`, `name` or `itemprop` (in that order of preference),
+     * lowercased; the first of a key wins.
+     */
     val meta: Map<String, String>,
     /** The first `MusicRecording` in the page's JSON-LD, or null when there is none. */
     val recording: Recording?,
@@ -57,6 +60,19 @@ public data class PageMetadata(
     }
 }
 
+/**
+ * The length of what this page plays, in milliseconds, as the page states it, or null when it states none.
+ * Checked in order: the JSON-LD recording's `duration`; `music:duration` (seconds); `video:duration`, then
+ * `og:video:duration` (seconds); the microdata `duration` (ISO 8601). Zero, negative and unreadable values
+ * count as unstated.
+ */
+public fun PageMetadata.statedLengthMillis(): Long? =
+    recording?.lengthMillis?.takeIf { it > 0 }
+        ?: secondsAsMillis(meta["music:duration"])
+        ?: secondsAsMillis(meta["video:duration"])
+        ?: secondsAsMillis(meta["og:video:duration"])
+        ?: meta["duration"]?.let { parseIsoDuration(it.trim()) }?.takeIf { it > 0 }
+
 /** [text], an ISO 8601 duration such as `PT3M35S` or `P00H03M35S`, in milliseconds; null when unreadable. */
 public fun parseIsoDuration(text: String): Long? {
     val match = ISO_DURATION.matchEntire(text) ?: return null
@@ -72,12 +88,23 @@ public fun parseIsoDuration(text: String): Long? {
 private fun metaOf(html: String): Map<String, String> {
     val meta = mutableMapOf<String, String>()
     for (attributes in tagAttributes(html = html, tag = "meta")) {
-        val key = (attributes["property"] ?: attributes["name"])?.lowercase()
+        val key = (attributes["property"] ?: attributes["name"] ?: attributes["itemprop"])?.lowercase()
         val content = attributes["content"]
         if (key != null && content != null && key !in meta) meta[key] = content
     }
     return meta
 }
+
+/**
+ * [text], a number of seconds such as `214` or `214.5`, in milliseconds; null when absent, unreadable or not
+ * positive.
+ */
+private fun secondsAsMillis(text: String?): Long? =
+    text
+        ?.trim()
+        ?.toDoubleOrNull()
+        ?.takeIf { it > 0 }
+        ?.let { (it * MILLIS_PER_SECOND).roundToLong() }
 
 /** The `href` of the first alternate link of [html] that points at a JSON oEmbed answer, or null. */
 private fun oEmbedLinkOf(html: String): String? {
