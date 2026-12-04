@@ -15,6 +15,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlinx.serialization.Serializable
@@ -35,8 +36,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
@@ -57,6 +60,19 @@ class ApiClientTest {
                 override fun elapsedNow(): Duration = (millis - start).milliseconds
             }
     }
+
+    /** One answer of a server that is asked more than once. */
+    private data class Reply(
+        val status: HttpStatusCode = HttpStatusCode.OK,
+        val body: String = "",
+        val headers: Headers = headersOf(),
+    )
+
+    /** A clock that always tells the same time. */
+    private val fixedClock =
+        object : Clock {
+            override fun now(): Instant = Instant.parse("2026-12-04T12:34:00Z")
+        }
 
     private val requests = mutableListOf<HttpRequestData>()
     private val lines = mutableListOf<String>()
@@ -80,8 +96,24 @@ class ApiClientTest {
             token = TOKEN,
             log = sink,
             timeSource = time,
+            clock = fixedClock,
         )
     }
+
+    /** A client whose server gives [replies] in turn, one per request. */
+    private fun replying(vararg replies: Reply): ApiClient {
+        val queue = ArrayDeque(replies.toList())
+        return apiClient {
+            val reply = queue.removeFirst()
+            respond(content = reply.body, status = reply.status, headers = reply.headers)
+        }
+    }
+
+    private fun limited(retryAfter: String? = null): Reply =
+        Reply(
+            status = HttpStatusCode.TooManyRequests,
+            headers = retryAfter?.let { headersOf(HttpHeaders.RetryAfter, it) } ?: headersOf(),
+        )
 
     private fun answering(
         status: HttpStatusCode = HttpStatusCode.OK,
@@ -94,6 +126,18 @@ class ApiClientTest {
         body: String = "",
         headers: Headers = headersOf(),
     ): SessionError = assertIs<Outcome.Failure>(answering(status, body, headers).get<Item>(PATH)).error
+
+    /** Like [failureOf], through a post, which is never retried. */
+    private suspend fun postFailureOf(
+        status: HttpStatusCode,
+        body: String = "",
+        headers: Headers = headersOf(),
+    ): SessionError = assertIs<Outcome.Failure>(answering(status, body, headers).post<Item>(PATH)).error
+
+    private suspend fun rateLimitOf(
+        headers: Headers,
+        body: String = "",
+    ): SessionError = postFailureOf(HttpStatusCode.TooManyRequests, body = body, headers = headers)
 
     @Test
     fun `get decodes the body and sends the token and the accept header`() =
@@ -278,10 +322,94 @@ class ApiClientTest {
     fun `429 carries the retry-after seconds when they are a number`() =
         runTest {
             val seconds = headersOf(HttpHeaders.RetryAfter, "30")
-            assertEquals(SessionError.RateLimited(30), failureOf(HttpStatusCode.TooManyRequests, headers = seconds))
-            assertEquals(SessionError.RateLimited(null), failureOf(HttpStatusCode.TooManyRequests))
+            assertEquals(SessionError.RateLimited(30), rateLimitOf(seconds))
+            assertEquals(SessionError.RateLimited(null), rateLimitOf(headersOf()))
             val date = headersOf(HttpHeaders.RetryAfter, "Wed, 21 Oct 2026 07:28:00 GMT")
-            assertEquals(SessionError.RateLimited(null), failureOf(HttpStatusCode.TooManyRequests, headers = date))
+            assertEquals(SessionError.RateLimited(null), rateLimitOf(date))
+        }
+
+    @Test
+    fun `429 reads the wait from the rate limit reset when there is no retry-after`() =
+        runTest {
+            val waits =
+                listOf(
+                    "2026-12-04T12:35:00.123Z" to 61L,
+                    "20" to 20L,
+                    "1796387700" to 60L,
+                    "2026-12-04T12:00:00Z" to 0L,
+                    "soon" to null,
+                )
+            for ((reset, wait) in waits) {
+                val headers = headersOf("X-RateLimit-Reset", reset)
+                assertEquals(SessionError.RateLimited(wait), rateLimitOf(headers), reset)
+            }
+        }
+
+    @Test
+    fun `retry-after wins over the rate limit reset`() =
+        runTest {
+            val headers = headersOf(HttpHeaders.RetryAfter to listOf("5"), "X-RateLimit-Reset" to listOf("20"))
+            assertEquals(SessionError.RateLimited(5), rateLimitOf(headers))
+        }
+
+    @Test
+    fun `each server family's rate limit gives its wait`() =
+        runTest {
+            val families =
+                listOf(
+                    Triple(headersOf("X-RateLimit-Reset", "2026-12-04T12:35:00.123Z"), "", 61L),
+                    Triple(
+                        headersOf(HttpHeaders.RetryAfter to listOf("30"), "x-ratelimit-reset" to listOf("30")),
+                        "",
+                        30L,
+                    ),
+                    Triple(headersOf(), """{"error":"Throttled"}""", null),
+                )
+            for ((headers, body, wait) in families) {
+                assertEquals(SessionError.RateLimited(wait), rateLimitOf(headers, body = body))
+            }
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `a get waits out a short rate limit once`() =
+        runTest {
+            val client = replying(limited(retryAfter = "2"), Reply(body = """{"id":"1"}"""))
+            val outcome = client.get<Item>(PATH)
+            assertEquals(Outcome.Success(Response(Item("1"), null, null)), outcome)
+            assertEquals(2, requests.size)
+            assertEquals(2_000L, testScheduler.currentTime)
+            val retry = lines.indexOf("api: GET $PATH rate limited, retrying in 2s")
+            assertTrue(retry >= 0)
+            assertEquals(LogLevel.Debug, levels[retry])
+        }
+
+    @Test
+    fun `a get retries only once`() =
+        runTest {
+            val client = replying(limited(retryAfter = "2"), limited(retryAfter = "2"))
+            val outcome = client.get<Item>(PATH)
+            assertEquals(Outcome.Failure(SessionError.RateLimited(2)), outcome)
+            assertEquals(2, requests.size)
+        }
+
+    @Test
+    fun `a get does not wait out a long or unknown rate limit`() =
+        runTest {
+            val long = replying(limited(retryAfter = "31")).get<Item>(PATH)
+            assertEquals(Outcome.Failure(SessionError.RateLimited(31)), long)
+            assertEquals(1, requests.size)
+            val unknown = replying(limited()).get<Item>(PATH)
+            assertEquals(Outcome.Failure(SessionError.RateLimited(null)), unknown)
+            assertEquals(2, requests.size)
+        }
+
+    @Test
+    fun `a post never retries`() =
+        runTest {
+            val outcome = replying(limited(retryAfter = "2")).post<Item>(PATH)
+            assertEquals(Outcome.Failure(SessionError.RateLimited(2)), outcome)
+            assertEquals(1, requests.size)
         }
 
     @Test
