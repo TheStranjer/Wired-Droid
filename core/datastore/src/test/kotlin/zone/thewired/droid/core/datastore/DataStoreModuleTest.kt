@@ -47,4 +47,13 @@ class DataStoreModuleTest {
             store.setLastShown("a", "1")
             assertEquals("1", store.lastShown("a"))
         }
+
+    @Test
+    fun `provides an auto-scrobble repository that answers the defaults`() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val dataStore = DataStoreModule.autoScrobblePreferences(context)
+            val repository = DataStoreModule.autoScrobbleRepository(dataStore)
+            assertEquals(AutoScrobbleSettings(), repository.settings.first())
+        }
 }

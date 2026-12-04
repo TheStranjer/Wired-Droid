@@ -25,6 +25,9 @@ internal object DataStoreModule {
     /** The name of the file, inside the app's DataStore directory, that holds the push marks. */
     private const val PUSH_MARKS_FILE = "push_marks"
 
+    /** The name of the file, inside the app's DataStore directory, that holds the auto-scrobble settings. */
+    private const val AUTO_SCROBBLE_FILE = "auto_scrobble"
+
     /** The DataStore file that holds the encrypted tokens. */
     @Provides
     @Singleton
@@ -62,6 +65,22 @@ internal object DataStoreModule {
     fun pushMarkStore(
         @PushMarkPreferences dataStore: DataStore<Preferences>,
     ): PushMarkStore = DataStorePushMarkStore(dataStore)
+
+    /** The DataStore file that holds the auto-scrobble settings. */
+    @Provides
+    @Singleton
+    @AutoScrobblePreferences
+    fun autoScrobblePreferences(
+        @ApplicationContext context: Context,
+    ): DataStore<Preferences> =
+        PreferenceDataStoreFactory.create { context.preferencesDataStoreFile(AUTO_SCROBBLE_FILE) }
+
+    /** The repository the auto-scrobble settings are read and changed through. */
+    @Provides
+    @Singleton
+    fun autoScrobbleRepository(
+        @AutoScrobblePreferences dataStore: DataStore<Preferences>,
+    ): AutoScrobbleRepository = DataStoreAutoScrobbleRepository(dataStore)
 
     /** The cipher backed by the Android Keystore. */
     @Provides
