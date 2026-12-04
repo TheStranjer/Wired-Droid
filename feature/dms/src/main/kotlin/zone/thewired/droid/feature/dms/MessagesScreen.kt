@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -18,7 +19,9 @@ import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Chat
 import zone.thewired.droid.core.model.ConversationSummary
+import zone.thewired.droid.core.ui.post.RefreshBannerReveal
 import zone.thewired.droid.core.ui.post.pagedListFooter
+import zone.thewired.droid.core.ui.post.pagedListRefreshBanner
 import kotlin.time.Instant
 
 /** The space beside the header's content. */
@@ -42,22 +45,26 @@ internal fun MessagesScreen(
     modifier: Modifier = Modifier,
 ) {
     val isChats = state.section == MessagesSection.Chats
-    val refresh = if (isChats) chats.loadState.refresh else conversations.loadState.refresh
+    val shown: LazyPagingItems<*> = if (isChats) chats else conversations
+    val listState = rememberLazyListState()
+    RefreshBannerReveal(items = shown, listState = listState)
     PullToRefreshBox(
-        isRefreshing = refresh is LoadState.Loading,
-        onRefresh = { if (isChats) chats.refresh() else conversations.refresh() },
+        isRefreshing = shown.loadState.refresh is LoadState.Loading && shown.itemCount > 0,
+        onRefresh = { shown.refresh() },
         modifier = modifier.fillMaxSize().background(WiredTheme.colors.background),
     ) {
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
             if (state.hasChats) {
                 item(key = HEADER_KEY, contentType = HEADER_KEY) {
                     SectionSwitcher(section = state.section, onSelectSection = actions.onSelectSection)
                 }
             }
             if (isChats) {
+                pagedListRefreshBanner(chats)
                 chatItems(chats = chats, now = now, onOpenChat = actions.onOpenChat)
                 pagedListFooter(chats)
             } else {
+                pagedListRefreshBanner(conversations)
                 conversationItems(conversations = conversations, now = now, onOpenThread = actions.onOpenThread)
                 pagedListFooter(conversations)
             }

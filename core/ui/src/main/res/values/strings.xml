@@ -36,6 +36,7 @@
     <string name="list_retry">retry</string>
     <string name="list_error">couldn’t load: %1$s</string>
     <string name="list_empty">nothing here yet</string>
+    <string name="list_refresh_failed">couldn’t refresh: %1$s</string>
     <string name="error_network">network</string>
     <string name="error_unauthorized">unauthorized</string>
     <string name="error_forbidden">not allowed</string>

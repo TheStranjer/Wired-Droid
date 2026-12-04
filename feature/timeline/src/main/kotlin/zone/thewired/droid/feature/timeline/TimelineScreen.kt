@@ -57,7 +57,7 @@ internal fun TimelineScreen(
 ) {
     Box(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background)) {
         PullToRefreshBox(
-            isRefreshing = posts.loadState.refresh is LoadState.Loading,
+            isRefreshing = posts.loadState.refresh is LoadState.Loading && posts.itemCount > 0,
             onRefresh = actions.onRefresh,
             modifier = Modifier.fillMaxSize(),
         ) {

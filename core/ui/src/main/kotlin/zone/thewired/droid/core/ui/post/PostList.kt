@@ -25,7 +25,8 @@ private const val CLOSING_KEY = "wired:list:closing"
  * empty list either a message that nothing is there or the error with a retry button. [onAction]
  * gets the post an action was taken on. [now] is a parameter so the caller decides when ages tick;
  * [listState] lets the caller scroll the list. [contentPadding] is the space around the posts, e.g.
- * room for a floating button.
+ * room for a floating button. Above the posts, a banner says when the last refresh failed, with a
+ * retry button.
  */
 @Composable
 public fun PostList(
@@ -40,10 +41,12 @@ public fun PostList(
     listState: LazyListState = rememberLazyListState(),
     contentPadding: PaddingValues = PaddingValues(),
 ) {
+    RefreshBannerReveal(items = posts, listState = listState)
     LazyColumn(modifier = modifier.fillMaxSize(), state = listState, contentPadding = contentPadding) {
         if (header != null) {
             item(key = HEADER_KEY, contentType = HEADER_KEY) { header() }
         }
+        pagedListRefreshBanner(posts)
         items(count = posts.itemCount, key = posts.itemKey { it.timelineKey }) { index ->
             posts[index]?.let { post ->
                 PostCard(
