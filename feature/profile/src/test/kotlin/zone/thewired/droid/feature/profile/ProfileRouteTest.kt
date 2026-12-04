@@ -1,6 +1,7 @@
 package zone.thewired.droid.feature.profile
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertIsDisplayed
@@ -248,7 +249,7 @@ class ProfileRouteTest {
     }
 
     @Test
-    fun `marks the view model as shown so that showing it again loads the profile again`() {
+    fun `loads the profile again when the route leaves the screen and comes back`() {
         session.profiles.profile = { Outcome.Success(ProfileFixtures.profile()) }
         session.profiles.relationship = { Outcome.Success(ProfileFixtures.relationship(accountId = it)) }
         session.profiles.posts = { _, _ -> Outcome.Success(Page(listOf(ProfileFixtures.post("1")), null, null)) }
@@ -260,19 +261,25 @@ class ProfileRouteTest {
                 store = newStore(),
                 log = compose.log,
             )
+        val shown = mutableStateOf(true)
         compose.setContent {
             WiredTheme {
-                ProfileRoute(
-                    account = key.storageKey,
-                    accountId = "7",
-                    navigation = navigation,
-                    viewModelFactory = viewModelFactory { initializer { viewModel } },
-                )
+                if (shown.value) {
+                    ProfileRoute(
+                        account = key.storageKey,
+                        accountId = "7",
+                        navigation = navigation,
+                        viewModelFactory = viewModelFactory { initializer { viewModel } },
+                    )
+                }
             }
         }
         compose.waitUntilAtLeastOneExists(hasText("Present day", substring = true), timeoutMillis = WAIT_MILLIS)
         assertEquals(1, session.profiles.calls.count { it == "profile 7" })
-        compose.runOnIdle { viewModel.onShown() }
+        compose.runOnIdle { shown.value = false }
+        compose.runOnIdle { shown.value = true }
+        // The wait below only watches the fake, which never lets the screen see the new value.
+        compose.waitForIdle()
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { session.profiles.calls.count { it == "profile 7" } == 2 }
         compose.waitUntilAtLeastOneExists(hasText("Present day", substring = true), timeoutMillis = WAIT_MILLIS)
     }

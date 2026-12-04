@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.profile
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -35,9 +36,10 @@ public fun ProfileRoute(
     val header by viewModel.header.collectAsStateWithLifecycle()
     val posts = viewModel.posts.collectAsLazyPagingItems()
     val snackbar = remember { SnackbarHostState() }
+    val activity = LocalActivity.current
     DisposableEffect(viewModel) {
         viewModel.onShown()
-        onDispose { }
+        onDispose { viewModel.onHidden(isChangingConfigurations = activity?.isChangingConfigurations == true) }
     }
     PostEventEffect(events = viewModel.events, navigation = navigation.post, snackbar = snackbar)
     ProfileScreen(

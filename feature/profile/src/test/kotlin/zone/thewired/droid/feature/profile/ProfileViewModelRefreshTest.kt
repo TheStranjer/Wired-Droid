@@ -148,6 +148,76 @@ class ProfileViewModelRefreshTest {
         }
 
     @Test
+    fun `a newer reload wins over an older one`() =
+        runTest(dispatcher) {
+            val lines = mutableListOf<String>()
+            val olderAnswer = CompletableDeferred<Outcome<Profile>>()
+            session.profiles.profile = { olderAnswer.await() }
+            val viewModel = newViewModel(log = LogSink { _, _, message -> lines += message })
+            runCurrent()
+            val newerAnswer = CompletableDeferred<Outcome<Profile>>()
+            session.profiles.profile = { newerAnswer.await() }
+            viewModel.reload()
+            runCurrent()
+            val newer = ProfileFixtures.profile(author = ProfileFixtures.author(displayName = "new"))
+            newerAnswer.complete(Outcome.Success(newer))
+            runCurrent()
+            val older = ProfileFixtures.profile(author = ProfileFixtures.author(displayName = "old"))
+            olderAnswer.complete(Outcome.Success(older))
+            runCurrent()
+            assertEquals(loaded().copy(profile = newer), viewModel.header.value)
+            assertTrue("older profile fetch cancelled" in lines)
+        }
+
+    @Test
+    fun `keeps a follow result that arrives while the profile reloads`() =
+        runTest(dispatcher) {
+            val lines = mutableListOf<String>()
+            val followAnswer = CompletableDeferred<Outcome<Relationship>>()
+            session.profiles.setFollowing = { _, _ -> followAnswer.await() }
+            val viewModel = newViewModel(log = LogSink { _, _, message -> lines += message })
+            runCurrent()
+            viewModel.toggleFollow()
+            runCurrent()
+            val profileAnswer = CompletableDeferred<Outcome<Profile>>()
+            session.profiles.profile = { profileAnswer.await() }
+            viewModel.reload()
+            runCurrent()
+            val following = ProfileFixtures.relationship(isFollowing = true)
+            followAnswer.complete(Outcome.Success(following))
+            runCurrent()
+            profileAnswer.complete(Outcome.Success(profile))
+            runCurrent()
+            assertEquals(loaded(relationship = following), viewModel.header.value)
+            assertTrue("follow result kept until the profile loads" in lines)
+        }
+
+    @Test
+    fun `a failed follow during a reload keeps the server's relationship`() =
+        runTest(dispatcher) {
+            val followAnswer = CompletableDeferred<Outcome<Relationship>>()
+            session.profiles.setFollowing = { _, _ -> followAnswer.await() }
+            val viewModel = newViewModel()
+            val events = mutableListOf<PostNavigationEvent>()
+            backgroundScope.launch { viewModel.events.collect { events += it } }
+            runCurrent()
+            viewModel.toggleFollow()
+            runCurrent()
+            val profileAnswer = CompletableDeferred<Outcome<Profile>>()
+            session.profiles.profile = { profileAnswer.await() }
+            val fromServer = ProfileFixtures.relationship(isFollowedBy = true)
+            session.profiles.relationship = { Outcome.Success(fromServer) }
+            viewModel.reload()
+            runCurrent()
+            followAnswer.complete(Outcome.Failure(SessionError.NotFound))
+            runCurrent()
+            profileAnswer.complete(Outcome.Success(profile))
+            runCurrent()
+            assertEquals(loaded(relationship = fromServer), viewModel.header.value)
+            assertEquals(listOf<PostNavigationEvent>(PostNavigationEvent.ShowError(SessionError.NotFound)), events)
+        }
+
+    @Test
     fun `refreshing a failed profile loads it again`() =
         runTest(dispatcher) {
             session.profiles.profile = { Outcome.Failure(SessionError.NotFound) }
