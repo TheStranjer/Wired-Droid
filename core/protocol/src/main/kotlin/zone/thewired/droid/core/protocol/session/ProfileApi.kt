@@ -6,9 +6,9 @@ import zone.thewired.droid.core.model.Profile
 import zone.thewired.droid.core.model.Relationship
 
 /**
- * Reading accounts, and following, muting and blocking them.
+ * Reading accounts, and following, muting, blocking and reporting them.
  */
-public interface ProfileApi {
+public interface ProfileApi : ReportApi {
     /** The profile of the account [accountId]. */
     public suspend fun profile(accountId: String): Outcome<Profile>
 

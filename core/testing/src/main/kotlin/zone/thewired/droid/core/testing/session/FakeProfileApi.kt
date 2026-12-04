@@ -47,6 +47,9 @@ public class FakeProfileApi : ProfileApi {
     /** The answer to [setBlocking]. */
     public var setBlocking: suspend (String, Boolean) -> Outcome<Relationship> = { _, _ -> UNSUPPORTED }
 
+    /** The answer to [report]. */
+    public var report: suspend (String, List<String>, String, Boolean) -> Outcome<Unit> = { _, _, _, _ -> UNSUPPORTED }
+
     /** The answer to [editableProfile]. */
     public var editableProfile: suspend () -> Outcome<EditableProfile> = { UNSUPPORTED }
 
@@ -121,5 +124,16 @@ public class FakeProfileApi : ProfileApi {
     ): Outcome<Relationship> {
         calls += "setBlocking $accountId $block"
         return setBlocking.invoke(accountId, block)
+    }
+
+    override suspend fun report(
+        accountId: String,
+        postIds: List<String>,
+        comment: String,
+        isForwarded: Boolean,
+    ): Outcome<Unit> {
+        // The comment is the reader's text, so it stays out of the record.
+        calls += "report $accountId ${postIds.joinToString(separator = ",")} $isForwarded"
+        return report.invoke(accountId, postIds, comment, isForwarded)
     }
 }

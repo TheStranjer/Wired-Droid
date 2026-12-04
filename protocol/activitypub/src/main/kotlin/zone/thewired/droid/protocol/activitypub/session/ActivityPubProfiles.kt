@@ -5,6 +5,7 @@ import io.ktor.http.content.PartData
 import io.ktor.http.encodeURLPathPart
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Post
@@ -47,7 +48,10 @@ private const val UPDATE_PATH = "/api/v1/accounts/update_credentials"
 /** The status an unreadable update answer is reported with; updates answer 200. */
 private const val UPDATE_STATUS = 200
 
-/** Profiles, following, muting and blocking through the Mastodon client API. */
+/** The path that files a report with the server's moderators. */
+private const val REPORTS_PATH = "/api/v1/reports"
+
+/** Profiles, following, muting, blocking and reporting through the Mastodon client API. */
 internal class ActivityPubProfiles(
     /** The client every call goes through. */
     private val api: ApiClient,
@@ -125,27 +129,42 @@ internal class ActivityPubProfiles(
     override suspend fun setFollowing(
         accountId: String,
         follow: Boolean,
-    ): Outcome<Relationship> = relate(accountId = accountId, action = if (follow) "follow" else "unfollow")
+    ): Outcome<Relationship> = api.relate(accountId = accountId, action = if (follow) "follow" else "unfollow")
 
     override suspend fun setMuting(
         accountId: String,
         mute: Boolean,
-    ): Outcome<Relationship> = relate(accountId = accountId, action = if (mute) "mute" else "unmute")
+    ): Outcome<Relationship> = api.relate(accountId = accountId, action = if (mute) "mute" else "unmute")
 
     override suspend fun setBlocking(
         accountId: String,
         block: Boolean,
-    ): Outcome<Relationship> = relate(accountId = accountId, action = if (block) "block" else "unblock")
+    ): Outcome<Relationship> = api.relate(accountId = accountId, action = if (block) "block" else "unblock")
 
-    /** Posts the relationship [action] (`follow`, `mute`, `unblock`, ...) to the account [accountId]. */
-    private suspend fun relate(
+    override suspend fun report(
         accountId: String,
-        action: String,
-    ): Outcome<Relationship> =
-        api
-            .post<RelationshipEntity>(path = "$ACCOUNTS_PATH/${accountId.encodeURLPathPart()}/$action")
-            .map { it.body.toRelationship() }
+        postIds: List<String>,
+        comment: String,
+        isForwarded: Boolean,
+    ): Outcome<Unit> {
+        val form =
+            mapOf(
+                "account_id" to listOf(accountId),
+                "status_ids[]" to postIds,
+                "comment" to listOf(comment),
+                "forward" to listOf(isForwarded.toString()),
+            )
+        return api.post<JsonObject>(path = REPORTS_PATH, form = form).map { }
+    }
 }
+
+/** Posts the relationship [action] (`follow`, `mute`, `unblock`, ...) to the account [accountId]. */
+private suspend fun ApiClient.relate(
+    accountId: String,
+    action: String,
+): Outcome<Relationship> =
+    post<RelationshipEntity>(path = "$ACCOUNTS_PATH/${accountId.encodeURLPathPart()}/$action")
+        .map { it.body.toRelationship() }
 
 /** One page of the account list at [path] (an account's followers or following), starting at [cursor]. */
 private suspend fun ApiClient.accountList(
