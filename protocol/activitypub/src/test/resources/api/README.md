@@ -30,3 +30,5 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `reactions-pleroma.json`: a status's reaction list: `🔥` (count 2, mine) with two accounts and a custom `blobcat` with a `url` and one account.
 - `scrobble.json`: the `POST /api/v1/pleroma/scrobble` answer, recorded from FedLab's Pleroma with the account trimmed: a listen with every field set and both link spellings.
 - `scrobbles.json`: an account's scrobble list, recorded from FedLab's Pleroma with the accounts trimmed: the listen above, then one edited by hand to test the null and camel-case paths (null `artist`, `album`, `length` and `external_link`, only `externalLink` set).
+- `scheduled-status-mastodon.json`: the answer to a post sent with `scheduled_at`, as Mastodon's `ScheduledStatus`: `id`, `scheduled_at`, `params` in Mastodon's shape (`text`, null `media_ids` and `poll`) and no media.
+- `scheduled-status-pleroma.json`: the same schedule with `params` in the Pleroma shape (`status`, a null `in_reply_to_id`).

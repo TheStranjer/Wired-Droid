@@ -23,6 +23,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 class FakeAccountSessionTest {
     private val unsupported = Outcome.Failure(SessionError.Unsupported(capability = null))
@@ -83,6 +84,10 @@ class FakeAccountSessionTest {
             assertEquals(unsupported, session.publishing.delete("7"))
             assertEquals(unsupported, session.publishing.upload(upload))
             assertEquals(unsupported, session.publishing.vote("p1", listOf(0, 1)))
+            assertEquals(
+                unsupported,
+                session.publishing.schedule(PostDraft("hi", Visibility.Public), Instant.fromEpochSeconds(0)),
+            )
 
             assertEquals(listOf("notifications null"), session.notifications.calls)
             assertEquals(listOf("search cats", "resolveAccount https://x.example/@a"), session.search.calls)
@@ -93,6 +98,7 @@ class FakeAccountSessionTest {
                     "delete 7",
                     "upload a.png",
                     "vote p1 [0, 1]",
+                    "schedule hi at 1970-01-01T00:00:00Z",
                 ),
                 session.publishing.calls,
             )
