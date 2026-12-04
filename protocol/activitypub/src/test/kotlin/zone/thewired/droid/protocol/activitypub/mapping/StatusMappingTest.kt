@@ -24,6 +24,7 @@ import zone.thewired.droid.protocol.activitypub.api.entity.StatusEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.TagEntity
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -260,6 +261,16 @@ class StatusMappingTest {
                 boost = null,
             )
         assertEquals(expected, fixture("status-minimal").toPost(host))
+    }
+
+    @Test
+    fun `a pinned status maps as pinned`() {
+        assertTrue(fixture("status-pinned").toPost(host).isPinned)
+    }
+
+    @Test
+    fun `a status without the flag is not pinned`() {
+        assertFalse(fixture("status-plain").toPost(host).isPinned)
     }
 
     @Test
