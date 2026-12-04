@@ -13,6 +13,7 @@ private fun SessionError.labelRes(): Int =
     when (this) {
         is SessionError.Network -> R.string.error_network
         SessionError.Unauthorized -> R.string.error_unauthorized
+        SessionError.Forbidden -> R.string.error_forbidden
         SessionError.NotFound -> R.string.error_not_found
         is SessionError.Unsupported -> R.string.error_unsupported
         is SessionError.Server -> R.string.error_server

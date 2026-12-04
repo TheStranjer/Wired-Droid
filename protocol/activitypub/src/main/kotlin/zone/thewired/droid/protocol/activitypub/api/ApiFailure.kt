@@ -23,8 +23,12 @@ internal fun unreadableAnswer(status: Int): SessionError =
 /** The failure the non-2xx answer [response] stands for; reads the body only when the status has no meaning. */
 internal suspend fun failureOf(response: HttpResponse): SessionError =
     when (val status = response.status) {
-        HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden -> {
+        HttpStatusCode.Unauthorized -> {
             SessionError.Unauthorized
+        }
+
+        HttpStatusCode.Forbidden -> {
+            SessionError.Forbidden
         }
 
         HttpStatusCode.NotFound -> {

@@ -324,10 +324,10 @@ class OAuthSignInFlowTest {
         }
 
     @Test
-    fun `a forbidden account read is unauthorized`() =
+    fun `a forbidden account read is forbidden`() =
         runTest {
             val replies = happy() + (VERIFY to Reply(body = "no", status = HttpStatusCode.Forbidden))
-            assertFailure(SessionError.Unauthorized, finishWith("$redirect?code=c&state=state-1", replies))
+            assertFailure(SessionError.Forbidden, finishWith("$redirect?code=c&state=state-1", replies))
         }
 
     @Test

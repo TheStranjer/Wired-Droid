@@ -160,12 +160,12 @@ class ActivityPubDirectMessagesTest {
         }
 
     @Test
-    fun `a recipient who does not accept chats is unauthorized`() =
+    fun `a recipient who does not accept chats is forbidden`() =
         runTest {
             val answers =
                 mapOf("/api/v1/pleroma/chats/9001/messages" to MockAnswer("", status = HttpStatusCode.Forbidden))
             val (_, dm) = messages(answers)
-            assertEquals(Outcome.Failure(SessionError.Unauthorized), dm.sendChatMessage("9001", "hello"))
+            assertEquals(Outcome.Failure(SessionError.Forbidden), dm.sendChatMessage("9001", "hello"))
         }
 
     @Test

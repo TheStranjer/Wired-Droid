@@ -38,6 +38,7 @@
     <string name="list_empty">nothing here yet</string>
     <string name="error_network">network</string>
     <string name="error_unauthorized">unauthorized</string>
+    <string name="error_forbidden">not allowed</string>
     <string name="error_not_found">not found</string>
     <string name="error_unsupported">unsupported</string>
     <string name="error_server">server</string>

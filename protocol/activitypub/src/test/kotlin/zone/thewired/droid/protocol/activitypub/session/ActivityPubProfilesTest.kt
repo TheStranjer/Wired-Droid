@@ -293,7 +293,7 @@ class ActivityPubProfilesTest {
         runTest {
             val failing = MockAnswer(body = "", status = HttpStatusCode.Forbidden)
             val (_, profiles) = profiles("$accountPath/follow" to failing)
-            assertEquals(Outcome.Failure(SessionError.Unauthorized), profiles.setFollowing(accountId, follow = true))
+            assertEquals(Outcome.Failure(SessionError.Forbidden), profiles.setFollowing(accountId, follow = true))
         }
 
     private suspend fun bodyText(request: HttpRequestData): String =

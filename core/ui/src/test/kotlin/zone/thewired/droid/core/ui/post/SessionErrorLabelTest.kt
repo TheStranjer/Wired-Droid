@@ -27,6 +27,7 @@ class SessionErrorLabelTest {
             listOf(
                 SessionError.Network(detail = "down") to "network",
                 SessionError.Unauthorized to "unauthorized",
+                SessionError.Forbidden to "not allowed",
                 SessionError.NotFound to "not found",
                 SessionError.Unsupported(capability = null) to "unsupported",
                 SessionError.Server(status = 500, message = "") to "server",

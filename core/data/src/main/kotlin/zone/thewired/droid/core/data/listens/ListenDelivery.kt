@@ -110,7 +110,13 @@ public class ListenDelivery(
     private fun SessionError.isWorthRetrying(): Boolean =
         when (this) {
             is SessionError.Network, is SessionError.RateLimited -> true
+
             is SessionError.Server -> status >= FIRST_SERVER_FAULT
-            is SessionError.Unauthorized, is SessionError.NotFound, is SessionError.Unsupported -> false
+
+            is SessionError.Unauthorized,
+            is SessionError.Forbidden,
+            is SessionError.NotFound,
+            is SessionError.Unsupported,
+            -> false
         }
 }

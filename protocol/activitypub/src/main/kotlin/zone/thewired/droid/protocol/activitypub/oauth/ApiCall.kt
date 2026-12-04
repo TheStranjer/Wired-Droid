@@ -35,8 +35,12 @@ internal suspend fun callApi(request: suspend () -> HttpResponse): Outcome<Strin
                 Outcome.Success(text)
             }
 
-            status == HttpStatusCode.Unauthorized || status == HttpStatusCode.Forbidden -> {
+            status == HttpStatusCode.Unauthorized -> {
                 Outcome.Failure(SessionError.Unauthorized)
+            }
+
+            status == HttpStatusCode.Forbidden -> {
+                Outcome.Failure(SessionError.Forbidden)
             }
 
             else -> {
