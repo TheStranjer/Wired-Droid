@@ -20,6 +20,7 @@ import zone.thewired.droid.protocol.activitypub.api.ApiJson
 import zone.thewired.droid.protocol.activitypub.api.entity.AccountEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.StatusEntity
 import zone.thewired.droid.protocol.activitypub.mapping.SAMPLE_HOST
+import zone.thewired.droid.protocol.activitypub.mapping.toAuthor
 import zone.thewired.droid.protocol.activitypub.mapping.toPost
 import zone.thewired.droid.protocol.activitypub.mapping.toProfile
 import zone.thewired.droid.protocol.activitypub.session.MockServer.MockAnswer
@@ -236,6 +237,64 @@ class ActivityPubProfilesTest {
             val failing = MockAnswer(body = "", status = HttpStatusCode.Unauthorized)
             val (_, profiles) = profiles("$accountPath/statuses" to failing)
             assertEquals(Outcome.Failure(SessionError.Unauthorized), profiles.posts(accountId, cursor = null))
+        }
+
+    @Test
+    fun `followers reads a page of accounts with the link header`() =
+        runTest {
+            val body = Fixtures.read("api/favourited-by.json")
+            val link = """<https://example.social$accountPath/followers?max_id=900>; rel="next""""
+            val (mock, profiles) = profiles("$accountPath/followers" to MockAnswer(body = body, link = link))
+            val expected = ApiJson.decodeFromString<List<AccountEntity>>(body).map { it.toAuthor(SAMPLE_HOST) }
+            assertEquals(
+                Outcome.Success(Page(items = expected, next = Cursor("max_id=900"), previous = null)),
+                profiles.followers(accountId, Cursor("max_id=50")),
+            )
+            assertEquals("$accountPath/followers", mock.path())
+            val parameters = mock.parameters()
+            assertEquals("40", parameters["limit"])
+            assertEquals("50", parameters["max_id"])
+        }
+
+    @Test
+    fun `following reads a page of accounts from its own path`() =
+        runTest {
+            val body = Fixtures.read("api/favourited-by.json")
+            val link = """<https://example.social$accountPath/following?max_id=900>; rel="next""""
+            val (mock, profiles) = profiles("$accountPath/following" to MockAnswer(body = body, link = link))
+            val expected = ApiJson.decodeFromString<List<AccountEntity>>(body).map { it.toAuthor(SAMPLE_HOST) }
+            assertEquals(
+                Outcome.Success(Page(items = expected, next = Cursor("max_id=900"), previous = null)),
+                profiles.following(accountId, Cursor("max_id=50")),
+            )
+            assertEquals("$accountPath/following", mock.path())
+            val parameters = mock.parameters()
+            assertEquals("40", parameters["limit"])
+            assertEquals("50", parameters["max_id"])
+        }
+
+    @Test
+    fun `an empty list answers an empty last page`() =
+        runTest {
+            val (mock, profiles) = profiles("$accountPath/followers" to MockAnswer(body = "[]"))
+            assertEquals(Outcome.Success(Page(emptyList(), null, null)), profiles.followers(accountId, cursor = null))
+            assertEquals(setOf("limit"), mock.parameters().names())
+        }
+
+    @Test
+    fun `followers passes a failure through`() =
+        runTest {
+            val failing = MockAnswer(body = "", status = HttpStatusCode.Forbidden)
+            val (_, profiles) = profiles("$accountPath/followers" to failing)
+            assertEquals(Outcome.Failure(SessionError.Unauthorized), profiles.followers(accountId, cursor = null))
+        }
+
+    @Test
+    fun `following passes a failure through`() =
+        runTest {
+            val failing = MockAnswer(body = "", status = HttpStatusCode.NotFound)
+            val (_, profiles) = profiles("$accountPath/following" to failing)
+            assertEquals(Outcome.Failure(SessionError.NotFound), profiles.following(accountId, cursor = null))
         }
 
     @Test

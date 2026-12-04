@@ -6,6 +6,7 @@ import io.ktor.http.encodeURLPathPart
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonElement
 import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Profile
 import zone.thewired.droid.core.model.Relationship
@@ -26,12 +27,16 @@ import zone.thewired.droid.protocol.activitypub.api.entity.RelationshipEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.StatusEntity
 import zone.thewired.droid.protocol.activitypub.api.unreadableAnswer
 import zone.thewired.droid.protocol.activitypub.api.withCursor
+import zone.thewired.droid.protocol.activitypub.mapping.toAuthor
 import zone.thewired.droid.protocol.activitypub.mapping.toPost
 import zone.thewired.droid.protocol.activitypub.mapping.toProfile
 import zone.thewired.droid.protocol.activitypub.mapping.toRelationship
 
 /** How many posts a page of an account's posts asks for. */
 private const val PAGE_SIZE = "20"
+
+/** How many accounts a page of followers or follows asks for. */
+private const val ACCOUNT_PAGE_SIZE = "40"
 
 /** The start of every path that concerns one account. */
 private const val ACCOUNTS_PATH = "/api/v1/accounts"
@@ -76,6 +81,27 @@ internal class ActivityPubProfiles(
         val path = "$ACCOUNTS_PATH/${accountId.encodeURLPathPart()}/statuses"
         val query = mapOf("limit" to PAGE_SIZE).withCursor(cursor)
         return api.get<List<StatusEntity>>(path = path, query = query).map { it.toPage(localHost) }
+    }
+
+    override suspend fun followers(
+        accountId: String,
+        cursor: Cursor?,
+    ): Outcome<Page<Author>> = accountList(accountId = accountId, segment = "followers", cursor = cursor)
+
+    override suspend fun following(
+        accountId: String,
+        cursor: Cursor?,
+    ): Outcome<Page<Author>> = accountList(accountId = accountId, segment = "following", cursor = cursor)
+
+    /** One page of the account list at [segment] (`followers` or `following`) of the account [accountId]. */
+    private suspend fun accountList(
+        accountId: String,
+        segment: String,
+        cursor: Cursor?,
+    ): Outcome<Page<Author>> {
+        val path = "$ACCOUNTS_PATH/${accountId.encodeURLPathPart()}/$segment"
+        val query = mapOf("limit" to ACCOUNT_PAGE_SIZE).withCursor(cursor)
+        return api.get<List<AccountEntity>>(path = path, query = query).map { it.toAuthorPage(localHost) }
     }
 
     override suspend fun relationship(accountId: String): Outcome<Relationship> =
@@ -142,3 +168,7 @@ private fun JsonElement.toUpdatedProfile(localHost: String): Outcome<Profile> =
 /** This answer as a page of posts, with the paging cursors the server sent. */
 private fun Response<List<StatusEntity>>.toPage(localHost: String): Page<Post> =
     Page(items = body.map { it.toPost(localHost) }, next = next, previous = previous)
+
+/** This answer as a page of accounts, with the paging cursors the server sent. */
+private fun Response<List<AccountEntity>>.toAuthorPage(localHost: String): Page<Author> =
+    Page(items = body.map { it.toAuthor(localHost) }, next = next, previous = previous)
