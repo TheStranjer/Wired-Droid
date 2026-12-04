@@ -21,7 +21,8 @@ private const val LOG_TAG = "PostFeed"
  * (favourite, boost, bookmark, reaction, vote) go through [store] for [account], so every screen of the account
  * sees them; links are resolved through the account's search; everything else becomes a [PostNavigationEvent]
  * handed to [send]. A failed change is handed to [send] as [PostNavigationEvent.ShowError]. Without an
- * [account] (a key that did not parse) every change shows the reader as signed out.
+ * [account] (a key that did not parse) every change shows the reader as signed out. While [scope] lives, the
+ * feed follows the account's deletions.
  */
 public class PostFeed(
     /** The account the posts are read as, or null when its key did not parse. */
@@ -39,6 +40,15 @@ public class PostFeed(
 ) {
     /** The posts the account changed locally, by id; empty without an account. */
     public val overrides: Flow<Map<String, Post>> = account?.let { store.overrides(it) } ?: flowOf(emptyMap())
+
+    /** The ids of the account's deleted posts, to drop from the list; empty without an account. */
+    public val deleted: Flow<Set<String>> = account?.let { store.deleted(it) } ?: flowOf(emptySet())
+
+    init {
+        if (account != null) {
+            scope.launch { store.followDeletions(account) }
+        }
+    }
 
     /** [post] with the account's local change laid over it. */
     public fun overlay(post: Post): Post = account?.let { store.apply(account = it, post = post) } ?: post

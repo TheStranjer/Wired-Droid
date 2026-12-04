@@ -1,7 +1,9 @@
 package zone.thewired.droid.core.ui.post
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -14,6 +16,7 @@ import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
@@ -183,5 +186,40 @@ class PostFeedTest {
             tap(feed, PostAction.ToggleFavourite)
             feed.reconcile(listOf(post.copy(favouritesCount = 42)))
             assertEquals(42, feed.overlay(post).favouritesCount)
+        }
+
+    @Test
+    fun `shows the account's deletions`() =
+        runTest {
+            val store =
+                PostStore(
+                    sessions = SessionProvider { session },
+                    scope = backgroundScope,
+                    log = diagnostics.log,
+                    streamEvents = { flowOf(StreamEvent.PostDeleted("1")) },
+                )
+            val feed = newFeed(store = store)
+            runCurrent()
+            assertEquals(setOf("1"), feed.deleted.first())
+        }
+
+    @Test
+    fun `follows no deletions without an account`() =
+        runTest {
+            val asked = mutableListOf<AccountKey>()
+            val store =
+                PostStore(
+                    sessions = SessionProvider { session },
+                    scope = backgroundScope,
+                    log = diagnostics.log,
+                    streamEvents = { followed ->
+                        asked += followed
+                        emptyFlow()
+                    },
+                )
+            val feed = newFeed(store = store, account = null)
+            runCurrent()
+            assertEquals(emptySet<String>(), feed.deleted.first())
+            assertEquals(emptyList<AccountKey>(), asked)
         }
 }
