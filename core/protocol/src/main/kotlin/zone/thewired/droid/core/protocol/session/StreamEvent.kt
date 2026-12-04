@@ -40,4 +40,7 @@ public sealed interface StreamEvent {
         /** The chat as it is now. */
         val chat: Chat,
     ) : StreamEvent
+
+    /** The connection dropped and is open again; updates sent while it was down were missed. */
+    public data object Reconnected : StreamEvent
 }

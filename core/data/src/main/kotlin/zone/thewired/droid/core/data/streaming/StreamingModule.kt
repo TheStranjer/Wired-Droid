@@ -6,6 +6,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.data.sync.ApplicationScope
 import javax.inject.Singleton
 
@@ -19,5 +20,6 @@ internal object StreamingModule {
     fun streamHub(
         sessions: SessionProvider,
         @ApplicationScope scope: CoroutineScope,
-    ): StreamHub = StreamHub(sessions = sessions, scope = scope)
+        signals: RefreshSignals,
+    ): StreamHub = StreamHub(sessions = sessions, scope = scope, signals = signals)
 }
