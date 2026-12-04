@@ -44,6 +44,7 @@ public fun NotificationsRoute(
     val newCount by viewModel.newCount.collectAsStateWithLifecycle()
     val filter by viewModel.filter.collectAsStateWithLifecycle()
     val filters by viewModel.filters.collectAsStateWithLifecycle()
+    val followAnswers by viewModel.followAnswers.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
     PostEventEffect(events = viewModel.events, navigation = navigation, snackbar = snackbar)
@@ -77,6 +78,8 @@ public fun NotificationsRoute(
             filters = FilterChoices(filters),
             filter = filter,
             onSelectFilter = viewModel::selectFilter,
+            followAnswers = FollowAnswers(followAnswers),
+            onAnswerFollowRequest = viewModel::answerFollowRequest,
         )
         SnackbarHost(hostState = snackbar, modifier = Modifier.align(Alignment.BottomStart))
     }
