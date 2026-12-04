@@ -9,6 +9,7 @@ android {
 
 dependencies {
     api(projects.core.model)
+    api(projects.core.nowplaying)
 
     implementation(libs.androidx.datastore.preferences)
     api(libs.kotlinx.coroutines.core)
