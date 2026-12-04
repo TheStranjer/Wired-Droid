@@ -49,15 +49,12 @@ import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.navigation.Chat
 import zone.thewired.droid.navigation.Compose
-import zone.thewired.droid.navigation.DirectMessages
 import zone.thewired.droid.navigation.EditProfile
-import zone.thewired.droid.navigation.Home
 import zone.thewired.droid.navigation.Media
 import zone.thewired.droid.navigation.Navigator
-import zone.thewired.droid.navigation.Notifications
-import zone.thewired.droid.navigation.Profile
-import zone.thewired.droid.navigation.Search
 import zone.thewired.droid.navigation.SignIn
+import zone.thewired.droid.navigation.Tab
+import zone.thewired.droid.navigation.tabRoot
 
 /** The size of the active account's avatar in the top bar. */
 private val TOP_BAR_AVATAR = 24.dp
@@ -71,14 +68,14 @@ private val TARGET_HEIGHT = 48.dp
 /** The largest unread count a badge spells out; above it the badge says there are more. */
 private const val MAX_SHOWN = 99
 
-/** One button of the bottom bar: its label and the destination it opens. */
+/** One button of the bottom bar: its label and the tab it shows. */
 private data class ShellTab(
     /** The button's label. */
     @StringRes val label: Int,
     /** The icon drawn for the tab. */
     val glyph: Glyph,
-    /** Where the button leads; the tab is current when this is the screen shown. */
-    val target: NavKey,
+    /** The tab the button shows. */
+    val tab: Tab,
     /** How many unread items the tab has; 0 hides the badge. */
     val badge: Int = 0,
 )
@@ -182,23 +179,18 @@ private fun ShellBottomBar(
     unread: Int,
     modifier: Modifier = Modifier,
 ) {
-    val storageKey = account.key.storageKey
     val tabs =
         listOf(
-            ShellTab(label = R.string.tab_home, glyph = Glyph.Home, target = Home(storageKey)),
+            ShellTab(label = R.string.tab_home, glyph = Glyph.Home, tab = Tab.Home),
             ShellTab(
                 label = R.string.tab_notifications,
                 glyph = Glyph.Notifications,
-                target = Notifications(storageKey),
+                tab = Tab.Notifications,
                 badge = unread,
             ),
-            ShellTab(label = R.string.tab_search, glyph = Glyph.Search, target = Search(storageKey)),
-            ShellTab(label = R.string.tab_messages, glyph = Glyph.Messages, target = DirectMessages(storageKey)),
-            ShellTab(
-                label = R.string.tab_me,
-                glyph = Glyph.Account,
-                target = Profile(account = storageKey, accountId = account.key.userId),
-            ),
+            ShellTab(label = R.string.tab_search, glyph = Glyph.Search, tab = Tab.Search),
+            ShellTab(label = R.string.tab_messages, glyph = Glyph.Messages, tab = Tab.Messages),
+            ShellTab(label = R.string.tab_me, glyph = Glyph.Account, tab = Tab.Me),
         )
     Column(
         modifier =
@@ -214,8 +206,8 @@ private fun ShellBottomBar(
             tabs.forEach { tab ->
                 TabButton(
                     tab = tab,
-                    isCurrent = currentKey == tab.target,
-                    onClick = { navigator.switchTab(tab.target) },
+                    isCurrent = currentKey == tabRoot(tab.tab, account.key),
+                    onClick = { navigator.switchTab(tab.tab) },
                     modifier = Modifier.weight(1f),
                 )
             }

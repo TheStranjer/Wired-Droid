@@ -1,6 +1,8 @@
 package zone.thewired.droid.navigation
 
 import android.app.Application
+import androidx.activity.OnBackPressedDispatcherOwner
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onAllNodesWithText
@@ -43,6 +45,7 @@ class WiredDroidAppTest {
     private val scrobbleFactory = scrobbleViewModelFactory()
     private val signInFactory = signInViewModelFactory()
     private val offerFactory = autoScrobbleOfferViewModelFactory()
+    private var backOwner: OnBackPressedDispatcherOwner? = null
 
     /** The bottom bar's tab with this label; any same-named screen content comes before it. */
     private fun tab(name: String) = compose.onAllNodesWithText(name).onLast()
@@ -53,6 +56,7 @@ class WiredDroidAppTest {
         onSharedLinkOpen: () -> Unit = {},
     ) {
         compose.setContent {
+            backOwner = LocalOnBackPressedDispatcherOwner.current
             WiredTheme(state.themeName) {
                 WiredDroidApp(
                     state = state,
@@ -94,6 +98,16 @@ class WiredDroidAppTest {
             compose.onNodeWithText(title).assertIsDisplayed()
             tab(tab).assertIsSelected()
         }
+    }
+
+    @Test
+    fun `going back from a tab's first screen shows home`() {
+        show()
+        tab("search").performClick()
+        compose.onNodeWithText("accounts, #tags, posts…").assertIsDisplayed()
+        compose.runOnIdle { checkNotNull(backOwner).onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithText("Hello timeline").assertIsDisplayed()
+        tab("home").assertIsSelected()
     }
 
     @Test
