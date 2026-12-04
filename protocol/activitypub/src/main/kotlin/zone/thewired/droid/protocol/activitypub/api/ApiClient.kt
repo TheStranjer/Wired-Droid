@@ -56,6 +56,8 @@ internal class ApiClient(
     /** Where this client, and the areas built on it, write their breadcrumbs. */
     val log: LogSink,
     private val timeSource: TimeSource = TimeSource.Monotonic,
+    /** Called once for every answer that refuses the token (HTTP 401). */
+    private val onUnauthorized: () -> Unit = {},
 ) {
     /** Reads [path] with the query parameters [query] and decodes the answer as a [T]. */
     suspend inline fun <reified T : Any> get(
@@ -142,6 +144,7 @@ internal class ApiClient(
     ): Outcome<Response<T>> {
         val started = timeSource.markNow()
         val (status, outcome) = exchange(method = method, path = path, decode = decode, configure = configure)
+        if (outcome is Outcome.Failure && outcome.error == SessionError.Unauthorized) onUnauthorized()
         val millis = started.elapsedNow().inWholeMilliseconds
         log.log(
             level = LogLevel.Info,

@@ -63,7 +63,10 @@ class ApiClientTest {
     private val levels = mutableListOf<LogLevel>()
     private val time = SteppedTimeSource()
 
-    private fun apiClient(handler: MockRequestHandler): ApiClient {
+    private fun apiClient(
+        onUnauthorized: () -> Unit = {},
+        handler: MockRequestHandler,
+    ): ApiClient {
         val engine =
             MockEngine { request ->
                 requests += request
@@ -80,6 +83,7 @@ class ApiClientTest {
             token = TOKEN,
             log = sink,
             timeSource = time,
+            onUnauthorized = onUnauthorized,
         )
     }
 
@@ -87,7 +91,8 @@ class ApiClientTest {
         status: HttpStatusCode = HttpStatusCode.OK,
         body: String = "",
         headers: Headers = headersOf(),
-    ): ApiClient = apiClient { respond(content = body, status = status, headers = headers) }
+        onUnauthorized: () -> Unit = {},
+    ): ApiClient = apiClient(onUnauthorized) { respond(content = body, status = status, headers = headers) }
 
     private suspend fun failureOf(
         status: HttpStatusCode,
@@ -266,6 +271,30 @@ class ApiClientTest {
         runTest {
             assertEquals(SessionError.Unauthorized, failureOf(HttpStatusCode.Unauthorized))
             assertEquals(SessionError.Forbidden, failureOf(HttpStatusCode.Forbidden))
+        }
+
+    @Test
+    fun `a 401 answer is reported once`() =
+        runTest {
+            var reports = 0
+            val client = answering(status = HttpStatusCode.Unauthorized, onUnauthorized = { reports++ })
+            assertEquals(Outcome.Failure(SessionError.Unauthorized), client.get<Item>(PATH))
+            assertEquals(1, reports)
+        }
+
+    @Test
+    fun `other failures are not reported`() =
+        runTest {
+            var reports = 0
+            val count: () -> Unit = { reports++ }
+            val statuses =
+                listOf(HttpStatusCode.Forbidden, HttpStatusCode.NotFound, HttpStatusCode.InternalServerError)
+            for (status in statuses) {
+                assertIs<Outcome.Failure>(answering(status = status, onUnauthorized = count).get<Item>(PATH))
+            }
+            val unreachable = apiClient(onUnauthorized = count) { throw IOException("connection refused") }
+            assertIs<Outcome.Failure>(unreachable.get<Item>(PATH))
+            assertEquals(0, reports)
         }
 
     @Test
