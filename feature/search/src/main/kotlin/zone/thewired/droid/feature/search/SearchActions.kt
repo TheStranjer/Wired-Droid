@@ -13,4 +13,6 @@ internal data class SearchActions(
     val onAction: (Post, PostAction) -> Unit,
     /** Runs the current query again after a failure. */
     val onRetry: () -> Unit,
+    /** Runs the query again while the results stay. */
+    val onRefresh: () -> Unit,
 )

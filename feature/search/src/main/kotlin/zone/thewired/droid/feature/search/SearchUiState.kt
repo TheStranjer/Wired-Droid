@@ -15,6 +15,10 @@ public sealed interface SearchUiState {
     public data class Results(
         /** What the server found. */
         val results: SearchResults,
+        /** Whether the same query is being run again while these results stay on screen. */
+        val isRefreshing: Boolean = false,
+        /** Why the last refresh failed, or null when it did not; the results shown are the older ones. */
+        val refreshError: SessionError? = null,
     ) : SearchUiState
 
     /** The search failed. */

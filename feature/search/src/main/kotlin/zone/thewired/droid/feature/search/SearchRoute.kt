@@ -47,6 +47,7 @@ public fun SearchRoute(
                     onOpenHashtag = navigation.onOpenHashtag,
                     onAction = viewModel::onPostAction,
                     onRetry = viewModel::onRetry,
+                    onRefresh = viewModel::refresh,
                 ),
             modifier = Modifier.fillMaxSize(),
         )

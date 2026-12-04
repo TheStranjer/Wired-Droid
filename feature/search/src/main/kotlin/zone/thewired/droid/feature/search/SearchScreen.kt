@@ -1,20 +1,27 @@
 package zone.thewired.droid.feature.search
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import zone.thewired.droid.core.designsystem.component.ErrorBanner
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.ui.post.ListFailure
+import zone.thewired.droid.core.ui.post.label
 import kotlin.time.Instant
+import zone.thewired.droid.core.ui.R as UiR
 
 /** The space around the progress bar. */
 private val PROGRESS_PADDING = 16.dp
@@ -28,11 +35,16 @@ private const val FIELD_KEY = "wired:search:field"
 /** The key of the row that shows what the search is doing or what went wrong. */
 private const val STATUS_KEY = "wired:search:status"
 
+/** The key of the banner that says the last refresh failed. */
+private const val REFRESH_KEY = "wired:search:refresh"
+
 /**
  * The search screen: a field for the query and, below it in the same scrolling list, what [state] says
  * to show: a hint of what to try while idle, a progress bar while searching, the found accounts, hashtags and posts,
  * or why the search failed with a retry button. [now] is a parameter so the caller decides when ages tick.
+ * Pulled down with results showing, it runs the query again; a failed refresh shows a banner above the results.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SearchScreen(
     query: TextFieldState,
@@ -41,9 +53,26 @@ internal fun SearchScreen(
     actions: SearchActions,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(modifier = modifier.background(WiredTheme.colors.background)) {
-        item(key = FIELD_KEY) { SearchField(query = query) }
-        if (state is SearchUiState.Idle) {
+    PullToRefreshBox(
+        isRefreshing = (state as? SearchUiState.Results)?.isRefreshing == true,
+        onRefresh = actions.onRefresh,
+        modifier = modifier,
+    ) {
+        LazyColumn(modifier = Modifier.fillMaxSize().background(WiredTheme.colors.background)) {
+            item(key = FIELD_KEY) { SearchField(query = query) }
+            searchStateItems(state = state, now = now, actions = actions)
+        }
+    }
+}
+
+/** Adds the rows below the field that show what [state] says. */
+private fun LazyListScope.searchStateItems(
+    state: SearchUiState,
+    now: Instant,
+    actions: SearchActions,
+) {
+    when (state) {
+        SearchUiState.Idle -> {
             item(key = STATUS_KEY) {
                 Text(
                     text = stringResource(R.string.search_idle_hint),
@@ -53,7 +82,8 @@ internal fun SearchScreen(
                 )
             }
         }
-        if (state == SearchUiState.Searching) {
+
+        SearchUiState.Searching -> {
             item(key = STATUS_KEY) {
                 LinearProgressIndicator(
                     modifier = Modifier.fillMaxWidth().padding(PROGRESS_PADDING),
@@ -62,10 +92,20 @@ internal fun SearchScreen(
                 )
             }
         }
-        if (state is SearchUiState.Failed) {
+
+        is SearchUiState.Failed -> {
             item(key = STATUS_KEY) { ListFailure(error = state.error, onRetry = actions.onRetry) }
         }
-        if (state is SearchUiState.Results) {
+
+        is SearchUiState.Results -> {
+            state.refreshError?.let { error ->
+                item(key = REFRESH_KEY) {
+                    ErrorBanner(
+                        message = stringResource(UiR.string.list_refresh_failed, error.label()),
+                        onRetry = actions.onRefresh,
+                    )
+                }
+            }
             searchResultItems(results = state.results, now = now, actions = actions)
         }
     }

@@ -24,6 +24,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
 import androidx.paging.PagingData
@@ -58,6 +60,7 @@ class ChatScreenTest {
     private val links = mutableListOf<RichLink>()
     private val attachments = mutableListOf<MediaAttachment>()
     private var participantOpens = 0
+    private var refreshes = 0
 
     private val actions =
         ChatActions(
@@ -66,6 +69,7 @@ class ChatScreenTest {
             onLinkClick = { links += it },
             onOpenAttachment = { attachments += it },
             onOpenParticipant = { participantOpens++ },
+            onRefresh = { refreshes++ },
         )
 
     private val newest = DmsFixtures.message(id = "m3", authorId = DmsFixtures.OWN_ID, content = "<p>Mine, newest</p>")
@@ -279,6 +283,14 @@ class ChatScreenTest {
         show(shown = emptyList(), refresh = LoadState.Loading)
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).assertIsDisplayed()
         compose.onNodeWithText("nothing here yet").assertDoesNotExist()
+    }
+
+    @Test
+    fun `pulling down asks for a refresh`() {
+        show(shown = listOf(newest))
+        compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeDown() }
+        compose.waitForIdle()
+        assertEquals(1, refreshes)
     }
 
     @Test

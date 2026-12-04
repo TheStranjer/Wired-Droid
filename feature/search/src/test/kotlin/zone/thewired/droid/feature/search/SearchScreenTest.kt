@@ -5,6 +5,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -12,6 +13,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -44,6 +47,7 @@ class SearchScreenTest {
     private val hashtags = mutableListOf<String>()
     private val performed = mutableListOf<Pair<String, PostAction>>()
     private var retries = 0
+    private var refreshes = 0
 
     private val actions =
         SearchActions(
@@ -51,6 +55,7 @@ class SearchScreenTest {
             onOpenHashtag = { hashtags += it },
             onAction = { post: Post, action -> performed += post.id to action },
             onRetry = { retries++ },
+            onRefresh = { refreshes++ },
         )
 
     private fun show(
@@ -177,6 +182,25 @@ class SearchScreenTest {
         compose.onNodeWithText("no results").assertIsDisplayed()
         compose.onNodeWithText("> accounts").assertDoesNotExist()
         compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `shows a failed refresh above the results`() {
+        val state = SearchUiState.Results(SearchFixtures.results(), refreshError = SessionError.Network("down"))
+        show(state, query = "lain")
+        compose.onNodeWithText("couldn’t refresh: network").assertIsDisplayed()
+        compose.onNodeWithText("Lain 1").assertIsDisplayed()
+        compose.onNodeWithContentDescription("retry").performClick()
+        assertEquals(1, refreshes)
+    }
+
+    @Test
+    fun `pulling down asks for a refresh`() {
+        show(SearchUiState.Results(SearchFixtures.results()), query = "lain")
+        // From the middle, so the drag does not start on the query field.
+        compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeDown(startY = centerY) }
+        compose.waitForIdle()
+        assertEquals(1, refreshes)
     }
 
     @Test
