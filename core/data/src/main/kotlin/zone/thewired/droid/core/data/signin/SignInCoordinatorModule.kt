@@ -5,6 +5,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import zone.thewired.droid.core.data.AccountRepository
+import zone.thewired.droid.core.datastore.TokenStore
 import zone.thewired.droid.core.protocol.ProtocolRegistry
 import javax.inject.Singleton
 
@@ -20,11 +21,13 @@ public object SignInCoordinatorModule {
         accounts: AccountRepository,
         pending: PendingSignInStore,
         @RedirectUri redirectUri: String,
+        tokens: TokenStore,
     ): SignInCoordinator =
         SignInCoordinator(
             registry = registry,
             accounts = accounts,
             pending = pending,
             redirectUri = redirectUri,
+            credentials = ClientCredentialsSink { account, value -> tokens.saveClientCredentials(account, value) },
         )
 }

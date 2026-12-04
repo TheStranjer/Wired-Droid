@@ -63,6 +63,7 @@ class DataModuleTest {
                     accounts = MemoryAccountRepository(),
                     pending = store,
                     redirectUri = "app://oauth",
+                    tokens = RecordingTokenStore(),
                 )
             assertEquals(CompleteResult.NothingPending, coordinator.complete("app://oauth?code=c"))
             store.save(SignInDoubles.pending)

@@ -16,6 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class EncryptedTokenStoreTest {
     @get:Rule
@@ -75,7 +76,43 @@ class EncryptedTokenStoreTest {
         }
 
     @Test
-    fun `only token keys are written`() =
+    fun `saves, loads and deletes client credentials`() =
+        runTest {
+            val store = EncryptedTokenStore(openDataStore(), ReversingCipher())
+            store.save(alice, "token-a")
+            store.saveClientCredentials(alice, "creds-a")
+            assertEquals("creds-a", store.loadClientCredentials(alice))
+            store.delete(alice)
+            assertNull(store.load(alice))
+            assertNull(store.loadClientCredentials(alice))
+        }
+
+    @Test
+    fun `credentials load as null when none were saved`() =
+        runTest {
+            assertNull(EncryptedTokenStore(openDataStore(), ReversingCipher()).loadClientCredentials(alice))
+        }
+
+    @Test
+    fun `credentials that cannot be decrypted load as null`() =
+        runTest {
+            val dataStore = openDataStore()
+            EncryptedTokenStore(dataStore, ReversingCipher()).saveClientCredentials(alice, "creds-a")
+            assertNull(EncryptedTokenStore(dataStore, RejectingCipher()).loadClientCredentials(alice))
+        }
+
+    @Test
+    fun `credentials are bound to their own key`() =
+        runTest {
+            val dataStore = openDataStore()
+            EncryptedTokenStore(dataStore, ReversingCipher()).saveClientCredentials(alice, "creds-a")
+            val key = "client:" + alice.storageKey
+            val raw = dataStore.data.first()[stringPreferencesKey(key)]
+            assertTrue(raw.orEmpty().startsWith("$key|"))
+        }
+
+    @Test
+    fun `a token alone writes only its key`() =
         runTest {
             val dataStore = openDataStore()
             EncryptedTokenStore(dataStore, ReversingCipher()).save(alice, "token-a")
