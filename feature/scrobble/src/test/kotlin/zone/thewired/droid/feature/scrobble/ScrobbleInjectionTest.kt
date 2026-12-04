@@ -66,9 +66,9 @@ class ScrobbleInjectionTest {
     }
 
     @Test
-    fun `the injected chain tries YouTube for its links only`() {
+    fun `the injected chain tries every web link`() {
         runBlocking {
-            assertEquals<LookupResult>(LookupResult.NotHandled, lookups.lookup("https://example.com/"))
+            assertIs<LookupResult.Failed>(lookups.lookup("https://example.com/"))
             assertIs<LookupResult.Failed>(lookups.lookup("https://youtu.be/dQw4w9WgXcQ"))
         }
     }
