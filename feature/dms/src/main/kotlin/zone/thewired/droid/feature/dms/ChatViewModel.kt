@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.paging.sessionPager
+import zone.thewired.droid.core.data.sessionFor
 import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
@@ -77,8 +78,7 @@ public class ChatViewModel
         }
 
         /** The session of the account, or null when it is gone. */
-        private val sessionLookup: Deferred<AccountSession?> =
-            viewModelScope.async { AccountKey.parse(account)?.let { sessions.session(it) } }
+        private val sessionLookup: Deferred<AccountSession?> = viewModelScope.async { sessions.sessionFor(account) }
 
         /** Counts the times the messages must be loaded again; each change starts a new load. */
         private val refreshTrigger = MutableStateFlow(0)
