@@ -121,6 +121,21 @@ class MessagesScreenTest {
     }
 
     @Test
+    fun `starts with its header`() {
+        show()
+        compose.onNodeWithText("> messages").assertIsDisplayed()
+        assertTrue(top("> messages") < top("Group talk"))
+    }
+
+    @Test
+    fun `starts with its header above the chats switcher`() {
+        show(section = MessagesSection.Chats, hasChats = true)
+        compose.onNodeWithText("> messages").assertIsDisplayed()
+        val switcher = compose.onNodeWithContentDescription("chats").fetchSemanticsNode()
+        assertTrue(top("> messages") < switcher.boundsInRoot.top)
+    }
+
+    @Test
     fun `shows the conversations with names, excerpts and the unread marker`() {
         show()
         compose.onNodeWithText("Lain, Eiri").assertIsDisplayed()

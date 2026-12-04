@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import zone.thewired.droid.core.designsystem.component.BracketButton
+import zone.thewired.droid.core.designsystem.component.ScreenHeader
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Chat
 import zone.thewired.droid.core.model.ConversationSummary
@@ -30,9 +31,13 @@ private val HEADER_PADDING = 12.dp
 /** The key of the header row. */
 private const val HEADER_KEY = "wired:dms:header"
 
+/** The key and content type of the screen's header item. */
+private const val SCREEN_HEADER_KEY = "wired:dms:screen-header"
+
 /**
- * The private messages: a header that switches between conversations and chats where the server has
- * both, then the shown list, pulled down to refresh. [now] is a parameter so the caller decides when ages tick.
+ * The private messages: the screen's header, a row that switches between conversations and chats where the
+ * server has both, then the shown list, all scrolling together and pulled down to refresh. [now] is a
+ * parameter so the caller decides when ages tick.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,6 +59,9 @@ internal fun MessagesScreen(
         modifier = modifier.fillMaxSize().background(WiredTheme.colors.background),
     ) {
         LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
+            item(key = SCREEN_HEADER_KEY, contentType = SCREEN_HEADER_KEY) {
+                ScreenHeader(title = stringResource(R.string.dms_header))
+            }
             if (state.hasChats) {
                 item(key = HEADER_KEY, contentType = HEADER_KEY) {
                     SectionSwitcher(section = state.section, onSelectSection = actions.onSelectSection)

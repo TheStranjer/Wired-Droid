@@ -84,6 +84,12 @@ class SearchScreenTest {
     }
 
     @Test
+    fun `starts with its header`() {
+        show(SearchUiState.Idle)
+        compose.onNodeWithText("> search").assertIsDisplayed()
+    }
+
+    @Test
     fun `shows the field and a hint of what to try while idle`() {
         show(SearchUiState.Idle)
         compose.onNodeWithText("accounts, #tags, posts…").assertIsDisplayed()
