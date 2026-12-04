@@ -51,6 +51,15 @@ class ProtocolModuleTest {
     }
 
     @Test
+    fun `gives the shared client timeouts for a slow link`() {
+        val client = ProtocolModule.okHttpClient()
+        assertEquals(15_000, client.connectTimeoutMillis)
+        assertEquals(60_000, client.readTimeoutMillis)
+        assertEquals(120_000, client.writeTimeoutMillis)
+        assertEquals(0, client.callTimeoutMillis)
+    }
+
+    @Test
     fun `builds the engine with the dev dns on the first request`() =
         runTest {
             val http = ProtocolModule.httpClient(ProtocolModule.okHttpClient())
