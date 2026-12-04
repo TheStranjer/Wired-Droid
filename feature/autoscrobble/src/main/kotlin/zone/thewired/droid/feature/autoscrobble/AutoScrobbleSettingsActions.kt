@@ -1,6 +1,7 @@
 package zone.thewired.droid.feature.autoscrobble
 
 import zone.thewired.droid.core.model.Visibility
+import zone.thewired.droid.core.nowplaying.PlayerMode
 
 /** What the auto-scrobble settings screen reports back: each thing the reader can change or ask for. */
 internal data class AutoScrobbleSettingsActions(
@@ -14,4 +15,10 @@ internal data class AutoScrobbleSettingsActions(
     val onSetBypassed: (Boolean) -> Unit,
     /** Sets who sees listens. */
     val onSelectVisibility: (Visibility) -> Unit,
+    /** Sets the mode of the app with a package name. */
+    val onSetPlayerMode: (String, PlayerMode) -> Unit,
+    /** Sets whether the account with a storage key takes listens. */
+    val onSetAccountOn: (String, Boolean) -> Unit,
+    /** Sets whether an account (storage key) takes listens from an app (package name). */
+    val onSetAccountPlayer: (String, String, Boolean) -> Unit,
 )

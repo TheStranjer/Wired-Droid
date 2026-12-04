@@ -27,9 +27,9 @@ private val OFFERED_VISIBILITIES =
     listOf(Visibility.Public, Visibility.Unlisted, Visibility.FollowersOnly, Visibility.Direct)
 
 /**
- * The auto-scrobble settings: the on/off switch, notification access and how to grant it, what happens when two
- * apps play and who sees listens. It only shows [state] and reports to [actions]; [AutoScrobbleSettingsRoute]
- * connects it to the view model.
+ * The auto-scrobble settings: the on/off switch, which apps each account takes listens from while on,
+ * notification access and how to grant it, each app's mode, what happens when two apps play and who sees listens.
+ * It only shows [state] and reports to [actions]; [AutoScrobbleSettingsRoute] connects it to the view model.
  */
 @Composable
 internal fun AutoScrobbleSettingsScreen(
@@ -53,7 +53,11 @@ internal fun AutoScrobbleSettingsScreen(
             isChecked = state.isEnabled,
             onCheckedChange = actions.onSetEnabled,
         )
+        if (state.isEnabled) {
+            AccountsSection(state = state, actions = actions)
+        }
         AccessSection(hasAccess = state.hasAccess, actions = actions)
+        PlayersSection(state = state, actions = actions)
         PromptHeader(title = stringResource(R.string.autoscrobble_priority_header))
         SettingSwitch(
             label = stringResource(R.string.autoscrobble_priority_switch),
@@ -105,7 +109,7 @@ private fun VisibilitySection(
 
 /** A paragraph of [text] in the body face. */
 @Composable
-private fun BodyText(
+internal fun BodyText(
     text: String,
     modifier: Modifier = Modifier,
 ) {

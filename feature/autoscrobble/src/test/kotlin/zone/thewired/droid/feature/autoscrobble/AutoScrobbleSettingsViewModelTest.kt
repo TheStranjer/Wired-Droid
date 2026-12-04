@@ -10,9 +10,11 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Rule
+import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.datastore.AutoScrobbleOptIn
 import zone.thewired.droid.core.datastore.AutoScrobbleSettings
 import zone.thewired.droid.core.model.Visibility
+import zone.thewired.droid.core.nowplaying.PlayerMode
 import zone.thewired.droid.core.testing.FailureDiagnostics
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -33,6 +35,14 @@ class AutoScrobbleSettingsViewModelTest {
     private val accounts = AutoScrobbleTestDoubles.FakeAccountRepository(listOf(first))
     private var isAccessGranted = false
 
+    /** The names the apps go by; an app not here goes by its package name. */
+    private val names =
+        mapOf(
+            "com.spotify.music" to "Spotify",
+            "org.schabi.newpipe" to "NewPipe",
+            "org.telegram.messenger" to "Telegram",
+        )
+
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(dispatcher)
@@ -43,6 +53,12 @@ class AutoScrobbleSettingsViewModelTest {
         Dispatchers.resetMain()
     }
 
+    /** The row of [account], shown as [handle], while it takes no listens. */
+    private fun offRow(
+        account: StoredAccount,
+        handle: String,
+    ): AccountRow = AccountRow(key = account.key.storageKey, handle = handle, isOn = false, players = emptySet())
+
     /** A view model whose state is collected, as the screen would. */
     private fun TestScope.subscribed(): AutoScrobbleSettingsViewModel {
         val viewModel =
@@ -51,6 +67,7 @@ class AutoScrobbleSettingsViewModelTest {
                 accounts = accounts,
                 access = { isAccessGranted },
                 log = diagnostics.log,
+                labels = { names[it] ?: it },
             )
         backgroundScope.launch { viewModel.state.collect {} }
         runCurrent()
@@ -74,6 +91,7 @@ class AutoScrobbleSettingsViewModelTest {
                     hasAccess = true,
                     isPriorityBypassed = true,
                     visibility = Visibility.Unlisted,
+                    accounts = listOf(offRow(first, "@user1@example.social")),
                 )
             assertEquals(expected, subscribed().state.value)
         }
@@ -151,5 +169,130 @@ class AutoScrobbleSettingsViewModelTest {
 
             val expected = AutoScrobbleSettings(isPriorityBypassed = true, visibility = Visibility.Direct)
             assertEquals(expected, repository.settings.value)
+        }
+
+    @Test
+    fun `lists seen players by name, without ignored ones`() =
+        runTest(dispatcher) {
+            repository.settings.value =
+                AutoScrobbleSettings(
+                    seenPlayers = setOf("org.telegram.messenger", "com.spotify.music", "org.schabi.newpipe"),
+                )
+
+            val expected =
+                listOf(
+                    PlayerRow("org.schabi.newpipe", "NewPipe", PlayerMode.Ask),
+                    PlayerRow("com.spotify.music", "Spotify", PlayerMode.Always),
+                )
+            assertEquals(expected, subscribed().state.value.players)
+        }
+
+    @Test
+    fun `lists accounts with their lists`() =
+        runTest(dispatcher) {
+            accounts.accounts.value = listOf(first, second)
+            val players = setOf("com.spotify.music")
+            repository.settings.value =
+                AutoScrobbleSettings(accountPlayers = mapOf(first.key.storageKey to players))
+
+            val expected =
+                listOf(
+                    offRow(first, "@user1@example.social").copy(isOn = true, players = players),
+                    offRow(second, "@user2@example.social"),
+                )
+            assertEquals(expected, subscribed().state.value.accounts)
+        }
+
+    @Test
+    fun `turning an app on adds it to accounts that are on`() =
+        runTest(dispatcher) {
+            val lists =
+                mapOf(
+                    first.key.storageKey to setOf("com.spotify.music"),
+                    second.key.storageKey to emptySet(),
+                )
+            repository.settings.value = AutoScrobbleSettings(accountPlayers = lists)
+            val viewModel = subscribed()
+
+            viewModel.setPlayerMode("de.danoeh.antennapod", PlayerMode.Ask)
+            runCurrent()
+
+            val added = lists.mapValues { (_, players) -> players + "de.danoeh.antennapod" }
+            assertEquals(added, repository.settings.value.accountPlayers)
+            assertEquals(mapOf("de.danoeh.antennapod" to PlayerMode.Ask), repository.settings.value.playerModes)
+            assertTrue(diagnostics.log.entries.any { it.message == "mode de.danoeh.antennapod=Ask" })
+
+            viewModel.setPlayerMode("com.spotify.music", PlayerMode.Ask)
+            runCurrent()
+
+            assertEquals(added, repository.settings.value.accountPlayers)
+        }
+
+    @Test
+    fun `turning an app off keeps the lists`() =
+        runTest(dispatcher) {
+            val lists = mapOf(first.key.storageKey to setOf("com.spotify.music"))
+            repository.settings.value = AutoScrobbleSettings(accountPlayers = lists)
+
+            subscribed().setPlayerMode("com.spotify.music", PlayerMode.Never)
+            runCurrent()
+
+            assertEquals(lists, repository.settings.value.accountPlayers)
+            assertEquals(mapOf("com.spotify.music" to PlayerMode.Never), repository.settings.value.playerModes)
+        }
+
+    @Test
+    fun `turning an account on gives it the defaults and opts in`() =
+        runTest(dispatcher) {
+            subscribed().setAccountOn(first.key.storageKey, isOn = true)
+            runCurrent()
+
+            val expected = mapOf(first.key.storageKey to AutoScrobbleSettings().defaultPlayers())
+            assertEquals(expected, repository.settings.value.accountPlayers)
+            assertEquals(AutoScrobbleOptIn.On, repository.settings.value.optIn)
+            assertTrue(diagnostics.log.entries.any { it.message == "account on=true" })
+        }
+
+    @Test
+    fun `turning an account off removes its list`() =
+        runTest(dispatcher) {
+            val kept = second.key.storageKey to setOf("com.spotify.music")
+            repository.settings.value =
+                AutoScrobbleSettings(accountPlayers = mapOf(first.key.storageKey to emptySet(), kept))
+
+            subscribed().setAccountOn(first.key.storageKey, isOn = false)
+            runCurrent()
+
+            assertEquals(mapOf(kept), repository.settings.value.accountPlayers)
+        }
+
+    @Test
+    fun `allows and disallows a player for an account`() =
+        runTest(dispatcher) {
+            val key = first.key.storageKey
+            repository.settings.value = AutoScrobbleSettings(accountPlayers = mapOf(key to emptySet()))
+            val viewModel = subscribed()
+
+            viewModel.setAccountPlayer(key, "com.spotify.music", isAllowed = true)
+            runCurrent()
+
+            assertEquals(mapOf(key to setOf("com.spotify.music")), repository.settings.value.accountPlayers)
+
+            viewModel.setAccountPlayer(key, "com.spotify.music", isAllowed = false)
+            runCurrent()
+
+            assertEquals(mapOf(key to emptySet<String>()), repository.settings.value.accountPlayers)
+            assertTrue(
+                diagnostics.log.entries.any { it.message == "account player com.spotify.music allowed=false" },
+            )
+        }
+
+    @Test
+    fun `leaves an account that is off alone`() =
+        runTest(dispatcher) {
+            subscribed().setAccountPlayer(first.key.storageKey, "com.spotify.music", isAllowed = true)
+            runCurrent()
+
+            assertEquals(AutoScrobbleSettings(), repository.settings.value)
         }
 }

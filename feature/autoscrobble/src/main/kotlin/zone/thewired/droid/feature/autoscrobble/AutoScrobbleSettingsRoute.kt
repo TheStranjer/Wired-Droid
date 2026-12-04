@@ -46,6 +46,9 @@ public fun AutoScrobbleSettingsRoute(
                 onOpenAppInfo = { context.startActivity(appInfoIntent(context.packageName)) },
                 onSetBypassed = viewModel::setPriorityBypassed,
                 onSelectVisibility = viewModel::setVisibility,
+                onSetPlayerMode = viewModel::setPlayerMode,
+                onSetAccountOn = viewModel::setAccountOn,
+                onSetAccountPlayer = viewModel::setAccountPlayer,
             )
         }
     AutoScrobbleSettingsScreen(state = state, actions = actions, modifier = modifier)

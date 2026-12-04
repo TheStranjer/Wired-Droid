@@ -9,6 +9,7 @@ import zone.thewired.droid.core.datastore.AutoScrobbleRepository
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.feature.autoscrobble.AutoScrobbleSettingsViewModel
 import zone.thewired.droid.feature.autoscrobble.ListenerAccess
+import zone.thewired.droid.feature.autoscrobble.PlayerLabels
 import zone.thewired.droid.core.datastore.AutoScrobbleSettings as StoredAutoScrobbleSettings
 
 /** Fakes for the tests that open the auto-scrobble settings. */
@@ -21,6 +22,7 @@ internal object AutoScrobbleTestDoubles {
                 accounts = FakeAccountRepository(),
                 access = ListenerAccess { false },
                 log = LogSink { _, _, _ -> },
+                labels = PlayerLabels { it },
             )
         return viewModelFactory { initializer { viewModel } }
     }

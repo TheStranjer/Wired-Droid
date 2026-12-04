@@ -7,7 +7,10 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 
-/** Says what the media listener reports to, how listens to check are shown and how its access is read. */
+/**
+ * Says what the media listener reports to, how listens to check are shown, how its access is read and how apps are
+ * named.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 internal object AutoScrobbleModule {
@@ -26,4 +29,10 @@ internal object AutoScrobbleModule {
     fun listenerAccess(
         @ApplicationContext context: Context,
     ): ListenerAccess = SystemListenerAccess(context)
+
+    /** Names apps as the package manager does. */
+    @Provides
+    fun playerLabels(
+        @ApplicationContext context: Context,
+    ): PlayerLabels = PackageManagerPlayerLabels(context)
 }
