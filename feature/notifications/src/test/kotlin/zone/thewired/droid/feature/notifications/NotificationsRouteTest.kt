@@ -282,5 +282,5 @@ private const val SWIPE_START = 0.25f
 /** Enough notifications to fill the screen several times over. */
 private const val MANY_NOTIFICATIONS = 30
 
-/** The notification a reader who has scrolled away is at. */
+/** The list index a reader who has scrolled away is at; the header is item 0, so notification n is item n. */
 private const val SCROLLED_INDEX = 10

@@ -4,6 +4,7 @@
   (decision 10); never edit a values-xx/strings.xml by hand.
 -->
 <resources>
+    <string name="dms_header">messages</string>
     <string name="dms_conversations">conversations</string>
     <string name="dms_chats">chats</string>
     <string name="dms_unread">unread</string>

@@ -4,6 +4,7 @@
   (decision 10); never edit a values-xx/strings.xml by hand.
 -->
 <resources>
+    <string name="notifications_header">notifications</string>
     <string name="notif_mention">%1$s mentioned you</string>
     <string name="notif_boost">%1$s boosted</string>
     <string name="notif_favourite">%1$s favourited</string>

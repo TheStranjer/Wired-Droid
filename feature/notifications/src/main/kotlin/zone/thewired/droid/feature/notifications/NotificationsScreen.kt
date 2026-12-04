@@ -14,11 +14,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import zone.thewired.droid.core.designsystem.component.BracketButton
+import zone.thewired.droid.core.designsystem.component.ScreenHeader
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Notification
@@ -29,15 +31,18 @@ import zone.thewired.droid.core.ui.post.pagedListFooter
 import zone.thewired.droid.core.ui.post.pagedListRefreshBanner
 import kotlin.time.Instant
 
+/** The key and content type of the header item. */
+private const val HEADER_KEY = "wired:notifications:header"
+
 /**
- * The notifications, newest first, pulled down to refresh. Each row says what happened; what a tap
- * does depends on the row: [onAction] gets the post an action was taken on, [onOpenAccount] the
- * account of a follow. At the end of the list it shows what is going on: a progress bar while the first
- * or the next page loads, a retry button when that failed, and for an empty list a message or the error.
- * While [newCount] is above zero a button pinned at the top says how many new notifications wait and
- * calls [onShowNew]. [now] is a parameter so the caller decides when ages tick; [listState] lets it
- * scroll the list. Above the notifications, a banner says when the last refresh failed, with a retry
- * button.
+ * The notifications, newest first, under a header that scrolls with them, pulled down to refresh. Each
+ * row says what happened; what a tap does depends on the row: [onAction] gets the post an action was
+ * taken on, [onOpenAccount] the account of a follow. At the end of the list it shows what is going on:
+ * a progress bar while the first or the next page loads, a retry button when that failed, and for an
+ * empty list a message or the error. While [newCount] is above zero a button pinned at the top says how
+ * many new notifications wait and calls [onShowNew]. [now] is a parameter so the caller decides when
+ * ages tick; [listState] lets it scroll the list. Above the notifications, a banner says when the last
+ * refresh failed, with a retry button.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,6 +63,9 @@ internal fun NotificationsScreen(
         modifier = modifier.fillMaxSize().background(WiredTheme.colors.background),
     ) {
         LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
+            item(key = HEADER_KEY, contentType = HEADER_KEY) {
+                ScreenHeader(title = stringResource(R.string.notifications_header))
+            }
             pagedListRefreshBanner(items)
             items(count = items.itemCount, key = items.itemKey { it.id }) { index ->
                 items[index]?.let { notification ->

@@ -92,6 +92,12 @@ class NotificationsScreenTest {
     }
 
     @Test
+    fun `starts with its header`() {
+        show(listOf(NotificationFixtures.notification(NotificationType.Mention)))
+        compose.onNodeWithText("> notifications").assertIsDisplayed()
+    }
+
+    @Test
     fun `shows a mention with the whole post`() {
         assertShowsRow(NotificationType.Mention, "Iwakura mentioned you", "Hello notification 1")
         compose.onNodeWithContentDescription("reply 1").assertIsDisplayed()
