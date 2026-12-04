@@ -10,9 +10,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 /**
  * The media of the post [postId], read as the account whose `storageKey` is [account], wired to its
- * view model: the viewer opens at the attachment at [index] and [onClose] leaves it. The view model
- * comes from Hilt, with the three as its arguments, unless [viewModelFactory] is given; tests pass a
- * factory of fakes.
+ * view model: the viewer opens at the attachment at [index] and [onClose] leaves it. [accountHandle] is the
+ * active account's handle, shown in the header. The view model comes from Hilt, with the first three as its
+ * arguments, unless [viewModelFactory] is given; tests pass a factory of fakes.
  */
 @Composable
 public fun MediaRoute(
@@ -20,6 +20,7 @@ public fun MediaRoute(
     postId: String,
     index: Int,
     onClose: () -> Unit,
+    accountHandle: String?,
     modifier: Modifier = Modifier,
     viewModelFactory: ViewModelProvider.Factory? = null,
 ) {
@@ -27,5 +28,11 @@ public fun MediaRoute(
     val given = viewModelFactory?.let { viewModel<MediaViewModel>(factory = it) }
     val viewModel = given ?: hiltViewModel(creationCallback = create)
     val state by viewModel.state.collectAsStateWithLifecycle()
-    MediaScreen(state = state, onClose = onClose, onRetry = viewModel::retry, modifier = modifier)
+    MediaScreen(
+        state = state,
+        onClose = onClose,
+        onRetry = viewModel::retry,
+        accountHandle = accountHandle,
+        modifier = modifier,
+    )
 }

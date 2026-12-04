@@ -18,8 +18,9 @@ import kotlinx.coroutines.launch
 /**
  * The scrobble form of the account whose `storageKey` is [account], looking up [link] at once unless it is
  * null, wired to its view model. [onFinish] runs once the listen is posted and [onClose] when the reader
- * leaves without posting. The view model comes from Hilt, with [account] and [link] as its arguments, unless
- * [viewModelFactory] is given; tests pass a factory of fakes.
+ * leaves without posting. [accountHandle] is the active account's handle, shown in the header. The view model
+ * comes from Hilt, with [account] and [link] as its arguments, unless [viewModelFactory] is given; tests pass a
+ * factory of fakes.
  */
 @Composable
 public fun ScrobbleRoute(
@@ -27,6 +28,7 @@ public fun ScrobbleRoute(
     link: String?,
     onFinish: () -> Unit,
     onClose: () -> Unit,
+    accountHandle: String?,
     modifier: Modifier = Modifier,
     viewModelFactory: ViewModelProvider.Factory? = null,
 ) {
@@ -40,6 +42,7 @@ public fun ScrobbleRoute(
         state = state,
         actions = viewModel.toActions(onClose = onClose),
         snackbar = snackbar,
+        accountHandle = accountHandle,
         modifier = modifier,
     )
 }

@@ -30,13 +30,15 @@ private val DESCRIPTION_PADDING = 12.dp
 internal const val MEDIA_PAGER_TAG = "media-pager"
 
 /**
- * The viewer of a post's media: a top bar that counts the pages, a pager that starts at the
- * attachment [state] names, and the description of the shown attachment under it.
+ * The viewer of a post's media: a top bar that counts the pages and shows the active account's
+ * [accountHandle], a pager that starts at the attachment [state] names, and the description of the shown
+ * attachment under it.
  */
 @Composable
 internal fun LoadedMedia(
     state: MediaUiState.Loaded,
     onClose: () -> Unit,
+    accountHandle: String?,
     modifier: Modifier = Modifier,
     playerFactory: PlayerFactory = ExoPlayerFactory,
 ) {
@@ -47,6 +49,7 @@ internal fun LoadedMedia(
         Column(modifier = Modifier.fillMaxSize()) {
             MediaTopBar(
                 onClose = onClose,
+                accountHandle = accountHandle,
                 position = stringResource(R.string.media_position, pager.currentPage + 1, media.size),
             )
             HorizontalPager(

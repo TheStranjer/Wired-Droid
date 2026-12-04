@@ -41,6 +41,7 @@ import zone.thewired.droid.navigation.EditProfile
 import zone.thewired.droid.navigation.Home
 import zone.thewired.droid.navigation.Media
 import zone.thewired.droid.navigation.Navigator
+import zone.thewired.droid.navigation.Scrobble
 import zone.thewired.droid.navigation.Tab
 import zone.thewired.droid.navigation.Thread
 import zone.thewired.droid.navigation.tabRoot
@@ -206,5 +207,13 @@ class ShellScaffoldTest {
             tabLabels.forEach { compose.onAllNodesWithText(it).assertCountEquals(0) }
             compose.onAllNodesWithText(handle).assertCountEquals(0)
         }
+    }
+
+    @Test
+    fun `hides the bars on the scrobble form`() {
+        currentKey.value = Scrobble(account = "a", link = null)
+        show()
+        compose.onNodeWithText("content").assertIsDisplayed()
+        compose.onAllNodesWithText("home").assertCountEquals(0)
     }
 }

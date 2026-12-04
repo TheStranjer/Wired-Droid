@@ -68,7 +68,12 @@ class ScrobbleScreenTest {
             val snackbar = remember { SnackbarHostState() }
             WiredTheme(ThemeName.Wired) {
                 Box(Modifier.background(WiredTheme.colors.background)) {
-                    ScrobbleScreen(state = shown.value, actions = actions, snackbar = snackbar)
+                    ScrobbleScreen(
+                        state = shown.value,
+                        actions = actions,
+                        snackbar = snackbar,
+                        accountHandle = "@me@example.social",
+                    )
                 }
             }
         }
@@ -196,9 +201,10 @@ class ScrobbleScreenTest {
     }
 
     @Test
-    fun closes() {
+    fun `shows the active account and closes with back`() {
         show()
-        compose.onNodeWithContentDescription("close").performClick()
+        compose.onNodeWithText("@me@example.social").assertIsDisplayed()
+        compose.onNodeWithContentDescription("back").performClick()
         assertEquals(1, closes)
     }
 }

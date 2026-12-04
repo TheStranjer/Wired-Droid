@@ -53,6 +53,7 @@ class MediaScreenTest {
                         state = state,
                         onClose = { closes++ },
                         onRetry = { retries++ },
+                        accountHandle = "@me@example.social",
                         playerFactory = factory,
                     )
                 }
@@ -72,7 +73,7 @@ class MediaScreenTest {
     fun `shows that the post is loading`() {
         show(MediaUiState.Loading)
         compose.onNodeWithText("loading…").assertIsDisplayed()
-        compose.onNodeWithContentDescription("close").assertIsDisplayed()
+        compose.onNodeWithContentDescription("back").assertIsDisplayed()
         compose.onRoot().captureRoboImage()
     }
 
@@ -90,7 +91,7 @@ class MediaScreenTest {
         show(loaded(MediaType.Image))
         compose.onNodeWithContentDescription("A sample picture").assertExists()
         compose.onNodeWithText("A sample picture").assertIsDisplayed()
-        compose.onNodeWithText("1/1").assertIsDisplayed()
+        compose.onNodeWithText("> media 1/1").assertIsDisplayed()
         compose.onRoot().captureRoboImage()
     }
 
@@ -156,16 +157,18 @@ class MediaScreenTest {
     @Test
     fun `starts at the given page and follows swipes in the position`() {
         show(loaded(MediaType.Unknown, MediaType.Unknown, MediaType.Unknown, initialIndex = 1))
-        compose.onNodeWithText("2/3").assertIsDisplayed()
+        compose.onNodeWithText("> media 2/3").assertIsDisplayed()
         compose.onNodeWithTag(MEDIA_PAGER_TAG).performTouchInput { swipeLeft() }
         compose.waitForIdle()
-        compose.onNodeWithText("3/3").assertIsDisplayed()
+        compose.onNodeWithText("> media 3/3").assertIsDisplayed()
     }
 
     @Test
-    fun `closes when close is pressed`() {
-        show(loaded(MediaType.Image))
-        compose.onNodeWithContentDescription("close").performClick()
+    fun `shows the active account and goes back`() {
+        show(loaded(MediaType.Unknown, MediaType.Unknown, MediaType.Unknown, MediaType.Unknown, initialIndex = 1))
+        compose.onNodeWithText("> media 2/4").assertIsDisplayed()
+        compose.onNodeWithText("@me@example.social").assertIsDisplayed()
+        compose.onNodeWithContentDescription("back").performClick()
         assertEquals(1, closes)
     }
 }

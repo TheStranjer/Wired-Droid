@@ -175,6 +175,21 @@ class WiredDroidAppTest {
     }
 
     @Test
+    fun `opens a shared link once`() {
+        var opened = 0
+        show(sharedLink = "https://youtu.be/dQw4w9WgXcQ", onSharedLinkOpen = { opened++ })
+        compose.onNodeWithText("> scrobble").assertIsDisplayed()
+        // The link is still there: nothing cleared it before the app recomposes.
+        compose.runOnIdle { current.value = current.value.copy(unreadNotifications = 1) }
+        compose.onAllNodesWithText("> scrobble", substring = true).assertCountEquals(1)
+        compose.onNodeWithText(account("1").handle.toString()).assertIsDisplayed()
+        assertEquals(1, opened)
+        compose.onNodeWithContentDescription("back").performClick()
+        compose.onNodeWithText("Hello timeline").assertIsDisplayed()
+        compose.onNodeWithText("> scrobble").assertDoesNotExist()
+    }
+
+    @Test
     fun `keeps a shared link until an account is signed in`() {
         var opened = 0
         show(

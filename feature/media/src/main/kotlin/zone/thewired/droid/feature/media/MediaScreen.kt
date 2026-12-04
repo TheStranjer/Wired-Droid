@@ -3,9 +3,7 @@ package zone.thewired.droid.feature.media
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
@@ -16,23 +14,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.component.BracketButton
-import zone.thewired.droid.core.designsystem.component.GlyphButton
-import zone.thewired.droid.core.designsystem.icon.Glyph
+import zone.thewired.droid.core.designsystem.component.ScreenHeader
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 
-/** The space beside the top bar's content. */
+/** The space around and between the parts of a note. */
 private val BAR_PADDING = 12.dp
 
 /**
- * The full-screen media viewer for [state]: a top bar with a close button, a page per attachment
- * to swipe through, and the description of the shown one below. [onRetry] fetches the post again
- * after a failure; [playerFactory] makes the players of videos and sounds.
+ * The full-screen media viewer for [state]: a header with a back button and the active account's
+ * [accountHandle], a page per attachment to swipe through, and the description of the shown one below.
+ * [onRetry] fetches the post again after a failure; [playerFactory] makes the players of videos and sounds.
  */
 @Composable
 internal fun MediaScreen(
     state: MediaUiState,
     onClose: () -> Unit,
     onRetry: () -> Unit,
+    accountHandle: String?,
     modifier: Modifier = Modifier,
     playerFactory: PlayerFactory = ExoPlayerFactory,
 ) {
@@ -41,11 +39,12 @@ internal fun MediaScreen(
             LoadedMedia(
                 state = state,
                 onClose = onClose,
+                accountHandle = accountHandle,
                 modifier = Modifier.weight(1f),
                 playerFactory = playerFactory,
             )
         } else {
-            MediaTopBar(onClose = onClose)
+            MediaTopBar(onClose = onClose, accountHandle = accountHandle)
             StatusMessage(state = state, onRetry = onRetry)
         }
     }
@@ -67,23 +66,21 @@ private fun StatusMessage(
     }
 }
 
-/** The top bar: the close button at the start and, when there is one, [position] at the end. */
+/** The top bar: back, the title with [position] when there is one, and the active account's [accountHandle]. */
 @Composable
 internal fun MediaTopBar(
     onClose: () -> Unit,
+    accountHandle: String?,
     modifier: Modifier = Modifier,
     position: String? = null,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = BAR_PADDING),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        GlyphButton(glyph = Glyph.Close, label = stringResource(R.string.media_close), onClick = onClose)
-        position?.let {
-            Text(text = it, color = WiredTheme.colors.accent, style = MaterialTheme.typography.labelLarge)
-        }
-    }
+    val title = stringResource(R.string.media_header)
+    ScreenHeader(
+        title = position?.let { stringResource(R.string.media_header_position, title, it) } ?: title,
+        onBack = onClose,
+        account = accountHandle,
+        modifier = modifier,
+    )
 }
 
 /** A centred note in the body area, with [action] under it. */

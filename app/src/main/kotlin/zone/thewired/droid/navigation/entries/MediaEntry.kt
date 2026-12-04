@@ -14,12 +14,14 @@ import zone.thewired.droid.navigation.Navigator
 
 /**
  * Registers the Media destination: the full-screen viewer of one attachment of a post, from
- * `feature/media`, which closes by going back through [navigator]. Its view model comes from Hilt
- * unless a [factory] is given; tests pass a factory of fakes.
+ * `feature/media`, which closes by going back through [navigator]. [accountHandle] is the active
+ * account's handle. Its view model comes from Hilt unless a [factory] is given; tests pass a factory of
+ * fakes.
  */
 internal fun EntryProviderScope<NavKey>.mediaEntry(
     navigator: Navigator,
     factory: ViewModelProvider.Factory?,
+    accountHandle: String?,
 ) {
     entry<Media> { key ->
         val title = stringResource(R.string.media_title)
@@ -28,6 +30,7 @@ internal fun EntryProviderScope<NavKey>.mediaEntry(
             postId = key.postId,
             index = key.index,
             onClose = navigator::back,
+            accountHandle = accountHandle,
             modifier = Modifier.semantics { paneTitle = title },
             viewModelFactory = factory,
         )
