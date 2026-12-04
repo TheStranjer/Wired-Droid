@@ -7,7 +7,6 @@ import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
-import zone.thewired.droid.core.model.Relationship
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.ProfileApi
@@ -20,7 +19,8 @@ private const val LOG_TAG = "PostMenu"
 /**
  * Carries out what a post's overflow menu asks, for [account] through its [session]: deleting goes to the
  * server and then to [store], so every list drops the post; muting and blocking its author go to the server
- * only, which leaves their posts out from the next load. The outcome goes to [send] as a notice or an error.
+ * only, which leaves their posts out from the next load; a report goes to the server too. The outcome goes to
+ * [send] as a notice or an error.
  */
 internal class PostMenuHandler(
     /** The account the posts are read as, or null when its key did not parse. */
@@ -47,19 +47,32 @@ internal class PostMenuHandler(
             }
 
             PostMenuAction.MuteAuthor -> {
-                relate(notice = PostNotice.AuthorMuted) { it.setMuting(accountId = post.author.id, mute = true) }
+                askProfiles(notice = PostNotice.AuthorMuted) { it.setMuting(accountId = post.author.id, mute = true) }
             }
 
             PostMenuAction.BlockAuthor -> {
-                relate(notice = PostNotice.AuthorBlocked) { it.setBlocking(accountId = post.author.id, block = true) }
+                askProfiles(notice = PostNotice.AuthorBlocked) {
+                    it.setBlocking(accountId = post.author.id, block = true)
+                }
+            }
+
+            is PostMenuAction.Report -> {
+                askProfiles(notice = PostNotice.Reported) { profiles ->
+                    profiles.report(
+                        accountId = post.author.id,
+                        postIds = listOf(post.id),
+                        comment = action.comment,
+                        isForwarded = action.isForwarded,
+                    )
+                }
             }
         }
     }
 
-    /** Asks the account's profiles to [change] how it relates to an author, then sends [notice] or the error. */
-    private fun relate(
+    /** Asks the account's profiles to [change] something about an author, then sends [notice] or the error. */
+    private fun askProfiles(
         notice: PostNotice,
-        change: suspend (ProfileApi) -> Outcome<Relationship>,
+        change: suspend (ProfileApi) -> Outcome<*>,
     ) {
         scope.launch {
             debug("${notice.name} requested")

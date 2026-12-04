@@ -143,13 +143,14 @@ class PostOverflowMenuTest {
     }
 
     @Test
-    fun `another account's post without an address offers only mute and block`() {
+    fun `another account's post without an address offers only mute, block and report`() {
         show(post.copy(url = null), activeId = "someone else")
 
         compose.onNodeWithContentDescription("more").performClick()
 
         compose.onNodeWithText("mute author").assertIsDisplayed()
         compose.onNodeWithText("block author").assertIsDisplayed()
+        compose.onNodeWithText("report").assertIsDisplayed()
         entries.forEach { compose.onNodeWithText(it).assertDoesNotExist() }
     }
 
@@ -187,6 +188,7 @@ class PostOverflowMenuTest {
             compose.waitForIdle()
             compose.onNodeWithText("copy link").assertIsDisplayed()
             compose.onNodeWithText("block author").assertIsDisplayed()
+            compose.onNodeWithText("report").assertIsDisplayed()
             captureScreenRoboImage("build/outputs/roborazzi/PostOverflowMenu_${next.name}.png")
         }
     }
@@ -309,6 +311,17 @@ class PostOverflowMenuTest {
             compose.onNodeWithText(blockQuestion).assertIsDisplayed()
             compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/PostBlockDialog_${next.name}.png")
         }
+    }
+
+    @Test
+    fun `report opens the dialog and sends the action`() {
+        show(activeId = "someone else")
+        choose("report")
+
+        compose.onNodeWithText("[send]").performClick()
+
+        assertEquals(listOf<PostAction>(PostMenuAction.Report(comment = "", isForwarded = false)), recorded)
+        compose.onNode(isDialog()).assertDoesNotExist()
     }
 
     /** A context that records the activities it is asked to start instead of starting them. */

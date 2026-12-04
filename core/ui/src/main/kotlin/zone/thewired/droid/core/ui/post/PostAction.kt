@@ -79,4 +79,15 @@ public sealed interface PostMenuAction : PostAction {
 
     /** Blocks the post's author; the reader has already confirmed. */
     public data object BlockAuthor : PostMenuAction
+
+    /**
+     * Reports the post and its author to the moderators, with the reader's [comment]; [isForwarded] also tells
+     * the author's server.
+     */
+    public data class Report(
+        /** What the reader wrote; may be empty. */
+        val comment: String,
+        /** Whether the report also goes to the author's server. */
+        val isForwarded: Boolean,
+    ) : PostMenuAction
 }

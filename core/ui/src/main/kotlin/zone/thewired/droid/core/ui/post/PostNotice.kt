@@ -16,4 +16,7 @@ public enum class PostNotice(
 
     /** The post's author was blocked. */
     AuthorBlocked(R.string.post_author_blocked),
+
+    /** The post and its author were reported. */
+    Reported(R.string.post_reported),
 }

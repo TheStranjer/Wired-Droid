@@ -26,6 +26,9 @@ internal enum class PostMenuItem(
 
     /** Blocks the post's author, after asking. */
     BlockAuthor(R.string.post_block_author),
+
+    /** Reports the post and its author, after asking why. */
+    Report(R.string.post_report),
 }
 
 /**
@@ -47,5 +50,6 @@ internal fun postMenuItems(
         } else {
             add(PostMenuItem.MuteAuthor)
             add(PostMenuItem.BlockAuthor)
+            add(PostMenuItem.Report)
         }
     }

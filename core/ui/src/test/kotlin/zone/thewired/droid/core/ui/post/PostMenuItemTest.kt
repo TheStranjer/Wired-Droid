@@ -9,7 +9,17 @@ class PostMenuItemTest {
     private val post = SampleData.post("1")
     private val linkEntries = listOf(PostMenuItem.CopyLink, PostMenuItem.Share, PostMenuItem.OpenInBrowser)
 
-    private val authorEntries = listOf(PostMenuItem.MuteAuthor, PostMenuItem.BlockAuthor)
+    private val authorEntries = listOf(PostMenuItem.MuteAuthor, PostMenuItem.BlockAuthor, PostMenuItem.Report)
+
+    @Test
+    fun `others' posts end with report`() {
+        assertEquals(PostMenuItem.Report, postMenuItems(post = post, isOwn = false).last())
+    }
+
+    @Test
+    fun `own posts have no report`() {
+        assertFalse(PostMenuItem.Report in postMenuItems(post = post, isOwn = true))
+    }
 
     @Test
     fun `others' posts offer mute and block`() {
