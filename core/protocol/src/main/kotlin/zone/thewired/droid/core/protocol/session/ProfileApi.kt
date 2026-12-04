@@ -6,7 +6,7 @@ import zone.thewired.droid.core.model.Profile
 import zone.thewired.droid.core.model.Relationship
 
 /**
- * Reading accounts and following them.
+ * Reading accounts, and following, muting and blocking them.
  */
 public interface ProfileApi {
     /** The profile of the account [accountId]. */
@@ -47,5 +47,17 @@ public interface ProfileApi {
     public suspend fun setFollowing(
         accountId: String,
         follow: Boolean,
+    ): Outcome<Relationship>
+
+    /** Mutes the account [accountId] when [mute] is true, unmutes it otherwise; answers the new relationship. */
+    public suspend fun setMuting(
+        accountId: String,
+        mute: Boolean,
+    ): Outcome<Relationship>
+
+    /** Blocks the account [accountId] when [block] is true, unblocks it otherwise; answers the new relationship. */
+    public suspend fun setBlocking(
+        accountId: String,
+        block: Boolean,
     ): Outcome<Relationship>
 }

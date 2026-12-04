@@ -100,6 +100,15 @@ class FakeAccountSessionTest {
         }
 
     @Test
+    fun `muting and blocking are unsupported and recorded by default`() =
+        runTest {
+            assertEquals(unsupported, session.profiles.setMuting("7", true))
+            assertEquals(unsupported, session.profiles.setBlocking("7", false))
+
+            assertEquals(listOf("setMuting 7 true", "setBlocking 7 false"), session.profiles.calls)
+        }
+
+    @Test
     fun `follow lists are unsupported and recorded by default`() =
         runTest {
             assertEquals(unsupported, session.profiles.followers("7", null))
