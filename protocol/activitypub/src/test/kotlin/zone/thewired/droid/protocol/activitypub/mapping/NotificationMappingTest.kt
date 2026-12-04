@@ -92,6 +92,15 @@ class NotificationMappingTest {
     }
 
     @Test
+    fun `reads whether a notification was seen`() {
+        val seen = ApiJson.decodeFromString<List<NotificationEntity>>(Fixtures.read("api/notifications-seen.json"))
+        val unsaid = ApiJson.decodeFromString<List<NotificationEntity>>(Fixtures.read("api/notifications.json"))
+
+        assertEquals(listOf(true, false), seen.map { it.toNotification(SAMPLE_HOST).isSeen })
+        unsaid.forEach { assertNull(it.toNotification(SAMPLE_HOST).isSeen) }
+    }
+
+    @Test
     fun `maps every notification type string`() {
         val expected =
             mapOf(

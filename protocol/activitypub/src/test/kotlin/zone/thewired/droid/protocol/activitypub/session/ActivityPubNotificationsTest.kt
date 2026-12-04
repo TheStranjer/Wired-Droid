@@ -178,6 +178,76 @@ class ActivityPubNotificationsTest {
         }
 
     @Test
+    fun `takes the count from the marker when the unread count is a client error`() =
+        runTest {
+            val refused =
+                MockServer.MockAnswer(
+                    body = Fixtures.read("api/unread-count-error-pleroma.json"),
+                    status = HttpStatusCode.BadRequest,
+                )
+            val server =
+                MockServer.MockApi(
+                    mapOf(UNREAD_COUNT_PATH to refused, MARKERS_PATH to fixture("api/markers-pleroma-live.json")),
+                )
+            assertEquals(Outcome.Success(0), over(server).unreadCount())
+            assertEquals(listOf(UNREAD_COUNT_PATH, MARKERS_PATH), server.requests.map { it.url.encodedPath })
+        }
+
+    @Test
+    fun `uses the marker's own count when nothing was ever read`() =
+        runTest {
+            val server =
+                MockServer.MockApi(
+                    mapOf(
+                        UNREAD_COUNT_PATH to missing,
+                        MARKERS_PATH to fixture("api/markers-pleroma-never-read.json"),
+                    ),
+                )
+            assertEquals(Outcome.Success(4), over(server).unreadCount())
+            assertEquals(listOf(UNREAD_COUNT_PATH, MARKERS_PATH), server.requests.map { it.url.encodedPath })
+        }
+
+    @Test
+    fun `does not fall back on refused credentials or rate limits`() =
+        runTest {
+            val unauthorized = refusing(HttpStatusCode.Unauthorized)
+            assertEquals(Outcome.Failure(SessionError.Unauthorized), over(unauthorized).unreadCount())
+            assertEquals(UNREAD_COUNT_PATH, unauthorized.path())
+
+            val limited = refusing(HttpStatusCode.TooManyRequests)
+            assertEquals(Outcome.Failure(SessionError.RateLimited(null)), over(limited).unreadCount())
+            assertEquals(UNREAD_COUNT_PATH, limited.path())
+
+            val forbidden = refusing(HttpStatusCode.Forbidden)
+            assertEquals(Outcome.Failure(SessionError.Forbidden), over(forbidden).unreadCount())
+            assertEquals(UNREAD_COUNT_PATH, forbidden.path())
+        }
+
+    @Test
+    fun `reads the read marker`() =
+        runTest {
+            val expected =
+                mapOf(
+                    "api/markers-pleroma-live.json" to "183",
+                    "api/markers-mastodon.json" to "35",
+                    "api/markers-wired.json" to null,
+                )
+            expected.forEach { (path, lastReadId) ->
+                val server = MockServer.MockApi(mapOf(MARKERS_PATH to fixture(path)))
+                assertEquals(Outcome.Success(lastReadId), over(server).readMarker())
+                assertEquals("notifications", server.parameters()["timeline[]"])
+                assertEquals(MARKERS_PATH, server.path())
+            }
+        }
+
+    @Test
+    fun `passes a failing marker read through`() =
+        runTest {
+            val server = MockServer.MockApi(mapOf(MARKERS_PATH to broken))
+            assertEquals(serverError, over(server).readMarker())
+        }
+
+    @Test
     fun `marks notifications read by posting the marker`() =
         runTest {
             val server = MockServer.MockApi(mapOf(MARKERS_PATH to MockServer.MockAnswer(body = "{}")))
@@ -197,6 +267,12 @@ class ActivityPubNotificationsTest {
 
     /** Notifications over [server]. */
     private fun over(server: MockServer.MockApi) = ActivityPubNotifications(server.client, server.account)
+
+    /** A server that answers the count and the markers with an empty body and [status]. */
+    private fun refusing(status: HttpStatusCode): MockServer.MockApi {
+        val answer = MockServer.MockAnswer(body = "", status = status)
+        return MockServer.MockApi(mapOf(UNREAD_COUNT_PATH to answer, MARKERS_PATH to answer))
+    }
 
     /** A successful answer holding the fixture at [path]. */
     private fun fixture(path: String) = MockServer.MockAnswer(body = Fixtures.read(path))

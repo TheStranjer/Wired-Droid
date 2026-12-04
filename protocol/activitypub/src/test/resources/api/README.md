@@ -35,3 +35,8 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `scrobbles.json`: an account's scrobble list, recorded from FedLab's Pleroma with the accounts trimmed: the listen above, then one edited by hand to test the null and camel-case paths (null `artist`, `album`, `length` and `external_link`, only `externalLink` set).
 - `scheduled-status-mastodon.json`: the answer to a post sent with `scheduled_at`, as Mastodon's `ScheduledStatus`: `id`, `scheduled_at`, `params` in Mastodon's shape (`text`, null `media_ids` and `poll`) and no media.
 - `scheduled-status-pleroma.json`: the same schedule with `params` in the Pleroma shape (`status`, a null `in_reply_to_id`).
+- `unread-count-error-pleroma.json`: the 400 body a Pleroma-dialect server sends for the unread count it does not have.
+- `markers-pleroma-live.json`: a Pleroma-dialect notifications marker as the server sends it, with `version` and `unread_count: 0`.
+- `markers-pleroma-never-read.json`: the same marker for an account that never marked anything read: `last_read_id` null, `unread_count: 4`.
+- `markers-wired.json`: the empty markers answer of a server that keeps none.
+- `notifications-seen.json`: two Pleroma-dialect notifications, a seen mention and an unseen follow.

@@ -18,4 +18,6 @@ public data class Notification(
     val post: Post?,
     /** The reaction involved; set when [type] is [NotificationType.Reaction], null otherwise. */
     val reaction: Reaction?,
+    /** Whether the server says the account has seen it; null when the server does not say. */
+    val isSeen: Boolean? = null,
 )

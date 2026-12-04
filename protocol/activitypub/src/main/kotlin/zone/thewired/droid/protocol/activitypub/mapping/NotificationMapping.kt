@@ -34,4 +34,5 @@ internal fun NotificationEntity.toNotification(localHost: String): Notification 
         account = account.toAuthor(localHost),
         post = status?.toPost(localHost),
         reaction = emoji?.let { Reaction(emoji = it, url = emojiUrl, count = 1, isMine = false) },
+        isSeen = pleroma?.isSeen,
     )
