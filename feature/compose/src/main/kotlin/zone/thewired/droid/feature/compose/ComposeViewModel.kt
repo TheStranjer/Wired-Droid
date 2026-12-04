@@ -257,6 +257,7 @@ public class ComposeViewModel
                 mutableState.update { draft ->
                     draft.copy(
                         maxCharacters = stored.limits.maxCharacters,
+                        accountHandle = stored.handle.toString(),
                         limits = stored.limits,
                         availableVisibilities = stored.capabilities.postVisibilities(),
                         isMarkdownAvailable = stored.capabilities.has(Capability.MarkdownPosts),

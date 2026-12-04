@@ -107,6 +107,7 @@ class ComposeViewModelTest {
                     visibility = Visibility.Public,
                     replyTo = null,
                     maxCharacters = 500,
+                    accountHandle = account().handle.toString(),
                     availableVisibilities =
                         listOf(Visibility.Public, Visibility.Unlisted, Visibility.FollowersOnly, Visibility.Direct),
                     isSending = false,

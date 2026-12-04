@@ -40,6 +40,7 @@ class PostCardTest {
         areAvatarsShown: Boolean = true,
         isMediaShown: Boolean = true,
         filterContext: FilterContext? = null,
+        areActionsShown: Boolean = true,
     ) {
         compose.setContent {
             WiredTheme {
@@ -50,6 +51,7 @@ class PostCardTest {
                     areAvatarsShown = areAvatarsShown,
                     isMediaShown = isMediaShown,
                     filterContext = filterContext,
+                    areActionsShown = areActionsShown,
                 )
             }
         }
@@ -161,6 +163,26 @@ class PostCardTest {
         compose.onNodeWithText("Plain body", useUnmergedTree = true).performClick()
 
         assertEquals(listOf<PostAction>(PostAction.OpenThread), actions)
+    }
+
+    @Test
+    fun `a preview hides the actions and the reactions`() {
+        show(PostFixtures.post().copy(reactions = PostFixtures.reactions()), areActionsShown = false)
+
+        listOf("reply", "boost", "favourite", "bookmark").forEach { action ->
+            compose.onNodeWithContentDescription(action, substring = true).assertDoesNotExist()
+        }
+        compose.onNodeWithContentDescription("🔥, 3").assertDoesNotExist()
+        compose.onNodeWithText("Plain body", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a preview cannot be tapped`() {
+        show(areActionsShown = false)
+
+        compose.onNodeWithText("Plain body", useUnmergedTree = true).performClick()
+
+        assertEquals(emptyList(), actions)
     }
 
     @Test

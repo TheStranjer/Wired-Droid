@@ -20,6 +20,8 @@ public data class ComposeUiState(
     val replyTo: Post? = null,
     /** The most characters the server allows in a post. */
     val maxCharacters: Int = ServerLimits.DEFAULT.maxCharacters,
+    /** The handle of the account that writes, shown in the header, or null until it is known. */
+    val accountHandle: String? = null,
     /** The visibilities the reader may pick from. */
     val availableVisibilities: List<Visibility> = Visibility.entries - Visibility.LocalOnly,
     /** Whether send was pressed and the post waits for its files or is on its way to the server. */

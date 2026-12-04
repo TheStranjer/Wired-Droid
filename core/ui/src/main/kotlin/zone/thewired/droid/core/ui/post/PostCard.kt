@@ -49,7 +49,8 @@ private val DIVIDER_THICKNESS = 1.dp
  * [areAvatarsShown] or [isMediaShown] to false to honour the reader's
  * data-saving settings. [filterContext] is where the card is shown; a post one
  * of the reader's filters matches there is hidden or collapsed; null shows every
- * post in full.
+ * post in full. Without [areActionsShown] the card is a preview: no action
+ * buttons, no reactions, and tapping it does nothing.
  */
 @Composable
 public fun PostCard(
@@ -60,6 +61,7 @@ public fun PostCard(
     areAvatarsShown: Boolean = true,
     isMediaShown: Boolean = true,
     filterContext: FilterContext? = null,
+    areActionsShown: Boolean = true,
 ) {
     val filter = filterContext?.let { post.filterIn(it) }
     var isShownAnyway by rememberSaveable(post.id) { mutableStateOf(false) }
@@ -72,6 +74,7 @@ public fun PostCard(
                 modifier = modifier,
                 areAvatarsShown = areAvatarsShown,
                 isMediaShown = isMediaShown,
+                areActionsShown = areActionsShown,
             )
         }
 
@@ -90,10 +93,12 @@ private fun PostCardContent(
     modifier: Modifier = Modifier,
     areAvatarsShown: Boolean = true,
     isMediaShown: Boolean = true,
+    areActionsShown: Boolean = true,
 ) {
     var isRevealed by rememberSaveable(post.id) { mutableStateOf(false) }
     val hasWarning = post.spoilerText.isNotBlank()
-    Column(modifier = modifier.fillMaxWidth().clickable { onAction(PostAction.OpenThread) }) {
+    val tap = if (areActionsShown) Modifier.clickable { onAction(PostAction.OpenThread) } else Modifier
+    Column(modifier = modifier.fillMaxWidth().then(tap)) {
         Column(
             modifier = Modifier.padding(CARD_PADDING),
             verticalArrangement = Arrangement.spacedBy(CARD_GAP),
@@ -114,8 +119,10 @@ private fun PostCardContent(
             if (!hasWarning || isRevealed) {
                 PostBody(post = post, now = now, isMediaShown = isMediaShown, onAction = onAction)
             }
-            PostActions(post = post, onAction = onAction)
-            PostReactions(post = post, onAction = onAction)
+            if (areActionsShown) {
+                PostActions(post = post, onAction = onAction)
+                PostReactions(post = post, onAction = onAction)
+            }
         }
         HorizontalDivider(thickness = DIVIDER_THICKNESS, color = WiredTheme.colors.borderIdle)
     }
