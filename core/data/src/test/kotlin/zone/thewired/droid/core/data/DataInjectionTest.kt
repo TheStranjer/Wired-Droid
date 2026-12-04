@@ -20,6 +20,7 @@ import zone.thewired.droid.core.data.TestDoubles.FakeAdapter
 import zone.thewired.droid.core.data.TestDoubles.account
 import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.listens.LatestListens
+import zone.thewired.droid.core.data.listens.ShownListens
 import zone.thewired.droid.core.data.notifications.UnreadNotifications
 import zone.thewired.droid.core.data.signin.CompleteResult
 import zone.thewired.droid.core.data.signin.RedirectUri
@@ -32,6 +33,7 @@ import zone.thewired.droid.core.testing.SampleData
 import javax.inject.Inject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -62,6 +64,9 @@ class DataInjectionTest {
 
     @Inject
     lateinit var listens: LatestListens
+
+    @Inject
+    lateinit var shownListens: ShownListens
 
     @Inject
     lateinit var cache: TimelineCache
@@ -102,7 +107,14 @@ class DataInjectionTest {
         assertSame(posts, samePosts)
         assertEquals(emptyMap(), posts.overrides(SampleData.accountKey()).value)
         assertEquals(emptySet(), posts.deleted(SampleData.accountKey()).value)
+        assertNotNull(posts.listens)
     }
+
+    @Test
+    fun `hilt provides shown listens that start empty`() =
+        runTest {
+            assertEquals(emptyMap(), shownListens.shown(SampleData.accountKey()).first())
+        }
 
     @Test
     fun `hilt provides latest listens that start empty`() =

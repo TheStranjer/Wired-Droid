@@ -5,9 +5,8 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
-import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.SessionProvider
-import zone.thewired.droid.core.data.streaming.StreamHub
+import zone.thewired.droid.core.data.listens.ShownListens
 import zone.thewired.droid.core.data.sync.ApplicationScope
 import zone.thewired.droid.core.logging.LogSink
 import javax.inject.Singleton
@@ -21,16 +20,17 @@ internal object PostStoreModule {
     @Singleton
     fun postStore(
         sessions: SessionProvider,
-        accounts: AccountRepository,
+        sources: PostStoreSources,
         @ApplicationScope scope: CoroutineScope,
         log: LogSink,
-        hub: StreamHub,
+        listens: ShownListens,
     ): PostStore =
         PostStore(
             sessions = sessions,
             scope = scope,
             log = log,
-            accounts = accounts.accounts,
-            streamEvents = hub::events,
+            accounts = sources.accounts.accounts,
+            streamEvents = sources.hub::events,
+            listens = listens,
         )
 }

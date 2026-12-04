@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.StoredAccount
+import zone.thewired.droid.core.data.listens.ShownListens
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
@@ -40,6 +41,8 @@ public class PostStore(
     accounts: Flow<List<StoredAccount>> = emptyFlow(),
     /** The live updates of an account, from which the store learns of deleted posts. */
     private val streamEvents: (AccountKey) -> Flow<StreamEvent> = { emptyFlow() },
+    /** The listens post lists show beside posts, or null where none are shown (tests). */
+    public val listens: ShownListens? = null,
 ) {
     /** What each account that has been asked about holds locally. */
     private val states = PostStates(log)
