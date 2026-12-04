@@ -137,6 +137,108 @@ class PageMetadataTest {
         assertEquals(PageMetadata(emptyMap(), null, null), PageMetadata.parse(""))
     }
 
+    @Test
+    fun `reads microdata meta tags of recorded YouTube pages`() {
+        listOf("page/youtube-mobile-head.html", "page/youtube-desktop-head.html").forEach { fixture ->
+            val page = PageMetadata.parse(Fixtures.read(fixture))
+
+            assertEquals("PT3M34S", page.meta["duration"], fixture)
+            assertEquals(
+                "Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)",
+                page.meta["name"],
+                fixture,
+            )
+            assertEquals("video.other", page.meta["og:type"], fixture)
+            assertEquals(
+                "https://www.youtube.com/oembed?format=json" +
+                    "&url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ",
+                page.oEmbedLink,
+                fixture,
+            )
+        }
+    }
+
+    @Test
+    fun `reads microdata meta tags of a recorded SoundCloud page`() {
+        val page = PageMetadata.parse(Fixtures.read("page/soundcloud-head.html"))
+
+        assertEquals("PT00H03M33S", page.meta["duration"])
+        assertEquals("SoundCloud", page.meta["og:site_name"])
+        assertEquals("Forss", page.meta["name"])
+        assertNull(page.oEmbedLink)
+    }
+
+    @Test
+    fun `property and name beat itemprop on the same tag`() {
+        val page =
+            PageMetadata.parse(
+                """<meta property="a" itemprop="b" content="1"><meta name="c" itemprop="d" content="2">""" +
+                    """<meta itemprop="E" content="3">""",
+            )
+
+        assertEquals(mapOf("a" to "1", "c" to "2", "e" to "3"), page.meta)
+    }
+
+    @Test
+    fun `the first meta of a key wins across property, name and itemprop`() {
+        val page =
+            PageMetadata.parse("""<meta itemprop="duration" content="PT1S"><meta name="duration" content="PT2S">""")
+
+        assertEquals("PT1S", page.meta["duration"])
+    }
+
+    @Test
+    fun `states the length of recorded pages`() {
+        listOf(
+            "page/youtube-mobile-head.html" to 214_000L,
+            "page/youtube-desktop-head.html" to 214_000L,
+            "page/soundcloud-head.html" to 213_000L,
+            "page/bandcamp-head.html" to 215_000L,
+            "page/spotify-head.html" to 214_000L,
+        ).forEach { (fixture, expected) ->
+            assertEquals(expected, PageMetadata.parse(Fixtures.read(fixture)).statedLengthMillis(), fixture)
+        }
+    }
+
+    @Test
+    fun `prefers the stated lengths in order`() {
+        val all =
+            mapOf("music:duration" to "2", "video:duration" to "3", "og:video:duration" to "4", "duration" to "PT5S")
+
+        assertEquals(1_000L, statedLength(all, timed(1_000)))
+        assertEquals(2_000L, statedLength(all))
+        assertEquals(3_000L, statedLength(all - "music:duration"))
+        assertEquals(4_000L, statedLength(all - "music:duration" - "video:duration"))
+        assertEquals(5_000L, statedLength(mapOf("duration" to " PT5S ")))
+        assertEquals(2_500L, statedLength(mapOf("music:duration" to "2.5")))
+    }
+
+    @Test
+    fun `skips unreadable and empty lengths`() {
+        val next = mapOf("music:duration" to "2")
+
+        assertEquals(2_000L, statedLength(next, timed(0)))
+        assertEquals(2_000L, statedLength(next, timed(null)))
+        assertNull(statedLength(emptyMap(), timed(0)))
+        listOf("0", "-3", "soon").forEach { text ->
+            assertNull(statedLength(mapOf("music:duration" to text)), "music:duration of <$text>")
+        }
+        listOf("PT0S", "3:34").forEach { text ->
+            assertNull(statedLength(mapOf("duration" to text)), "duration of <$text>")
+        }
+        assertEquals(60_000L, statedLength(mapOf("music:duration" to "x", "duration" to "PT1M")))
+        assertNull(PageMetadata(emptyMap(), null, null).statedLengthMillis())
+    }
+
+    /** The length stated by a page of these [meta] tags and this [recording]. */
+    private fun statedLength(
+        meta: Map<String, String>,
+        recording: PageMetadata.Recording? = null,
+    ): Long? = PageMetadata(meta = meta, recording = recording, oEmbedLink = null).statedLengthMillis()
+
+    /** The recording called `A` that lasts [lengthMillis]. */
+    private fun timed(lengthMillis: Long?): PageMetadata.Recording = recording().copy(lengthMillis = lengthMillis)
+
     /** The recording called `A`, of no known length, by [artist] on [album]. */
     private fun recording(
         artist: String? = null,
