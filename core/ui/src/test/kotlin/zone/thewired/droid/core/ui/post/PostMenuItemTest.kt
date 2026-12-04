@@ -9,14 +9,24 @@ class PostMenuItemTest {
     private val post = SampleData.post("1")
     private val linkEntries = listOf(PostMenuItem.CopyLink, PostMenuItem.Share, PostMenuItem.OpenInBrowser)
 
+    private val authorEntries = listOf(PostMenuItem.MuteAuthor, PostMenuItem.BlockAuthor)
+
     @Test
-    fun `a post with an address offers copy, share and browser`() {
-        assertEquals(linkEntries, postMenuItems(post = post, isOwn = false))
+    fun `others' posts offer mute and block`() {
+        assertEquals(linkEntries + authorEntries, postMenuItems(post = post, isOwn = false))
     }
 
     @Test
-    fun `a post without an address offers nothing`() {
-        assertEquals(emptyList(), postMenuItems(post = post.copy(url = null), isOwn = false))
+    fun `others' posts without an address still offer mute and block`() {
+        assertEquals(authorEntries, postMenuItems(post = post.copy(url = null), isOwn = false))
+    }
+
+    @Test
+    fun `own posts offer neither`() {
+        val items = postMenuItems(post = post, isOwn = true)
+
+        assertFalse(PostMenuItem.MuteAuthor in items)
+        assertFalse(PostMenuItem.BlockAuthor in items)
     }
 
     @Test

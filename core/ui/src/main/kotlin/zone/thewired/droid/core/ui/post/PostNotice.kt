@@ -10,4 +10,10 @@ public enum class PostNotice(
 ) {
     /** The post was deleted. */
     Deleted(R.string.post_deleted),
+
+    /** The post's author was muted. */
+    AuthorMuted(R.string.post_author_muted),
+
+    /** The post's author was blocked. */
+    AuthorBlocked(R.string.post_author_blocked),
 }

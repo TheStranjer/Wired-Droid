@@ -20,11 +20,17 @@ internal enum class PostMenuItem(
 
     /** Deletes the post, after asking. */
     Delete(R.string.post_delete),
+
+    /** Mutes the post's author. */
+    MuteAuthor(R.string.post_mute_author),
+
+    /** Blocks the post's author, after asking. */
+    BlockAuthor(R.string.post_block_author),
 }
 
 /**
- * The overflow entries that apply to [post], in menu order; empty when nothing applies. [isOwn] says whether
- * the active account wrote it.
+ * The overflow entries that apply to [post], in menu order: those for its address, if it has one, then those
+ * that depend on [isOwn], which says whether the active account wrote it.
  */
 internal fun postMenuItems(
     post: Post,
@@ -36,5 +42,10 @@ internal fun postMenuItems(
             add(PostMenuItem.Share)
             add(PostMenuItem.OpenInBrowser)
         }
-        if (isOwn) add(PostMenuItem.Delete)
+        if (isOwn) {
+            add(PostMenuItem.Delete)
+        } else {
+            add(PostMenuItem.MuteAuthor)
+            add(PostMenuItem.BlockAuthor)
+        }
     }
