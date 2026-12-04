@@ -59,8 +59,18 @@ class EditProfileScreenTest {
 
     private fun show(state: EditProfileUiState = EditProfileUiState(isLoading = false)) {
         compose.setContent {
-            WiredTheme { EditProfileScreen(state = state, fields = fields, actions = actions) }
+            WiredTheme {
+                EditProfileScreen(state = state, fields = fields, actions = actions, accountHandle = ACCOUNT_HANDLE)
+            }
         }
+    }
+
+    @Test
+    fun `shows the active account and cancels with back`() {
+        show()
+        compose.onNodeWithText(ACCOUNT_HANDLE).assertIsDisplayed()
+        compose.onNodeWithContentDescription("back").performClick()
+        assertEquals(listOf("cancel"), events)
     }
 
     @Test
@@ -120,7 +130,7 @@ class EditProfileScreenTest {
         compose.onNodeWithContentDescription("add field").performScrollTo().performClick()
         compose.onAllNodesWithContentDescription("remove")[1].performScrollTo().performClick()
         compose.onNodeWithContentDescription("save").performScrollTo().performClick()
-        compose.onNodeWithContentDescription("cancel edit").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("back").performScrollTo().performClick()
         assertEquals(listOf("add", "remove 1", "save", "cancel"), events)
     }
 
@@ -164,6 +174,7 @@ class EditProfileScreenTest {
                     state = EditProfileUiState(isLoading = false, avatarPreview = IMAGE_URL, headerPreview = IMAGE_URL),
                     fields = fields,
                     actions = actions,
+                    accountHandle = ACCOUNT_HANDLE,
                 )
             }
         }
@@ -177,3 +188,6 @@ class EditProfileScreenTest {
 
 /** An image address the tests show; nothing is fetched from it. */
 private const val IMAGE_URL = "https://img.test/lain.png"
+
+/** The active account's handle the header shows. */
+private const val ACCOUNT_HANDLE = "@me@example.social"

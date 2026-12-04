@@ -92,6 +92,8 @@ class ChatRouteTest {
                         account = key.storageKey,
                         chatId = "c1",
                         navigation = ChatNavigation(onOpenProfile = { profiles += it }, onOpenHashtag = { tags += it }),
+                        onBack = {},
+                        accountHandle = "@me@example.social",
                         viewModelFactory = viewModelFactory { initializer { viewModel } },
                     )
                 }

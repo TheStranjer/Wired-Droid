@@ -24,12 +24,15 @@ import zone.thewired.droid.core.ui.time.rememberNow
  * profiles open through [navigation]. The view model comes from Hilt, with [account] and [chatId] as its
  * arguments, unless [viewModelFactory] is given; tests pass a factory of fakes. It loads the messages
  * again in place when the view model asks.
+ * [onBack] leaves the chat; [accountHandle] is the active account's handle, shown in the header.
  */
 @Composable
 public fun ChatRoute(
     account: String,
     chatId: String,
     navigation: ChatNavigation,
+    onBack: () -> Unit,
+    accountHandle: String?,
     modifier: Modifier = Modifier,
     viewModelFactory: ViewModelProvider.Factory? = null,
 ) {
@@ -49,6 +52,7 @@ public fun ChatRoute(
                 ownId = viewModel.ownId.orEmpty(),
                 handle = participant?.run { handle.toString() },
                 isSending = isSending,
+                accountHandle = accountHandle,
             ),
         now = rememberNow(),
         actions =
@@ -59,6 +63,7 @@ public fun ChatRoute(
                 onOpenAttachment = viewModel::onOpenAttachment,
                 onOpenParticipant = viewModel::onOpenParticipant,
                 onRefresh = messages::refresh,
+                onBack = onBack,
             ),
         snackbar = snackbar,
         modifier = modifier,

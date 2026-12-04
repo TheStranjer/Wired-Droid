@@ -61,6 +61,7 @@ class ChatScreenTest {
     private val attachments = mutableListOf<MediaAttachment>()
     private var participantOpens = 0
     private var refreshes = 0
+    private var backs = 0
 
     private val actions =
         ChatActions(
@@ -70,6 +71,7 @@ class ChatScreenTest {
             onOpenAttachment = { attachments += it },
             onOpenParticipant = { participantOpens++ },
             onRefresh = { refreshes++ },
+            onBack = { backs++ },
         )
 
     private val newest = DmsFixtures.message(id = "m3", authorId = DmsFixtures.OWN_ID, content = "<p>Mine, newest</p>")
@@ -93,6 +95,7 @@ class ChatScreenTest {
         isSending: Boolean = false,
         refresh: LoadState = LoadState.NotLoading(endOfPaginationReached = false),
         notice: String? = null,
+        accountHandle: String? = "@me@example.social",
     ) {
         field.setTextAndPlaceCursorAtEnd(draft)
         val states =
@@ -114,6 +117,7 @@ class ChatScreenTest {
                                 ownId = DmsFixtures.OWN_ID,
                                 handle = handle,
                                 isSending = isSending,
+                                accountHandle = accountHandle,
                             ),
                         now = DmsFixtures.now,
                         actions = actions,
@@ -166,6 +170,22 @@ class ChatScreenTest {
         show()
         compose.onNodeWithText("> @user2@example.com").performClick()
         assertEquals(1, participantOpens)
+    }
+
+    @Test
+    fun `shows the active account and goes back`() {
+        show(accountHandle = "@me@example.social")
+        compose.onNodeWithText("@me@example.social").assertIsDisplayed()
+        compose.onNodeWithContentDescription("back").performClick()
+        assertEquals(1, backs)
+        assertEquals(0, participantOpens)
+    }
+
+    @Test
+    fun `shows a plain title while the other account is unknown`() {
+        show(handle = null)
+        compose.onNodeWithText("> chat").assertIsDisplayed().performClick()
+        assertEquals(0, participantOpens)
     }
 
     @Test

@@ -27,6 +27,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.PromptHeader
+import zone.thewired.droid.core.designsystem.component.ScreenHeader
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.ui.post.label
 
@@ -38,7 +39,8 @@ private const val BIO_MIN_LINES = 4
 
 /**
  * The form that edits the own profile: the display name, the bio and the profile fields, with buttons
- * to add and remove fields, save and cancel. It only reports what the person did through [actions];
+ * to add and remove fields and to save, under a header whose back button cancels and which shows the
+ * active account's [accountHandle]. It only reports what the person did through [actions];
  * [EditProfileRoute] connects it to the view model.
  */
 @Composable
@@ -46,6 +48,7 @@ internal fun EditProfileScreen(
     state: EditProfileUiState,
     fields: EditProfileFields,
     actions: EditProfileActions,
+    accountHandle: String?,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -55,14 +58,30 @@ internal fun EditProfileScreen(
                 .background(WiredTheme.colors.background)
                 .safeDrawingPadding()
                 .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(FORM_SPACING),
+                .verticalScroll(rememberScrollState()),
+    ) {
+        // Outside the form's padding: the header brings its own, and the handle needs the width.
+        ScreenHeader(
+            title = stringResource(R.string.profile_edit),
+            onBack = actions.onCancel,
+            account = accountHandle,
+        )
+        EditForm(state = state, fields = fields, actions = actions)
+    }
+}
+
+/** Everything under the header: the images, the text fields, why saving failed and the save button. */
+@Composable
+private fun EditForm(
+    state: EditProfileUiState,
+    fields: EditProfileFields,
+    actions: EditProfileActions,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.padding(start = FORM_SPACING, end = FORM_SPACING, bottom = FORM_SPACING),
         verticalArrangement = Arrangement.spacedBy(FORM_SPACING),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            PromptHeader(title = stringResource(R.string.profile_edit), modifier = Modifier.weight(1f))
-            BracketButton(label = stringResource(R.string.profile_edit_cancel), onClick = actions.onCancel)
-        }
         if (state.isLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         EditProfileImages(state = state, actions = actions)
         EditField(

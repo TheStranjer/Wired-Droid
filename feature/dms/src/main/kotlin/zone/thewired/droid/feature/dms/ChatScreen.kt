@@ -19,7 +19,6 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -32,7 +31,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import zone.thewired.droid.core.designsystem.component.BracketButton
-import zone.thewired.droid.core.designsystem.component.PromptHeader
+import zone.thewired.droid.core.designsystem.component.ScreenHeader
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.ChatMessage
 import zone.thewired.droid.core.ui.post.RefreshBannerReveal
@@ -43,12 +42,10 @@ import kotlin.time.Instant
 /** The space around the input row. */
 private val INPUT_PADDING = 8.dp
 
-/** The space beside the header. */
-private val HEADER_PADDING = 12.dp
-
 /**
- * One chat: the other account's handle when it is known, the messages with the newest at the bottom,
- * and below them a field and a button to write the next one. Failures are shown through [snackbar].
+ * One chat: a header with the way back, the other account's handle (a plain title while it is unknown)
+ * and the active account's handle, then the messages with the newest at the bottom, and below them a
+ * field and a button to write the next one. Failures are shown through [snackbar].
  * A failed refresh is told by a banner just above the input row, next to the newest message.
  * Pulled down at the top, it loads the newest messages again.
  * [now] is a parameter so the caller decides when ages tick.
@@ -64,17 +61,17 @@ internal fun ChatScreen(
 ) {
     Box(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background)) {
         Column(modifier = Modifier.fillMaxSize()) {
-            state.handle?.let { handle ->
-                val openLabel = stringResource(R.string.dms_open_profile)
-                PromptHeader(
-                    title = handle,
-                    modifier =
-                        Modifier
-                            .clickable(onClickLabel = openLabel, onClick = actions.onOpenParticipant)
-                            .minimumInteractiveComponentSize()
-                            .padding(horizontal = HEADER_PADDING),
-                )
-            }
+            ScreenHeader(
+                title = state.handle ?: stringResource(R.string.dms_chat_title),
+                onBack = actions.onBack,
+                account = state.accountHandle,
+                modifier =
+                    Modifier.clickable(
+                        enabled = state.handle != null,
+                        onClickLabel = stringResource(R.string.dms_open_profile),
+                        onClick = actions.onOpenParticipant,
+                    ),
+            )
             MessageList(
                 messages = messages,
                 ownId = state.ownId,
