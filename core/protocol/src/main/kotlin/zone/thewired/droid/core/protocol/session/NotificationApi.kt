@@ -1,10 +1,11 @@
 package zone.thewired.droid.core.protocol.session
 
+import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Notification
 import zone.thewired.droid.core.model.NotificationType
 
 /**
- * Reading the signed-in account's notifications.
+ * Reading the signed-in account's notifications, and answering the follow requests they announce.
  */
 public interface NotificationApi {
     /**
@@ -36,4 +37,13 @@ public interface NotificationApi {
 
     /** Tells the server the account has read every notification up to and including [notificationId]. */
     public suspend fun markRead(notificationId: String): Outcome<Unit>
+
+    /** One page of the accounts that asked to follow this one and wait for an answer, starting at [cursor]. */
+    public suspend fun followRequests(cursor: Cursor?): Outcome<Page<Author>>
+
+    /** Lets the account whose server id is [accountId] follow this one, answering its request. */
+    public suspend fun authorizeFollowRequest(accountId: String): Outcome<Unit>
+
+    /** Turns down the follow request of the account whose server id is [accountId]. */
+    public suspend fun rejectFollowRequest(accountId: String): Outcome<Unit>
 }

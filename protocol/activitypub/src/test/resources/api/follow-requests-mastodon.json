@@ -1,0 +1,14 @@
+[
+  {
+    "id": "117672831989763789",
+    "username": "wanda",
+    "acct": "wanda@wired1.test",
+    "display_name": "Wanda :wiredcat: Avatar",
+    "locked": false,
+    "bot": false,
+    "note": "<p>bio with :wiredcat:</p>",
+    "url": "https://wired1.test/users/wanda",
+    "avatar": "https://mastodon.test/system/cache/accounts/avatars/117/672/831/989/763/789/original/5b1f51328a117b96.png",
+    "emojis": [{"shortcode": "wiredcat", "url": "https://mastodon.test/system/cache/custom_emojis/images/000/000/002/original/57f297896d9d037f.png", "static_url": "https://mastodon.test/system/cache/custom_emojis/images/000/000/002/original/57f297896d9d037f.png", "visible_in_picker": true}]
+  }
+]
