@@ -1,10 +1,10 @@
 package zone.thewired.droid.feature.compose
 
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import zone.thewired.droid.core.datastore.StoredDraftMedia
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.MediaAttachment
@@ -13,30 +13,15 @@ import zone.thewired.droid.core.protocol.session.MediaUpload
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.isProcessed
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
 
 /** The name the uploads write their log lines under. */
 private const val LOG_TAG = "MediaUploads"
 
-/** The waits before the first checks of a file the server processes; after them every wait is [PROCESSING_WAIT_CAP]. */
-private val PROCESSING_WAITS = listOf(1.seconds, 2.seconds, 4.seconds)
-
-/** The longest wait between two checks of a file the server processes. */
-private val PROCESSING_WAIT_CAP = 8.seconds
-
-/** How long the composer waits for the server to process a file before it calls the upload failed. */
-private val PROCESSING_LIMIT = 10.minutes
-
-/** The detail of the failure of a file the server did not process in time. */
-private const val PROCESSING_TIMEOUT = "still processing"
-
 /**
  * Reads the files the reader picks and sends them to the server, one coroutine on [scope] per file,
  * and writes how each one fares into [state], waiting for the server where it processes a file after the
- * upload. Descriptions changed after their upload are sent on request. The session comes from [session], the
- * files from [reader].
+ * upload. The files of a restored draft come back here too. Descriptions changed after their upload are sent
+ * on request. The session comes from [session], the files from [reader].
  */
 internal class MediaUploads(
     private val scope: CoroutineScope,
@@ -45,6 +30,9 @@ internal class MediaUploads(
     private val session: suspend () -> AccountSession?,
     private val log: LogSink,
 ) {
+    /** What the server says about the files it has. */
+    private val server = ServerMedia(state = state, session = session, log = log)
+
     /** How many attachments were made, so each gets its own local id. */
     private var made = 0
 
@@ -57,11 +45,32 @@ internal class MediaUploads(
         fresh.forEach { attachment -> scope.launch { upload(attachment.localId) } }
     }
 
+    /**
+     * Brings back the files of a restored draft: one the server has is checked, one it never got is uploaded
+     * again from the device.
+     */
+    fun restore(media: List<StoredDraftMedia>) {
+        val restored = media.map { it to newAttachment(it.uri) }.map { (stored, fresh) -> stored.restoredInto(fresh) }
+        debug("restore requested: ${restored.size} files")
+        if (restored.isEmpty()) return
+        state.update { it.withAttachments(restored) }
+        restored.forEach { attachment ->
+            val mediaId = attachment.mediaId
+            scope.launch {
+                if (mediaId == null) {
+                    upload(attachment.localId)
+                } else {
+                    server.verify(localId = attachment.localId, mediaId = mediaId)
+                }
+            }
+        }
+    }
+
     /** Uploads the failed attachment [localId] again, with the description it has now. */
     fun retry(localId: String) {
         if (state.value.findAttachment(localId)?.status !is AttachmentStatus.Failed) return
         debug("retry requested ($localId)")
-        state.update { draft -> draft.withAttachment(localId) { it.copy(status = AttachmentStatus.Uploading) } }
+        server.settle(localId, AttachmentStatus.Uploading)
         scope.launch { upload(localId) }
     }
 
@@ -85,7 +94,7 @@ internal class MediaUploads(
         val current = state.value.findAttachment(localId) ?: return
         val status = if (file == null) AttachmentStatus.Failed(SessionError.NotFound) else send(current, file)
         debug("upload finished ($localId): ${status::class.simpleName.orEmpty()}")
-        state.update { draft -> draft.withAttachment(localId) { it.copy(status = status) } }
+        server.settle(localId, status)
     }
 
     /**
@@ -123,47 +132,8 @@ internal class MediaUploads(
     ): AttachmentStatus {
         if (media.isProcessed) return AttachmentStatus.Uploaded(media.id)
         debug("upload processing ($localId)")
-        state.update { draft ->
-            draft.withAttachment(localId) { it.copy(status = AttachmentStatus.Processing(media.id)) }
-        }
-        return awaitProcessed(localId, media.id)
-    }
-
-    /**
-     * Checks [mediaId] after each wait until the server has processed it, it fails, the reader removed
-     * [localId], or [PROCESSING_LIMIT] has passed. The limit counts the waits, which virtual time controls.
-     */
-    private suspend fun awaitProcessed(
-        localId: String,
-        mediaId: String,
-    ): AttachmentStatus {
-        var waited = Duration.ZERO
-        var attempt = 0
-        var result: AttachmentStatus? = null
-        while (result == null && waited < PROCESSING_LIMIT && state.value.findAttachment(localId) != null) {
-            val wait = PROCESSING_WAITS.getOrElse(attempt) { PROCESSING_WAIT_CAP }
-            delay(wait)
-            waited += wait
-            attempt++
-            // The reader may have removed the file during the wait; then there is nothing to ask about.
-            result = state.value.findAttachment(localId)?.let { check(mediaId) }
-        }
-        return result ?: AttachmentStatus.Failed(SessionError.Network(detail = PROCESSING_TIMEOUT))
-    }
-
-    /** What one check of [mediaId] tells: uploaded, failed, or null to keep waiting (still processing or no answer). */
-    private suspend fun check(mediaId: String): AttachmentStatus? {
-        val outcome = session()?.run { publishing.media(mediaId) } ?: Outcome.Failure(SessionError.Unauthorized)
-        debug("processing check ($mediaId): ${outcome::class.simpleName.orEmpty()}")
-        return when (outcome) {
-            is Outcome.Success -> {
-                if (outcome.value.isProcessed) AttachmentStatus.Uploaded(mediaId) else null
-            }
-
-            is Outcome.Failure -> {
-                if (outcome.error is SessionError.Network) null else AttachmentStatus.Failed(outcome.error)
-            }
-        }
+        server.settle(localId, AttachmentStatus.Processing(media.id))
+        return server.awaitProcessed(localId = localId, mediaId = media.id)
     }
 
     /**
@@ -204,3 +174,12 @@ internal class MediaUploads(
         log.log(LogLevel.Debug, LOG_TAG, message)
     }
 }
+
+/** [fresh] carrying what this stored file knew: a file the server has starts as processing until it is checked. */
+internal fun StoredDraftMedia.restoredInto(fresh: AttachmentState): AttachmentState =
+    fresh.copy(
+        mimeType = mimeType,
+        description = description,
+        sentDescription = sentDescription,
+        status = mediaId?.let { AttachmentStatus.Processing(it) } ?: AttachmentStatus.Uploading,
+    )

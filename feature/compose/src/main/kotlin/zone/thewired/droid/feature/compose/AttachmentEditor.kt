@@ -18,11 +18,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import zone.thewired.droid.core.designsystem.component.BracketButton
+import zone.thewired.droid.core.designsystem.component.ErrorBanner
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 
 /** The space between attachments and between the parts of one. */
@@ -33,6 +35,24 @@ private val PREVIEW_SIZE = 72.dp
 
 /** The corner radius of a preview. */
 private val PREVIEW_CORNER = 4.dp
+
+/**
+ * The banner that says [count] files of a restored draft expired on the server, with a button to hide it;
+ * nothing when [count] is 0. It stands apart from [AttachmentList], so it shows when every file expired.
+ */
+@Composable
+internal fun ExpiredMediaNote(
+    count: Int,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (count == 0) return
+    ErrorBanner(
+        message = pluralStringResource(id = R.plurals.compose_media_expired, count = count, count),
+        modifier = modifier,
+        onDismiss = onDismiss,
+    )
+}
 
 /** The attachments of [state], each with its preview, description field and buttons; nothing without any. */
 @Composable

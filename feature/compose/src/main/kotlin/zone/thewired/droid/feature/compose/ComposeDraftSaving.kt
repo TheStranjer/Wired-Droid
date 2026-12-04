@@ -27,9 +27,9 @@ private suspend fun ComposeViewModel.saveAfterPause() {
 }
 
 /**
- * Writes [stored] into the composer; its recipients wait for the reply target. Text and warning that
- * survived the process are newer than the kept ones, so they stay. The state mirrors the fields at once,
- * so a save right after sees them.
+ * Writes [stored] into the composer and brings its files back; its recipients wait for the reply target.
+ * Text and warning that survived the process are newer than the kept ones, so they stay. The state mirrors
+ * the fields at once, so a save right after sees them.
  */
 private fun ComposeViewModel.putBack(stored: StoredDraft) {
     isDraftRestored = true
@@ -40,6 +40,7 @@ private fun ComposeViewModel.putBack(stored: StoredDraft) {
     mutableState.update {
         it.restoring(stored).copy(text = textField.text.toString(), spoilerText = spoilerField.text.toString())
     }
+    uploads.restore(stored.media)
     debug("draft restored: ${stored.media.size} files kept, poll ${stored.poll != null}")
 }
 

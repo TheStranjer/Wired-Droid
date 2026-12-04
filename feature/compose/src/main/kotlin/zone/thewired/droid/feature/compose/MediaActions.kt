@@ -12,4 +12,6 @@ internal data class MediaActions(
     val onRetry: (String) -> Unit,
     /** Flips whether the media is hidden until the reader asks. */
     val onToggleSensitive: () -> Unit,
+    /** Hides the note about files of a restored draft that expired. */
+    val onDismissExpired: () -> Unit,
 )

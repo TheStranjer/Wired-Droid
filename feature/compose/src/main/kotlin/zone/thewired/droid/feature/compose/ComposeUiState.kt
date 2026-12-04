@@ -44,6 +44,8 @@ public data class ComposeUiState(
     val limits: ServerLimits = ServerLimits.DEFAULT,
     /** The files attached to the post, in the order they are shown and sent. */
     val attachments: List<AttachmentState> = emptyList(),
+    /** How many files of a restored draft the server no longer had, so they were dropped; 0 hides the note. */
+    val expiredMediaCount: Int = 0,
     /** Whether the media is hidden until the reader asks. */
     val isSensitive: Boolean = false,
     /** The poll being written, or null when the post has none; a post holds a poll or media, never both. */

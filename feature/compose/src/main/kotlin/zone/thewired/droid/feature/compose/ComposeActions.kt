@@ -50,6 +50,7 @@ internal fun ComposeViewModel.toActions(
                 onRemove = this::removeMedia,
                 onRetry = this::retryUpload,
                 onToggleSensitive = this::toggleSensitive,
+                onDismissExpired = this::dismissExpiredMedia,
             ),
         poll =
             PollActions(
