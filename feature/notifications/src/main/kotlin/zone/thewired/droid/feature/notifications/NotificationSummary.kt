@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
@@ -75,6 +76,15 @@ private val SENTENCES: Map<NotificationType, Int> =
         NotificationType.Other to R.string.notif_other,
     )
 
+/** The sentence of each type that servers group, naming the first account and how many others. */
+private val GROUP_SENTENCES: Map<NotificationType, Int> =
+    mapOf(
+        NotificationType.Follow to R.plurals.notif_follow_group,
+        NotificationType.Boost to R.plurals.notif_boost_group,
+        NotificationType.Favourite to R.plurals.notif_favourite_group,
+        NotificationType.Reaction to R.plurals.notif_reaction_group,
+    )
+
 /** What to call the account of this notification: its display name, or its handle when there is none. */
 internal fun Author.actorName(): String = displayName.ifBlank { handle.toString() }
 
@@ -96,9 +106,33 @@ internal fun Notification.sentenceEmojis(): List<CustomEmoji> =
             reaction?.takeIf { it.url != null }?.let { CustomEmoji(shortcode = it.emoji, url = it.url.orEmpty()) },
         )
 
-/** The sentence that says what happened and who did it. */
+/** The sentence that says what happened and who did it; a row standing for [count] notifications names the others. */
 @Composable
-internal fun Notification.sentence(): String {
+internal fun Notification.sentence(count: Int = 1): String = groupSentence(others = count - 1) ?: singleSentence()
+
+/** The sentence naming the actor and [others] more, or null when there are none or the type has no such sentence. */
+@Composable
+private fun Notification.groupSentence(others: Int): String? {
+    val res = GROUP_SENTENCES[type]
+    val name = account.actorName()
+    return when {
+        others < 1 || res == null -> {
+            null
+        }
+
+        type == NotificationType.Reaction -> {
+            pluralStringResource(id = res, count = others, name, others, reaction?.shown().orEmpty())
+        }
+
+        else -> {
+            pluralStringResource(id = res, count = others, name, others)
+        }
+    }
+}
+
+/** The sentence of one notification on its own. */
+@Composable
+private fun Notification.singleSentence(): String {
     val name = account.actorName()
     val res = SENTENCES[type] ?: R.string.notif_other
     return when {
@@ -138,6 +172,7 @@ private fun SummaryGlyph(
  * One line that says what happened: a glyph, a sentence naming the actor, and how long ago it was.
  * The glyph only decorates, so screen readers hear the sentence. Unless the type is anonymous, the
  * actor's small avatar sits between the glyph and the sentence when [isAvatarShown].
+ * [count] is how many notifications the row stands for.
  */
 @Composable
 internal fun NotificationSummary(
@@ -145,6 +180,7 @@ internal fun NotificationSummary(
     now: Instant,
     modifier: Modifier = Modifier,
     isAvatarShown: Boolean = true,
+    count: Int = 1,
 ) {
     Row(
         modifier = modifier.padding(SUMMARY_PADDING),
@@ -161,7 +197,7 @@ internal fun NotificationSummary(
             )
         }
         EmojiText(
-            text = notification.sentence(),
+            text = notification.sentence(count),
             emojis = remember(notification) { EmojiSet(notification.sentenceEmojis()) },
             modifier = Modifier.weight(1f),
             color = WiredTheme.colors.foreground,

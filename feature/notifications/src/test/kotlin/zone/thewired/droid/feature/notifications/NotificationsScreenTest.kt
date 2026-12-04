@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -31,6 +32,7 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Notification
 import zone.thewired.droid.core.model.NotificationType
+import zone.thewired.droid.core.model.Reaction
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
@@ -47,6 +49,7 @@ class NotificationsScreenTest {
     private val performed = mutableListOf<Pair<String, PostAction>>()
     private val opened = mutableListOf<Author>()
     private var shows = 0
+    private val selected = mutableListOf<NotificationFilter>()
 
     private fun states(
         refresh: LoadState = LoadState.NotLoading(endOfPaginationReached = false),
@@ -63,8 +66,17 @@ class NotificationsScreenTest {
         loadStates: LoadStates = states(),
         newCount: Int = 0,
     ) {
+        showEntries(entries = notifications.map { it.asEntry() }, loadStates = loadStates, newCount = newCount)
+    }
+
+    private fun showEntries(
+        entries: List<NotificationEntry>,
+        filters: List<NotificationFilter> = listOf(NotificationFilter.All),
+        filter: NotificationFilter = NotificationFilter.All,
+        loadStates: LoadStates = states(),
+        newCount: Int = 0,
+    ) {
         compose.setContent {
-            val entries = notifications.map { it.asEntry() }
             val items = flowOf(PagingData.from(entries, loadStates)).collectAsLazyPagingItems()
             WiredTheme(ThemeName.Wired) {
                 Box(Modifier.background(WiredTheme.colors.background)) {
@@ -75,6 +87,9 @@ class NotificationsScreenTest {
                         onOpenAccount = { opened += it },
                         newCount = newCount,
                         onShowNew = { shows++ },
+                        filters = FilterChoices(filters),
+                        filter = filter,
+                        onSelectFilter = { selected += it },
                     )
                 }
             }
@@ -393,6 +408,76 @@ class NotificationsScreenTest {
     fun `offers nothing when no notification is new`() {
         show(listOf(NotificationFixtures.notification(NotificationType.Mention)))
         compose.onNodeWithText("[0 new]").assertDoesNotExist()
+    }
+
+    /** A row of [count] notifications of [type] caused first by Alice. */
+    private fun group(
+        type: NotificationType,
+        count: Int,
+        reaction: Reaction? = null,
+    ): NotificationEntry {
+        val alice = NotificationFixtures.actor(displayName = "Alice")
+        return NotificationFixtures
+            .notification(type, actor = alice, reaction = reaction)
+            .asEntry()
+            .copy(count = count)
+    }
+
+    @Test
+    fun `shows the filters above the list when there is a choice`() {
+        showEntries(
+            entries = listOf(NotificationFixtures.notification(NotificationType.Mention).asEntry()),
+            filters = NotificationFilter.entries,
+            filter = NotificationFilter.Follows,
+        )
+        compose.onNodeWithContentDescription("all").assertIsDisplayed()
+        compose.onNodeWithContentDescription("follows").assertIsSelected()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `shows no filters when there is no choice`() {
+        show(listOf(NotificationFixtures.notification(NotificationType.Mention)))
+        compose.onNodeWithContentDescription("all").assertDoesNotExist()
+    }
+
+    @Test
+    fun `tapping a filter tells the screen's caller`() {
+        showEntries(entries = emptyList(), filters = NotificationFilter.entries)
+        compose.onNodeWithContentDescription("mentions").performClick()
+        assertEquals(listOf(NotificationFilter.Mentions), selected)
+    }
+
+    @Test
+    fun `a follow group names how many others followed`() {
+        showEntries(listOf(group(NotificationType.Follow, count = 3)))
+        compose.onNodeWithText("Alice and 2 others followed you").assertIsDisplayed()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `a group of two names one other`() {
+        showEntries(listOf(group(NotificationType.Boost, count = 2)))
+        compose.onNodeWithText("Alice and 1 other boosted").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a favourite group and a reaction group name the others`() {
+        val reaction = NotificationFixtures.reaction()
+        showEntries(
+            listOf(
+                group(NotificationType.Favourite, count = 5),
+                group(NotificationType.Reaction, count = 2, reaction = reaction),
+            ),
+        )
+        compose.onNodeWithText("Alice and 4 others favourited").assertIsDisplayed()
+        compose.onNodeWithText("Alice and 1 other reacted 🔥").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a group of a kind without a group sentence reads as one`() {
+        showEntries(listOf(group(NotificationType.Mention, count = 2)))
+        compose.onNodeWithText("Alice mentioned you").assertIsDisplayed()
     }
 }
 
