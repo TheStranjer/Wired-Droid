@@ -21,4 +21,12 @@ public sealed interface TimelineKind {
         /** The hashtag, without the leading `#`. */
         val name: String,
     ) : TimelineKind
+
+    /** The posts of the accounts on one of the reader's lists. */
+    public data class List(
+        /** The server's id for the list. */
+        val id: String,
+        /** The list's title, for headers. */
+        val title: String,
+    ) : TimelineKind
 }

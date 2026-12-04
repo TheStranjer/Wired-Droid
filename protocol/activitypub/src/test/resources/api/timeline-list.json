@@ -1,0 +1,38 @@
+[
+  {
+    "id": "111000000000000030",
+    "url": "https://wired.example/@ada/111000000000000030",
+    "created_at": "2026-11-28T10:00:00.000Z",
+    "account": {"id": "109301234567890123", "username": "ada", "acct": "ada", "display_name": "Ada", "url": "https://wired.example/@ada"},
+    "content": "<p>Good morning, wired.</p>",
+    "visibility": "public",
+    "replies_count": 2,
+    "reblogs_count": 1,
+    "favourites_count": 4
+  },
+  {
+    "id": "111000000000000029",
+    "url": "https://social.example/@bob/111000000000000029",
+    "created_at": "2026-11-28T09:30:00.000Z",
+    "account": {"id": "109301234567890456", "username": "bob", "acct": "bob@social.example", "display_name": "Bob", "url": "https://social.example/@bob"},
+    "content": "<p>Unlisted thoughts.</p>",
+    "visibility": "unlisted",
+    "favourited": true
+  },
+  {
+    "id": "111000000000000031",
+    "created_at": "2026-11-28T09:00:00.000Z",
+    "account": {"id": "109301234567890123", "username": "ada", "acct": "ada", "display_name": "Ada", "url": "https://wired.example/@ada"},
+    "content": "",
+    "visibility": "public",
+    "reblog": {
+      "id": "111000000000000028",
+      "url": "https://social.example/@grace/111000000000000028",
+      "created_at": "2026-11-28T08:00:00.000Z",
+      "account": {"id": "109777888999000111", "username": "grace", "acct": "grace@social.example", "display_name": "Grace", "url": "https://social.example/@grace"},
+      "content": "<p>It is easier to ask forgiveness than permission.</p>",
+      "visibility": "public",
+      "reblogs_count": 40
+    }
+  }
+]

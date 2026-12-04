@@ -181,6 +181,24 @@ internal class ApiClient(
     }
 }
 
+/** Deletes [path] with the repeated query parameters [query] and decodes the answer as a [T]. */
+internal suspend inline fun <reified T : Any> ApiClient.delete(
+    path: String,
+    query: Map<String, List<String>>,
+): Outcome<Response<T>> =
+    execute(method = HttpMethod.Delete, path = path, decode = { decodeBody<T>(it) }) {
+        query.forEach { (name, values) -> values.forEach { url.parameters.append(name = name, value = it) } }
+    }
+
+/** Puts [body] to [path] as JSON and decodes the answer as a [T]. */
+internal suspend inline fun <reified T : Any> ApiClient.putJson(
+    path: String,
+    body: JsonElement,
+): Outcome<Response<T>> =
+    execute(method = HttpMethod.Put, path = path, decode = { decodeBody<T>(it) }) {
+        setBody(TextContent(text = body.toString(), contentType = ContentType.Application.Json))
+    }
+
 /** [values] as form parameters. */
 internal fun formParameters(values: Map<String, List<String>>): Parameters =
     Parameters.build { values.forEach { (name, list) -> appendAll(name = name, values = list) } }

@@ -119,6 +119,18 @@ class ActivityPubTimelinesTest {
         }
 
     @Test
+    fun `reads a list timeline`() =
+        runTest {
+            val list = Fixtures.read("api/timeline-list.json")
+            val (mock, timelines) = timelines("/api/v1/timelines/list/7", MockAnswer(body = list))
+            val outcome = timelines.timeline(TimelineKind.List("7", "friends"), cursor = null)
+            assertEquals("/api/v1/timelines/list/7", mock.path())
+            assertEquals("20", mock.parameters()["limit"])
+            val expected = ApiJson.decodeFromString<List<StatusEntity>>(list).map { it.toPost(SAMPLE_HOST) }
+            assertEquals(Outcome.Success(Page(items = expected, next = null, previous = null)), outcome)
+        }
+
+    @Test
     fun `a cursor is added to the query`() =
         runTest {
             val (mock, outcome) = page(TimelineKind.Home, "/api/v1/timelines/home", Cursor("max_id=100"))
