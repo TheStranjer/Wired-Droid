@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.dms
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.Module
 import dagger.Provides
@@ -49,7 +50,15 @@ class DmsInjectionTest {
             MessagesSection.Conversations,
             MessagesViewModel(account = account, sessions = sessions, hub = hub, log = log).section.value,
         )
-        val chat = ChatViewModel(account = account, chatId = "c1", sessions = sessions, hub = hub, log = log)
+        val chat =
+            ChatViewModel(
+                account = account,
+                chatId = "c1",
+                sessions = sessions,
+                hub = hub,
+                savedState = SavedStateHandle(),
+                log = log,
+            )
         assertEquals("1", chat.ownId)
     }
 
