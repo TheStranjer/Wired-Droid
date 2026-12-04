@@ -59,7 +59,7 @@ class PushEventsTest {
                         displayed =
                             DisplayedNotifications(MemoryDisplayed(), PushTestDoubles.fixedClock, diagnostics.log),
                         text = PushNoticeText(ApplicationProvider.getApplicationContext<Application>()),
-                        notifier = { notice -> shown += notice },
+                        notifier = { notice, _ -> shown += notice },
                         log = diagnostics.log,
                     ),
                 keepAwake = keepAwake,
