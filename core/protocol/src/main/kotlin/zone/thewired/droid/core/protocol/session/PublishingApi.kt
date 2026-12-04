@@ -6,7 +6,7 @@ import zone.thewired.droid.core.model.Post
 import kotlin.time.Instant
 
 /**
- * Writing posts, attaching files and voting.
+ * Writing and editing posts, attaching files and voting.
  */
 public interface PublishingApi {
     /** Publishes [draft] and returns the new post. */
@@ -20,6 +20,15 @@ public interface PublishingApi {
 
     /** Deletes the post [postId]. */
     public suspend fun delete(postId: String): Outcome<Unit>
+
+    /** The post [postId] as its author typed it, for editing. */
+    public suspend fun source(postId: String): Outcome<PostSource>
+
+    /** Replaces the post [postId] with [edit]; answers the post as it is afterwards. */
+    public suspend fun edit(
+        postId: String,
+        edit: PostEdit,
+    ): Outcome<Post>
 
     /** Uploads [media] so a draft can attach it by id. */
     public suspend fun upload(media: MediaUpload): Outcome<MediaAttachment>

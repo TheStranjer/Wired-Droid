@@ -60,3 +60,5 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `filter-v1-pleroma.json`: the first filter of `filters-v1-pleroma.json` alone, as `POST` and `PUT` answer it.
 - `follow-requests-mastodon.json`: a Mastodon `GET /api/v1/follow_requests` answer recorded on FedLab (one remote account with a custom emoji in its name; fields cut down).
 - `follow-requests-empty.json`: the empty answer of a Pleroma-dialect or Wired server with no request waiting, as recorded on FedLab.
+- `status-source.json`: the `GET /api/v1/statuses/:id/source` answer in Mastodon's shape: `id`, the typed `text` and `spoiler_text`.
+- `status-source-pleroma.json`: the same in the Pleroma dialect's shape, which adds `content_type`.

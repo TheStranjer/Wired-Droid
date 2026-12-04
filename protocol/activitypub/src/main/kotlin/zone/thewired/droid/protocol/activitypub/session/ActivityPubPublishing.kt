@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -24,6 +25,8 @@ import zone.thewired.droid.core.protocol.has
 import zone.thewired.droid.core.protocol.session.MediaUpload
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.PostDraft
+import zone.thewired.droid.core.protocol.session.PostEdit
+import zone.thewired.droid.core.protocol.session.PostSource
 import zone.thewired.droid.core.protocol.session.PublishingApi
 import zone.thewired.droid.core.protocol.session.ScheduledPost
 import zone.thewired.droid.core.protocol.session.SessionError
@@ -34,6 +37,7 @@ import zone.thewired.droid.protocol.activitypub.api.entity.MediaEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.PollEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.ScheduledStatusEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.StatusEntity
+import zone.thewired.droid.protocol.activitypub.api.entity.StatusSourceEntity
 import zone.thewired.droid.protocol.activitypub.api.unreadableAnswer
 import zone.thewired.droid.protocol.activitypub.mapping.parseInstantOrNull
 import zone.thewired.droid.protocol.activitypub.mapping.toMedia
@@ -63,25 +67,28 @@ private const val UPLOAD_STATUS = 200
 /** The content type that asks the server to format the text as Markdown. */
 private const val MARKDOWN_CONTENT_TYPE = "text/markdown"
 
+/** The key a file's description goes under. */
+private const val DESCRIPTION_KEY = "description"
+
 /**
  * A handle typed into a post's text, `@user` or `@user@host`, at the start or after whitespace and without
  * trailing punctuation; group 1 is the handle without its leading `@`.
  */
 private val TYPED_MENTION = Regex("""(?:^|\s)@(\w(?:[\w.-]*\w)?(?:@[\w-]+(?:\.[\w-]+)+)?)""")
 
-/** Writing posts, uploading media and voting through the Mastodon client API. */
+/** Writing and editing posts, uploading media and voting through the Mastodon client API. */
 internal class ActivityPubPublishing(
     /** The client every call goes through. */
     val api: ApiClient,
     /** The account the calls are made for. */
     val account: AccountKey,
-    /** What the account's server can do; decides whether a local-only post may be sent. */
+    /** What the account's server can do; decides what may be sent, such as a local-only post or an edit. */
     val capabilities: Capabilities,
 ) : PublishingApi {
     override suspend fun publish(draft: PostDraft): Outcome<Post> {
-        refusalOf(draft)?.let { return Outcome.Failure(it) }
+        draft.refusal(capabilities)?.let { return Outcome.Failure(it) }
         return api
-            .postJson<StatusEntity>(path = STATUSES_PATH, body = bodyOf(draft), headers = creationHeaders(draft))
+            .postJson<StatusEntity>(path = STATUSES_PATH, body = bodyOf(draft), headers = draft.creationHeaders())
             .map { it.body.toPost(localHost = account.server.host) }
     }
 
@@ -89,28 +96,12 @@ internal class ActivityPubPublishing(
         draft: PostDraft,
         at: Instant,
     ): Outcome<ScheduledPost> {
-        refusalOf(draft)?.let { return Outcome.Failure(it) }
+        draft.refusal(capabilities)?.let { return Outcome.Failure(it) }
         val body = JsonObject(bodyOf(draft) + (SCHEDULED_AT to JsonPrimitive(at.toString())))
         return api
-            .postJson<ScheduledStatusEntity>(path = STATUSES_PATH, body = body, headers = creationHeaders(draft))
+            .postJson<ScheduledStatusEntity>(path = STATUSES_PATH, body = body, headers = draft.creationHeaders())
             .map { ScheduledPost(id = it.body.id, at = parseInstantOrNull(it.body.scheduledAt) ?: at) }
     }
-
-    /** Why the server cannot take [draft], or null when it can. */
-    private fun refusalOf(draft: PostDraft): SessionError? =
-        when {
-            draft.visibility == Visibility.LocalOnly && !capabilities.has(Capability.LocalOnlyPosts) -> {
-                SessionError.Unsupported(capability = Capability.LocalOnlyPosts)
-            }
-
-            draft.quoteId != null && !capabilities.has(Capability.QuotePosting) -> {
-                SessionError.Unsupported(capability = Capability.QuotePosting)
-            }
-
-            else -> {
-                null
-            }
-        }
 
     /** The JSON body that creates [draft]. */
     private fun bodyOf(draft: PostDraft): JsonObject {
@@ -118,10 +109,6 @@ internal class ActivityPubPublishing(
         val json = draft.toJson(isMarkdownSent = isMarkdownSent)
         return json.withRecipients(recipientsOf(draft))
     }
-
-    /** The headers of a request that creates [draft]: its idempotency key, or a fresh one when it has none. */
-    private fun creationHeaders(draft: PostDraft): Map<String, String> =
-        mapOf(IDEMPOTENCY_HEADER to (draft.idempotencyKey ?: UUID.randomUUID().toString()))
 
     /**
      * The `to` list of [draft] in the nickname form the server looks accounts up by (`user` on this server,
@@ -137,6 +124,24 @@ internal class ActivityPubPublishing(
 
     override suspend fun delete(postId: String): Outcome<Unit> =
         api.delete<Unit>(path = "$STATUSES_PATH/${postId.encodeURLPathPart()}").map { }
+
+    override suspend fun source(postId: String): Outcome<PostSource> =
+        api
+            .get<StatusSourceEntity>(path = "$STATUSES_PATH/${postId.encodeURLPathPart()}/source")
+            .map { PostSource(text = it.body.text, spoilerText = it.body.spoilerText) }
+
+    override suspend fun edit(
+        postId: String,
+        edit: PostEdit,
+    ): Outcome<Post> {
+        if (!capabilities.has(Capability.Editing)) {
+            return Outcome.Failure(SessionError.Unsupported(capability = Capability.Editing))
+        }
+        val body = edit.toJson(isMarkdownSent = edit.isMarkdown && capabilities.has(Capability.MarkdownPosts))
+        return api
+            .putJson<StatusEntity>(path = "$STATUSES_PATH/${postId.encodeURLPathPart()}", body = body)
+            .map { it.body.toPost(localHost = account.server.host) }
+    }
 
     override suspend fun upload(media: MediaUpload): Outcome<MediaAttachment> {
         val current = api.postMultipart(path = MEDIA_PATH, parts = media.toParts())
@@ -155,7 +160,7 @@ internal class ActivityPubPublishing(
         mediaId: String,
         description: String,
     ): Outcome<MediaAttachment> {
-        val body = buildJsonObject { put(key = "description", value = description) }
+        val body = buildJsonObject { put(key = DESCRIPTION_KEY, value = description) }
         return api
             .putJson<MediaEntity>(path = mediaPath(mediaId), body = body)
             .map { it.body.toMedia() }
@@ -173,6 +178,26 @@ internal class ActivityPubPublishing(
 
 /** The path of the uploaded file [mediaId]. */
 private fun mediaPath(mediaId: String): String = "$LEGACY_MEDIA_PATH/${mediaId.encodeURLPathPart()}"
+
+/** Why a server with [capabilities] cannot take this draft, or null when it can. */
+private fun PostDraft.refusal(capabilities: Capabilities): SessionError? =
+    when {
+        visibility == Visibility.LocalOnly && !capabilities.has(Capability.LocalOnlyPosts) -> {
+            SessionError.Unsupported(capability = Capability.LocalOnlyPosts)
+        }
+
+        quoteId != null && !capabilities.has(Capability.QuotePosting) -> {
+            SessionError.Unsupported(capability = Capability.QuotePosting)
+        }
+
+        else -> {
+            null
+        }
+    }
+
+/** The headers of a request that creates this draft: its idempotency key, or a fresh one when it has none. */
+private fun PostDraft.creationHeaders(): Map<String, String> =
+    mapOf(IDEMPOTENCY_HEADER to (idempotencyKey ?: UUID.randomUUID().toString()))
 
 /**
  * The JSON body that creates the post this draft describes, marking the text as Markdown when [isMarkdownSent].
@@ -207,7 +232,30 @@ private fun PostDraft.toJson(isMarkdownSent: Boolean): JsonObject =
         }
     }
 
-/** This handle as the server's nickname for the account: `user` on [localHost], `user@host` anywhere else. */
+/**
+ * The JSON body that replaces a post with this version, marking the text as Markdown when [isMarkdownSent].
+ * The warning and the media ids are sent even when empty, so that removing them removes them from the post.
+ */
+private fun PostEdit.toJson(isMarkdownSent: Boolean): JsonObject =
+    buildJsonObject {
+        put(key = "status", value = text)
+        put(key = "spoiler_text", value = spoilerText)
+        put(key = "sensitive", value = isSensitive)
+        put(key = "media_ids", element = buildJsonArray { mediaIds.forEach { add(JsonPrimitive(it)) } })
+        if (isMarkdownSent) put(key = "content_type", value = MARKDOWN_CONTENT_TYPE)
+        if (mediaDescriptions.isNotEmpty()) {
+            putJsonArray(key = "media_attributes") {
+                mediaDescriptions.forEach { (id, description) ->
+                    addJsonObject {
+                        put(key = "id", value = id)
+                        put(key = DESCRIPTION_KEY, value = description)
+                    }
+                }
+            }
+        }
+    }
+
+/** This handle as the server's nicknamefor the account: `user` on [localHost], `user@host` anywhere else. */
 private fun Handle.toNickname(localHost: String): String =
     if (host.equals(localHost, ignoreCase = true)) user else "$user@$host"
 
@@ -229,7 +277,7 @@ private fun Visibility.toWire(): String =
 private fun MediaUpload.toParts(): List<PartData> =
     formData {
         appendFile(key = "file", upload = this@toParts)
-        append(key = "description", value = description)
+        append(key = DESCRIPTION_KEY, value = description)
     }
 
 /** The attachment the upload answer [element] describes, or a failure when it is not one. */

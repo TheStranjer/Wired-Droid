@@ -6,6 +6,8 @@ import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.MediaUpload
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.PostDraft
+import zone.thewired.droid.core.protocol.session.PostEdit
+import zone.thewired.droid.core.protocol.session.PostSource
 import zone.thewired.droid.core.protocol.session.PublishingApi
 import zone.thewired.droid.core.protocol.session.ScheduledPost
 import zone.thewired.droid.core.testing.session.FakeDefaults.UNSUPPORTED
@@ -24,6 +26,12 @@ public class FakePublishingApi : PublishingApi {
 
     /** The answer to [delete]. */
     public var delete: suspend (String) -> Outcome<Unit> = { UNSUPPORTED }
+
+    /** The answer to [source]. */
+    public var source: suspend (String) -> Outcome<PostSource> = { UNSUPPORTED }
+
+    /** The answer to [edit]. */
+    public var edit: suspend (String, PostEdit) -> Outcome<Post> = { _, _ -> UNSUPPORTED }
 
     /** The answer to [upload]. */
     public var upload: suspend (MediaUpload) -> Outcome<MediaAttachment> = { UNSUPPORTED }
@@ -53,6 +61,19 @@ public class FakePublishingApi : PublishingApi {
     override suspend fun delete(postId: String): Outcome<Unit> {
         calls += "delete $postId"
         return delete.invoke(postId)
+    }
+
+    override suspend fun source(postId: String): Outcome<PostSource> {
+        calls += "source $postId"
+        return source.invoke(postId)
+    }
+
+    override suspend fun edit(
+        postId: String,
+        edit: PostEdit,
+    ): Outcome<Post> {
+        calls += "edit $postId $edit"
+        return this.edit.invoke(postId, edit)
     }
 
     override suspend fun upload(media: MediaUpload): Outcome<MediaAttachment> {
