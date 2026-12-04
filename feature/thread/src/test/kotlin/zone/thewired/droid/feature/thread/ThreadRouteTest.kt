@@ -16,18 +16,22 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.PostThread
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.core.ui.post.PostNavigation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -44,7 +48,7 @@ class ThreadRouteTest {
     private val opened = mutableListOf<String>()
 
     private val navigation =
-        ThreadNavigation(
+        PostNavigation(
             onOpenThread = { went += "thread $it" },
             onOpenProfile = { went += "profile $it" },
             onOpenMedia = { postId, index -> went += "media $postId $index" },
@@ -65,6 +69,12 @@ class ThreadRouteTest {
                 account = key.storageKey,
                 postId = "3",
                 sessions = SessionProvider { session },
+                store =
+                    PostStore(
+                        sessions = SessionProvider { session },
+                        scope = CoroutineScope(SupervisorJob()),
+                        log = compose.log,
+                    ),
                 log = compose.log,
             )
         val uriHandler =
@@ -187,7 +197,7 @@ class ThreadRouteTest {
         showWithViewModel(isUriOpenable = false)
         awaitText("See")
         compose.onNodeWithText("See", substring = true, useUnmergedTree = true).performFirstLinkClick()
-        compose.waitUntilAtLeastOneExists(hasText("that did not work"), timeoutMillis = WAIT_MILLIS)
+        compose.waitUntilAtLeastOneExists(hasText("nothing here can open that address"), timeoutMillis = WAIT_MILLIS)
         assertEquals(emptyList(), opened)
     }
 
@@ -197,8 +207,8 @@ class ThreadRouteTest {
         show()
         awaitText("Hello focus")
         compose.onNodeWithContentDescription("favourite 103").performClick()
-        compose.waitUntilAtLeastOneExists(hasText("that did not work"), timeoutMillis = WAIT_MILLIS)
-        compose.onNodeWithText("that did not work").assertIsDisplayed()
+        compose.waitUntilAtLeastOneExists(hasText("that did not work: not found"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("that did not work: not found").assertIsDisplayed()
     }
 }
 

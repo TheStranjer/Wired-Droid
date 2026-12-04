@@ -2,14 +2,14 @@ package zone.thewired.droid.navigation
 
 import androidx.navigation3.runtime.NavKey
 import zone.thewired.droid.core.model.EngagementKind
-import zone.thewired.droid.navigation.entries.threadNavigation
+import zone.thewired.droid.navigation.entries.postNavigation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class ThreadNavigationsTest {
+class PostNavigationsTest {
     private val home = Home("account")
     private val backStack = mutableListOf<NavKey>(home)
-    private val navigation = threadNavigation(Navigator(backStack), account = "account")
+    private val navigation = postNavigation(Navigator(backStack), account = "account")
 
     @Test
     fun `opens another thread as the account`() {
