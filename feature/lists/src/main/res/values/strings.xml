@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  English source text. Prism translates this file into the other locales
+  (decision 10); never edit a values-xx/strings.xml by hand.
+-->
+<resources>
+    <string name="lists_title">lists</string>
+    <string name="lists_empty">&gt; no lists yet</string>
+    <string name="lists_new_title">new list title</string>
+    <string name="lists_create">create</string>
+    <string name="lists_rename">rename</string>
+    <string name="lists_rename_title">rename list</string>
+    <string name="lists_rename_save">save</string>
+    <string name="lists_cancel">cancel rename</string>
+    <string name="lists_delete">delete</string>
+    <string name="lists_delete_title">delete this list?</string>
+    <string name="lists_delete_body">its members stay followed; only the list goes</string>
+    <string name="lists_keep">keep</string>
+    <string name="list_members_search">search accounts you follow</string>
+    <string name="list_members_search_button">search</string>
+    <string name="list_members_add">add</string>
+    <string name="list_members_remove">remove</string>
+    <string name="list_members_header">members</string>
+    <string name="list_members_empty">&gt; nobody on this list yet</string>
+</resources>
