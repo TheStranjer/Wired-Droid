@@ -107,6 +107,22 @@ data object Settings : NavKey
 @Serializable
 data object AutoScrobbleSettings : NavKey
 
+/** The content filters of an account, opened from Settings. */
+@Serializable
+data class Filters(
+    /** The `storageKey` of the account. */
+    val account: String,
+) : NavKey
+
+/** The editor of one content filter of an account. */
+@Serializable
+data class FilterEditor(
+    /** The `storageKey` of the account. */
+    val account: String,
+    /** The server's id for the filter, or null for a new one. */
+    val filterId: String? = null,
+) : NavKey
+
 /** One attachment of a post, shown full screen. */
 @Serializable
 data class Media(

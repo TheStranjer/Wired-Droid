@@ -60,16 +60,30 @@ class SettingsRouteTest {
     private val started = mutableListOf<Intent>()
     private var autoScrobbleOpens = 0
 
-    private fun show() {
+    private fun show(onOpenFilters: (() -> Unit)? = null) {
         compose.setContent {
             val base = LocalContext.current
             val recording = remember { RecordingContext(base, started) }
             CompositionLocalProvider(LocalContext provides recording) {
                 WiredTheme {
-                    SettingsRoute(viewModel = viewModel, onOpenAutoScrobble = { autoScrobbleOpens++ }, onBack = {})
+                    SettingsRoute(
+                        viewModel = viewModel,
+                        onOpenAutoScrobble = { autoScrobbleOpens++ },
+                        onBack = {},
+                        onOpenFilters = onOpenFilters,
+                    )
                 }
             }
         }
+    }
+
+    @Test
+    fun `opens the content filters`() {
+        var opened = 0
+        show(onOpenFilters = { opened++ })
+        compose.onNodeWithContentDescription("content filters").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(1, opened)
     }
 
     @Test
