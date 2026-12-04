@@ -89,6 +89,7 @@ core/nowplaying/        pure Kotlin: turns what music players report into listen
 core/protocol/          pure Kotlin: ProtocolAdapter, ProtocolRegistry, Capabilities, Detection
 core/richtext/          pure Kotlin: parses post HTML into a safe RichNode tree (the one sanitizer)
 core/push/              Android: push notifications through UnifiedPush (decision 14)
+core/database/          Android: the Room database that caches timelines (decision 11)
 core/datastore/         Android: DataStore-backed storage; the encrypted token store
 core/designsystem/      Android: the Wired themes, fonts and shared Compose components
 core/ui/                Android: Compose components that know about content (rich text, posts)
@@ -103,7 +104,7 @@ config/                 detekt and Android Lint configuration
 scripts/                the gate
 ```
 
-- **Every module applies exactly one base convention plugin** (`wired.android.application`, `wired.android.library` or `wired.kotlin.library`) plus the feature plugins it needs (`wired.compose`, `wired.hilt`, `wired.serialization`), all by alias from `gradle/libs.versions.toml`. Never configure Android, Kotlin, detekt, Lint or Kover in a module's own build file; that belongs in `build-logic/`.
+- **Every module applies exactly one base convention plugin** (`wired.android.application`, `wired.android.library` or `wired.kotlin.library`) plus the feature plugins it needs (`wired.compose`, `wired.hilt`, `wired.room`, `wired.serialization`), all by alias from `gradle/libs.versions.toml`. Never configure Android, Kotlin, detekt, Lint or Kover in a module's own build file; that belongs in `build-logic/`.
 - **Dependencies flow downward only**: `app` → `feature/*` → `core/*`; `app` → `protocol/*` → `core/protocol` → `core/model`. A feature never imports a protocol module, a protocol module never imports another, and core never imports `protocol/` (decision 3).
 - **Pure modules** (`core/model`, `core/nowplaying`, `core/protocol`, `core/testing`, `core/trackinfo`, `protocol/*`) never import `android.*` or `androidx.*` (decision 2).
 - **Core never names a protocol or a server brand**, not even in comments (decision 3). Brand names live only in the protocol module that handles them.
