@@ -10,12 +10,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
  * Shows the listen waiting to be checked, if any, over whatever is on screen, and tells [viewModel] while the app
- * is in front so notifications stay away meanwhile.
+ * is in front so notifications stay away meanwhile. With no listen waiting, it asks which player counts when
+ * [choiceViewModel] has players competing.
  */
 @Composable
 public fun ListenPromptHost(
     modifier: Modifier = Modifier,
     viewModel: ListenPromptViewModel = hiltViewModel(),
+    choiceViewModel: PlayerChoiceViewModel = hiltViewModel(),
 ) {
     LifecycleStartEffect(viewModel) {
         viewModel.setVisible(isVisible = true)
@@ -32,5 +34,21 @@ public fun ListenPromptHost(
                 onSkip = viewModel::skip,
             )
         }
-    prompt?.let { state -> ListenPromptDialog(state = state, actions = actions, modifier = modifier) }
+    val choice by choiceViewModel.state.collectAsStateWithLifecycle()
+    // One dialog at a time. The listen comes first: it is already counted, and the choice comes back after it.
+    val listen = prompt
+    when {
+        listen != null -> {
+            ListenPromptDialog(state = listen, actions = actions, modifier = modifier)
+        }
+
+        choice.options.isNotEmpty() -> {
+            PlayerChoiceDialog(
+                state = choice,
+                onChoose = choiceViewModel::choose,
+                onNotNow = choiceViewModel::notNow,
+                modifier = modifier,
+            )
+        }
+    }
 }

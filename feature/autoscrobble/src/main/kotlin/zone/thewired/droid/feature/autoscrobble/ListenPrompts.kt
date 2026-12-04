@@ -2,6 +2,7 @@ package zone.thewired.droid.feature.autoscrobble
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.listens.ListenDelivery
 import zone.thewired.droid.core.data.listens.ListenQueue
@@ -17,7 +18,8 @@ private const val LOG_TAG = "ListenPrompts"
 
 /**
  * Runs while the app does: posts listens that waited for the network, and shows a notification for each listen
- * waiting to be checked while the app is not visible, removing it once the listen is posted or skipped.
+ * waiting to be checked while the app is not visible, removing it once the listen is posted or skipped. While the
+ * app is not visible and players compete, one more notification asks the reader to pick one.
  */
 @Singleton
 public class ListenPrompts
@@ -29,6 +31,8 @@ public class ListenPrompts
         private val delivery: ListenDelivery,
         /** Tells whether the app is in front of the reader. */
         private val visibility: AppVisibility,
+        /** The players competing to count. */
+        private val contest: PlayerContest,
         /** Shows and removes the notifications. */
         private val notifier: ListenNotifier,
         /** The scope the prompts run in. */
@@ -53,6 +57,18 @@ public class ListenPrompts
                     listens.filterNot { it.isConfirmed } to isVisible
                 }.collect { (waiting, isVisible) -> sync(waiting = waiting, isVisible = isVisible) }
             }
+            scope.launch {
+                combine(contest.contested, visibility.visible) { players, isVisible ->
+                    players.isNotEmpty() && !isVisible
+                }.distinctUntilChanged()
+                    .collect { isAsking -> ask(isAsking) }
+            }
+        }
+
+        /** Shows the notification that asks for a player while [isAsking], and removes it otherwise. */
+        private fun ask(isAsking: Boolean) {
+            if (isAsking) notifier.showChoice() else notifier.cancelChoice()
+            debug("choice notification shown=$isAsking")
         }
 
         /** Brings the notifications in line with the [waiting] listens; none are new while [isVisible]. */

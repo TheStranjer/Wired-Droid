@@ -17,10 +17,14 @@ import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** When the pop-up shows over the app, and what the app tells about being in front. */
+private const val SPOTIFY = "com.spotify.music"
+private const val YOUTUBE = "com.google.android.youtube"
+
+/** When the pop-ups show over the app, and what the app tells about being in front. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -34,8 +38,11 @@ class ListenPromptHostTest {
     private val queue = AutoScrobbleTestDoubles.RecordingListenQueue()
     private val visibility = AppVisibility()
     private var isHosted by mutableStateOf(true)
+    private val names = mapOf(SPOTIFY to "Spotify", YOUTUBE to "YouTube")
 
-    private fun show() {
+    private fun show(contest: PlayerContest = AutoScrobbleTestDoubles.FakePlayerContest()) {
+        val choiceViewModel =
+            PlayerChoiceViewModel(contest = contest, labels = PlayerLabels(names::getValue), log = compose.log)
         val viewModel =
             ListenPromptViewModel(
                 queue = queue,
@@ -47,8 +54,31 @@ class ListenPromptHostTest {
                 log = compose.log,
             )
         compose.setContent {
-            WiredTheme { if (isHosted) ListenPromptHost(viewModel = viewModel) }
+            WiredTheme {
+                if (isHosted) ListenPromptHost(viewModel = viewModel, choiceViewModel = choiceViewModel)
+            }
         }
+    }
+
+    @Test
+    fun `asks which player when players compete`() {
+        val contest = AutoScrobbleTestDoubles.FakePlayerContest(listOf(SPOTIFY, YOUTUBE))
+        show(contest)
+        compose.onNodeWithText("> which one counts?").assertIsDisplayed()
+
+        compose.onNodeWithText("[Spotify]").performClick()
+        compose.waitForIdle()
+
+        assertEquals(listOf(SPOTIFY), contest.chosen)
+    }
+
+    @Test
+    fun `shows the listen before the choice`() {
+        queue.listens.value = listOf(AutoScrobbleTestDoubles.listen("1"))
+        show(AutoScrobbleTestDoubles.FakePlayerContest(listOf(SPOTIFY, YOUTUBE)))
+
+        compose.onNodeWithText("> check this listen").assertIsDisplayed()
+        compose.onNodeWithText("> which one counts?").assertDoesNotExist()
     }
 
     @Test

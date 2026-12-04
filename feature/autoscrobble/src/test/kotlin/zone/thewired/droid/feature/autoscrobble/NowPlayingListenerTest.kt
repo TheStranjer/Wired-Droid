@@ -86,6 +86,14 @@ class NowPlayingListenerTest {
         assertIs<PackageManagerPlayerLabels>(entryPoint.playerLabels())
     }
 
+    @Test
+    fun `hilt gives the pick the auto-scrobbler's contest`() {
+        val context: Application = ApplicationProvider.getApplicationContext()
+        val entryPoint = EntryPointAccessors.fromApplication(context, ContestEntryPoint::class.java)
+
+        assertSame<Any>(entryPoint.snapshotSink(), entryPoint.playerContest())
+    }
+
     /** The sink the service gets from the object graph, which must be the auto-scrobbler. */
     private fun scrobbler(): AutoScrobbler {
         val context: Application = ApplicationProvider.getApplicationContext()
@@ -104,6 +112,17 @@ class NowPlayingListenerTest {
 
         /** What names the apps on the settings screen. */
         fun playerLabels(): PlayerLabels
+    }
+
+    /** Reads the two faces of the auto-scrobbler out of the object graph. */
+    @EntryPoint
+    @InstallIn(SingletonComponent::class)
+    interface ContestEntryPoint {
+        /** Where the service's watcher reports. */
+        fun snapshotSink(): PlaySnapshotSink
+
+        /** Where the players compete to count. */
+        fun playerContest(): PlayerContest
     }
 
     /** What the app module provides and the library modules do not: the protocol registry and the log. */
