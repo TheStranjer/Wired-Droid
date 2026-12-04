@@ -64,8 +64,12 @@ potential-bugs:
 
 Compose:
   CompositionLocalAllowlist:
-    # The theme's palette (decision 9), like MaterialTheme's, the active account's capabilities
-    # and custom emoji, which every post card reads without each screen threading them through, and
-    # the taps on a screen's tab, which the app provides and list screens hear the same way.
+    # The theme's palette (decision 9), like MaterialTheme's, the active account's capabilities,
+    # id and custom emoji, which every post card reads without each screen threading them through,
+    # and the taps on a screen's tab, which the app provides and list screens hear the same way.
     allowedCompositionLocals:
-      ['LocalWiredColors', 'LocalAccountCapabilities', 'LocalCustomEmojis', 'LocalTabReselections']
+      - 'LocalWiredColors'
+      - 'LocalAccountCapabilities'
+      - 'LocalActiveAccountId'
+      - 'LocalCustomEmojis'
+      - 'LocalTabReselections'

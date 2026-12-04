@@ -85,7 +85,7 @@ internal fun PostActions(
             onClick = { onAction(PostAction.ToggleBookmark) },
             isActive = post.isBookmarked,
         )
-        PostOverflowMenu(post = post)
+        PostOverflowMenu(post = post, onAction = onAction)
     }
 }
 

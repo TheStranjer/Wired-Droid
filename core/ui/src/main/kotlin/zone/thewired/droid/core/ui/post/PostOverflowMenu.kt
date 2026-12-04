@@ -25,24 +25,28 @@ import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.ui.R
+import zone.thewired.droid.core.ui.account.LocalActiveAccountId
 
 /** The type of what is shared: the address as plain text. */
 private const val SHARED_TYPE = "text/plain"
 
 /**
  * The `more` button at the end of a post's action row and the menu it opens: the entries of
- * [postMenuItems] for [post]. Copying, sharing and opening in the browser happen here; nothing reaches
- * the view model. Nothing shows when no entry applies.
+ * [postMenuItems] for [post]. Copying, sharing and opening in the browser happen here; deleting, offered on
+ * the active account's own posts, goes to [onAction] once the reader has confirmed it. Nothing shows when no
+ * entry applies.
  */
 @Composable
 internal fun PostOverflowMenu(
     post: Post,
+    onAction: (PostAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val items = postMenuItems(post)
+    val items = postMenuItems(post = post, isOwn = post.author.id == LocalActiveAccountId.current)
     if (items.isEmpty()) return
     var isOpen by rememberSaveable { mutableStateOf(false) }
-    val perform = rememberMenuPerformer(url = post.url.orEmpty())
+    var isConfirmingDelete by rememberSaveable { mutableStateOf(false) }
+    val perform = rememberMenuPerformer(url = post.url.orEmpty(), onDelete = { isConfirmingDelete = true })
     Box(modifier = modifier) {
         GlyphButton(
             glyph = Glyph.More,
@@ -55,14 +59,8 @@ internal fun PostOverflowMenu(
             containerColor = WiredTheme.colors.barBackground,
         ) {
             items.forEach { item ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = stringResource(item.label),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = WiredTheme.colors.foreground,
-                        )
-                    },
+                PostMenuEntry(
+                    item = item,
                     onClick = {
                         isOpen = false
                         perform(item)
@@ -70,12 +68,61 @@ internal fun PostOverflowMenu(
                 )
             }
         }
+        if (isConfirmingDelete) {
+            DeleteDialog(
+                onConfirm = {
+                    isConfirmingDelete = false
+                    onAction(PostMenuAction.Delete)
+                },
+                onDismiss = { isConfirmingDelete = false },
+            )
+        }
     }
 }
 
-/** What choosing an entry does with the post's address [url]. */
+/** The menu's line for [item]; a tap runs [onClick]. */
 @Composable
-private fun rememberMenuPerformer(url: String): (PostMenuItem) -> Unit {
+private fun PostMenuEntry(
+    item: PostMenuItem,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    DropdownMenuItem(
+        text = {
+            Text(
+                text = stringResource(item.label),
+                style = MaterialTheme.typography.labelLarge,
+                color = WiredTheme.colors.foreground,
+            )
+        },
+        onClick = onClick,
+        modifier = modifier,
+    )
+}
+
+/** Asks whether the post is really to be deleted. */
+@Composable
+private fun DeleteDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    PostConfirmDialog(
+        title = stringResource(R.string.post_delete_title),
+        body = stringResource(R.string.post_delete_body),
+        confirmLabel = stringResource(R.string.post_delete),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+        modifier = modifier,
+    )
+}
+
+/** What choosing an entry does: with the post's address [url], or by asking about a deletion with [onDelete]. */
+@Composable
+private fun rememberMenuPerformer(
+    url: String,
+    onDelete: () -> Unit,
+): (PostMenuItem) -> Unit {
     val clipboard = LocalClipboard.current
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
@@ -94,6 +141,10 @@ private fun rememberMenuPerformer(url: String): (PostMenuItem) -> Unit {
 
             PostMenuItem.OpenInBrowser -> {
                 uriHandler.openUri(url)
+            }
+
+            PostMenuItem.Delete -> {
+                onDelete()
             }
         }
     }
