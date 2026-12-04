@@ -13,6 +13,7 @@
     <string name="profile_title">个人资料</string>
     <string name="search_title">在联邦宇宙中搜索</string>
     <string name="settings_title">设置</string>
+    <string name="share_scrobble">在 Wired Droid 上记录收听</string>
     <string name="sign_in_title">登录</string>
     <string name="tab_home">首页</string>
     <string name="tab_me">我</string>
