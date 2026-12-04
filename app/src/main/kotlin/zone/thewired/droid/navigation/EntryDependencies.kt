@@ -1,6 +1,7 @@
 package zone.thewired.droid.navigation
 
 import androidx.lifecycle.ViewModelProvider
+import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.signin.BrowserLauncher
 
 /**
@@ -40,4 +41,6 @@ internal data class EntryDependencies(
     val profileViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the view model of the engagement list, or null to let Hilt do it. */
     val engagementViewModelFactory: ViewModelProvider.Factory?,
+    /** Told when the composer published a post: the `storageKey` of the account and the post. */
+    val onPostPublished: (account: String, post: Post) -> Unit,
 )

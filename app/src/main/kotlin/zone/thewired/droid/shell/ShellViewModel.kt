@@ -21,12 +21,15 @@ import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.data.notifications.UnreadNotifications
+import zone.thewired.droid.core.data.refresh.RefreshSignal
+import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.datastore.AppSettingsRepository
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.CustomEmoji
+import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.Outcome
 import javax.inject.Inject
 
@@ -41,6 +44,8 @@ class ShellViewModel
         private val log: LogSink,
         private val unread: UnreadNotifications,
         authState: AccountAuthState,
+        /** Where published posts are announced. */
+        private val refreshSignals: RefreshSignals,
     ) : ViewModel() {
         /** The accounts, with the one that must sign in again (the active one first), or null. */
         private val accountsAndSignedOut: Flow<Pair<List<StoredAccount>, StoredAccount?>> =
@@ -109,6 +114,15 @@ class ShellViewModel
         /** Signs [key] out: its token and the account are removed. */
         fun signOut(key: AccountKey) {
             viewModelScope.launch { accounts.remove(key) }
+        }
+
+        /** Announces that the account whose `storageKey` is [account] published [post], so open screens can show it. */
+        fun onPostPublished(
+            account: String,
+            post: Post,
+        ) {
+            val key = AccountKey.parse(account) ?: return
+            refreshSignals.emit(RefreshSignal.PostPublished(account = key, post = post))
         }
 
         /**

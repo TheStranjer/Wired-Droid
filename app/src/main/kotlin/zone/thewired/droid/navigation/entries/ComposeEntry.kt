@@ -8,18 +8,21 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import zone.thewired.droid.R
+import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.feature.compose.ComposeRoute
 import zone.thewired.droid.navigation.Compose
 import zone.thewired.droid.navigation.Navigator
 
 /**
  * Registers the Compose destination: the composer of `feature/compose`, for a new post, a reply or a quote.
- * It goes back through [navigator] once the post was sent or the reader closes it. Its view model
- * comes from Hilt unless a [factory] is given; tests pass a factory of fakes.
+ * It goes back through [navigator] once the post was sent or the reader closes it; a sent post is handed
+ * to [onPublished] with the account's `storageKey` first. Its view model comes from Hilt unless a
+ * [factory] is given; tests pass a factory of fakes.
  */
 internal fun EntryProviderScope<NavKey>.composeEntry(
     navigator: Navigator,
     factory: ViewModelProvider.Factory?,
+    onPublished: (account: String, post: Post) -> Unit,
 ) {
     entry<Compose> { key ->
         val title = stringResource(R.string.compose_title)
@@ -27,7 +30,10 @@ internal fun EntryProviderScope<NavKey>.composeEntry(
             account = key.account,
             replyToId = key.replyToId,
             quoteId = key.quoteId,
-            onFinish = navigator::back,
+            onFinish = { post ->
+                onPublished(key.account, post)
+                navigator.back()
+            },
             onClose = navigator::back,
             modifier = Modifier.semantics { paneTitle = title },
             viewModelFactory = factory,

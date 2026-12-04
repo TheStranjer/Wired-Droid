@@ -82,6 +82,7 @@ class EntriesTest {
     val compose = WiredComposeRule()
 
     private val opened = mutableListOf<String>()
+    private val published = mutableListOf<Pair<String, Post>>()
 
     /** Shows [key] through every destination's entry; signing in answers [signInResult]. */
     private fun showEntry(
@@ -131,7 +132,7 @@ class EntriesTest {
                             editProfileEntry(navigator, profileFactory, null)
                             threadEntry(navigator, threadFactory)
                             engagementEntry(navigator, engagementFactory)
-                            composeEntry(navigator, composeFactory)
+                            composeEntry(navigator, composeFactory) { account, post -> published += account to post }
                             scrobbleEntry(navigator, scrobbleFactory, offerFactory)
                             settingsEntry(navigator, settingsFactory)
                             autoScrobbleSettingsEntry(autoScrobbleFactory)
@@ -380,6 +381,7 @@ class EntriesTest {
         compose.onNodeWithContentDescription("send").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Hello timeline"), timeoutMillis = WAIT_MILLIS)
         compose.onNodeWithText("> new post").assertDoesNotExist()
+        assertEquals(listOf("a" to SampleData.post()), published)
     }
 
     @Test

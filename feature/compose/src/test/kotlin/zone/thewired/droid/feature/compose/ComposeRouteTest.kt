@@ -97,7 +97,7 @@ class ComposeRouteTest {
                     ComposeRoute(
                         account = key.storageKey,
                         replyToId = replyToId,
-                        onFinish = { went += "sent" },
+                        onFinish = { post -> went += "sent ${post.id}" },
                         onClose = { went += "close" },
                         viewModelFactory = viewModelFactory { initializer { viewModel } },
                     )
@@ -135,7 +135,7 @@ class ComposeRouteTest {
         compose.onNode(hasSetTextAction()).performTextInput("Hello world")
         compose.onNodeWithContentDescription("send").assertIsEnabled().performClick()
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
-        assertEquals(listOf("sent"), went)
+        assertEquals(listOf("sent 99"), went)
         assertEquals(listOf(PostDraft(text = "Hello world", visibility = Visibility.Public)), drafts)
     }
 

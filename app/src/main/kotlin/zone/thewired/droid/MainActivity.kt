@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
                     onSignOut = viewModel::signOut,
                     sharedLink = link,
                     onSharedLinkOpen = { sharedLink.value = null },
+                    onPostPublish = viewModel::onPostPublished,
                 )
                 ListenPromptHost()
             }
