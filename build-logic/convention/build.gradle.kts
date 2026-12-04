@@ -48,5 +48,9 @@ gradlePlugin {
             id = "wired.serialization"
             implementationClass = "zone.thewired.droid.buildlogic.SerializationConventionPlugin"
         }
+        register("room") {
+            id = "wired.room"
+            implementationClass = "zone.thewired.droid.buildlogic.RoomConventionPlugin"
+        }
     }
 }

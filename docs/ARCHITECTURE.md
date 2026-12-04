@@ -12,7 +12,7 @@ Android only, written in Kotlin with Jetpack Compose and Material 3 components, 
 
 The build is split into Gradle modules (see the layout in `AGENTS.md`). Dependencies only flow downward: `app` → `feature/*` → `core/*`, and `app` → `protocol/*` → `core/protocol` → `core/model`. Modules that hold models and protocol logic (`core/model`, `core/protocol`, `core/testing`, `protocol/*`) are pure Kotlin/JVM with no Android dependency, so they test fast and could later be shared with other platforms. Library modules use Kotlin's explicit API mode.
 
-All build configuration lives in convention plugins in `build-logic/` (`wired.android.application`, `wired.android.library`, `wired.kotlin.library`, `wired.compose`, `wired.hilt`, `wired.serialization`). A module's build file only names its plugins, its namespace and its dependencies, so no module can opt out of a check.
+All build configuration lives in convention plugins in `build-logic/` (`wired.android.application`, `wired.android.library`, `wired.kotlin.library`, `wired.compose`, `wired.hilt`, `wired.room`, `wired.serialization`). A module's build file only names its plugins, its namespace and its dependencies, so no module can opt out of a check.
 
 ## 3. Protocols are adapters
 
@@ -75,7 +75,7 @@ All user-facing text lives in `values/strings.xml` resources; English is the sou
 
 ## 11. Networking and data
 
-One Ktor `HttpClient` (OkHttp engine) per process, provided by Hilt; kotlinx.serialization for JSON, decoding leniently (`ignoreUnknownKeys`) because servers add fields. Network and parse failures come back as result values (`Detection.Unsupported`, sealed results), never as exceptions crossing a module boundary. **(planned)** Room caches timelines (with Paging 3), DataStore holds settings, and the streaming API feeds live updates.
+One Ktor `HttpClient` (OkHttp engine) per process, provided by Hilt; kotlinx.serialization for JSON, decoding leniently (`ignoreUnknownKeys`) because servers add fields. Network and parse failures come back as result values (`Detection.Unsupported`, sealed results), never as exceptions crossing a module boundary. `core/database` holds the Room tables of the timeline cache; it only caches what the server holds, so a schema change drops and refills it instead of migrating. **(planned)** Room caches timelines (with Paging 3), DataStore holds settings, and the streaming API feeds live updates.
 
 ## 12. Dependency injection
 

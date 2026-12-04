@@ -35,6 +35,8 @@ kover {
                     "*_HiltModules*",
                     "*_MembersInjector",
                     "*_GeneratedInjector",
+                    "*_Impl",
+                    "*_Impl\$*",
                     "hilt_aggregated_deps.*",
                     "dagger.hilt.internal.aggregatedroot.codegen.*",
                     "*ComposableSingletons*",
