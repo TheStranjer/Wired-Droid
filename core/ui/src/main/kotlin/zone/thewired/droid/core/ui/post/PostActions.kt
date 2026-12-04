@@ -1,7 +1,7 @@
 package zone.thewired.droid.core.ui.post
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,10 +22,11 @@ import zone.thewired.droid.core.ui.account.LocalAccountCapabilities
 import zone.thewired.droid.core.ui.emoji.EmojiPickerSheet
 
 /**
- * The row of icon buttons under a post: reply, boost, quote, favourite, react and bookmark.
+ * The row of icon buttons under a post: reply, boost, quote, favourite, react, bookmark and more.
  * Boosting is off for posts that are not meant to be passed on; quote shows only for such posts on servers
  * that take quotes, and react only on servers that take reactions. A long press on boost, quote or favourite
- * asks who did it.
+ * asks who did it. More opens [PostOverflowMenu]. Where the card is too narrow for every button at full size,
+ * the row wraps.
  */
 @Composable
 internal fun PostActions(
@@ -34,7 +35,7 @@ internal fun PostActions(
     modifier: Modifier = Modifier,
 ) {
     val capabilities = LocalAccountCapabilities.current
-    Row(
+    FlowRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -84,6 +85,7 @@ internal fun PostActions(
             onClick = { onAction(PostAction.ToggleBookmark) },
             isActive = post.isBookmarked,
         )
+        PostOverflowMenu(post = post)
     }
 }
 
