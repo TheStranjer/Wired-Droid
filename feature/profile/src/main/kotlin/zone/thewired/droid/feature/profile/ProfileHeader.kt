@@ -96,8 +96,8 @@ private fun ProfileFailure(
 
 /**
  * The loaded profile of [state]: the banner, then the details under it and a divider. The details
- * include the latest listens under the counts, when there are any, and, when the account has a web
- * address, a button that opens it in the browser.
+ * include the latest listens under the counts, with a button that opens all of them, when there are
+ * any, and, when the account has a web address, a button that opens it in the browser.
  */
 @Composable
 private fun ProfileLoaded(
@@ -123,7 +123,11 @@ private fun ProfileLoaded(
             ProfileFields(profile = profile, onLinkClick = actions.onLinkClick)
             ProfileCounts(profile = profile)
             if (state.listens.isNotEmpty()) {
-                ProfileListens(listens = RecentListens(state.listens), onLinkClick = actions.onLinkClick)
+                ProfileListens(
+                    listens = RecentListens(state.listens),
+                    onLinkClick = actions.onLinkClick,
+                    onOpenAll = actions.onOpenListens,
+                )
             }
             if (followable != null) {
                 ProfileFollow(

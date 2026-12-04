@@ -21,4 +21,10 @@ class ProfileNavigationsTest {
         navigation.onEditProfile()
         assertEquals(listOf(home, EditProfile(account = "account")), backStack)
     }
+
+    @Test
+    fun `opens the listens of a profile as the account`() {
+        navigation.onOpenListens("9")
+        assertEquals(listOf(home, ListenHistory(account = "account", accountId = "9")), backStack)
+    }
 }

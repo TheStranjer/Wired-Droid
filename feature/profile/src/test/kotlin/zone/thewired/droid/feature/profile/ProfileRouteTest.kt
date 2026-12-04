@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.lifecycle.viewmodel.initializer
@@ -27,6 +28,8 @@ import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
@@ -44,7 +47,7 @@ class ProfileRouteTest {
     val compose = WiredComposeRule()
 
     private val key = SampleData.accountKey()
-    private val session = FakeAccountSession(account = key)
+    private var session = FakeAccountSession(account = key)
     private val went = mutableListOf<String>()
     private val opened = mutableListOf<String>()
     private val reader = ProfileFixtures.author(id = "9", displayName = "Reader")
@@ -62,6 +65,7 @@ class ProfileRouteTest {
                     onOpenHashtag = { went += "hashtag $it" },
                 ),
             onEditProfile = { went += "edit" },
+            onOpenListens = { went += "listens $it" },
         )
 
     private fun newStore() =
@@ -235,6 +239,19 @@ class ProfileRouteTest {
         compose.onNodeWithContentDescription("edit profile").performClick()
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
         assertEquals(listOf("edit"), went)
+    }
+
+    @Test
+    fun `opens every listen of the profile`() {
+        session = FakeAccountSession(account = key, capabilities = Capabilities(setOf(Capability.Scrobbles)))
+        session.scrobbles.scrobbles = { _, _ ->
+            Outcome.Success(Page(listOf(SampleData.scrobble()), next = null, previous = null))
+        }
+        show()
+        compose.waitUntilAtLeastOneExists(hasText("[all listens]"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("[all listens]").performScrollTo().performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
+        assertEquals(listOf("listens 7"), went)
     }
 
     @Test

@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Scrobble
 import zone.thewired.droid.core.ui.richtext.RichLink
@@ -18,11 +19,15 @@ import zone.thewired.droid.core.ui.richtext.RichLink
 /** The glyph in front of each listen. */
 private const val LISTEN_GLYPH = "♪"
 
-/** The account's latest [listens] under a small heading; a listen with a link opens it through [onLinkClick]. */
+/**
+ * The account's latest [listens] under a small heading, with a button below them that opens every listen
+ * through [onOpenAll]; a listen with a link opens it through [onLinkClick].
+ */
 @Composable
 internal fun ProfileListens(
     listens: RecentListens,
     onLinkClick: (RichLink) -> Unit,
+    onOpenAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -33,6 +38,7 @@ internal fun ProfileListens(
             modifier = Modifier.semantics { heading() },
         )
         listens.items.forEach { listen -> ListenLine(listen = listen, onLinkClick = onLinkClick) }
+        BracketButton(label = stringResource(R.string.profile_listens_all), onClick = onOpenAll)
     }
 }
 

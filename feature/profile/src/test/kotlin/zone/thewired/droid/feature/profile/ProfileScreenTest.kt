@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.paging.LoadState
@@ -54,6 +55,7 @@ class ProfileScreenTest {
 
     private var follows = 0
     private var edits = 0
+    private var listenOpens = 0
     private var retries = 0
     private var refreshes = 0
     private val links = mutableListOf<RichLink>()
@@ -63,6 +65,7 @@ class ProfileScreenTest {
         ProfileActions(
             onToggleFollow = { follows++ },
             onEditProfile = { edits++ },
+            onOpenListens = { listenOpens++ },
             onAction = { post, action -> performed += post.id to action },
             onRetry = { retries++ },
             onRefresh = { refreshes++ },
@@ -196,9 +199,22 @@ class ProfileScreenTest {
     }
 
     @Test
+    fun `shows every listen behind a button`() {
+        val listens = listOf(SampleData.scrobble("s1", "Duvet"), SampleData.scrobble("s2", "Untitled"))
+        show(other().copy(listens = listens))
+        compose
+            .onNodeWithText("[all listens]")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        assertEquals(1, listenOpens)
+    }
+
+    @Test
     fun `shows no listen heading without listens`() {
         show(other())
         compose.onNodeWithText("recent listens").assertDoesNotExist()
+        compose.onNodeWithText("[all listens]").assertDoesNotExist()
     }
 
     @Test

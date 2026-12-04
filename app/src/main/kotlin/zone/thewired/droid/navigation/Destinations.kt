@@ -72,6 +72,15 @@ data class Engagement(
     val kind: EngagementKind,
 ) : NavKey
 
+/** Every listen of a profile, seen as an account. */
+@Serializable
+data class ListenHistory(
+    /** The `storageKey` of the account that looks. */
+    val account: String,
+    /** The server's id for the profile's owner. */
+    val accountId: String,
+) : NavKey
+
 /** The composer, for a new post, a reply or a quote. */
 @Serializable
 data class Compose(

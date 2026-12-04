@@ -29,6 +29,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.AutoScrobbleTestDoubles.autoScrobbleOfferViewModelFactory
 import zone.thewired.droid.AutoScrobbleTestDoubles.autoScrobbleSettingsViewModelFactory
+import zone.thewired.droid.ListenTestDoubles.listenHistoryViewModelFactory
 import zone.thewired.droid.TestDoubles.account
 import zone.thewired.droid.TestDoubles.chatViewModelFactory
 import zone.thewired.droid.TestDoubles.composeViewModelFactory
@@ -63,6 +64,7 @@ import zone.thewired.droid.navigation.entries.editProfileEntry
 import zone.thewired.droid.navigation.entries.engagementEntry
 import zone.thewired.droid.navigation.entries.hashtagEntry
 import zone.thewired.droid.navigation.entries.homeEntry
+import zone.thewired.droid.navigation.entries.listenHistoryEntry
 import zone.thewired.droid.navigation.entries.mediaEntry
 import zone.thewired.droid.navigation.entries.notificationsEntry
 import zone.thewired.droid.navigation.entries.profileEntry
@@ -112,6 +114,7 @@ class EntriesTest {
         val profileFactory = profileViewModelFactory(profileAccountId)
         val scrobbleFactory = scrobbleViewModelFactory()
         val offerFactory = autoScrobbleOfferViewModelFactory(offerOptIn)
+        val listenHistoryFactory = listenHistoryViewModelFactory()
         val launcher = BrowserLauncher { _, url -> opened += url }
         compose.setContent {
             val backStack = remember { mutableStateListOf(*listOfNotNull(root, key).toTypedArray()) }
@@ -131,6 +134,7 @@ class EntriesTest {
                             directMessagesEntry(navigator, messagesFactory)
                             chatEntry(navigator, chatFactory, null)
                             profileEntry(navigator, profileFactory)
+                            listenHistoryEntry(navigator, listenHistoryFactory)
                             editProfileEntry(navigator, profileFactory, null)
                             threadEntry(navigator, threadFactory)
                             engagementEntry(navigator, engagementFactory)
@@ -330,6 +334,22 @@ class EntriesTest {
         showEntry(Profile("a", "1"))
         compose.onNodeWithText("Hello profile").performClick()
         compose.onNodeWithText("> thread").assertIsDisplayed()
+    }
+
+    @Test
+    fun `listen history shows the listens of the profile`() {
+        showEntry(ListenHistory("a", "1"))
+        compose.waitUntilAtLeastOneExists(hasText("♪ Duvet"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("> listens").assertIsDisplayed()
+        compose.onNodeWithText("♪ Duvet").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the listen history goes back to the profile`() {
+        showEntry(ListenHistory("a", "1"), root = Profile("a", "1"))
+        compose.onNodeWithContentDescription("back").performClick()
+        compose.onNodeWithText("> listens").assertDoesNotExist()
+        compose.onNodeWithText("About me").assertIsDisplayed()
     }
 
     @Test

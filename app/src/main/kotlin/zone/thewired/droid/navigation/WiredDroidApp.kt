@@ -28,6 +28,7 @@ import zone.thewired.droid.navigation.entries.filterEditorEntry
 import zone.thewired.droid.navigation.entries.filtersEntry
 import zone.thewired.droid.navigation.entries.hashtagEntry
 import zone.thewired.droid.navigation.entries.homeEntry
+import zone.thewired.droid.navigation.entries.listenHistoryEntry
 import zone.thewired.droid.navigation.entries.mediaEntry
 import zone.thewired.droid.navigation.entries.notificationsEntry
 import zone.thewired.droid.navigation.entries.profileEntry
@@ -51,9 +52,9 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * [signInViewModelFactory], [timelineViewModelFactory], [searchViewModelFactory],
  * [messagesViewModelFactory], [chatViewModelFactory], [mediaViewModelFactory],
  * [threadViewModelFactory], [notificationsViewModelFactory], [profileViewModelFactory],
- * [engagementViewModelFactory], [scrobbleViewModelFactory] and [autoScrobbleOfferViewModelFactory] build
- * those screens' view models when they are not null; Hilt does otherwise. The sign-in page opens through
- * [browserLauncher].
+ * [engagementViewModelFactory], [scrobbleViewModelFactory], [autoScrobbleOfferViewModelFactory] and
+ * [listenHistoryViewModelFactory] build those screens' view models when they are not null; Hilt does otherwise.
+ * The sign-in page opens through [browserLauncher].
  * [sharedLink] is a link another app shared, opened in the scrobble form once an account is active;
  * [onSharedLinkOpen] is told when it has been opened.
  * [onPostPublish] is told the account and the post whenever the composer published one.
@@ -85,6 +86,7 @@ fun WiredDroidApp(
     profileViewModelFactory: ViewModelProvider.Factory? = null,
     engagementViewModelFactory: ViewModelProvider.Factory? = null,
     autoScrobbleOfferViewModelFactory: ViewModelProvider.Factory? = null,
+    listenHistoryViewModelFactory: ViewModelProvider.Factory? = null,
 ) {
     if (state.isLoading) {
         Box(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background))
@@ -113,6 +115,7 @@ fun WiredDroidApp(
                     profileViewModelFactory = profileViewModelFactory,
                     engagementViewModelFactory = engagementViewModelFactory,
                     onPostPublished = onPostPublish,
+                    listenHistoryViewModelFactory = listenHistoryViewModelFactory,
                 ),
             modifier = modifier,
             sharedLink = sharedLink,
@@ -183,6 +186,7 @@ private fun ShellNavigation(
             directMessagesEntry(navigator, dependencies.messagesViewModelFactory)
             chatEntry(navigator, dependencies.chatViewModelFactory, handle)
             profileEntry(navigator, dependencies.profileViewModelFactory)
+            listenHistoryEntry(navigator, dependencies.listenHistoryViewModelFactory)
             editProfileEntry(navigator, dependencies.profileViewModelFactory, handle)
             threadEntry(navigator, dependencies.threadViewModelFactory)
             engagementEntry(navigator, dependencies.engagementViewModelFactory)
