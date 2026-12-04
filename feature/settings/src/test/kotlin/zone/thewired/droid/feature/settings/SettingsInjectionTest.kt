@@ -13,6 +13,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import zone.thewired.droid.core.data.AccountRepository
+import zone.thewired.droid.core.data.signout.AccountSignOut
 import zone.thewired.droid.core.datastore.AppSettingsRepository
 import zone.thewired.droid.core.logging.LogBuffer
 import zone.thewired.droid.core.logging.LogSink
@@ -22,6 +23,7 @@ import zone.thewired.droid.feature.settings.SettingsTestDoubles.device
 import javax.inject.Inject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.time.Clock
 
 @HiltAndroidTest
@@ -46,9 +48,18 @@ class SettingsInjectionTest {
     @Inject
     lateinit var push: PushSwitch
 
+    @Inject
+    lateinit var signOuts: AccountSignOut
+
     @Before
     fun setUp() {
         hilt.inject()
+    }
+
+    @Test
+    fun `hilt provides what the accounts view model needs`() {
+        val viewModel = AccountsViewModel(accounts = accounts, signOuts = signOuts, log = LogSink { _, _, _ -> })
+        val _ = assertNotNull(viewModel)
     }
 
     @Test
