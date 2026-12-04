@@ -18,19 +18,16 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.AccountAuthState
 import zone.thewired.droid.core.data.AccountRepository
-import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.data.notifications.UnreadNotifications
 import zone.thewired.droid.core.data.refresh.RefreshSignal
 import zone.thewired.droid.core.data.refresh.RefreshSignals
+import zone.thewired.droid.core.data.signout.AccountSignOut
 import zone.thewired.droid.core.datastore.AppSettingsRepository
 import zone.thewired.droid.core.designsystem.theme.ThemeName
-import zone.thewired.droid.core.logging.LogLevel
-import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.CustomEmoji
 import zone.thewired.droid.core.model.Post
-import zone.thewired.droid.core.protocol.session.Outcome
 import javax.inject.Inject
 
 /** Holds what the app's chrome shows: the theme, the accounts and the active one. */
@@ -40,12 +37,13 @@ class ShellViewModel
     constructor(
         private val accounts: AccountRepository,
         settings: AppSettingsRepository,
-        private val sessions: SessionProvider,
-        private val log: LogSink,
+        emojiLoader: AccountEmojis,
         private val unread: UnreadNotifications,
         authState: AccountAuthState,
         /** Where published posts are announced. */
         private val refreshSignals: RefreshSignals,
+        /** Signs accounts out. */
+        private val signOuts: AccountSignOut,
     ) : ViewModel() {
         /** The accounts, with the one that must sign in again (the active one first), or null. */
         private val accountsAndSignedOut: Flow<Pair<List<StoredAccount>, StoredAccount?>> =
@@ -63,7 +61,7 @@ class ShellViewModel
             accounts.activeAccount
                 .map { it?.key }
                 .distinctUntilChanged()
-                .mapLatest { key -> key?.let { loadEmojis(it) }.orEmpty() }
+                .mapLatest { key -> key?.let { emojiLoader.load(it) }.orEmpty() }
                 .onStart { emit(emptyList()) }
 
         /** The active account's unread notifications; 0 without an account. */
@@ -111,9 +109,9 @@ class ShellViewModel
             viewModelScope.launch { accounts.setActive(key) }
         }
 
-        /** Signs [key] out: its token and the account are removed. */
+        /** Signs [key] out: its push subscription and token are ended on the server, then the account is forgotten. */
         fun signOut(key: AccountKey) {
-            viewModelScope.launch { accounts.remove(key) }
+            val _ = signOuts.signOut(key)
         }
 
         /** Announces that the account whose `storageKey` is [account] published [post], so open screens can show it. */
@@ -131,35 +129,7 @@ class ShellViewModel
          */
         private fun unreadOf(key: AccountKey): Flow<Int> = unread.count(key)
 
-        /** The custom emoji of [key]'s server, or an empty list when there is no session or the call fails. */
-        private suspend fun loadEmojis(key: AccountKey): List<CustomEmoji> {
-            val session = sessions.session(key)
-            if (session == null) {
-                breadcrumb("emoji load failed: no session for ${key.server.origin}")
-                return emptyList()
-            }
-            return when (val outcome = session.emojis.customEmojis()) {
-                is Outcome.Success -> {
-                    breadcrumb("emoji load: ${outcome.value.size} for ${key.server.origin}")
-                    outcome.value
-                }
-
-                is Outcome.Failure -> {
-                    breadcrumb("emoji load failed: ${outcome.error}")
-                    emptyList()
-                }
-            }
-        }
-
-        /** Writes one step to the log. */
-        private fun breadcrumb(message: String) {
-            log.log(level = LogLevel.Debug, tag = LOG_TAG, message = message)
-        }
-
         private companion object {
-            /** The tag of this view model's log entries. */
-            const val LOG_TAG = "ShellViewModel"
-
             /** How long the state stays hot after the last collector leaves, so a rotation does not reload it. */
             const val STOP_TIMEOUT_MILLIS = 5_000L
 
