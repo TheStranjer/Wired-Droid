@@ -54,6 +54,8 @@ private val EXCERPT_TYPES: Set<NotificationType> =
  * or a follow request shows the account, which opens its profile. Anything else is only a summary line.
  * [onAction] gets the post an action was taken on; [now] is a parameter so the caller decides when ages tick.
  * [count] is how many notifications of its kind the row stands for; above one the summary names how many others.
+ * A follow request offers to answer it through [onAnswerFollowRequest]; [followAnswer] is how it was answered,
+ * if it was.
  */
 @Composable
 internal fun NotificationRow(
@@ -63,6 +65,8 @@ internal fun NotificationRow(
     onOpenAccount: (Author) -> Unit,
     modifier: Modifier = Modifier,
     count: Int = 1,
+    followAnswer: FollowAnswer? = null,
+    onAnswerFollowRequest: (Author, FollowAnswer) -> Unit = { _, _ -> },
 ) {
     val post = notification.post
     val isCard = post != null && notification.type == NotificationType.Mention
@@ -74,7 +78,14 @@ internal fun NotificationRow(
             }
 
             notification.type in FOLLOW_TYPES -> {
-                AccountBody(notification = notification, now = now, onOpenAccount = onOpenAccount, count = count)
+                AccountBody(
+                    notification = notification,
+                    now = now,
+                    onOpenAccount = onOpenAccount,
+                    count = count,
+                    followAnswer = followAnswer,
+                    onAnswerFollowRequest = onAnswerFollowRequest,
+                )
             }
 
             post != null && notification.type in EXCERPT_TYPES -> {
@@ -114,12 +125,17 @@ private fun ExcerptBody(
     }
 }
 
-/** The actor's avatar, the summary line and the actor's handle; tapping them opens the profile. */
+/**
+ * The actor's avatar, the summary line and the actor's handle; tapping them opens the profile. A follow request
+ * has its answer under the handle.
+ */
 @Composable
 private fun AccountBody(
     notification: Notification,
     now: Instant,
     onOpenAccount: (Author) -> Unit,
+    followAnswer: FollowAnswer?,
+    onAnswerFollowRequest: (Author, FollowAnswer) -> Unit,
     modifier: Modifier = Modifier,
     count: Int = 1,
 ) {
@@ -141,6 +157,13 @@ private fun AccountBody(
                 color = WiredTheme.colors.dim,
                 style = MaterialTheme.typography.labelMedium,
             )
+            if (notification.type == NotificationType.FollowRequest) {
+                FollowRequestAnswer(
+                    answer = followAnswer,
+                    onAnswer = { onAnswerFollowRequest(actor, it) },
+                    modifier = Modifier.padding(start = BODY_PADDING, end = BODY_PADDING, bottom = BODY_PADDING),
+                )
+            }
         }
     }
 }

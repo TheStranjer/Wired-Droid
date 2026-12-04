@@ -311,7 +311,8 @@ class NotificationsScreenTest {
     fun `opens the profile when a follow request is tapped`() {
         val request = NotificationFixtures.notification(NotificationType.FollowRequest, post = null)
         show(listOf(request))
-        compose.onNodeWithText("@user7@example.com").performClick()
+        // The handle itself, not the middle of the row, where the answer buttons may be.
+        compose.onNodeWithText("@user7@example.com", useUnmergedTree = true).performClick()
         assertEquals(listOf(request.account), opened)
     }
 

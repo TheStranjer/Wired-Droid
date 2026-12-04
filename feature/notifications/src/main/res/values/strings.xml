@@ -18,6 +18,10 @@
     <string name="notif_chat">%1$s sent you a chat message</string>
     <string name="notif_poll_option">%1$s — %2$d%%</string>
     <string name="notif_other">something happened</string>
+    <string name="follow_request_accept">accept</string>
+    <string name="follow_request_reject">reject</string>
+    <string name="follow_request_accepted">accepted</string>
+    <string name="follow_request_rejected">rejected</string>
     <plurals name="notifications_new">
         <item quantity="one">%1$d new</item>
         <item quantity="other">%1$d new</item>

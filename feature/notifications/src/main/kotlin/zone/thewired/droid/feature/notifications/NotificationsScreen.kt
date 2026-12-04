@@ -46,7 +46,8 @@ private const val HEADER_KEY = "wired:notifications:header"
  * ages tick; [listState] lets it scroll the list. Above the notifications, a banner says when the last
  * refresh failed, with a retry button. Tapping the notifications tab again scrolls to the newest and
  * refreshes. Above the list, when there is a choice, a line of [filters] with [filter] lit;
- * [onSelectFilter] gets the one tapped.
+ * [onSelectFilter] gets the one tapped. [followAnswers] holds the follow requests answered so far, by the id
+ * of the account that asked; [onAnswerFollowRequest] gets the answer the reader taps.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,6 +63,8 @@ internal fun NotificationsScreen(
     filters: FilterChoices = FilterChoices(listOf(NotificationFilter.All)),
     filter: NotificationFilter = NotificationFilter.All,
     onSelectFilter: (NotificationFilter) -> Unit = {},
+    followAnswers: FollowAnswers = FollowAnswers(),
+    onAnswerFollowRequest: (Author, FollowAnswer) -> Unit = { _, _ -> },
 ) {
     RefreshBannerReveal(items = items, listState = listState)
     TabReselectEffect(listState = listState, onReselect = items::refresh)
@@ -74,13 +77,17 @@ internal fun NotificationsScreen(
             onRefresh = { items.refresh() },
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
-            NotificationList(
-                items = items,
-                now = now,
-                onAction = onAction,
-                onOpenAccount = onOpenAccount,
-                listState = listState,
-            )
+            NotificationList(items = items, listState = listState) { entry ->
+                NotificationRow(
+                    notification = entry.notification,
+                    now = now,
+                    onAction = onAction,
+                    onOpenAccount = onOpenAccount,
+                    count = entry.count,
+                    followAnswer = followAnswers.byAccount[entry.notification.account.id],
+                    onAnswerFollowRequest = onAnswerFollowRequest,
+                )
+            }
             if (newCount > 0) {
                 NewNotificationsButton(
                     count = newCount,
@@ -92,15 +99,13 @@ internal fun NotificationsScreen(
     }
 }
 
-/** The header and the rows of [items], with what is going on shown above and below them. */
+/** The header and a [row] for each of [items], with what is going on shown above and below them. */
 @Composable
 private fun NotificationList(
     items: LazyPagingItems<NotificationEntry>,
-    now: Instant,
-    onAction: (Post, PostAction) -> Unit,
-    onOpenAccount: (Author) -> Unit,
     listState: LazyListState,
     modifier: Modifier = Modifier,
+    row: @Composable (NotificationEntry) -> Unit,
 ) {
     LazyColumn(modifier = modifier.fillMaxSize(), state = listState) {
         item(key = HEADER_KEY, contentType = HEADER_KEY) {
@@ -108,15 +113,7 @@ private fun NotificationList(
         }
         pagedListRefreshBanner(items)
         items(count = items.itemCount, key = items.itemKey { it.key }) { index ->
-            items[index]?.let { entry ->
-                NotificationRow(
-                    notification = entry.notification,
-                    now = now,
-                    onAction = onAction,
-                    onOpenAccount = onOpenAccount,
-                    count = entry.count,
-                )
-            }
+            items[index]?.let { entry -> row(entry) }
         }
         pagedListFooter(items)
     }

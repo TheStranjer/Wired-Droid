@@ -62,8 +62,8 @@ private const val LOG_TAG = "NotificationsViewModel"
  * Holds the notifications of one account: their pages, and the local changes laid over the posts
  * they carry (optimistic favourites, boosts, bookmarks and reactions, and voted polls), which every
  * screen of the account shares. It is built with the account's `storageKey`, like the timeline's view
- * model. It reads notification groups where the server groups them, and can be limited to some kinds
- * ([selectFilter]).
+ * model. It reads notification groups where the server groups them, can be limited to some kinds
+ * ([selectFilter]) and answers follow requests ([answerFollowRequest]).
  */
 @HiltViewModel(assistedFactory = NotificationsViewModel.Factory::class)
 public class NotificationsViewModel
@@ -114,6 +114,18 @@ public class NotificationsViewModel
                 log = log,
                 send = { eventChannel.trySend(it) },
             )
+
+        /** Answers the follow requests and remembers how. */
+        private val answering =
+            FollowRequestAnswering(
+                session = { sessionLookup.await() },
+                scope = viewModelScope,
+                report = { eventChannel.trySend(it) },
+                note = ::debug,
+            )
+
+        /** The follow requests answered on this screen, by the id of the account that asked. */
+        public val followAnswers: StateFlow<Map<String, FollowAnswer>> = answering.answers
 
         /** The kinds of notifications the list shows. */
         private val filterState = MutableStateFlow(NotificationFilter.All)
@@ -207,6 +219,17 @@ public class NotificationsViewModel
             eventChannel.trySend(PostNavigationEvent.OpenProfile(accountId = author.id))
         }
 
+        /**
+         * Answers the follow request of [author] with [answer], showing it at once; if the server refuses, the request
+         * waits again and the failure is shown. A request already answered here is left alone.
+         */
+        public fun answerFollowRequest(
+            author: Author,
+            answer: FollowAnswer,
+        ) {
+            answering.answer(author = author, answer = answer)
+        }
+
         /** Asks for an automatic refresh when [signal] concerns the notifications of [key]. */
         private fun onSignal(
             signal: RefreshSignal,
@@ -257,7 +280,7 @@ public class NotificationsViewModel
             isNewestOfAll: Boolean,
         ): Outcome<Page<NotificationEntry>> {
             val outcome =
-                session.notifications.notifications(cursor = cursor, types = filter.types).also(::notePage)
+                session.notifications.notifications(cursor = cursor, types = filter.types).also { debug(it.describe()) }
             if (outcome is Outcome.Success) feed.reconcile(outcome.value.items.mapNotNull(Notification::post))
             if (isNewestOfAll) unread.markNewestRead(key = accountKey, outcome = outcome, note = ::debug)
             return outcome.map { page -> page.withItems(page.items.map(Notification::asEntry)) }
@@ -270,8 +293,8 @@ public class NotificationsViewModel
             filter: NotificationFilter,
             isNewestOfAll: Boolean,
         ): Outcome<Page<NotificationEntry>> {
-            val outcome =
-                session.notifications.groupedNotifications(cursor = cursor, types = filter.types).also(::notePage)
+            val outcome = session.notifications.groupedNotifications(cursor = cursor, types = filter.types)
+            debug(outcome.describe())
             val groups = outcome.valueOrNull()?.items.orEmpty()
             feed.reconcile(groups.mapNotNull(NotificationGroup::post))
             val newest = groups.firstOrNull()?.newestId
@@ -282,24 +305,22 @@ public class NotificationsViewModel
             return outcome.map { page -> page.withItems(page.items.mapNotNull(NotificationGroup::asEntry)) }
         }
 
-        /** Notes in the log what a page request gave. */
-        private fun notePage(outcome: Outcome<Page<*>>) {
-            val next = if (outcome is Outcome.Success && outcome.value.next != null) "present" else "absent"
-            when (outcome) {
-                is Outcome.Success -> {
-                    val count = outcome.value.items.size
-                    debug("page arrived: $count notifications, next cursor $next")
-                }
-
-                is Outcome.Failure -> {
-                    debug("page failed: ${outcome.error}")
-                }
-            }
-        }
-
         /** Writes one step to the log. */
         private fun debug(message: String) {
             log.log(level = LogLevel.Debug, tag = LOG_TAG, message = message)
+        }
+    }
+
+/** What the log says about the page request that gave this outcome. */
+internal fun Outcome<Page<*>>.describe(): String =
+    when (this) {
+        is Outcome.Success -> {
+            val next = if (value.next != null) "present" else "absent"
+            "page arrived: ${value.items.size} notifications, next cursor $next"
+        }
+
+        is Outcome.Failure -> {
+            "page failed: $error"
         }
     }
 

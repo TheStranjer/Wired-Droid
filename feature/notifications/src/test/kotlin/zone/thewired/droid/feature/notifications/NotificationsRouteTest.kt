@@ -242,6 +242,18 @@ class NotificationsRouteTest {
     }
 
     @Test
+    fun `accepts a follow request from its row`() {
+        session.notifications.authorizeFollowRequest = { Outcome.Success(Unit) }
+        val request = NotificationFixtures.notification(NotificationType.FollowRequest, post = null)
+        show(listOf(request), awaitedText = "Iwakura wants to follow you")
+        compose.onNodeWithContentDescription("accept").performClick()
+        val call = "authorizeFollowRequest ${request.account.id}"
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { call in session.notifications.calls }
+        compose.waitUntilAtLeastOneExists(hasText("accepted"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("accepted").assertIsDisplayed()
+    }
+
+    @Test
     fun `offers the new notifications and loads them when the offer is tapped`() {
         show(listOf(mention()), awaitedText = "Iwakura mentioned you")
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { stream.subscriptionCount.value > 0 }
