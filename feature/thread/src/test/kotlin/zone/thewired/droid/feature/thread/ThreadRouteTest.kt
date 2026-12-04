@@ -94,6 +94,7 @@ class ThreadRouteTest {
                         account = key.storageKey,
                         postId = "3",
                         navigation = navigation,
+                        onBack = {},
                         viewModelFactory = viewModelFactory { initializer { viewModel } },
                     )
                 }

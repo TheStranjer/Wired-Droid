@@ -17,14 +17,15 @@ import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.PromptHeader
+import zone.thewired.droid.core.designsystem.component.ScreenHeader
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.push.PushStatus
 
 /**
- * The settings: the theme, what to display, push notifications with where they stand ([pushStatus]),
- * whether and how old listens show on posts, the way to the auto-scrobble settings and the diagnostics
- * to share when reporting a problem. It only reports what the person chose, to [actions];
- * [SettingsRoute] connects it to the view model.
+ * The settings: a heading with a back button, the theme, what to display, push notifications with
+ * where they stand ([pushStatus]), whether and how old listens show on posts, the way to the
+ * auto-scrobble settings and the diagnostics to share when reporting a problem. It only reports what
+ * the person chose, to [actions]; [SettingsRoute] connects it to the view model.
  */
 @Composable
 public fun SettingsScreen(
@@ -42,7 +43,7 @@ public fun SettingsScreen(
                 .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        PromptHeader(title = stringResource(R.string.settings_header))
+        ScreenHeader(title = stringResource(R.string.settings_header), onBack = actions.onBack)
         ThemeSection(selected = themeWithId(settings.themeId), onSelectTheme = actions.onSelectTheme)
         PromptHeader(title = stringResource(R.string.settings_display))
         SwitchRow(

@@ -45,6 +45,7 @@ class EngagementScreenTest {
     private var retries = 0
     private var moreRequests = 0
     private var refreshes = 0
+    private var backs = 0
     private var kind by mutableStateOf(EngagementKind.Favourites)
 
     private val alice = account(id = "1", name = "Alice")
@@ -83,10 +84,18 @@ class EngagementScreenTest {
                             onRetry = { retries++ },
                             onLoadMore = { moreRequests++ },
                             onRefresh = { refreshes++ },
+                            onBack = { backs++ },
                         ),
                 )
             }
         }
+    }
+
+    @Test
+    fun `the back button leaves the list`() {
+        show(loaded())
+        compose.onNodeWithContentDescription("back").performClick()
+        assertEquals(1, backs)
     }
 
     @Test

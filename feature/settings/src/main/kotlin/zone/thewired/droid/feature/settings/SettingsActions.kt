@@ -20,4 +20,6 @@ public data class SettingsActions(
     val onShareLogs: () -> Unit,
     /** Opens the auto-scrobble settings. */
     val onOpenAutoScrobble: () -> Unit,
+    /** Leaves the settings. */
+    val onBack: () -> Unit,
 )

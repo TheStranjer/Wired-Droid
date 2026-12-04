@@ -25,7 +25,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.ErrorBanner
-import zone.thewired.droid.core.designsystem.component.PromptHeader
+import zone.thewired.droid.core.designsystem.component.ScreenHeader
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.CustomEmoji
 import zone.thewired.droid.core.model.EngagementKind
@@ -38,7 +38,7 @@ import zone.thewired.droid.core.ui.text.EmojiSet
 import zone.thewired.droid.core.ui.text.EmojiText
 import zone.thewired.droid.core.ui.R as UiR
 
-/** The space beside the header, around the progress bar and beside an emoji heading. */
+/** The space around the progress bar and beside the rows that are not accounts. */
 private val SCREEN_PADDING = 12.dp
 
 /** The space above and below an emoji heading. */
@@ -48,10 +48,11 @@ private val HEADING_PADDING = 8.dp
 private const val FOOTER_KEY = "footer"
 
 /**
- * The accounts behind one [kind] of engagement with a post: a heading, then the accounts, those of a
- * reaction list under a heading per emoji. While [state] is loading it shows a progress bar, and when
- * it failed the reason with a retry button. Pulled down, it fetches the accounts again; a failed refresh
- * shows a banner above them. What the reader asks for goes through [actions].
+ * The accounts behind one [kind] of engagement with a post: a heading with a back button, then the
+ * accounts, those of a reaction list under a heading per emoji. While [state] is loading it shows a
+ * progress bar, and when it failed the reason with a retry button. Pulled down, it fetches the
+ * accounts again; a failed refresh shows a banner above them. What the reader asks for goes through
+ * [actions].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,10 +63,7 @@ public fun EngagementScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background)) {
-        PromptHeader(
-            title = stringResource(kind.titleRes()),
-            modifier = Modifier.padding(horizontal = SCREEN_PADDING),
-        )
+        ScreenHeader(title = stringResource(kind.titleRes()), onBack = actions.onBack)
         if (state is EngagementUiState.Loaded) {
             PullToRefreshBox(
                 isRefreshing = state.isRefreshing,

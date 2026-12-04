@@ -61,6 +61,7 @@ class EngagementRouteTest {
                     postId = "3",
                     kind = EngagementKind.Favourites,
                     onOpenProfile = { opened += it },
+                    onBack = {},
                     viewModelFactory = viewModelFactory { initializer { viewModel } },
                 )
             }
@@ -92,6 +93,7 @@ class EngagementRouteTest {
                     postId = "3",
                     kind = EngagementKind.Favourites,
                     onOpenProfile = { opened += it },
+                    onBack = {},
                     viewModelFactory = viewModelFactory { initializer { viewModel } },
                 )
             }

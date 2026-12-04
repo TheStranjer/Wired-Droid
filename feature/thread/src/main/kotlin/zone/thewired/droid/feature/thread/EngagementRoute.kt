@@ -12,9 +12,9 @@ import zone.thewired.droid.core.model.EngagementKind
 /**
  * The accounts behind the [kind] engagements of the post [postId], read as the account whose
  * `storageKey` is [account], wired to its view model: it shows them, retries a failed load, loads more,
- * refreshes on a pull and hands a tapped account's id to [onOpenProfile]. The view model comes from
- * Hilt, with [account], [postId] and [kind] as its arguments, unless [viewModelFactory] is given; tests
- * pass a factory of fakes.
+ * refreshes on a pull and hands a tapped account's id to [onOpenProfile]. [onBack] leaves the list.
+ * The view model comes from Hilt, with [account], [postId] and [kind] as its arguments, unless
+ * [viewModelFactory] is given; tests pass a factory of fakes.
  */
 @Composable
 public fun EngagementRoute(
@@ -22,6 +22,7 @@ public fun EngagementRoute(
     postId: String,
     kind: EngagementKind,
     onOpenProfile: (accountId: String) -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModelFactory: ViewModelProvider.Factory? = null,
 ) {
@@ -38,6 +39,7 @@ public fun EngagementRoute(
                 onRetry = viewModel::retry,
                 onLoadMore = viewModel::loadMore,
                 onRefresh = viewModel::refresh,
+                onBack = onBack,
             ),
         modifier = modifier,
     )
