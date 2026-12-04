@@ -3,6 +3,7 @@ package zone.thewired.droid.core.testing
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.CustomEmoji
 import zone.thewired.droid.core.model.FilterAction
 import zone.thewired.droid.core.model.FilterContext
@@ -215,6 +216,27 @@ class FakeAccountSessionTest {
             assertEquals(unsupported, session.notifications.notifications(null, setOf(NotificationType.Mention)))
 
             assertEquals(listOf("notifications null types=Mention"), session.notifications.calls)
+        }
+
+    @Test
+    fun `follow request calls are unsupported and recorded by default and a test can answer them`() =
+        runTest {
+            assertEquals(unsupported, session.notifications.followRequests(null))
+            assertEquals(unsupported, session.notifications.authorizeFollowRequest("9"))
+            assertEquals(unsupported, session.notifications.rejectFollowRequest("9"))
+            assertEquals(
+                listOf("followRequests null", "authorizeFollowRequest 9", "rejectFollowRequest 9"),
+                session.notifications.calls,
+            )
+
+            val page = Page<Author>(items = emptyList(), next = null, previous = null)
+            session.notifications.followRequests = { Outcome.Success(page) }
+            session.notifications.authorizeFollowRequest = { Outcome.Success(Unit) }
+            session.notifications.rejectFollowRequest = { Outcome.Success(Unit) }
+
+            assertEquals(Outcome.Success(page), session.notifications.followRequests(null))
+            assertEquals(Outcome.Success(Unit), session.notifications.authorizeFollowRequest("9"))
+            assertEquals(Outcome.Success(Unit), session.notifications.rejectFollowRequest("9"))
         }
 
     @Test
