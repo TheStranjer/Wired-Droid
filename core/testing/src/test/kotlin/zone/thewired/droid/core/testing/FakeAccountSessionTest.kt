@@ -19,6 +19,7 @@ import zone.thewired.droid.core.protocol.session.NotificationGroup
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.PostDraft
+import zone.thewired.droid.core.protocol.session.PostEdit
 import zone.thewired.droid.core.protocol.session.ProfileEdit
 import zone.thewired.droid.core.protocol.session.PushNotice
 import zone.thewired.droid.core.protocol.session.PushSubscription
@@ -176,6 +177,22 @@ class FakeAccountSessionTest {
                     "schedule hi at 1970-01-01T00:00:00Z",
                     "media m1",
                     "describeMedia m1 alt",
+                ),
+                session.publishing.calls,
+            )
+        }
+
+    @Test
+    fun `source and edit are unsupported and recorded by default`() =
+        runTest {
+            assertEquals(unsupported, session.publishing.source("1"))
+            assertEquals(unsupported, session.publishing.edit("1", PostEdit(text = "x")))
+
+            assertEquals(
+                listOf(
+                    "source 1",
+                    "edit 1 PostEdit(text=x, spoilerText=, isSensitive=false, mediaIds=[], " +
+                        "mediaDescriptions={}, isMarkdown=false)",
                 ),
                 session.publishing.calls,
             )
