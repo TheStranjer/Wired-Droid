@@ -11,6 +11,8 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -18,10 +20,12 @@ import org.robolectric.Robolectric
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowNotificationListenerService
 import zone.thewired.droid.core.logging.LogSink
+import zone.thewired.droid.core.protocol.ProtocolRegistry
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertSame
 
 /** The listener service, wired through Hilt. */
 @HiltAndroidTest
@@ -38,31 +42,44 @@ class NowPlayingListenerTest {
     }
 
     @Test
-    fun `watches while connected and asks to be bound again`() {
-        val service = Robolectric.buildService(NowPlayingListener::class.java).create().get()
-        val before = ShadowNotificationListenerService.getRebindRequestCount()
+    fun `watches while connected and asks to be bound again`() =
+        runTest {
+            val service = Robolectric.buildService(NowPlayingListener::class.java).create().get()
+            val before = ShadowNotificationListenerService.getRebindRequestCount()
 
-        service.onListenerConnected()
-        service.onListenerDisconnected()
+            service.onListenerConnected()
+            service.onListenerDisconnected()
 
-        assertContains(AppProvidedModule.log.lines, "Debug NowPlaying: connected")
-        assertEquals(before + 1, ShadowNotificationListenerService.getRebindRequestCount())
-    }
+            // The auto-scrobbler handles the connection on its own thread.
+            assertEquals(true, scrobbler().hasAccess.first { it == true })
+            assertContains(AppProvidedModule.log.lines, "Debug NowPlaying: connected")
+            assertEquals(before + 1, ShadowNotificationListenerService.getRebindRequestCount())
+        }
 
     @Test
-    fun `hilt gives the service the logging sink`() {
-        val context: Application = ApplicationProvider.getApplicationContext()
-        val entryPoint = EntryPointAccessors.fromApplication(context, AutoScrobbleEntryPoint::class.java)
-
-        assertIs<LoggingSnapshotSink>(entryPoint.snapshotSink())
+    fun `hilt gives the service the one auto-scrobbler`() {
+        assertSame(scrobbler(), scrobbler())
     }
 
-    /** What the app module provides and this module does not: the log. */
+    /** The sink the service gets from the object graph, which must be the auto-scrobbler. */
+    private fun scrobbler(): AutoScrobbler {
+        val context: Application = ApplicationProvider.getApplicationContext()
+        val entryPoint = EntryPointAccessors.fromApplication(context, AutoScrobbleEntryPoint::class.java)
+        val sink = entryPoint.snapshotSink()
+        assertIs<AutoScrobbler>(sink)
+        return sink
+    }
+
+    /** What the app module provides and the library modules do not: the protocol registry and the log. */
     @Module
     @InstallIn(SingletonComponent::class)
     object AppProvidedModule {
         /** The log the tests read back. */
         internal val log = AutoScrobbleFixtures.RecordingLog()
+
+        /** A registry with no protocols. */
+        @Provides
+        fun registry(): ProtocolRegistry = ProtocolRegistry(emptySet())
 
         /** The app's log. */
         @Provides

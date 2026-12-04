@@ -1,0 +1,111 @@
+package zone.thewired.droid.feature.autoscrobble
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import zone.thewired.droid.core.data.AccountRepository
+import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.StoredAccount
+import zone.thewired.droid.core.data.listens.ListenDelivery
+import zone.thewired.droid.core.data.listens.ListenQueue
+import zone.thewired.droid.core.data.listens.PendingListen
+import zone.thewired.droid.core.datastore.AutoScrobbleRepository
+import zone.thewired.droid.core.datastore.AutoScrobbleSettings
+import zone.thewired.droid.core.logging.LogSink
+import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.core.model.Handle
+import zone.thewired.droid.core.model.ProtocolId
+import zone.thewired.droid.core.model.ServerAddress
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.ServerLimits
+import zone.thewired.droid.core.protocol.session.ScrobbleDraft
+
+/** The fakes of the auto-scrobbler's tests. */
+internal object AutoScrobbleTestDoubles {
+    /** An account on `example.social` with the server id [id]. */
+    fun account(id: String): StoredAccount =
+        StoredAccount(
+            key = AccountKey(ProtocolId("proto"), ServerAddress("example.social"), id),
+            handle = Handle("user$id", "example.social"),
+            displayName = "User $id",
+            avatarUrl = null,
+            capabilities = Capabilities(emptySet()),
+            limits = ServerLimits.DEFAULT,
+        )
+
+    /** A delivery over [queue] with no sessions, so it drops every account of a confirmed listen. */
+    fun delivery(
+        queue: ListenQueue,
+        log: LogSink,
+    ): ListenDelivery = ListenDelivery(queue, SessionProvider { null }, log)
+
+    /** Auto-scrobble settings held in memory. */
+    class FakeAutoScrobbleRepository(
+        initial: AutoScrobbleSettings,
+    ) : AutoScrobbleRepository {
+        override val settings = MutableStateFlow(initial)
+
+        override suspend fun update(transform: (AutoScrobbleSettings) -> AutoScrobbleSettings) {
+            settings.value = transform(settings.value)
+        }
+    }
+
+    /** The signed-in accounts, held in memory. */
+    class FakeAccountRepository(
+        initial: List<StoredAccount>,
+    ) : AccountRepository {
+        override val accounts = MutableStateFlow(initial)
+        override val activeAccount = MutableStateFlow(initial.firstOrNull())
+
+        override suspend fun add(
+            account: StoredAccount,
+            token: String,
+        ) {
+            accounts.value = accounts.value + account
+        }
+
+        override suspend fun remove(key: AccountKey) {
+            accounts.value = accounts.value.filterNot { it.key == key }
+        }
+
+        override suspend fun setActive(key: AccountKey) {
+            activeAccount.value = accounts.value.firstOrNull { it.key == key }
+        }
+    }
+
+    /** A listen queue in memory that records what happens to it. */
+    class RecordingListenQueue : ListenQueue {
+        override val listens = MutableStateFlow(emptyList<PendingListen>())
+
+        /** Every listen added, in order. */
+        val added: MutableList<PendingListen> = mutableListOf()
+
+        /** Every listen id and account marked done, in order. */
+        val done: MutableList<Pair<String, String>> = mutableListOf()
+
+        override suspend fun add(listen: PendingListen) {
+            added += listen
+            listens.value = listens.value + listen
+        }
+
+        override suspend fun confirm(
+            id: String,
+            draft: ScrobbleDraft,
+        ) {
+            listens.value = listens.value.map { if (it.id == id) it.copy(draft = draft, isConfirmed = true) else it }
+        }
+
+        override suspend fun discard(id: String) {
+            listens.value = listens.value.filterNot { it.id == id }
+        }
+
+        override suspend fun markDone(
+            id: String,
+            account: String,
+        ) {
+            done += id to account
+            listens.value =
+                listens.value
+                    .map { if (it.id == id) it.copy(accounts = it.accounts - account) else it }
+                    .filter { it.accounts.isNotEmpty() }
+        }
+    }
+}

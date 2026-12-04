@@ -10,6 +10,7 @@ import org.robolectric.shadows.PlaybackInfoBuilder
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.nowplaying.PlaySnapshot
+import java.util.concurrent.CopyOnWriteArrayList
 
 /** Controllers and fakes shared by the auto-scrobble tests. */
 internal object AutoScrobbleFixtures {
@@ -72,8 +73,8 @@ internal object AutoScrobbleFixtures {
 
     /** A log that keeps every line as `level tag: message`. */
     class RecordingLog : LogSink {
-        /** The lines written. */
-        val lines: MutableList<String> = mutableListOf()
+        /** The lines written; the auto-scrobbler writes from its own threads. */
+        val lines: MutableList<String> = CopyOnWriteArrayList()
 
         override fun log(
             level: LogLevel,
