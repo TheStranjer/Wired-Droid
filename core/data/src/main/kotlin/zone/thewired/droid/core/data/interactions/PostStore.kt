@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
@@ -16,7 +17,7 @@ import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
-import java.util.concurrent.ConcurrentHashMap
+import zone.thewired.droid.core.protocol.session.StreamEvent
 
 /** The tag of the post store's breadcrumbs. */
 private const val LOG_TAG = "PostStore"
@@ -25,7 +26,8 @@ private const val LOG_TAG = "PostStore"
  * The posts each account changed locally, shared by every screen: a favourite, boost, bookmark, reaction or
  * vote made on one screen shows at once on every screen of the same account, which lays [apply] over the
  * posts it shows. Requests run in [scope], so they finish (and roll back on failure) even after the screen
- * that asked is gone. When an account leaves [accounts], its changes are forgotten.
+ * that asked is gone. The store also keeps the ids of deleted posts, so every screen of the account drops
+ * them. When an account leaves [accounts], its changes and deletions are forgotten.
  */
 public class PostStore(
     /** Opens the session of an account. */
@@ -36,22 +38,31 @@ public class PostStore(
     private val log: LogSink,
     /** The signed-in accounts, watched so a removed account's changes go with it. */
     accounts: Flow<List<StoredAccount>> = emptyFlow(),
+    /** The live updates of an account, from which the store learns of deleted posts. */
+    private val streamEvents: (AccountKey) -> Flow<StreamEvent> = { emptyFlow() },
 ) {
-    /** The local changes of each account that has been asked about. */
-    private val states = ConcurrentHashMap<AccountKey, AccountPosts>()
+    /** What each account that has been asked about holds locally. */
+    private val states = PostStates(log)
+
+    /** Applies and sends the toggles. */
+    private val toggles = PostToggles(states = states, sessions = sessions, scope = scope, log = log)
 
     init {
-        scope.launch { accounts.onEachRemoved(::forget) }
+        scope.launch { accounts.onEachRemoved(states::forget) }
     }
 
     /** The posts [account] changed locally, by id. */
-    public fun overrides(account: AccountKey): StateFlow<Map<String, Post>> = stateOf(account).overrides.asStateFlow()
+    public fun overrides(account: AccountKey): StateFlow<Map<String, Post>> =
+        states.stateOf(account).overrides.asStateFlow()
 
     /** [post] with [account]'s local change laid over it, keeping the row's own boost wrapper. */
     public fun apply(
         account: AccountKey,
         post: Post,
-    ): Post = stateOf(account).overrides.value[post.id]?.copy(boost = post.boost) ?: post
+    ): Post {
+        val changes = states.stateOf(account).overrides.value
+        return changes[post.id]?.copy(boost = post.boost) ?: post
+    }
 
     /**
      * Takes [fresh], posts just loaded from the server for [account]: each replaces the local change of its id,
@@ -62,7 +73,7 @@ public class PostStore(
         account: AccountKey,
         fresh: List<Post>,
     ) {
-        val posts = stateOf(account)
+        val posts = states.stateOf(account)
         val loaded = fresh.associateBy { it.id }
         val replaced = (posts.overrides.value.keys - posts.inFlight).mapNotNull { loaded[it] }
         if (replaced.isNotEmpty()) {
@@ -76,7 +87,7 @@ public class PostStore(
         account: AccountKey,
         post: Post,
     ): PostChange =
-        toggle(
+        toggles.toggle(
             account = account,
             post = post,
             kind = "favourite",
@@ -94,7 +105,7 @@ public class PostStore(
         account: AccountKey,
         post: Post,
     ): PostChange =
-        toggle(
+        toggles.toggle(
             account = account,
             post = post,
             kind = "boost",
@@ -112,7 +123,7 @@ public class PostStore(
         account: AccountKey,
         post: Post,
     ): PostChange =
-        toggle(
+        toggles.toggle(
             account = account,
             post = post,
             kind = "bookmark",
@@ -129,7 +140,7 @@ public class PostStore(
         emoji: String,
         url: String?,
     ): PostChange =
-        toggle(
+        toggles.toggle(
             account = account,
             post = post,
             kind = "reaction",
@@ -154,7 +165,7 @@ public class PostStore(
 
             is Outcome.Success -> {
                 val voted = apply(account, post).copy(poll = outcome.value)
-                stateOf(account).store(voted)
+                states.stateOf(account).store(voted)
                 log.debug("vote answered (${post.id})")
                 PostChange.Applied(voted)
             }
@@ -166,38 +177,29 @@ public class PostStore(
         }
     }
 
-    /** The local changes of [account], made empty on first use. */
-    private fun stateOf(account: AccountKey): AccountPosts = states.getOrPut(account) { AccountPosts() }
+    /** The ids of [account]'s posts deleted since the app started; screens drop these posts from their lists. */
+    public fun deleted(account: AccountKey): StateFlow<Set<String>> = states.stateOf(account).deleted.asStateFlow()
 
-    /**
-     * Shows [flip] of [post] for [account] at once. Unless a request for the post is on its way, sends rounds of
-     * requests in [scope] until the server holds what the reader last asked for; a tap while one is on its way
-     * only records the new intent, which the running rounds pick up, and answers [PostChange.Skipped].
-     * [kind] names the change in the log.
-     */
-    private suspend fun toggle(
+    /** Notes that [account]'s post [postId] is gone: it joins [deleted] and its local change is dropped. */
+    public fun markDeleted(
         account: AccountKey,
-        post: Post,
-        kind: String,
-        flip: (Post) -> Post,
-    ): PostChange {
-        val posts = stateOf(account)
-        val current = posts.wanted(post)
-        posts.store(flip(current))
-        if (!posts.inFlight.add(post.id)) {
-            log.debug("$kind queued (${post.id}): a request is on its way")
-            return PostChange.Skipped
-        }
-        log.debug("$kind requested (${post.id})")
-        return scope
-            .async { posts.sync(base = current, log = log) { sessions.session(account)?.interactions } }
-            .await()
+        postId: String,
+    ) {
+        val posts = states.stateOf(account)
+        if (postId in posts.deleted.value) return
+        posts.deleted.update { it + postId }
+        posts.overrides.update { it - postId }
+        log.debug("post deleted ($postId)")
     }
 
-    /** Drops [account]'s changes; a screen still holding its old flow sees it emptied. */
-    private fun forget(account: AccountKey) {
-        states.remove(account)?.run { overrides.value = emptyMap() }
-        log.debug("account removed, its changes forgotten (${account.server.origin})")
+    /**
+     * Marks the posts [account]'s live updates say were deleted, for as long as the caller collects; each screen
+     * that shows posts runs this in its own scope, so the stream stays open only while a list is on screen.
+     */
+    public suspend fun followDeletions(account: AccountKey) {
+        streamEvents(account)
+            .filterIsInstance<StreamEvent.PostDeleted>()
+            .collect { markDeleted(account = account, postId = it.postId) }
     }
 }
 

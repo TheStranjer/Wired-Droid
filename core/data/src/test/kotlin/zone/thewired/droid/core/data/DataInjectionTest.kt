@@ -90,6 +90,7 @@ class DataInjectionTest {
     fun `hilt provides one post store`() {
         assertSame(posts, samePosts)
         assertEquals(emptyMap(), posts.overrides(SampleData.accountKey()).value)
+        assertEquals(emptySet(), posts.deleted(SampleData.accountKey()).value)
     }
 
     @Test

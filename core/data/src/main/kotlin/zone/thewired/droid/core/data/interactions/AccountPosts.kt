@@ -10,6 +10,9 @@ internal class AccountPosts {
     /** The locally changed posts, by [Post.id]. */
     val overrides = MutableStateFlow<Map<String, Post>>(emptyMap())
 
+    /** The ids of the account's posts deleted since the app started. */
+    val deleted = MutableStateFlow<Set<String>>(emptySet())
+
     /** The ids of the posts a request is on its way for. */
     val inFlight: MutableSet<String> = ConcurrentHashMap.newKeySet()
 

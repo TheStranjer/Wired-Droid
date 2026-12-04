@@ -7,6 +7,7 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.data.sync.ApplicationScope
 import zone.thewired.droid.core.logging.LogSink
 import javax.inject.Singleton
@@ -23,5 +24,13 @@ internal object PostStoreModule {
         accounts: AccountRepository,
         @ApplicationScope scope: CoroutineScope,
         log: LogSink,
-    ): PostStore = PostStore(sessions = sessions, scope = scope, log = log, accounts = accounts.accounts)
+        hub: StreamHub,
+    ): PostStore =
+        PostStore(
+            sessions = sessions,
+            scope = scope,
+            log = log,
+            accounts = accounts.accounts,
+            streamEvents = hub::events,
+        )
 }
