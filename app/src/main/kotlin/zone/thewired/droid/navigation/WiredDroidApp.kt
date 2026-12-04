@@ -18,6 +18,7 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.navigation.entries.autoScrobbleSettingsEntry
+import zone.thewired.droid.navigation.entries.bookmarksEntry
 import zone.thewired.droid.navigation.entries.chatEntry
 import zone.thewired.droid.navigation.entries.composeEntry
 import zone.thewired.droid.navigation.entries.directMessagesEntry
@@ -176,6 +177,7 @@ private fun ShellNavigation(
             signInEntry(dependencies.browserLauncher, dependencies.signInViewModelFactory)
             homeEntry(navigator, dependencies.timelineViewModelFactory)
             hashtagEntry(navigator, dependencies.timelineViewModelFactory)
+            bookmarksEntry(navigator, dependencies.timelineViewModelFactory)
             notificationsEntry(navigator, dependencies.notificationsViewModelFactory)
             searchEntry(navigator, dependencies.searchViewModelFactory)
             directMessagesEntry(navigator, dependencies.messagesViewModelFactory)

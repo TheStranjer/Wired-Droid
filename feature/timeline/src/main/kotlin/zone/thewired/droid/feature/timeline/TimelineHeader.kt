@@ -24,7 +24,8 @@ private val SWITCHABLE =
 
 /**
  * The top of the list: three buttons to switch between home, local and federated with the shown one
- * highlighted, or, for a hashtag, the tag as a heading, since hashtag timelines cannot be switched.
+ * highlighted, or, for a hashtag or the bookmarks, the tag or "bookmarks" as a heading, since those
+ * timelines cannot be switched.
  */
 @Composable
 internal fun TimelineHeader(
@@ -32,19 +33,31 @@ internal fun TimelineHeader(
     onSelectKind: (TimelineKind) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (kind is TimelineKind.Hashtag) {
-        PromptHeader(title = "#${kind.name}", modifier = modifier.padding(horizontal = HEADER_PADDING))
-    } else {
-        Row(
-            modifier = modifier.padding(horizontal = HEADER_PADDING),
-            horizontalArrangement = Arrangement.spacedBy(HEADER_PADDING),
-        ) {
-            SWITCHABLE.forEach { (option, label) ->
-                BracketButton(
-                    label = stringResource(label),
-                    onClick = { onSelectKind(option) },
-                    isActive = option == kind,
-                )
+    when (kind) {
+        is TimelineKind.Hashtag -> {
+            PromptHeader(title = "#${kind.name}", modifier = modifier.padding(horizontal = HEADER_PADDING))
+        }
+
+        TimelineKind.Bookmarks -> {
+            PromptHeader(
+                title = stringResource(R.string.timeline_bookmarks),
+                modifier = modifier.padding(horizontal = HEADER_PADDING),
+            )
+        }
+
+        // Named one by one: detekt rejects `else` over a sealed type.
+        TimelineKind.Home, TimelineKind.Local, TimelineKind.Federated, is TimelineKind.List -> {
+            Row(
+                modifier = modifier.padding(horizontal = HEADER_PADDING),
+                horizontalArrangement = Arrangement.spacedBy(HEADER_PADDING),
+            ) {
+                SWITCHABLE.forEach { (option, label) ->
+                    BracketButton(
+                        label = stringResource(label),
+                        onClick = { onSelectKind(option) },
+                        isActive = option == kind,
+                    )
+                }
             }
         }
     }

@@ -3,6 +3,7 @@
     <string name="account_add">アカウントを追加</string>
     <string name="account_sign_out">サインアウト</string>
     <string name="account_switch">アカウントを切り替え</string>
+    <string name="bookmarks_title">ブックマーク</string>
     <string name="compose_title">作成する</string>
     <string name="edit_profile_title">プロフィールを編集</string>
     <string name="engagement_title">反応した人</string>

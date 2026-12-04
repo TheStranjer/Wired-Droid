@@ -55,6 +55,7 @@ import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.navigation.entries.autoScrobbleSettingsEntry
+import zone.thewired.droid.navigation.entries.bookmarksEntry
 import zone.thewired.droid.navigation.entries.chatEntry
 import zone.thewired.droid.navigation.entries.composeEntry
 import zone.thewired.droid.navigation.entries.directMessagesEntry
@@ -124,6 +125,7 @@ class EntriesTest {
                             signInEntry(launcher, signInFactory)
                             homeEntry(navigator, timelineFactory)
                             hashtagEntry(navigator, timelineFactory)
+                            bookmarksEntry(navigator, timelineFactory)
                             notificationsEntry(navigator, notificationsFactory)
                             searchEntry(navigator, searchFactory)
                             directMessagesEntry(navigator, messagesFactory)
@@ -182,6 +184,13 @@ class EntriesTest {
         showEntry(Hashtag("a", "wired"), timelineKind = TimelineKind.Hashtag("wired"))
         compose.onNodeWithText("Hello timeline").assertIsDisplayed()
         compose.onNodeWithText("> #wired").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the bookmarks entry shows the bookmarked posts`() {
+        showEntry(Bookmarks("a"), timelineKind = TimelineKind.Bookmarks)
+        compose.onNodeWithText("> bookmarks").assertIsDisplayed()
+        compose.onNodeWithText("Hello timeline").assertIsDisplayed()
     }
 
     @Test

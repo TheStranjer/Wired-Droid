@@ -143,6 +143,13 @@ data class Hashtag(
     val name: String,
 ) : NavKey
 
+/** The posts that the account whose `storageKey` is [account] bookmarked, newest bookmark first. */
+@Serializable
+data class Bookmarks(
+    /** The `storageKey` of the account whose bookmarks these are. */
+    val account: String,
+) : NavKey
+
 /** One chat with another account, read and written as an account. */
 @Serializable
 data class Chat(
