@@ -23,6 +23,8 @@ internal data class ComposeActions(
     val media: MediaActions,
     /** Changes the poll of the post. */
     val poll: PollActions,
+    /** Recovers from a reply target that could not be loaded. */
+    val reply: ReplyRecoveryActions,
 )
 
 /** The actions of the screen of this view model; [onClose] leaves the composer and [onAddMedia] opens the picker. */
@@ -55,5 +57,13 @@ internal fun ComposeViewModel.toActions(
                 onRemoveOption = this::removeOption,
                 onDurationChange = this::setDuration,
                 onToggleMultiple = this::toggleMultiple,
+            ),
+        reply =
+            ReplyRecoveryActions(
+                onRetry = this::retryReply,
+                onContinue = this::continueUnchecked,
+                onKeepFollowersOnly = this::keepFollowersOnly,
+                onMakePublic = this::makeReplyPublic,
+                onDiscard = this::discardDraft,
             ),
     )

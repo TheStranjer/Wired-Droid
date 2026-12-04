@@ -56,6 +56,7 @@ class ComposeEditorsScreenTest {
             onClose = {},
             media = ComposeTestDoubles.mediaActions(calls),
             poll = ComposeTestDoubles.pollActions(calls),
+            reply = ComposeTestDoubles.replyActions(),
         )
 
     private val twoAttachments =

@@ -38,7 +38,7 @@ public fun ComposeRoute(
     val viewModel = given ?: hiltViewModel(creationCallback = create)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    ComposeEventEffect(events = viewModel.events, onFinish = onFinish, snackbar = snackbar)
+    ComposeEventEffect(events = viewModel.events, onFinish = onFinish, onClose = onClose, snackbar = snackbar)
     val pickMedia = rememberMediaPicker(slots = state.mediaSlots, onPick = viewModel::addMedia)
     ComposeScreen(
         state = state,
@@ -49,20 +49,26 @@ public fun ComposeRoute(
     )
 }
 
-/** Carries out the view model's [events]: [onFinish] after a send, a message on [snackbar] for a failure. */
+/**
+ * Carries out the view model's [events]: [onFinish] after a send, [onClose] after the draft is discarded, a
+ * message on [snackbar] for a failure.
+ */
 @Composable
 private fun ComposeEventEffect(
     events: Flow<ComposeEvent>,
     onFinish: () -> Unit,
+    onClose: () -> Unit,
     snackbar: SnackbarHostState,
 ) {
     val currentOnFinish by rememberUpdatedState(onFinish)
+    val currentOnClose by rememberUpdatedState(onClose)
     val failureMessage = stringResource(R.string.compose_failed)
     LaunchedEffect(events) {
         events.collect { event ->
             when (event) {
                 is ComposeEvent.Sent -> currentOnFinish()
                 is ComposeEvent.ShowError -> launch { snackbar.showSnackbar(failureMessage) }
+                is ComposeEvent.Discarded -> currentOnClose()
             }
         }
     }
