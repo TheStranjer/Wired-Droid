@@ -20,6 +20,7 @@
     <string name="account_switcher_chevron" translatable="false">▾</string>
     <string name="account_add">add account</string>
     <string name="account_sign_out">sign out</string>
+    <string name="account_manage">manage accounts</string>
     <string name="sign_out_confirm_title">sign out?</string>
     <string name="sign_out_confirm_body">%1$s will be signed out on this phone and on its server. You can sign in again at any time.</string>
     <string name="sign_out_confirm_cancel">cancel sign-out</string>

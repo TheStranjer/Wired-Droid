@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Rule
+import zone.thewired.droid.AccountsTestDoubles.MemoryTokenStore
 import zone.thewired.droid.TestDoubles.FakeAccountRepository
 import zone.thewired.droid.TestDoubles.FakeSettingsRepository
 import zone.thewired.droid.TestDoubles.account
@@ -22,7 +23,6 @@ import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.data.signout.AccountSignOut
 import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.datastore.AppSettings
-import zone.thewired.droid.core.datastore.TokenStore
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.CustomEmoji
@@ -96,7 +96,7 @@ class ShellViewModelTest {
                 AccountSignOut(
                     accounts = accounts,
                     sessions = unreadSessions,
-                    tokens = ShellViewModelDoubles.MemoryTokenStore(),
+                    tokens = MemoryTokenStore(),
                     registry = ProtocolRegistry(emptySet()),
                     steps = emptySet(),
                     scope = backgroundScope,
@@ -403,36 +403,4 @@ class ShellViewModelTest {
             )
             assertEquals(listOf(alice.key), asked)
         }
-}
-
-/** Fakes only these tests need. */
-private object ShellViewModelDoubles {
-    /** A token store held in memory. */
-    class MemoryTokenStore : TokenStore {
-        private val tokens = mutableMapOf<AccountKey, String>()
-        private val clientCredentials = mutableMapOf<AccountKey, String>()
-
-        override suspend fun save(
-            account: AccountKey,
-            token: String,
-        ) {
-            tokens[account] = token
-        }
-
-        override suspend fun load(account: AccountKey): String? = tokens[account]
-
-        override suspend fun saveClientCredentials(
-            account: AccountKey,
-            credentials: String,
-        ) {
-            clientCredentials[account] = credentials
-        }
-
-        override suspend fun loadClientCredentials(account: AccountKey): String? = clientCredentials[account]
-
-        override suspend fun delete(account: AccountKey) {
-            tokens -= account
-            clientCredentials -= account
-        }
-    }
 }

@@ -1,5 +1,6 @@
 package zone.thewired.droid.shell
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -14,6 +15,7 @@ import androidx.compose.ui.semantics.semantics
 import zone.thewired.droid.R
 import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.navigation.Accounts
 import zone.thewired.droid.navigation.Bookmarks
 import zone.thewired.droid.navigation.Navigator
 import zone.thewired.droid.navigation.Settings
@@ -28,8 +30,8 @@ private const val OTHER_MARK = "  "
 /**
  * The menu behind the top bar: one row per account with the active one marked
  * and its unread count badged, then adding an account, the active one's bookmarks,
- * signing it out (after asking) and the settings. Opening it asks for fresh counts
- * through [actions].
+ * signing it out (after asking), managing the accounts and the settings. Opening it
+ * asks for fresh counts through [actions].
  */
 @Composable
 fun AccountSwitcher(
@@ -65,26 +67,52 @@ fun AccountSwitcher(
             },
         )
         state.active?.let { active ->
-            SwitcherItem(
-                text = stringResource(R.string.bookmarks_title),
-                onClick = {
-                    menu.onDismiss()
-                    navigator.open(Bookmarks(account = active.key.storageKey))
-                },
-            )
-            SwitcherItem(
-                text = stringResource(R.string.account_sign_out),
-                onClick = {
-                    menu.onDismiss()
-                    onSignOutRequest(active)
-                },
+            ActiveAccountItems(
+                active = active,
+                navigator = navigator,
+                onDismiss = menu.onDismiss,
+                onSignOutRequest = onSignOutRequest,
             )
         }
+        SwitcherItem(
+            text = stringResource(R.string.account_manage),
+            onClick = {
+                menu.onDismiss()
+                navigator.open(Accounts)
+            },
+        )
         SwitcherItem(
             text = stringResource(R.string.settings_title),
             onClick = {
                 menu.onDismiss()
                 navigator.open(Settings)
+            },
+        )
+    }
+}
+
+/** The rows about the [active] account: its bookmarks, and signing it out (after asking). */
+@Composable
+private fun ActiveAccountItems(
+    active: StoredAccount,
+    navigator: Navigator,
+    onDismiss: () -> Unit,
+    onSignOutRequest: (StoredAccount) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        SwitcherItem(
+            text = stringResource(R.string.bookmarks_title),
+            onClick = {
+                onDismiss()
+                navigator.open(Bookmarks(account = active.key.storageKey))
+            },
+        )
+        SwitcherItem(
+            text = stringResource(R.string.account_sign_out),
+            onClick = {
+                onDismiss()
+                onSignOutRequest(active)
             },
         )
     }

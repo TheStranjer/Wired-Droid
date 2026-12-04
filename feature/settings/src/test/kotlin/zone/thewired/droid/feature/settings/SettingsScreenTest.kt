@@ -47,6 +47,7 @@ class SettingsScreenTest {
     private val listenAges = mutableListOf<Pair<Int, ListenAgeUnit>>()
     private var shareCount = 0
     private var autoScrobbleOpens = 0
+    private var accountsOpens = 0
     private var backs = 0
 
     private fun show(
@@ -73,7 +74,16 @@ class SettingsScreenTest {
             onOpenAutoScrobble = { autoScrobbleOpens++ },
             onBack = { backs++ },
             onOpenFilters = onOpenFilters,
+            onOpenAccounts = { accountsOpens++ },
         )
+
+    @Test
+    fun `opens the accounts`() {
+        show()
+        compose.onNodeWithText("> accounts").assertIsDisplayed()
+        compose.onNodeWithText("[manage accounts]").assertIsDisplayed().performClick()
+        assertEquals(1, accountsOpens)
+    }
 
     @Test
     fun `offers the content filters when an account is active`() {

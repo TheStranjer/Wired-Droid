@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="account_add">añadir cuenta</string>
+    <string name="account_manage">administrar cuentas</string>
     <string name="account_sign_out">Cerrar sesión</string>
     <string name="account_switch">cambiar de cuenta</string>
     <string name="bookmarks_title">marcadores</string>

@@ -1,4 +1,5 @@
 {
+  "account_manage": ["es", "ru", "ja", "zh-Hans", "de"],
   "account_switch": ["es", "ru", "ja", "zh-Hans", "de"],
   "bookmarks_title": ["es", "ru", "ja", "zh-Hans", "de"],
   "drafts_pane_title": ["es", "ru", "ja", "zh-Hans", "de"],

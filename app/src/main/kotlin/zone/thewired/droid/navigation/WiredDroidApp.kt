@@ -19,6 +19,7 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.push.PushTarget
+import zone.thewired.droid.navigation.entries.accountsEntry
 import zone.thewired.droid.navigation.entries.autoScrobbleSettingsEntry
 import zone.thewired.droid.navigation.entries.bookmarksEntry
 import zone.thewired.droid.navigation.entries.chatEntry
@@ -58,6 +59,7 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * [threadViewModelFactory], [notificationsViewModelFactory], [profileViewModelFactory],
  * [engagementViewModelFactory], [scrobbleViewModelFactory], [autoScrobbleOfferViewModelFactory] and
  * [listenHistoryViewModelFactory] build those screens' view models when they are not null; Hilt does otherwise.
+ * [settingsViewModelFactory] builds both the settings' view model and the accounts screen's.
  * The sign-in page opens through [browserLauncher].
  * [sharedLink] is a link another app shared, opened in the scrobble form once an account is active;
  * [onSharedLinkOpen] is told when it has been opened.
@@ -265,6 +267,7 @@ private fun EntryProviderScope<NavKey>.shellEntries(
         accountHandle = accountHandle,
     )
     settingsEntry(navigator, dependencies.settingsViewModelFactory, activeAccount = account)
+    accountsEntry(navigator, dependencies.settingsViewModelFactory)
     filtersEntry(navigator, dependencies.filtersViewModelFactory, handle = accountHandle)
     filterEditorEntry(navigator, dependencies.filterEditorViewModelFactory)
     autoScrobbleSettingsEntry(dependencies.autoScrobbleSettingsViewModelFactory)

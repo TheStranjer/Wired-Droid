@@ -15,13 +15,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 /**
  * The settings screen wired to [viewModel]: it shows the stored settings, saves what the person
  * changes and opens the system share sheet when the view model asks to share the diagnostics.
- * [onOpenAutoScrobble] is called when the person asks for the auto-scrobble settings, and [onBack]
- * leaves the settings. [onOpenFilters] opens the active account's content filters; null hides the button.
+ * [onOpenAutoScrobble] is called when the person asks for the auto-scrobble settings, [onOpenAccounts]
+ * when they ask to manage the accounts, and [onBack] leaves the settings. [onOpenFilters] opens the active
+ * account's content filters; null hides the button.
  */
 @Composable
 public fun SettingsRoute(
     viewModel: SettingsViewModel,
     onOpenAutoScrobble: () -> Unit,
+    onOpenAccounts: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenFilters: (() -> Unit)? = null,
@@ -42,7 +44,7 @@ public fun SettingsRoute(
             onResult = viewModel::onNotificationPermission,
         )
     val actions =
-        remember(viewModel, context, permission, onOpenAutoScrobble, onBack, onOpenFilters) {
+        remember(viewModel, context, permission, onOpenAutoScrobble, onOpenAccounts, onBack, onOpenFilters) {
             SettingsActions(
                 onSelectTheme = viewModel::selectTheme,
                 onSetAvatars = viewModel::setAvatarsShown,
@@ -60,6 +62,7 @@ public fun SettingsRoute(
                 onOpenAutoScrobble = onOpenAutoScrobble,
                 onBack = onBack,
                 onOpenFilters = onOpenFilters,
+                onOpenAccounts = onOpenAccounts,
             )
         }
     SettingsScreen(

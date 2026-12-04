@@ -131,8 +131,30 @@ class ShellScreenshotTest {
         compose.onNodeWithText("add account").assertIsDisplayed()
         compose.onNodeWithText("bookmarks").assertIsDisplayed()
         compose.onNodeWithText("sign out").assertIsDisplayed()
+        compose.onNodeWithText("manage accounts").assertIsDisplayed()
         compose.onNodeWithText("settings").assertIsDisplayed()
         captureScreenRoboImage()
+    }
+
+    @Test
+    fun `manage accounts opens the accounts screen`() {
+        show(shellState(listOf(account("1"))))
+        openSwitcher()
+        compose.onNodeWithText("manage accounts").performClick()
+        compose.onNodeWithText("> accounts").assertIsDisplayed()
+        compose.onNodeWithText("[add account]").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the settings open the accounts screen`() {
+        show(shellState(listOf(account("1"))))
+        openSwitcher()
+        compose.onNodeWithText("settings").performClick()
+        compose.onNodeWithText("[manage accounts]").performClick()
+        // The settings have an accounts heading too, so also check that they are gone.
+        compose.onNodeWithText("> theme").assertDoesNotExist()
+        compose.onNodeWithText("> accounts").assertIsDisplayed()
+        compose.onNodeWithText("[add account]").assertIsDisplayed()
     }
 
     @Test

@@ -5,6 +5,9 @@
 -->
 <resources>
     <string name="settings_header">settings</string>
+    <!-- The same word as the accounts screen's heading, so it is translated once. -->
+    <string name="settings_accounts" translatable="false">@string/accounts_title</string>
+    <string name="settings_manage_accounts">manage accounts</string>
     <string name="settings_theme">theme</string>
     <string name="settings_theme_wired">wired</string>
     <string name="settings_theme_lain">lain</string>
