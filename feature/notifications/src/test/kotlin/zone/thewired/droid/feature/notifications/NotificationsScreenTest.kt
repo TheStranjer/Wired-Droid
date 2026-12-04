@@ -310,6 +310,14 @@ class NotificationsScreenTest {
     }
 
     @Test
+    fun `shows a failed refresh above the notifications`() {
+        val error = LoadState.Error(SessionErrorException(SessionError.NotFound))
+        show(listOf(NotificationFixtures.notification(NotificationType.Mention)), states(refresh = error))
+        compose.onNodeWithText("couldn’t refresh: not found").assertIsDisplayed()
+        compose.onNodeWithText("Hello notification 1").assertIsDisplayed()
+    }
+
+    @Test
     fun `shows no empty message while the list refreshes`() {
         show(emptyList(), states(refresh = LoadState.Loading))
         compose.onNodeWithText("nothing here yet").assertDoesNotExist()

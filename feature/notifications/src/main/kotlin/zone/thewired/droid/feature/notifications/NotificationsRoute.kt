@@ -9,13 +9,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
+import kotlinx.coroutines.flow.distinctUntilChanged
 import zone.thewired.droid.core.ui.post.PostEventEffect
 import zone.thewired.droid.core.ui.post.PostNavigation
 import zone.thewired.droid.core.ui.time.rememberNow
@@ -46,6 +49,14 @@ public fun NotificationsRoute(
             items.refresh()
             listState.scrollToItem(0)
         }
+    }
+    LaunchedEffect(viewModel) {
+        viewModel.autoRefreshes.collect { if (listState.firstVisibleItemIndex == 0) items.refresh() }
+    }
+    LaunchedEffect(items) {
+        snapshotFlow { items.loadState.refresh is LoadState.Loading }
+            .distinctUntilChanged()
+            .collect { isLoading -> if (isLoading) viewModel.onRefreshStarted() }
     }
     Box(modifier = modifier.fillMaxSize()) {
         NotificationsScreen(

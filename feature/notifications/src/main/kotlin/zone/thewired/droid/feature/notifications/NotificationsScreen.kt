@@ -24,7 +24,9 @@ import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Notification
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.ui.post.PostAction
+import zone.thewired.droid.core.ui.post.RefreshBannerReveal
 import zone.thewired.droid.core.ui.post.pagedListFooter
+import zone.thewired.droid.core.ui.post.pagedListRefreshBanner
 import kotlin.time.Instant
 
 /**
@@ -34,7 +36,8 @@ import kotlin.time.Instant
  * or the next page loads, a retry button when that failed, and for an empty list a message or the error.
  * While [newCount] is above zero a button pinned at the top says how many new notifications wait and
  * calls [onShowNew]. [now] is a parameter so the caller decides when ages tick; [listState] lets it
- * scroll the list.
+ * scroll the list. Above the notifications, a banner says when the last refresh failed, with a retry
+ * button.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,12 +51,14 @@ internal fun NotificationsScreen(
     onShowNew: () -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
 ) {
+    RefreshBannerReveal(items = items, listState = listState)
     PullToRefreshBox(
         isRefreshing = items.loadState.refresh is LoadState.Loading && items.itemCount > 0,
         onRefresh = { items.refresh() },
         modifier = modifier.fillMaxSize().background(WiredTheme.colors.background),
     ) {
         LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
+            pagedListRefreshBanner(items)
             items(count = items.itemCount, key = items.itemKey { it.id }) { index ->
                 items[index]?.let { notification ->
                     NotificationRow(

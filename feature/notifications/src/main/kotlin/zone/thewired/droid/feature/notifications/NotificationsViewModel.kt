@@ -25,6 +25,8 @@ import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.notifications.UnreadNotifications
 import zone.thewired.droid.core.data.paging.sessionPager
+import zone.thewired.droid.core.data.refresh.RefreshSignal
+import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
@@ -61,6 +63,7 @@ public class NotificationsViewModel
         /** The unread counts, cleared when the newest notifications are loaded. */
         private val unread: UnreadNotifications,
         store: PostStore,
+        signals: RefreshSignals,
         private val log: LogSink,
     ) : ViewModel() {
         /** Builds a view model for an account; Hilt implements it. */
@@ -75,6 +78,9 @@ public class NotificationsViewModel
 
         /** Where requests to load the list again wait until the screen collects them. */
         private val refreshChannel = Channel<Unit>(Channel.CONFLATED)
+
+        /** Where automatic refreshes wait until the screen collects them. */
+        private val autoRefreshChannel = Channel<Unit>(Channel.CONFLATED)
 
         /** Where events wait until the screen collects them. */
         private val eventChannel = Channel<PostNavigationEvent>(Channel.BUFFERED)
@@ -103,6 +109,12 @@ public class NotificationsViewModel
         /** Each item asks the screen to load the list again, as [showNew] does. */
         public val refreshRequests: Flow<Unit> = refreshChannel.receiveAsFlow()
 
+        /**
+         * Each item asks the screen to load the list again on its own, because the app came back after a while
+         * or the stream reconnected; the screen does so only when the reader is at the top.
+         */
+        public val autoRefreshes: Flow<Unit> = autoRefreshChannel.receiveAsFlow()
+
         /** What the screen should do once, such as opening a thread; each event arrives once. */
         public val events: Flow<PostNavigationEvent> = eventChannel.receiveAsFlow()
 
@@ -120,6 +132,7 @@ public class NotificationsViewModel
                         .filterIsInstance<StreamEvent.NewNotification>()
                         .collect { newCountState.update { count -> count + 1 } }
                 }
+                viewModelScope.launch { signals.signals.collect { onSignal(it, key) } }
             }
         }
 
@@ -127,6 +140,12 @@ public class NotificationsViewModel
         public fun showNew() {
             newCountState.value = 0
             refreshChannel.trySend(Unit)
+        }
+
+        /** The list started loading from the newest notification again, so nothing counted so far waits any more. */
+        public fun onRefreshStarted() {
+            if (newCountState.value != 0) debug("refresh started, new count cleared")
+            newCountState.value = 0
         }
 
         /** Does what [action] asks on [post]. */
@@ -140,6 +159,23 @@ public class NotificationsViewModel
         /** Opens the profile of [author], the account a notification is about. */
         public fun onOpenAccount(author: Author) {
             eventChannel.trySend(PostNavigationEvent.OpenProfile(accountId = author.id))
+        }
+
+        /** Asks for an automatic refresh when [signal] concerns the notifications of [key]. */
+        private fun onSignal(
+            signal: RefreshSignal,
+            key: AccountKey,
+        ) {
+            val reason =
+                when {
+                    signal is RefreshSignal.Resumed -> "resumed after ${signal.awayFor.inWholeSeconds}s"
+                    signal is RefreshSignal.StreamReconnected && signal.account == key -> "stream reconnected"
+                    else -> null
+                }
+            reason?.let { cause ->
+                debug("auto refresh requested ($cause)")
+                autoRefreshChannel.trySend(Unit)
+            }
         }
 
         /**

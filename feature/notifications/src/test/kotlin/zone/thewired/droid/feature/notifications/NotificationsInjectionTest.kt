@@ -15,6 +15,7 @@ import org.robolectric.annotation.Config
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.notifications.UnreadNotifications
+import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.ProtocolRegistry
@@ -59,6 +60,7 @@ class NotificationsInjectionTest {
                 hub = hub,
                 unread = unread,
                 store = store,
+                signals = RefreshSignals(log),
                 log = log,
             )
         assertSame(viewModel.notifications, viewModel.notifications)
