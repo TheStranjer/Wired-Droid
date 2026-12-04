@@ -23,6 +23,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Players share what is playing here; it opens the scrobble form. -->
+            <intent-filter android:label="@string/share_scrobble">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
 
         <!-- The browser returns here after a sign-in; the scheme is the application id, so debug and release differ. -->

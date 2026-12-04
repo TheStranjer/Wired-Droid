@@ -10,14 +10,19 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.MutableStateFlow
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.navigation.WiredDroidApp
 import zone.thewired.droid.shell.ShellViewModel
+import zone.thewired.droid.shell.sharedLink
 
 /** The only activity: draws edge to edge and hands everything to Compose. */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val viewModel: ShellViewModel by viewModels()
+
+    /** A link shared with this activity that has not been opened yet. */
+    private val sharedLink = MutableStateFlow<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
@@ -25,13 +30,18 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        // A recreated activity must not reopen a share it has already seen.
+        if (savedInstanceState == null) sharedLink.value = intent.sharedLink()
         setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
+            val link by sharedLink.collectAsStateWithLifecycle()
             WiredTheme(state.themeName) {
                 WiredDroidApp(
                     state = state,
                     onSwitchAccount = viewModel::switchTo,
                     onSignOut = viewModel::signOut,
+                    sharedLink = link,
+                    onSharedLinkOpen = { sharedLink.value = null },
                 )
             }
         }

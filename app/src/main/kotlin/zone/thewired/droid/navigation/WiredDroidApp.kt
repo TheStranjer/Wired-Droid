@@ -4,8 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -47,6 +50,8 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * [notificationsViewModelFactory], [profileViewModelFactory], [engagementViewModelFactory] and
  * [scrobbleViewModelFactory] build those screens' view models when they are not null; Hilt does
  * otherwise. The sign-in page opens through [browserLauncher].
+ * [sharedLink] is a link another app shared, opened in the scrobble form once an account is active;
+ * [onSharedLinkOpen] is told when it has been opened.
  */
 @Composable
 fun WiredDroidApp(
@@ -54,6 +59,8 @@ fun WiredDroidApp(
     onSwitchAccount: (AccountKey) -> Unit,
     onSignOut: (AccountKey) -> Unit,
     modifier: Modifier = Modifier,
+    sharedLink: String? = null,
+    onSharedLinkOpen: () -> Unit = {},
     browserLauncher: BrowserLauncher = CustomTabsBrowserLauncher(),
     composeViewModelFactory: ViewModelProvider.Factory? = null,
     scrobbleViewModelFactory: ViewModelProvider.Factory? = null,
@@ -97,6 +104,8 @@ fun WiredDroidApp(
                             engagementViewModelFactory = engagementViewModelFactory,
                         ),
                     modifier = modifier,
+                    sharedLink = sharedLink,
+                    onSharedLinkOpen = onSharedLinkOpen,
                 )
             }
         }
@@ -111,9 +120,17 @@ private fun ShellNavigation(
     actions: AccountActions,
     dependencies: EntryDependencies,
     modifier: Modifier = Modifier,
+    sharedLink: String? = null,
+    onSharedLinkOpen: () -> Unit = {},
 ) {
     val backStack = rememberNavBackStack(start)
     val navigator = remember(backStack) { Navigator(backStack) }
+    SharedLinkEffect(
+        link = sharedLink,
+        account = state.active?.run { key.storageKey },
+        navigator = navigator,
+        onOpen = onSharedLinkOpen,
+    )
     ShellScaffold(
         state = state,
         navigator = navigator,
@@ -148,5 +165,22 @@ private fun ShellNavigation(
                     mediaEntry(navigator, dependencies.mediaViewModelFactory)
                 },
         )
+    }
+}
+
+/** Opens [link] in the scrobble form for [account] once both are known, then reports it through [onOpen]. */
+@Composable
+private fun SharedLinkEffect(
+    link: String?,
+    account: String?,
+    navigator: Navigator,
+    onOpen: () -> Unit,
+) {
+    val currentOnOpen by rememberUpdatedState(onOpen)
+    SideEffect(key1 = link, key2 = account) {
+        if (link != null && account != null) {
+            navigator.open(Scrobble(account = account, link = link))
+            currentOnOpen()
+        }
     }
 }

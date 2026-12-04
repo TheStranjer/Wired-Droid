@@ -13,6 +13,7 @@
     <string name="profile_title">perfil</string>
     <string name="search_title">buscar en el fediverso</string>
     <string name="settings_title">Configuración</string>
+    <string name="share_scrobble">hacer scrobble en Wired Droid</string>
     <string name="sign_in_title">Iniciar sesión</string>
     <string name="tab_home">Inicio</string>
     <string name="tab_me">me</string>

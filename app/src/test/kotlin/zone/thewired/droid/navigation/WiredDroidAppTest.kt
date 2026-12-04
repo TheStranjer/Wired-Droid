@@ -16,13 +16,16 @@ import zone.thewired.droid.TestDoubles.account
 import zone.thewired.droid.TestDoubles.messagesViewModelFactory
 import zone.thewired.droid.TestDoubles.notificationsViewModelFactory
 import zone.thewired.droid.TestDoubles.profileViewModelFactory
+import zone.thewired.droid.TestDoubles.scrobbleViewModelFactory
 import zone.thewired.droid.TestDoubles.searchViewModelFactory
 import zone.thewired.droid.TestDoubles.shellState
+import zone.thewired.droid.TestDoubles.signInViewModelFactory
 import zone.thewired.droid.TestDoubles.timelineViewModelFactory
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.shell.ShellUiState
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 @RunWith(AndroidJUnit4::class)
 @Config(application = Application::class)
@@ -36,17 +39,27 @@ class WiredDroidAppTest {
     private val searchFactory = searchViewModelFactory()
     private val notificationsFactory = notificationsViewModelFactory()
     private val profileFactory = profileViewModelFactory()
+    private val scrobbleFactory = scrobbleViewModelFactory()
+    private val signInFactory = signInViewModelFactory()
 
     /** The bottom bar's tab with this label; any same-named screen content comes before it. */
     private fun tab(name: String) = compose.onAllNodesWithText(name).onLast()
 
-    private fun show(state: ShellUiState = shellState(listOf(account("1")))) {
+    private fun show(
+        state: ShellUiState = shellState(listOf(account("1"))),
+        sharedLink: String? = null,
+        onSharedLinkOpen: () -> Unit = {},
+    ) {
         compose.setContent {
             WiredTheme(state.themeName) {
                 WiredDroidApp(
                     state = state,
                     onSwitchAccount = {},
                     onSignOut = {},
+                    sharedLink = sharedLink,
+                    onSharedLinkOpen = onSharedLinkOpen,
+                    scrobbleViewModelFactory = scrobbleFactory,
+                    signInViewModelFactory = signInFactory,
                     timelineViewModelFactory = timelineFactory,
                     messagesViewModelFactory = messagesFactory,
                     searchViewModelFactory = searchFactory,
@@ -78,5 +91,25 @@ class WiredDroidAppTest {
             compose.onNodeWithText(title).assertIsDisplayed()
             tab(tab).assertIsSelected()
         }
+    }
+
+    @Test
+    fun `opens a shared link in the scrobble form`() {
+        var opened = 0
+        show(sharedLink = "https://youtu.be/dQw4w9WgXcQ", onSharedLinkOpen = { opened++ })
+        compose.onNodeWithText("> scrobble").assertIsDisplayed()
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun `keeps a shared link until an account is signed in`() {
+        var opened = 0
+        show(
+            state = shellState(emptyList()),
+            sharedLink = "https://youtu.be/dQw4w9WgXcQ",
+            onSharedLinkOpen = { opened++ },
+        )
+        compose.onNodeWithText("> connect to your server").assertIsDisplayed()
+        assertEquals(0, opened)
     }
 }
