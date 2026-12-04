@@ -40,3 +40,7 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `markers-pleroma-never-read.json`: the same marker for an account that never marked anything read: `last_read_id` null, `unread_count: 4`.
 - `markers-wired.json`: the empty markers answer of a server that keeps none.
 - `notifications-seen.json`: two Pleroma-dialect notifications, a seen mention and an unseen follow.
+- `status-card-mastodon.json`: `status-plain.json` with a `link` preview `card` in Mastodon's shape.
+- `status-card-pleroma.json`: `status-plain.json` with the same card in the Pleroma dialect's shape, with a `pleroma.opengraph` block.
+- `status-card-wired.json`: `status-card-mastodon.json` with the status id as UUID text, since Wired renders cards like Mastodon.
+- `status-card-rich.json`: `status-plain.json` with a `rich` card holding `html` markup, a plain `http://` image and an empty `provider_name`.
