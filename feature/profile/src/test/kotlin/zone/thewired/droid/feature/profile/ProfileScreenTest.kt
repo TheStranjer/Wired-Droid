@@ -20,6 +20,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
 import androidx.paging.PagingData
@@ -53,6 +55,7 @@ class ProfileScreenTest {
     private var follows = 0
     private var edits = 0
     private var retries = 0
+    private var refreshes = 0
     private val links = mutableListOf<RichLink>()
     private val performed = mutableListOf<Pair<String, PostAction>>()
 
@@ -62,6 +65,7 @@ class ProfileScreenTest {
             onEditProfile = { edits++ },
             onAction = { post, action -> performed += post.id to action },
             onRetry = { retries++ },
+            onRefresh = { refreshes++ },
             onLinkClick = { links += it },
         )
 
@@ -362,4 +366,21 @@ class ProfileScreenTest {
         show(other(), message = "that did not work")
         compose.onNodeWithText("that did not work").assertIsDisplayed()
     }
+
+    @Test
+    fun `pulling down asks for a refresh`() {
+        show(other())
+        compose.onRoot().performTouchInput { swipeDown(startY = top + PULL_START, endY = bottom) }
+        compose.runOnIdle { assertEquals(1, refreshes) }
+    }
+
+    @Test
+    fun `keeps the header while the profile refreshes`() {
+        show(other().copy(isRefreshing = true))
+        compose.onAllNodesWithText("Lain").onFirst().assertIsDisplayed()
+        compose.onNodeWithText("Present day, present time").assertIsDisplayed()
+    }
 }
+
+/** Where a pull starts, below the top edge, so the whole gesture stays inside the screen. */
+private const val PULL_START = 100f

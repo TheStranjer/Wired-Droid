@@ -50,6 +50,10 @@ public fun ProfileRoute(
                 onEditProfile = navigation.onEditProfile,
                 onAction = viewModel::onPostAction,
                 onRetry = viewModel::reload,
+                onRefresh = {
+                    viewModel.refresh()
+                    posts.refresh()
+                },
                 onLinkClick = viewModel::onLinkClick,
             ),
         snackbar = snackbar,

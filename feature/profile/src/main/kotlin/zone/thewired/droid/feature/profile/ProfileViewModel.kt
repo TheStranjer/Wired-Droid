@@ -139,15 +139,25 @@ public class ProfileViewModel
             headerState.value = ProfileHeaderState.Loading
             log.debug("profile requested")
             viewModelScope.launch {
-                val session = sessionLookup.await()
-                val state =
-                    session?.loadHeader(accountId, isSelf) ?: ProfileHeaderState.Failed(SessionError.Unauthorized)
+                val state = fetchHeader()
                 headerState.value = state
                 if (state is ProfileHeaderState.Failed) {
                     log.debug("profile failed: ${state.error}")
                 } else {
                     log.debug("profile arrived")
                 }
+            }
+        }
+
+        /**
+         * Fetches the profile again while the shown one stays; a failure keeps it and tells the reader. A
+         * profile that is not loaded is loaded again from scratch, as [reload] does.
+         */
+        public fun refresh() {
+            when (val shown = header.value) {
+                is ProfileHeaderState.Loaded -> if (!shown.isRefreshing && !shown.isFollowBusy) refreshShown(shown)
+                is ProfileHeaderState.Failed -> reload()
+                ProfileHeaderState.Loading -> log.debug("profile refresh skipped: still loading")
             }
         }
 
@@ -198,6 +208,29 @@ public class ProfileViewModel
                 eventChannel.trySend(link.toNavigationEvent(search = sessionLookup.await()?.search, log = log))
             }
         }
+
+        /** Fetches a newer copy of [shown], which stays on screen until it arrives. */
+        private fun refreshShown(shown: ProfileHeaderState.Loaded) {
+            headerState.value = shown.copy(isRefreshing = true)
+            log.debug("profile refresh requested")
+            viewModelScope.launch {
+                val state = fetchHeader()
+                if (state is ProfileHeaderState.Failed) {
+                    // Only the flag changes, so a follow made while the refresh ran is not undone.
+                    headerState.update { it.finishedRefresh() }
+                    log.debug("profile refresh failed: ${state.error}")
+                    eventChannel.trySend(PostNavigationEvent.ShowError(state.error))
+                } else {
+                    headerState.value = state
+                    log.debug("profile arrived")
+                }
+            }
+        }
+
+        /** The header as the server has it now; without a session the account counts as signed out. */
+        private suspend fun fetchHeader(): ProfileHeaderState =
+            sessionLookup.await()?.loadHeader(accountId, isSelf)
+                ?: ProfileHeaderState.Failed(SessionError.Unauthorized)
 
         /** One page of the account's posts at [cursor]; without a session the account counts as signed out. */
         private suspend fun loadPosts(cursor: Cursor?): Outcome<Page<Post>> {

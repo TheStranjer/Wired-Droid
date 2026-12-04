@@ -14,6 +14,8 @@ internal data class ProfileActions(
     val onAction: (Post, PostAction) -> Unit,
     /** Loads the profile again after it failed. */
     val onRetry: () -> Unit,
+    /** Fetches the profile and its posts again. */
+    val onRefresh: () -> Unit,
     /** Follows a link of the bio or of a field. */
     val onLinkClick: (RichLink) -> Unit,
 )
