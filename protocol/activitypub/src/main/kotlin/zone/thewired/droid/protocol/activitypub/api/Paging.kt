@@ -43,3 +43,9 @@ internal fun Map<String, String>.withCursor(cursor: Cursor?): Map<String, String
             .associate { (name, values) -> name to values.firstOrNull().orEmpty() }
     return this + fromCursor
 }
+
+/** How many items every paged request asks for: the page size the app's pagers use. */
+internal const val PAGE_SIZE: String = "20"
+
+/** The query of one page: [PAGE_SIZE] items starting at [cursor], or the newest ones when it is null. */
+internal fun pageQuery(cursor: Cursor?): Map<String, String> = mapOf("limit" to PAGE_SIZE).withCursor(cursor)

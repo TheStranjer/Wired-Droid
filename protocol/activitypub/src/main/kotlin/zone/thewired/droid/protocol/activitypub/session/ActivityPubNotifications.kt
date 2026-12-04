@@ -13,7 +13,7 @@ import zone.thewired.droid.protocol.activitypub.api.entity.MarkerEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.MarkersEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.NotificationEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.UnreadCountEntity
-import zone.thewired.droid.protocol.activitypub.api.withCursor
+import zone.thewired.droid.protocol.activitypub.api.pageQuery
 import zone.thewired.droid.protocol.activitypub.mapping.toNotification
 
 /** The path of the notification list. */
@@ -24,9 +24,6 @@ private const val UNREAD_COUNT_PATH = "/api/v1/notifications/unread_count"
 
 /** The path of the read markers. */
 private const val MARKERS_PATH = "/api/v1/markers"
-
-/** How many notifications one page holds. */
-private const val PAGE_SIZE = "30"
 
 /** The most unread notifications counted by listing them. */
 private const val COUNT_LIMIT = "40"
@@ -39,7 +36,7 @@ internal class ActivityPubNotifications(
     val account: AccountKey,
 ) : NotificationApi {
     override suspend fun notifications(cursor: Cursor?): Outcome<Page<Notification>> {
-        val query = mapOf("limit" to PAGE_SIZE).withCursor(cursor)
+        val query = pageQuery(cursor)
         val localHost = account.server.host
         return api.get<List<NotificationEntity>>(path = NOTIFICATIONS_PATH, query = query).map { response ->
             Page(

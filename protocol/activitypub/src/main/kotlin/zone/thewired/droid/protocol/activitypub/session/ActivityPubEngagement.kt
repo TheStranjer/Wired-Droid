@@ -16,7 +16,7 @@ import zone.thewired.droid.protocol.activitypub.api.ApiClient
 import zone.thewired.droid.protocol.activitypub.api.entity.AccountEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.EmojiReactionEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.StatusEntity
-import zone.thewired.droid.protocol.activitypub.api.withCursor
+import zone.thewired.droid.protocol.activitypub.api.pageQuery
 import zone.thewired.droid.protocol.activitypub.mapping.toAuthor
 import zone.thewired.droid.protocol.activitypub.mapping.toReaction
 
@@ -25,9 +25,6 @@ private const val MASTODON_STATUS_PATH = "/api/v1/statuses/"
 
 /** The path of one status in the Pleroma extensions, which the list names are appended to. */
 private const val PLEROMA_STATUS_PATH = "/api/v1/pleroma/statuses/"
-
-/** How many entries one page asks for. */
-private const val PAGE_SIZE = "40"
 
 /** Reading who favourited, boosted, quoted and reacted to a post. */
 internal class ActivityPubEngagement(
@@ -108,7 +105,4 @@ internal class ActivityPubEngagement(
             )
         }
     }
-
-    /** The query of the page starting at [cursor]. */
-    private fun pageQuery(cursor: Cursor?): Map<String, String> = mapOf("limit" to PAGE_SIZE).withCursor(cursor)
 }

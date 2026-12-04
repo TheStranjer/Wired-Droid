@@ -19,7 +19,7 @@ import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.map
 import zone.thewired.droid.protocol.activitypub.api.ApiClient
 import zone.thewired.droid.protocol.activitypub.api.entity.ScrobbleEntity
-import zone.thewired.droid.protocol.activitypub.api.withCursor
+import zone.thewired.droid.protocol.activitypub.api.pageQuery
 import zone.thewired.droid.protocol.activitypub.mapping.toScrobble
 
 /** The path a listen is posted to. */
@@ -27,9 +27,6 @@ private const val SCROBBLE_PATH = "/api/v1/pleroma/scrobble"
 
 /** The start of the path of one account's listens. */
 private const val ACCOUNTS_PATH = "/api/v1/pleroma/accounts"
-
-/** How many listens a page asks for. */
-private const val PAGE_SIZE = "20"
 
 /** Listens through the Pleroma dialect's scrobble endpoints. */
 internal class ActivityPubScrobbles(
@@ -58,7 +55,7 @@ internal class ActivityPubScrobbles(
     ): Outcome<Page<Scrobble>> {
         if (!capabilities.has(Capability.Scrobbles)) return unsupported()
         val path = "$ACCOUNTS_PATH/${accountId.encodeURLPathPart()}/scrobbles"
-        val query = mapOf("limit" to PAGE_SIZE).withCursor(cursor)
+        val query = pageQuery(cursor)
         return api.get<List<ScrobbleEntity>>(path = path, query = query).map { response ->
             Page(
                 items = response.body.map { it.toScrobble(localHost) },

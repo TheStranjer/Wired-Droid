@@ -11,15 +11,13 @@ import zone.thewired.droid.core.protocol.session.TimelineApi
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.protocol.session.map
 import zone.thewired.droid.protocol.activitypub.api.ApiClient
+import zone.thewired.droid.protocol.activitypub.api.PAGE_SIZE
 import zone.thewired.droid.protocol.activitypub.api.Response
 import zone.thewired.droid.protocol.activitypub.api.entity.ContextEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.StatusEntity
 import zone.thewired.droid.protocol.activitypub.api.withCursor
 import zone.thewired.droid.protocol.activitypub.mapping.toPost
 import zone.thewired.droid.protocol.activitypub.mapping.toThread
-
-/** How many posts a timeline page asks for. */
-private const val PAGE_SIZE = "20"
 
 /** The path of the public timeline, shared by the local and the federated one. */
 private const val PUBLIC_PATH = "/api/v1/timelines/public"

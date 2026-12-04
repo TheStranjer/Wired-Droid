@@ -22,14 +22,12 @@ import zone.thewired.droid.protocol.activitypub.api.Response
 import zone.thewired.droid.protocol.activitypub.api.entity.ChatEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.ChatMessageEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.ConversationEntity
+import zone.thewired.droid.protocol.activitypub.api.pageQuery
 import zone.thewired.droid.protocol.activitypub.api.withCursor
 import zone.thewired.droid.protocol.activitypub.mapping.toChat
 import zone.thewired.droid.protocol.activitypub.mapping.toChatMessage
 import zone.thewired.droid.protocol.activitypub.mapping.toConversation
 import java.util.UUID
-
-/** How many conversations or chat messages a page asks for. */
-private const val PAGE_SIZE = "20"
 
 /** The path of the conversation list. */
 private const val CONVERSATIONS_PATH = "/api/v1/conversations"
@@ -56,7 +54,7 @@ internal class ActivityPubDirectMessages(
     private val localHost: String = account.server.host
 
     override suspend fun conversations(cursor: Cursor?): Outcome<Page<ConversationSummary>> {
-        val query = mapOf("limit" to PAGE_SIZE).withCursor(cursor)
+        val query = pageQuery(cursor)
         val answer = api.get<List<ConversationEntity>>(path = CONVERSATIONS_PATH, query = query)
         return answer.map { response -> response.toPage { it.toConversation(localHost) } }
     }
@@ -75,7 +73,7 @@ internal class ActivityPubDirectMessages(
         cursor: Cursor?,
     ): Outcome<Page<ChatMessage>> =
         withChats {
-            val query = mapOf("limit" to PAGE_SIZE).withCursor(cursor)
+            val query = pageQuery(cursor)
             val answer = api.get<List<ChatMessageEntity>>(path = messagesPath(chatId), query = query)
             answer.map { response -> response.toPage { it.toChatMessage() } }
         }
