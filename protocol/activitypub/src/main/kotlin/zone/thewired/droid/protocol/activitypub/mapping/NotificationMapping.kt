@@ -22,8 +22,18 @@ private val NOTIFICATION_TYPES: Map<String, NotificationType> =
         "pleroma:chat_mention" to NotificationType.ChatMention,
     )
 
+/** The wire name to ask a server for each [NotificationType]; reactions by their Pleroma-dialect name. */
+private val WIRE_NAMES: Map<NotificationType, String> =
+    NOTIFICATION_TYPES.entries
+        .asSequence()
+        .filter { (name, _) -> name != "emoji_reaction" }
+        .associate { (name, type) -> type to name }
+
 /** Maps a wire notification type name to a [NotificationType]; unknown names become [NotificationType.Other]. */
 internal fun String.toNotificationType(): NotificationType = NOTIFICATION_TYPES[this] ?: NotificationType.Other
+
+/** The wire name of this type, or null for [NotificationType.Other], which no server can be asked for. */
+internal fun NotificationType.wireName(): String? = WIRE_NAMES[this]
 
 /** Maps this notification to a [Notification]; the reaction is set only when the server sent an emoji. */
 internal fun NotificationEntity.toNotification(localHost: String): Notification =

@@ -52,3 +52,6 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `filters-v2-mastodon.json`: the `GET /api/v2/filters` answer with two filters: a `warn` one with two keywords that never expires, and a `hide` one with one keyword and an `expires_at`.
 - `filters-v2-wired.json`: the same two filters in Wired's rendering, with UUID text as ids and `blur` as the first one's action.
 - `filter-v2.json`: the first filter of `filters-v2-mastodon.json` alone, as `POST` and `PUT` answer it.
+- `notifications-grouped-mastodon.json`: a Mastodon `GET /api/v2/notifications` answer recorded on FedLab (accounts and status cut down): a follow group of three with a **numeric** `most_recent_notification_id`, a follow of one, and a boost group with its status.
+- `notifications-grouped-pleroma.json`: the same from a Pleroma-dialect server on FedLab (string ids): a mention and a poll, plus a hand-made `pleroma:emoji_reaction` group with `emoji`.
+- `notifications-grouped-wired.json`: the same from Wired on FedLab: UUIDv7 ids, a mention and a poll.
