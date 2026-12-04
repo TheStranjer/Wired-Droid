@@ -8,4 +8,10 @@
     <string name="autoscrobble_channel_name">listens to check</string>
     <string name="autoscrobble_check_title">check this listen</string>
     <string name="autoscrobble_check_text">%1$s · %2$s</string>
+    <string name="autoscrobble_field_title">title</string>
+    <string name="autoscrobble_field_artist">artist</string>
+    <string name="autoscrobble_field_album">album</string>
+    <string name="autoscrobble_posts_to">posts to %1$s</string>
+    <string name="autoscrobble_post">post</string>
+    <string name="autoscrobble_skip">skip</string>
 </resources>

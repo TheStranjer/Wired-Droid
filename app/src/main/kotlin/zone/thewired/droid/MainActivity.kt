@@ -12,6 +12,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.MutableStateFlow
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.feature.autoscrobble.ListenPromptHost
 import zone.thewired.droid.navigation.WiredDroidApp
 import zone.thewired.droid.shell.ShellViewModel
 import zone.thewired.droid.shell.sharedLink
@@ -43,6 +44,7 @@ class MainActivity : ComponentActivity() {
                     sharedLink = link,
                     onSharedLinkOpen = { sharedLink.value = null },
                 )
+                ListenPromptHost()
             }
         }
     }

@@ -110,6 +110,12 @@ internal object AutoScrobbleTestDoubles {
         /** Every listen id and account marked done, in order. */
         val done: MutableList<Pair<String, String>> = mutableListOf()
 
+        /** Every listen id and draft confirmed, in order. */
+        val confirmed: MutableList<Pair<String, ScrobbleDraft>> = mutableListOf()
+
+        /** Every listen id discarded, in order. */
+        val discarded: MutableList<String> = mutableListOf()
+
         override suspend fun add(listen: PendingListen) {
             added += listen
             listens.value = listens.value + listen
@@ -119,10 +125,12 @@ internal object AutoScrobbleTestDoubles {
             id: String,
             draft: ScrobbleDraft,
         ) {
+            confirmed += id to draft
             listens.value = listens.value.map { if (it.id == id) it.copy(draft = draft, isConfirmed = true) else it }
         }
 
         override suspend fun discard(id: String) {
+            discarded += id
             listens.value = listens.value.filterNot { it.id == id }
         }
 
