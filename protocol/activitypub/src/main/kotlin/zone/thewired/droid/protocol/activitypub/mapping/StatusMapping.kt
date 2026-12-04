@@ -65,6 +65,7 @@ private fun StatusEntity.toUnboostedPost(localHost: String): Post =
         quote = toQuote(localHost),
         filters = filtered.toPostFilters(),
         isPinned = isPinned,
+        card = card?.toLinkCard(),
     )
 
 /**

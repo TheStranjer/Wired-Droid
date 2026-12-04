@@ -45,3 +45,7 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `list-mastodon.json`: the first Mastodon list alone, as creating and renaming answer it.
 - `list-accounts.json`: a list's members, the two accounts of `favourited-by.json`.
 - `timeline-list.json`: a list timeline, a copy of `timeline-home.json`.
+- `status-card-mastodon.json`: `status-plain.json` with a `link` preview `card` in Mastodon's shape.
+- `status-card-pleroma.json`: `status-plain.json` with the same card in the Pleroma dialect's shape, with a `pleroma.opengraph` block.
+- `status-card-wired.json`: `status-card-mastodon.json` with the status id as UUID text, since Wired renders cards like Mastodon.
+- `status-card-rich.json`: `status-plain.json` with a `rich` card holding `html` markup, a plain `http://` image and an empty `provider_name`.
