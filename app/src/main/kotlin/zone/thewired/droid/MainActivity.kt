@@ -51,6 +51,7 @@ class MainActivity : ComponentActivity() {
                     state = state,
                     onSwitchAccount = viewModel::switchTo,
                     onSignOut = viewModel::signOut,
+                    onRefreshUnread = viewModel::refreshUnread,
                     sharedLink = link,
                     onSharedLinkOpen = { sharedLink.value = null },
                     onPostPublish = viewModel::onPostPublished,

@@ -1,7 +1,10 @@
 package zone.thewired.droid.core.data.notifications
 
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterIsInstance
@@ -28,8 +31,9 @@ private const val LOG_TAG = "UnreadNotifications"
 /**
  * How many notifications each account has not read: asked of the server when someone starts
  * watching, raised by one for each notification that streams in, and set to zero when the
- * account marks its notifications read. Marking read and refreshing also evict the displayed
- * notifications the account has read. One instance serves the whole app.
+ * account marks its notifications read; [all] holds every account's last known count. Marking
+ * read and refreshing also evict the displayed notifications the account has read. One instance
+ * serves the whole app.
  */
 @Singleton
 public class UnreadNotifications
@@ -46,6 +50,9 @@ public class UnreadNotifications
     ) {
         /** The unread count of each account that has one. */
         private val counts = MutableStateFlow<Map<AccountKey, Int>>(emptyMap())
+
+        /** The last known unread count of every account that was watched or refreshed; others are missing. */
+        public val all: StateFlow<Map<AccountKey, Int>> = counts.asStateFlow()
 
         /** The streamed notifications already counted, so that two watchers of an account count each once. */
         private val counted: MutableSet<Pair<AccountKey, String>> = ConcurrentHashMap.newKeySet()
@@ -90,6 +97,17 @@ public class UnreadNotifications
                 }
             }
             evictRead(key = key, session = session)
+        }
+
+        /**
+         * Asks the servers of all [keys] for their unread counts at once; a count stays as it is when
+         * its call fails.
+         */
+        public suspend fun refreshEach(keys: Collection<AccountKey>) {
+            debug("unread refresh requested for ${keys.size} accounts")
+            coroutineScope {
+                keys.forEach { key -> launch { refresh(key) } }
+            }
         }
 
         /**

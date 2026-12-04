@@ -315,4 +315,41 @@ class UnreadNotificationsTest {
             assertEquals(emptyList(), evicted)
             assertEquals(1, lines.count { it == "refresh failed: no session" })
         }
+
+    @Test
+    fun `refreshing several accounts asks each server and keeps every count`() =
+        runTest {
+            val other = key.copy(userId = "2")
+            val otherSession = session(other, unread = 7)
+            val unread = unreadNotifications(sessions = { if (it == key) session else otherSession })
+            unread.refreshEach(listOf(key, other))
+            assertEquals(mapOf(key to 3, other to 7), unread.all.value)
+            assertEquals(listOf("unreadCount", "readMarker"), session.notifications.calls)
+            assertEquals(listOf("unreadCount", "readMarker"), otherSession.notifications.calls)
+            assertEquals(1, lines.count { it == "unread refresh requested for 2 accounts" })
+        }
+
+    @Test
+    fun `a failing account keeps its count while the others refresh`() =
+        runTest {
+            val other = key.copy(userId = "2")
+            val otherSession = session(other, unread = 7)
+            otherSession.notifications.unreadCount = { Outcome.Failure(SessionError.NotFound) }
+            val unread = unreadNotifications(sessions = { if (it == key) session else otherSession })
+            unread.refreshEach(listOf(key, other))
+            assertEquals(mapOf(key to 3), unread.all.value)
+            assertEquals(1, lines.count { it == "refresh failed: NotFound" })
+        }
+
+    @Test
+    fun `every count holds a watched account`() =
+        runTest {
+            session.notifications.markRead = { Outcome.Success(Unit) }
+            val unread = unreadNotifications()
+            val seen = watch(unread)
+            assertEquals(3, seen.last())
+            assertEquals(mapOf(key to 3), unread.all.value)
+            unread.markRead(key, "42")
+            assertEquals(mapOf(key to 0), unread.all.value)
+        }
 }

@@ -2,6 +2,7 @@ package zone.thewired.droid.shell
 
 import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.designsystem.theme.ThemeName
+import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.CustomEmoji
 
 /** Everything the app's chrome needs to draw itself. */
@@ -20,4 +21,6 @@ data class ShellUiState(
     val unreadNotifications: Int = 0,
     /** An account whose server refused its credentials, the active one first; null when none must sign in again. */
     val signedOut: StoredAccount? = null,
+    /** The last known unread notification count of each account; an account that is missing has none known. */
+    val unreadByAccount: Map<AccountKey, Int> = emptyMap(),
 )
