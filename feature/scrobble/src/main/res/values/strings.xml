@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  English source text. Prism translates this file into the other locales
+  (decision 10); never edit a values-xx/strings.xml by hand.
+-->
+<resources>
+    <string name="scrobble_header">scrobble</string>
+    <string name="scrobble_close">close</string>
+    <string name="scrobble_link">link</string>
+    <string name="scrobble_look_up">look up</string>
+    <string name="scrobble_looking">looking up…</string>
+    <string name="scrobble_filled">filled in from the link — check it before posting</string>
+    <string name="scrobble_unknown">no lookup knows this link; fill the form in yourself</string>
+    <string name="scrobble_lookup_failed">couldn’t read that link; fill the form in yourself</string>
+    <string name="scrobble_title">title</string>
+    <string name="scrobble_artist">artist</string>
+    <string name="scrobble_album">album</string>
+    <string name="scrobble_length">length (m:ss)</string>
+    <string name="scrobble_artist_guessed">the artist is a guess; check it</string>
+    <string name="scrobble_length_invalid">write the length as m:ss</string>
+    <string name="scrobble_post">post</string>
+    <string name="scrobble_posting">posting…</string>
+    <string name="scrobble_unsupported">this server doesn’t keep listens</string>
+    <string name="scrobble_failed">that did not work</string>
+    <string name="scrobble_visibility_public">public</string>
+    <string name="scrobble_visibility_unlisted">unlisted</string>
+    <string name="scrobble_visibility_followers">followers</string>
+    <string name="scrobble_visibility_direct">direct</string>
+</resources>
