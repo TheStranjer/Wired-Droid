@@ -23,6 +23,12 @@ public class FakePublishingApi : PublishingApi {
     /** The answer to [upload]. */
     public var upload: suspend (MediaUpload) -> Outcome<MediaAttachment> = { UNSUPPORTED }
 
+    /** The answer to [media]. */
+    public var media: suspend (String) -> Outcome<MediaAttachment> = { UNSUPPORTED }
+
+    /** The answer to [describeMedia]. */
+    public var describeMedia: suspend (String, String) -> Outcome<MediaAttachment> = { _, _ -> UNSUPPORTED }
+
     /** The answer to [vote]. */
     public var vote: suspend (String, List<Int>) -> Outcome<Poll> = { _, _ -> UNSUPPORTED }
 
@@ -39,6 +45,19 @@ public class FakePublishingApi : PublishingApi {
     override suspend fun upload(media: MediaUpload): Outcome<MediaAttachment> {
         calls += "upload ${media.fileName}"
         return upload.invoke(media)
+    }
+
+    override suspend fun media(mediaId: String): Outcome<MediaAttachment> {
+        calls += "media $mediaId"
+        return media.invoke(mediaId)
+    }
+
+    override suspend fun describeMedia(
+        mediaId: String,
+        description: String,
+    ): Outcome<MediaAttachment> {
+        calls += "describeMedia $mediaId $description"
+        return describeMedia.invoke(mediaId, description)
     }
 
     override suspend fun vote(

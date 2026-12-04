@@ -83,6 +83,8 @@ class FakeAccountSessionTest {
             assertEquals(unsupported, session.publishing.delete("7"))
             assertEquals(unsupported, session.publishing.upload(upload))
             assertEquals(unsupported, session.publishing.vote("p1", listOf(0, 1)))
+            assertEquals(unsupported, session.publishing.media("m1"))
+            assertEquals(unsupported, session.publishing.describeMedia("m1", "alt"))
 
             assertEquals(listOf("notifications null"), session.notifications.calls)
             assertEquals(listOf("search cats", "resolveAccount https://x.example/@a"), session.search.calls)
@@ -93,6 +95,8 @@ class FakeAccountSessionTest {
                     "delete 7",
                     "upload a.png",
                     "vote p1 [0, 1]",
+                    "media m1",
+                    "describeMedia m1 alt",
                 ),
                 session.publishing.calls,
             )

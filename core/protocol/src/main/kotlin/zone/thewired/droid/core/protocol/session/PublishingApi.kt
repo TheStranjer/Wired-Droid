@@ -17,6 +17,18 @@ public interface PublishingApi {
     /** Uploads [media] so a draft can attach it by id. */
     public suspend fun upload(media: MediaUpload): Outcome<MediaAttachment>
 
+    /**
+     * The file [mediaId], uploaded but not yet attached to a post, as the server has it now; its url is empty
+     * while the server is still processing it (see [isProcessed]).
+     */
+    public suspend fun media(mediaId: String): Outcome<MediaAttachment>
+
+    /** Sets the description of the file [mediaId], uploaded but not yet attached to a post, to [description]. */
+    public suspend fun describeMedia(
+        mediaId: String,
+        description: String,
+    ): Outcome<MediaAttachment>
+
     /** Votes for the options at the indexes [choices] in the poll [pollId]. */
     public suspend fun vote(
         pollId: String,

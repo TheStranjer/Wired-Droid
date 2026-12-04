@@ -189,6 +189,20 @@ class ApiClientTest {
         }
 
     @Test
+    fun `putJson sends the json with the put method`() =
+        runTest {
+            val body = buildJsonObject { put("description", "a cat") }
+            val outcome = answering(body = """{"id":"9"}""").putJson<Item>(PATH, body)
+            assertEquals(Outcome.Success(Response(Item("9"), null, null)), outcome)
+            val request = requests.single()
+            assertEquals(HttpMethod.Put, request.method)
+            val sent = assertIs<TextContent>(request.body)
+            assertEquals("""{"description":"a cat"}""", sent.text)
+            assertEquals(ContentType.Application.Json, sent.contentType.withoutParameters())
+            assertEquals("Bearer $TOKEN", request.headers[HttpHeaders.Authorization])
+        }
+
+    @Test
     fun `delete maps any body to unit`() =
         runTest {
             val withBody = answering(body = "{}").delete<Unit>(PATH)
