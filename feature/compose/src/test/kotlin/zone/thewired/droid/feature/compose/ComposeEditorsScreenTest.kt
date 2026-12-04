@@ -126,6 +126,16 @@ class ComposeEditorsScreenTest {
     }
 
     @Test
+    fun `shows a file the server processes`() {
+        val processing = attachment(1, AttachmentStatus.Processing("srv-1"), description = "a cat")
+        show(ComposeUiState(attachments = listOf(processing)))
+        compose.onNodeWithText("processing…").assertIsDisplayed()
+        compose.onNodeWithText("a cat").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("send").assertIsEnabled()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
     fun `locks the description of an uploaded file and says why`() {
         val uploaded = attachment(1, AttachmentStatus.Uploaded("srv-1"), description = "a cat")
         show(ComposeUiState(attachments = listOf(uploaded), isSensitive = true))

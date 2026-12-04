@@ -63,7 +63,10 @@ internal fun ComposeBottomBar(
     }
 }
 
-/** The send button, enabled while [state] can be sent; it shows an hourglass while the post is being sent. */
+/**
+ * The send button, enabled while [state] can be sent; it shows an hourglass while the post is being sent
+ * or the server processes a file.
+ */
 @Composable
 private fun SendButton(
     state: ComposeUiState,
@@ -71,7 +74,7 @@ private fun SendButton(
     modifier: Modifier = Modifier,
 ) {
     GlyphButton(
-        glyph = if (state.isSending) Glyph.Hourglass else Glyph.Send,
+        glyph = if (state.isSending || state.isProcessingMedia) Glyph.Hourglass else Glyph.Send,
         label = stringResource(if (state.isSending) R.string.compose_sending else R.string.compose_send),
         onClick = onSend,
         modifier = modifier,

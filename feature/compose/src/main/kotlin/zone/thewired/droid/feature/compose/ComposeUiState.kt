@@ -22,7 +22,7 @@ public data class ComposeUiState(
     val maxCharacters: Int = ServerLimits.DEFAULT.maxCharacters,
     /** The visibilities the reader may pick from. */
     val availableVisibilities: List<Visibility> = Visibility.entries - Visibility.LocalOnly,
-    /** Whether the post is on its way to the server. */
+    /** Whether send was pressed and the post waits for its files or is on its way to the server. */
     val isSending: Boolean = false,
     /** Why the last send failed, or null; shown with `[retry]` until the reader sends again or dismisses it. */
     val sendFailure: SessionError? = null,
@@ -64,7 +64,8 @@ public val ComposeUiState.remaining: Int
 
 /**
  * Whether the post may be sent now: it has text (or media), fits the limit, is not already being sent,
- * the post being answered and the quoted post are known, every file is uploaded and every poll option has text.
+ * the post being answered and the quoted post are known, every file is uploaded or being processed by the
+ * server (the send waits for it) and every poll option has text.
  */
 public fun ComposeUiState.canSend(): Boolean =
     hasContent() &&
@@ -73,7 +74,7 @@ public fun ComposeUiState.canSend(): Boolean =
         !isLoadingReply &&
         replyFailure == null &&
         !isLoadingQuote &&
-        attachments.all { it.status is AttachmentStatus.Uploaded } &&
+        attachments.all { it.status.isOnServer } &&
         poll?.isComplete() != false
 
 /** Whether there is something to say: text, or at least one file, which needs no text. */
