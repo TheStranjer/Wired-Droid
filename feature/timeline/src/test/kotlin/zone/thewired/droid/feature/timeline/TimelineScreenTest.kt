@@ -22,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.paging.LoadState
@@ -33,12 +34,14 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.TimelineKind
+import zone.thewired.droid.core.protocol.session.TimelineList
 import zone.thewired.droid.core.ui.post.PostAction
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -58,6 +61,7 @@ class TimelineScreenTest {
     private var composes = 0
     private var shows = 0
     private var scrobbles = 0
+    private val twoLists = listOf(TimelineList("7", "friends"), TimelineList("8", "music"))
 
     private val actions =
         TimelineActions(
@@ -76,6 +80,7 @@ class TimelineScreenTest {
         message: String? = null,
         newCount: Int = 0,
         isScrobbleAvailable: Boolean = false,
+        lists: List<TimelineList> = emptyList(),
     ) {
         val states =
             LoadStates(
@@ -95,6 +100,7 @@ class TimelineScreenTest {
                                 kind = kind,
                                 newCount = newCount,
                                 isScrobbleAvailable = isScrobbleAvailable,
+                                lists = lists,
                             ),
                         posts = items,
                         now = TimelineFixtures.now,
@@ -131,6 +137,36 @@ class TimelineScreenTest {
         compose.onNodeWithContentDescription("fediverse").performClick()
         compose.onNodeWithContentDescription("home").performClick()
         assertEquals(listOf(TimelineKind.Local, TimelineKind.Federated, TimelineKind.Home), selected)
+    }
+
+    @Test
+    @Config(qualifiers = "w480dp-h800dp")
+    fun `offers the reader's lists after the timelines`() {
+        show(lists = twoLists)
+        compose.onNodeWithContentDescription("friends").assertIsDisplayed()
+        compose.onNodeWithContentDescription("music").assertIsDisplayed()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `scrolls the switcher sideways to the last list`() {
+        show(lists = twoLists)
+        compose.onNodeWithContentDescription("music").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `selecting a list reports it`() {
+        show(lists = twoLists)
+        compose.onNodeWithContentDescription("friends").performScrollTo().performClick()
+        assertEquals(listOf<TimelineKind>(TimelineKind.List("7", "friends")), selected)
+    }
+
+    @Test
+    fun `highlights the shown list`() {
+        show(kind = TimelineKind.List("7", "renamed"), lists = twoLists)
+        compose.onNodeWithContentDescription("friends").assertIsSelected()
+        compose.onNodeWithContentDescription("music").assertIsNotSelected()
+        compose.onNodeWithContentDescription("home").assertIsNotSelected()
     }
 
     @Test

@@ -63,7 +63,13 @@ internal fun TimelineScreen(
                 posts = posts,
                 now = now,
                 onAction = actions.onAction,
-                header = { TimelineHeader(kind = state.kind, onSelectKind = actions.onSelectKind) },
+                header = {
+                    TimelineHeader(
+                        kind = state.kind,
+                        onSelectKind = actions.onSelectKind,
+                        lists = SwitcherLists(state.lists),
+                    )
+                },
                 listState = listState,
                 contentPadding = PaddingValues(bottom = FLOATING_CLEARANCE),
             )
