@@ -35,3 +35,7 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `scrobbles.json`: an account's scrobble list, recorded from FedLab's Pleroma with the accounts trimmed: the listen above, then one edited by hand to test the null and camel-case paths (null `artist`, `album`, `length` and `external_link`, only `externalLink` set).
 - `scheduled-status-mastodon.json`: the answer to a post sent with `scheduled_at`, as Mastodon's `ScheduledStatus`: `id`, `scheduled_at`, `params` in Mastodon's shape (`text`, null `media_ids` and `poll`) and no media.
 - `scheduled-status-pleroma.json`: the same schedule with `params` in the Pleroma shape (`status`, a null `in_reply_to_id`).
+- `status-card-mastodon.json`: `status-plain.json` with a `link` preview `card` in Mastodon's shape.
+- `status-card-pleroma.json`: `status-plain.json` with the same card in the Pleroma dialect's shape, with a `pleroma.opengraph` block.
+- `status-card-wired.json`: `status-card-mastodon.json` with the status id as UUID text, since Wired renders cards like Mastodon.
+- `status-card-rich.json`: `status-plain.json` with a `rich` card holding `html` markup, a plain `http://` image and an empty `provider_name`.
