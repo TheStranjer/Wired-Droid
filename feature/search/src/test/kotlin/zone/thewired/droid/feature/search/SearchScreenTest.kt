@@ -3,6 +3,7 @@ package zone.thewired.droid.feature.search
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertIsDisplayed
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.coroutines.flow.MutableSharedFlow
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -31,6 +33,7 @@ import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.SearchResults
 import zone.thewired.droid.core.protocol.session.SearchType
 import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.ui.list.LocalTabReselections
 import zone.thewired.droid.core.ui.post.PostAction
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -55,6 +58,7 @@ class SearchScreenTest {
     private var searches = 0
     private val picked = mutableListOf<SearchTab>()
     private val asked = mutableListOf<SearchType>()
+    private val reselections = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     private val actions =
         SearchActions(
@@ -86,17 +90,27 @@ class SearchScreenTest {
     ) {
         field.setTextAndPlaceCursorAtEnd(query)
         compose.setContent {
-            WiredTheme(ThemeName.Wired) {
-                SearchScreen(
-                    query = field,
-                    state = state,
-                    tab = tab,
-                    now = SearchFixtures.now,
-                    actions = actions,
-                    modifier = Modifier.fillMaxSize(),
-                )
+            CompositionLocalProvider(LocalTabReselections provides reselections) {
+                WiredTheme(ThemeName.Wired) {
+                    SearchScreen(
+                        query = field,
+                        state = state,
+                        tab = tab,
+                        now = SearchFixtures.now,
+                        actions = actions,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
         }
+    }
+
+    @Test
+    fun `tapping the tab again asks for a refresh`() {
+        show(SearchUiState.Results(SearchFixtures.results()), query = "lain")
+        compose.runOnIdle { reselections.tryEmit(Unit) }
+        compose.waitForIdle()
+        assertEquals(1, refreshes)
     }
 
     @Test
