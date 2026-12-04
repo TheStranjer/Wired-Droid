@@ -1,16 +1,22 @@
 package zone.thewired.droid.feature.settings
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import zone.thewired.droid.core.data.AccountRepository
+import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.StoredAccount
+import zone.thewired.droid.core.data.signout.AccountSignOut
 import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.datastore.AppSettingsRepository
+import zone.thewired.droid.core.datastore.TokenStore
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.ProtocolId
 import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.core.protocol.ServerLimits
 import zone.thewired.droid.core.push.PushStatus
 import zone.thewired.droid.core.push.PushSwitch
@@ -33,6 +39,51 @@ internal object SettingsTestDoubles {
             capabilities = Capabilities(features),
             limits = ServerLimits.DEFAULT,
         )
+
+    /** A sign-out over [accounts] that has no session, protocol or step, so it only forgets the account. */
+    fun signOuts(
+        accounts: AccountRepository,
+        scope: CoroutineScope,
+        log: LogSink,
+    ): AccountSignOut =
+        AccountSignOut(
+            accounts = accounts,
+            sessions = SessionProvider { null },
+            tokens = FakeTokenStore(),
+            registry = ProtocolRegistry(emptySet()),
+            steps = emptySet(),
+            scope = scope,
+            log = log,
+        )
+
+    /** A token store held in memory. */
+    class FakeTokenStore : TokenStore {
+        private val tokens = mutableMapOf<AccountKey, String>()
+        private val credentials = mutableMapOf<AccountKey, String>()
+
+        override suspend fun save(
+            account: AccountKey,
+            token: String,
+        ) {
+            tokens[account] = token
+        }
+
+        override suspend fun load(account: AccountKey): String? = tokens[account]
+
+        override suspend fun saveClientCredentials(
+            account: AccountKey,
+            credentials: String,
+        ) {
+            this.credentials[account] = credentials
+        }
+
+        override suspend fun loadClientCredentials(account: AccountKey): String? = credentials[account]
+
+        override suspend fun delete(account: AccountKey) {
+            tokens -= account
+            credentials -= account
+        }
+    }
 
     /** An account repository held in memory; only its account list matters to the settings. */
     class FakeAccountRepository(
