@@ -61,7 +61,7 @@ public class PostStore(
         toggle(
             account = account,
             post = post,
-            label = "favourite",
+            kind = "favourite",
             flip = { current ->
                 val isFavourited = !current.isFavourited
                 current.copy(
@@ -80,7 +80,7 @@ public class PostStore(
         toggle(
             account = account,
             post = post,
-            label = "boost",
+            kind = "boost",
             flip = { current ->
                 val isBoosted = !current.isBoosted
                 current.copy(
@@ -99,7 +99,7 @@ public class PostStore(
         toggle(
             account = account,
             post = post,
-            label = "bookmark",
+            kind = "bookmark",
             flip = { current -> current.copy(isBookmarked = !current.isBookmarked) },
             request = { flipped -> setBookmark(postId = flipped.id, bookmark = flipped.isBookmarked) },
         )
@@ -117,7 +117,7 @@ public class PostStore(
         toggle(
             account = account,
             post = post,
-            label = "reaction",
+            kind = "reaction",
             flip = { current -> current.copy(reactions = current.reactions.toggled(emoji = emoji, url = url)) },
             request = { flipped ->
                 setReaction(postId = flipped.id, emoji = emoji, react = flipped.reactions.hasMine(emoji))
@@ -158,26 +158,26 @@ public class PostStore(
     private fun stateOf(account: AccountKey): AccountPosts = states.getOrPut(account) { AccountPosts() }
 
     /**
-     * Flips [post] for [account] at once with [flip] and sends [request] in [scope]; [label] names the change in
+     * Flips [post] for [account] at once with [flip] and sends [request] in [scope]; [kind] names the change in
      * the log. A post with a request on its way is skipped.
      */
     private suspend fun toggle(
         account: AccountKey,
         post: Post,
-        label: String,
+        kind: String,
         flip: (Post) -> Post,
         request: suspend InteractionApi.(Post) -> Outcome<Post>,
     ): PostChange {
         val posts = stateOf(account)
         if (!posts.inFlight.add(post.id)) {
-            log.debug("$label skipped (${post.id}): a request is on its way")
+            log.debug("$kind skipped (${post.id}): a request is on its way")
             return PostChange.Skipped
         }
         val previous = posts.overrides.value[post.id] ?: post
         val flipped = flip(previous)
         posts.store(flipped)
-        log.debug("$label requested (${post.id})")
-        val toggle = Toggle(account = account, label = label, previous = previous, flipped = flipped)
+        log.debug("$kind requested (${post.id})")
+        val toggle = Toggle(account = account, kind = kind, previous = previous, flipped = flipped)
         return scope.async { send(posts, toggle, request) }.await()
     }
 
@@ -198,13 +198,13 @@ public class PostStore(
                 is Outcome.Success -> {
                     val confirmed = outcome.value.copy(boost = toggle.flipped.boost)
                     posts.store(confirmed)
-                    log.debug("${toggle.label} answered (${toggle.flipped.id})")
+                    log.debug("${toggle.kind} answered (${toggle.flipped.id})")
                     PostChange.Applied(confirmed)
                 }
 
                 is Outcome.Failure -> {
                     posts.store(toggle.previous)
-                    log.debug("${toggle.label} failed (${toggle.flipped.id}): ${outcome.error}")
+                    log.debug("${toggle.kind} failed (${toggle.flipped.id}): ${outcome.error}")
                     PostChange.Failed(outcome.error)
                 }
             }
@@ -218,12 +218,12 @@ public class PostStore(
         log.debug("account removed, its changes forgotten (${account.server.origin})")
     }
 
-    /** One toggle on its way: whose it is, its log [label], the post before and after the flip. */
+    /** One toggle on its way: whose it is, its log [kind], the post before and after the flip. */
     private data class Toggle(
         /** Whose toggle it is. */
         val account: AccountKey,
         /** The name of the change in the log. */
-        val label: String,
+        val kind: String,
         /** The post to go back to on failure. */
         val previous: Post,
         /** The post as shown while the request is on its way. */
