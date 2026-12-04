@@ -51,7 +51,7 @@ private const val SCHEDULED_AT = "scheduled_at"
 /** The path of the current media upload endpoint. */
 private const val MEDIA_PATH = "/api/v2/media"
 
-/** The path of the older media upload endpoint, for servers without the current one. */
+/** The path of the older media endpoint: uploads without the current one, and reading and changing an upload. */
 private const val LEGACY_MEDIA_PATH = "/api/v1/media"
 
 /** The header that makes a repeated post request create the post only once. */
@@ -147,6 +147,19 @@ internal class ActivityPubPublishing(
         }
     }
 
+    override suspend fun media(mediaId: String): Outcome<MediaAttachment> =
+        api.get<MediaEntity>(path = mediaPath(mediaId)).map { it.body.toMedia() }
+
+    override suspend fun describeMedia(
+        mediaId: String,
+        description: String,
+    ): Outcome<MediaAttachment> {
+        val body = buildJsonObject { put(key = "description", value = description) }
+        return api
+            .putJson<MediaEntity>(path = mediaPath(mediaId), body = body)
+            .map { it.body.toMedia() }
+    }
+
     override suspend fun vote(
         pollId: String,
         choices: List<Int>,
@@ -156,6 +169,9 @@ internal class ActivityPubPublishing(
         return api.post<PollEntity>(path = path, form = form).map { it.body.toPoll() }
     }
 }
+
+/** The path of the uploaded file [mediaId]. */
+private fun mediaPath(mediaId: String): String = "$LEGACY_MEDIA_PATH/${mediaId.encodeURLPathPart()}"
 
 /**
  * The name the server takes a quoted post's id under: Pleroma-dialect servers (which always have local-only

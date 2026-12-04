@@ -100,6 +100,8 @@ class FakeAccountSessionTest {
                 unsupported,
                 session.publishing.schedule(PostDraft("hi", Visibility.Public), Instant.fromEpochSeconds(0)),
             )
+            assertEquals(unsupported, session.publishing.media("m1"))
+            assertEquals(unsupported, session.publishing.describeMedia("m1", "alt"))
 
             assertEquals(listOf("notifications null"), session.notifications.calls)
             assertEquals(
@@ -114,6 +116,8 @@ class FakeAccountSessionTest {
                     "upload a.png",
                     "vote p1 [0, 1]",
                     "schedule hi at 1970-01-01T00:00:00Z",
+                    "media m1",
+                    "describeMedia m1 alt",
                 ),
                 session.publishing.calls,
             )

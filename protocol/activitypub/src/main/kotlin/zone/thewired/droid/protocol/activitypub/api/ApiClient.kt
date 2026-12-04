@@ -95,6 +95,15 @@ internal class ApiClient(
             setBody(TextContent(text = body.toString(), contentType = ContentType.Application.Json))
         }
 
+    /** Puts [body] to [path] as JSON and decodes the answer as a [T]. */
+    suspend inline fun <reified T : Any> putJson(
+        path: String,
+        body: JsonElement,
+    ): Outcome<Response<T>> =
+        execute(method = HttpMethod.Put, path = path, decode = { decodeBody<T>(it) }) {
+            setBody(TextContent(text = body.toString(), contentType = ContentType.Application.Json))
+        }
+
     /** Puts an empty body to [path] and decodes the answer as a [T]. */
     suspend inline fun <reified T : Any> put(path: String): Outcome<Response<T>> =
         execute(method = HttpMethod.Put, path = path, decode = { decodeBody<T>(it) })
@@ -165,20 +174,20 @@ internal class ApiClient(
         } catch (e: IOException) {
             null to Outcome.Failure(SessionError.Network(detail = e.message.orEmpty()))
         }
+}
 
-    /** The outcome [response] stands for: its decoded body and page cursors, or the failure its status means. */
-    private suspend fun <T> interpret(
-        response: HttpResponse,
-        decode: (String) -> T,
-    ): Outcome<Response<T>> {
-        if (!response.status.isSuccess()) return Outcome.Failure(failureOf(response))
-        val links = response.headers.getAll(HttpHeaders.Link).orEmpty()
-        return try {
-            val body = decode(response.bodyAsText())
-            Outcome.Success(Response(body = body, next = nextCursor(links), previous = previousCursor(links)))
-        } catch (ignored: SerializationException) {
-            Outcome.Failure(unreadableAnswer(status = response.status.value))
-        }
+/** The outcome [response] stands for: its decoded body and page cursors, or the failure its status means. */
+private suspend fun <T> interpret(
+    response: HttpResponse,
+    decode: (String) -> T,
+): Outcome<Response<T>> {
+    if (!response.status.isSuccess()) return Outcome.Failure(failureOf(response))
+    val links = response.headers.getAll(HttpHeaders.Link).orEmpty()
+    return try {
+        val body = decode(response.bodyAsText())
+        Outcome.Success(Response(body = body, next = nextCursor(links), previous = previousCursor(links)))
+    } catch (ignored: SerializationException) {
+        Outcome.Failure(unreadableAnswer(status = response.status.value))
     }
 }
 
