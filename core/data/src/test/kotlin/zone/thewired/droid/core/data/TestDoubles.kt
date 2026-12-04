@@ -52,6 +52,7 @@ internal object TestDoubles {
         val tokens = mutableMapOf<AccountKey, String>()
         val saved = mutableListOf<AccountKey>()
         val deleted = mutableListOf<AccountKey>()
+        val clientCredentials = mutableMapOf<AccountKey, String>()
 
         override suspend fun save(
             account: AccountKey,
@@ -63,9 +64,19 @@ internal object TestDoubles {
 
         override suspend fun load(account: AccountKey): String? = tokens[account]
 
+        override suspend fun saveClientCredentials(
+            account: AccountKey,
+            credentials: String,
+        ) {
+            clientCredentials[account] = credentials
+        }
+
+        override suspend fun loadClientCredentials(account: AccountKey): String? = clientCredentials[account]
+
         override suspend fun delete(account: AccountKey) {
             deleted += account
             tokens.remove(account)
+            clientCredentials.remove(account)
         }
     }
 

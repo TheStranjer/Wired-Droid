@@ -24,6 +24,8 @@ public class SignInCoordinator(
     private val pending: PendingSignInStore,
     /** The address the browser returns to. */
     private val redirectUri: String,
+    /** Keeps the client credentials of each finished sign-in. */
+    private val credentials: ClientCredentialsSink = ClientCredentialsSink { _, _ -> },
 ) {
     /**
      * Detects what [server] speaks and starts signing in with the first protocol that supports it.
@@ -79,6 +81,7 @@ public class SignInCoordinator(
             is Outcome.Success -> {
                 val account = outcome.value.toStoredAccount(current)
                 accounts.add(account, outcome.value.token)
+                outcome.value.clientCredentials?.let { credentials.save(account.key, it) }
                 CompleteResult.Done(account)
             }
 

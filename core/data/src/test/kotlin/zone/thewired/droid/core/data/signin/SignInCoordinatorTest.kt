@@ -7,6 +7,7 @@ import zone.thewired.droid.core.data.TestDoubles.MemoryAccountRepository
 import zone.thewired.droid.core.data.signin.SignInDoubles.MemoryPendingStore
 import zone.thewired.droid.core.data.signin.SignInDoubles.ScriptedAdapter
 import zone.thewired.droid.core.data.signin.SignInDoubles.ScriptedFlow
+import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.ProtocolId
 import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.Detection
@@ -18,12 +19,14 @@ import zone.thewired.droid.core.protocol.signin.SignInStart
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 class SignInCoordinatorTest {
     private val flow = ScriptedFlow()
     private val adapter = ScriptedAdapter(signIn = flow)
     private val accounts = MemoryAccountRepository()
     private val pending = MemoryPendingStore()
+    private val savedCredentials = mutableListOf<Pair<AccountKey, String>>()
 
     private fun coordinator(vararg adapters: ScriptedAdapter = arrayOf(adapter)) =
         SignInCoordinator(
@@ -31,6 +34,7 @@ class SignInCoordinatorTest {
             accounts = accounts,
             pending = pending,
             redirectUri = "app://oauth",
+            credentials = ClientCredentialsSink { account, value -> savedCredentials += account to value },
         )
 
     private fun unreachable(
@@ -135,8 +139,26 @@ class SignInCoordinatorTest {
             val result = coordinator().complete("app://oauth?error=x")
             assertEquals(CompleteResult.Failed(SessionError.Unauthorized), result)
             assertEquals(emptyList(), accounts.accounts.first())
+            assertTrue(savedCredentials.isEmpty())
             assertEquals(null, pending.current)
             assertEquals(1, pending.clears)
+        }
+
+    @Test
+    fun `complete keeps the client credentials of the sign-in`() =
+        runTest {
+            pending.current = SignInDoubles.pending
+            flow.finished = Outcome.Success(SignInDoubles.signedIn.copy(clientCredentials = "creds"))
+            assertTrue(coordinator().complete("app://oauth?code=c") is CompleteResult.Done)
+            assertEquals(listOf(SignInDoubles.signedIn.account to "creds"), savedCredentials)
+        }
+
+    @Test
+    fun `complete without client credentials keeps none`() =
+        runTest {
+            pending.current = SignInDoubles.pending
+            assertTrue(coordinator().complete("app://oauth?code=c") is CompleteResult.Done)
+            assertTrue(savedCredentials.isEmpty())
         }
 
     @Test
