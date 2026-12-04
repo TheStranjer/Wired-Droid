@@ -19,11 +19,14 @@ import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.notifications.UnreadNotifications
 import zone.thewired.droid.core.data.refresh.RefreshSignal
 import zone.thewired.droid.core.data.refresh.RefreshSignals
+import zone.thewired.droid.core.data.signout.AccountSignOut
 import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.datastore.AppSettings
+import zone.thewired.droid.core.datastore.TokenStore
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.CustomEmoji
+import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
@@ -72,12 +75,15 @@ class ShellViewModelTest {
         return ShellViewModel(
             accounts = accounts,
             settings = settings,
-            sessions =
-                SessionProvider { key ->
-                    asked += key
-                    sessionsByAccount[key]
-                },
-            log = diagnostics.log,
+            emojiLoader =
+                AccountEmojis(
+                    sessions =
+                        SessionProvider { key ->
+                            asked += key
+                            sessionsByAccount[key]
+                        },
+                    log = diagnostics.log,
+                ),
             unread =
                 UnreadNotifications(
                     sessions = unreadSessions,
@@ -86,6 +92,16 @@ class ShellViewModelTest {
                 ),
             authState = authState,
             refreshSignals = signals,
+            signOuts =
+                AccountSignOut(
+                    accounts = accounts,
+                    sessions = unreadSessions,
+                    tokens = ShellViewModelDoubles.MemoryTokenStore(),
+                    registry = ProtocolRegistry(emptySet()),
+                    steps = emptySet(),
+                    scope = backgroundScope,
+                    log = diagnostics.log,
+                ),
         )
     }
 
@@ -356,4 +372,36 @@ class ShellViewModelTest {
             )
             assertEquals(listOf(alice.key), asked)
         }
+}
+
+/** Fakes only these tests need. */
+private object ShellViewModelDoubles {
+    /** A token store held in memory. */
+    class MemoryTokenStore : TokenStore {
+        private val tokens = mutableMapOf<AccountKey, String>()
+        private val clientCredentials = mutableMapOf<AccountKey, String>()
+
+        override suspend fun save(
+            account: AccountKey,
+            token: String,
+        ) {
+            tokens[account] = token
+        }
+
+        override suspend fun load(account: AccountKey): String? = tokens[account]
+
+        override suspend fun saveClientCredentials(
+            account: AccountKey,
+            credentials: String,
+        ) {
+            clientCredentials[account] = credentials
+        }
+
+        override suspend fun loadClientCredentials(account: AccountKey): String? = clientCredentials[account]
+
+        override suspend fun delete(account: AccountKey) {
+            tokens -= account
+            clientCredentials -= account
+        }
+    }
 }

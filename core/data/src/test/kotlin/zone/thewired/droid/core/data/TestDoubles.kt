@@ -1,6 +1,7 @@
 package zone.thewired.droid.core.data
 
 import androidx.paging.PagingData
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -174,6 +175,14 @@ internal object TestDoubles {
         var detected: Detection? = null
         var detections = 0
 
+        /** Every revoke so far: the server, the token and the client credentials. */
+        val revoked = mutableListOf<Triple<ServerAddress, String, String?>>()
+        var revokeAnswer: Outcome<Unit> = Outcome.Success(Unit)
+
+        /** When set, a revoke answers only once this completes. */
+        var revokeGate: CompletableDeferred<Unit>? = null
+        var onRevoke: () -> Unit = {}
+
         override val id = ProtocolId(name)
 
         override val signIn: SignInFlow =
@@ -187,6 +196,17 @@ internal object TestDoubles {
                     state: SignInState,
                     callbackUri: String,
                 ): Outcome<SignedIn> = Outcome.Failure(SessionError.Unauthorized)
+
+                override suspend fun revoke(
+                    server: ServerAddress,
+                    token: String,
+                    clientCredentials: String?,
+                ): Outcome<Unit> {
+                    revoked += Triple(server, token, clientCredentials)
+                    onRevoke()
+                    revokeGate?.await()
+                    return revokeAnswer
+                }
             }
 
         override suspend fun detect(server: ServerAddress): Detection {
