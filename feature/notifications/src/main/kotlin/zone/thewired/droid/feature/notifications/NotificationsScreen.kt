@@ -23,7 +23,6 @@ import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.ScreenHeader
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Author
-import zone.thewired.droid.core.model.Notification
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.ui.post.PostAction
 import zone.thewired.droid.core.ui.post.RefreshBannerReveal
@@ -47,7 +46,7 @@ private const val HEADER_KEY = "wired:notifications:header"
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun NotificationsScreen(
-    items: LazyPagingItems<Notification>,
+    items: LazyPagingItems<NotificationEntry>,
     now: Instant,
     onAction: (Post, PostAction) -> Unit,
     onOpenAccount: (Author) -> Unit,
@@ -67,10 +66,10 @@ internal fun NotificationsScreen(
                 ScreenHeader(title = stringResource(R.string.notifications_header))
             }
             pagedListRefreshBanner(items)
-            items(count = items.itemCount, key = items.itemKey { it.id }) { index ->
-                items[index]?.let { notification ->
+            items(count = items.itemCount, key = items.itemKey { it.key }) { index ->
+                items[index]?.let { entry ->
                     NotificationRow(
-                        notification = notification,
+                        notification = entry.notification,
                         now = now,
                         onAction = onAction,
                         onOpenAccount = onOpenAccount,

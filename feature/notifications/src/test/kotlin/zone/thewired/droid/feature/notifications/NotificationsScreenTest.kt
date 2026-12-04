@@ -64,7 +64,8 @@ class NotificationsScreenTest {
         newCount: Int = 0,
     ) {
         compose.setContent {
-            val items = flowOf(PagingData.from(notifications, loadStates)).collectAsLazyPagingItems()
+            val entries = notifications.map { it.asEntry() }
+            val items = flowOf(PagingData.from(entries, loadStates)).collectAsLazyPagingItems()
             WiredTheme(ThemeName.Wired) {
                 Box(Modifier.background(WiredTheme.colors.background)) {
                     NotificationsScreen(
@@ -355,11 +356,11 @@ class NotificationsScreenTest {
         var isFailing = true
         val boost = NotificationFixtures.notification(NotificationType.Boost)
         val pager =
-            sessionPager<Notification> {
+            sessionPager<NotificationEntry> {
                 if (isFailing) {
                     Outcome.Failure(SessionError.NotFound)
                 } else {
-                    Outcome.Success(Page(items = listOf(boost), next = null, previous = null))
+                    Outcome.Success(Page(items = listOf(boost.asEntry()), next = null, previous = null))
                 }
             }
         compose.setContent {
