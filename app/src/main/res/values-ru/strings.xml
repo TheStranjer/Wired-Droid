@@ -5,6 +5,7 @@
     <string name="account_switch">сменить аккаунт</string>
     <string name="bookmarks_title">закладки</string>
     <string name="compose_title">Написать</string>
+    <string name="drafts_pane_title">черновики</string>
     <string name="edit_profile_title">Редактировать профиль</string>
     <string name="engagement_title">кто взаимодействовал</string>
     <string name="home_title">проводной дроид</string>

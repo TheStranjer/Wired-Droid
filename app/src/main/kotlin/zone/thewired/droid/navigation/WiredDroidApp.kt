@@ -22,6 +22,7 @@ import zone.thewired.droid.navigation.entries.bookmarksEntry
 import zone.thewired.droid.navigation.entries.chatEntry
 import zone.thewired.droid.navigation.entries.composeEntry
 import zone.thewired.droid.navigation.entries.directMessagesEntry
+import zone.thewired.droid.navigation.entries.draftsEntry
 import zone.thewired.droid.navigation.entries.editProfileEntry
 import zone.thewired.droid.navigation.entries.engagementEntry
 import zone.thewired.droid.navigation.entries.filterEditorEntry
@@ -47,8 +48,8 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * The app's navigation (decision 8): one Navigation 3 back stack per bottom-bar tab inside the shell's chrome.
  * It starts at the active account's [Home], or at [SignIn] without one, and starts over
  * whenever the active account changes. While [ShellUiState.isLoading] it shows only the background.
- * [composeViewModelFactory], [settingsViewModelFactory], [autoScrobbleSettingsViewModelFactory],
- * [filtersViewModelFactory], [filterEditorViewModelFactory],
+ * [composeViewModelFactory], [draftsViewModelFactory], [settingsViewModelFactory],
+ * [autoScrobbleSettingsViewModelFactory], [filtersViewModelFactory], [filterEditorViewModelFactory],
  * [signInViewModelFactory], [timelineViewModelFactory], [searchViewModelFactory],
  * [messagesViewModelFactory], [chatViewModelFactory], [mediaViewModelFactory],
  * [threadViewModelFactory], [notificationsViewModelFactory], [profileViewModelFactory],
@@ -70,6 +71,7 @@ fun WiredDroidApp(
     onPostPublish: (account: String, post: Post) -> Unit = { _, _ -> },
     browserLauncher: BrowserLauncher = CustomTabsBrowserLauncher(),
     composeViewModelFactory: ViewModelProvider.Factory? = null,
+    draftsViewModelFactory: ViewModelProvider.Factory? = null,
     scrobbleViewModelFactory: ViewModelProvider.Factory? = null,
     settingsViewModelFactory: ViewModelProvider.Factory? = null,
     autoScrobbleSettingsViewModelFactory: ViewModelProvider.Factory? = null,
@@ -98,6 +100,7 @@ fun WiredDroidApp(
                 EntryDependencies(
                     browserLauncher = browserLauncher,
                     composeViewModelFactory = composeViewModelFactory,
+                    draftsViewModelFactory = draftsViewModelFactory,
                     scrobbleViewModelFactory = scrobbleViewModelFactory,
                     autoScrobbleOfferViewModelFactory = autoScrobbleOfferViewModelFactory,
                     settingsViewModelFactory = settingsViewModelFactory,
@@ -191,6 +194,7 @@ private fun ShellNavigation(
             threadEntry(navigator, dependencies.threadViewModelFactory)
             engagementEntry(navigator, dependencies.engagementViewModelFactory)
             composeEntry(navigator, dependencies.composeViewModelFactory, dependencies.onPostPublished)
+            draftsEntry(navigator, dependencies.draftsViewModelFactory)
             scrobbleEntry(
                 navigator = navigator,
                 factory = dependencies.scrobbleViewModelFactory,
