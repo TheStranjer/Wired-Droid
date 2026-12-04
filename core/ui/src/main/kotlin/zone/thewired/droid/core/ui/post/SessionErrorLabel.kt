@@ -9,7 +9,7 @@ import zone.thewired.droid.core.ui.R
 
 /** The string resource naming this error in one or two words. */
 @StringRes
-private fun SessionError.labelRes(): Int =
+internal fun SessionError.labelRes(): Int =
     when (this) {
         is SessionError.Network -> R.string.error_network
         SessionError.Unauthorized -> R.string.error_unauthorized
