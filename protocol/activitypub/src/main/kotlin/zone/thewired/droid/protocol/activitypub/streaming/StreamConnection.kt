@@ -10,7 +10,6 @@ import io.ktor.websocket.readText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import zone.thewired.droid.core.model.ServerAddress
 import java.io.IOException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -50,15 +49,13 @@ internal fun reconnectDelay(failures: Int): Duration =
 internal class StreamConnection(
     /** The HTTP client the socket is opened with. */
     private val http: HttpClient,
-    /** The server whose streaming endpoint is opened. */
-    server: ServerAddress,
+    /** The origin of the streaming API, such as `wss://streaming.example.social` or `wss://example.social:8443`. */
+    origin: String,
     /** The account's token; sent only in the handshake header. */
     private val token: String,
-    /** The URL scheme, `wss` outside tests. */
-    scheme: String,
 ) {
     /** The streaming URL: no token, only the stream to open. */
-    private val url: String = "$scheme://${server.host}${server.port?.let { ":$it" }.orEmpty()}$STREAMING_PATH"
+    private val url: String = "$origin$STREAMING_PATH"
 
     /**
      * The text of every frame the server sends, across reconnections.

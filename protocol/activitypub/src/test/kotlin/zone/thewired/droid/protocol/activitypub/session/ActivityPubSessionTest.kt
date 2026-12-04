@@ -4,6 +4,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
@@ -13,6 +14,7 @@ import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.ScrobbleApi
 import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.protocol.activitypub.ActivityPub
 import zone.thewired.droid.protocol.activitypub.api.ApiClient
 import kotlin.test.Test
@@ -64,6 +66,12 @@ class ActivityPubSessionTest {
         runTest {
             val failure = Outcome.Failure(SessionError.Server(status = 502, message = "Bad Gateway"))
             assertEquals(failure, session.directMessages.conversations(null))
+        }
+
+    @Test
+    fun `there are no live updates without the streaming capability`() =
+        runTest {
+            assertEquals(emptyList<StreamEvent>(), session.streaming.events().toList())
         }
 
     @Test

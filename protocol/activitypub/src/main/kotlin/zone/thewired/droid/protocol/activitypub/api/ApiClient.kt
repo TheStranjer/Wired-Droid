@@ -53,7 +53,8 @@ internal class ApiClient(
     private val http: HttpClient,
     private val server: ServerAddress,
     private val token: String,
-    private val log: LogSink,
+    /** Where this client, and the areas built on it, write their breadcrumbs. */
+    val log: LogSink,
     private val timeSource: TimeSource = TimeSource.Monotonic,
 ) {
     /** Reads [path] with the query parameters [query] and decodes the answer as a [T]. */
