@@ -24,7 +24,6 @@ import zone.thewired.droid.protocol.activitypub.session.MockServer.MockApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class ActivityPubFiltersTest {
@@ -159,15 +158,18 @@ class ActivityPubFiltersTest {
         }
 
     @Test
-    fun `is unsupported without filter groups`() =
+    fun `uses the v1 api without filter groups`() =
         runTest {
             val (server, api) = filters(emptyMap(), Capabilities.NONE)
-            val refused = Outcome.Failure(SessionError.Unsupported(capability = Capability.FilterGroups))
-            assertEquals(refused, api.filters())
-            assertEquals(refused, api.create(draft))
-            assertEquals(refused, api.update("12", draft))
-            assertEquals(refused, api.delete("12"))
-            assertTrue(server.requests.isEmpty())
+            assertIs<Outcome.Failure>(api.filters())
+            assertIs<Outcome.Failure>(api.create(draft))
+            assertIs<Outcome.Failure>(api.update("12", draft))
+            assertIs<Outcome.Failure>(api.delete("12"))
+            val paths = server.requests.map { it.url.encodedPath }
+            assertEquals("/api/v1/filters", paths[0])
+            assertEquals("/api/v1/filters", paths[1])
+            assertEquals("/api/v1/filters/12", paths[2])
+            assertEquals("/api/v1/filters/12", paths[3])
         }
 
     private companion object {

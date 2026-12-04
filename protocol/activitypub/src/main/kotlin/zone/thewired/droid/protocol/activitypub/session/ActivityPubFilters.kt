@@ -15,7 +15,6 @@ import zone.thewired.droid.core.protocol.session.ContentFilter
 import zone.thewired.droid.core.protocol.session.FilterApi
 import zone.thewired.droid.core.protocol.session.FilterDraft
 import zone.thewired.droid.core.protocol.session.Outcome
-import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.map
 import zone.thewired.droid.protocol.activitypub.api.ApiClient
 import zone.thewired.droid.protocol.activitypub.api.entity.FilterEntity
@@ -25,25 +24,28 @@ import zone.thewired.droid.protocol.activitypub.mapping.toWire
 /** The path of the v2 filter API. */
 private const val FILTERS_PATH = "/api/v2/filters"
 
-/** Content filters through the Mastodon v2 filter API, on servers that have [Capability.FilterGroups]. */
+/**
+ * Content filters through the v2 filter API, or through the v1 API ([LegacyFilters]) on servers without
+ * [Capability.FilterGroups].
+ */
 internal class ActivityPubFilters(
     /** The client every call goes through. */
     private val api: ApiClient,
     /** What the account's server can do. */
     private val capabilities: Capabilities,
 ) : FilterApi {
-    /** The failure for a server without filter groups. */
-    private val unsupported = Outcome.Failure(SessionError.Unsupported(capability = Capability.FilterGroups))
+    /** Where calls go on a server without filter groups. */
+    private val legacy = LegacyFilters(api = api)
 
     override suspend fun filters(): Outcome<List<ContentFilter>> {
-        if (!capabilities.has(Capability.FilterGroups)) return unsupported
+        if (!capabilities.has(Capability.FilterGroups)) return legacy.filters()
         return api
             .get<List<FilterEntity>>(FILTERS_PATH)
             .map { response -> response.body.map { it.toContentFilter() } }
     }
 
     override suspend fun create(draft: FilterDraft): Outcome<ContentFilter> {
-        if (!capabilities.has(Capability.FilterGroups)) return unsupported
+        if (!capabilities.has(Capability.FilterGroups)) return legacy.create(draft)
         return api
             .postJson<FilterEntity>(path = FILTERS_PATH, body = draft.toJson(isUpdate = false))
             .map { it.body.toContentFilter() }
@@ -53,14 +55,14 @@ internal class ActivityPubFilters(
         filterId: String,
         draft: FilterDraft,
     ): Outcome<ContentFilter> {
-        if (!capabilities.has(Capability.FilterGroups)) return unsupported
+        if (!capabilities.has(Capability.FilterGroups)) return legacy.update(filterId = filterId, draft = draft)
         return api
             .putJson<FilterEntity>(path = pathOf(filterId), body = draft.toJson(isUpdate = true))
             .map { it.body.toContentFilter() }
     }
 
     override suspend fun delete(filterId: String): Outcome<Unit> {
-        if (!capabilities.has(Capability.FilterGroups)) return unsupported
+        if (!capabilities.has(Capability.FilterGroups)) return legacy.delete(filterId)
         return api.delete<Unit>(path = pathOf(filterId)).map { }
     }
 

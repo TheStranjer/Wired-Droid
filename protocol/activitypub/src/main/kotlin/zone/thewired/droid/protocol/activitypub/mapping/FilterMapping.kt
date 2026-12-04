@@ -7,6 +7,7 @@ import zone.thewired.droid.core.protocol.session.ContentFilter
 import zone.thewired.droid.core.protocol.session.FilterKeyword
 import zone.thewired.droid.protocol.activitypub.api.entity.FilterEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.FilterResultEntity
+import zone.thewired.droid.protocol.activitypub.api.entity.LegacyFilterEntity
 
 /** Maps a wire context name, ignoring case, to a [FilterContext]; null for a name this client does not know. */
 internal fun String.toFilterContext(): FilterContext? =
@@ -44,6 +45,17 @@ internal fun FilterEntity.toContentFilter(): ContentFilter =
         contexts = context.mapNotNull { it.toFilterContext() }.toSet(),
         action = filterAction.toFilterAction(),
         keywords = keywords.map { FilterKeyword(id = it.id, keyword = it.keyword, isWholeWord = it.isWholeWord) },
+        expiresAt = parseInstantOrNull(expiresAt),
+    )
+
+/** Maps this v1 filter to a [ContentFilter] titled by its phrase, with the phrase as its one keyword. */
+internal fun LegacyFilterEntity.toContentFilter(): ContentFilter =
+    ContentFilter(
+        id = id,
+        title = phrase,
+        contexts = context.mapNotNull { it.toFilterContext() }.toSet(),
+        action = if (isIrreversible) FilterAction.Hide else FilterAction.Warn,
+        keywords = listOf(FilterKeyword(id = id, keyword = phrase, isWholeWord = isWholeWord)),
         expiresAt = parseInstantOrNull(expiresAt),
     )
 
