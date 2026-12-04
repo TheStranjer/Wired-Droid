@@ -6,24 +6,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
-import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.launch
 import zone.thewired.droid.core.protocol.session.TimelineKind
+import zone.thewired.droid.core.ui.post.PostEventEffect
 import zone.thewired.droid.core.ui.time.rememberNow
 
 /**
  * The timeline [kind] of the account whose `storageKey` is [account], wired to its view model: it
- * shows the pages, refreshes them, sends the reader where [navigation] says and tells about failures.
+ * shows the pages, refreshes them, sends the reader where [navigation] says and names what went wrong.
  * The view model comes from Hilt, with [account] and [kind] as its arguments, unless [viewModelFactory]
  * is given; tests pass a factory of fakes.
  */
@@ -44,7 +39,7 @@ public fun TimelineRoute(
     val isScrobbleAvailable by viewModel.hasScrobbles.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
-    TimelineEventEffect(events = viewModel.events, navigation = navigation, snackbar = snackbar)
+    PostEventEffect(events = viewModel.events, navigation = navigation.post, snackbar = snackbar)
     LaunchedEffect(viewModel) {
         viewModel.refreshRequests.collect {
             posts.refresh()
@@ -60,7 +55,7 @@ public fun TimelineRoute(
                 onSelectKind = viewModel::selectKind,
                 onRefresh = posts::refresh,
                 onAction = viewModel::onPostAction,
-                onCompose = { navigation.onCompose(null) },
+                onCompose = navigation.onCompose,
                 onShowNew = viewModel::showNew,
                 onScrobble = navigation.onScrobble,
             ),
@@ -70,33 +65,4 @@ public fun TimelineRoute(
         listState = listState,
         isScrobbleAvailable = isScrobbleAvailable,
     )
-}
-
-/** Carries out the view model's [events]: navigation through [navigation], web addresses and failures. */
-@Composable
-private fun TimelineEventEffect(
-    events: Flow<TimelineEvent>,
-    navigation: TimelineNavigation,
-    snackbar: SnackbarHostState,
-) {
-    val currentNavigation by rememberUpdatedState(navigation)
-    val uriHandler = LocalUriHandler.current
-    val failureMessage = stringResource(R.string.timeline_failed)
-    LaunchedEffect(events) {
-        events.collect { event ->
-            val isDone = currentNavigation.handle(event) || uriHandler.tryOpen(event)
-            if (!isDone) launch { snackbar.showSnackbar(failureMessage) }
-        }
-    }
-}
-
-/** Opens the address of [event], when it is one, and says whether anything could open it. */
-private fun UriHandler.tryOpen(event: TimelineEvent): Boolean {
-    val url = (event as? TimelineEvent.OpenUrl)?.url ?: return false
-    return try {
-        openUri(url)
-        true
-    } catch (ignored: IllegalArgumentException) {
-        false
-    }
 }

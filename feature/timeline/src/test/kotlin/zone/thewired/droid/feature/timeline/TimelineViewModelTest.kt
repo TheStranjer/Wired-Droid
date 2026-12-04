@@ -19,10 +19,11 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.interactions.PostChange
+import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.paging.SessionErrorException
 import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.logging.LogSink
-import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
@@ -35,6 +36,7 @@ import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.core.ui.post.PostAction
+import zone.thewired.droid.core.ui.post.PostNavigationEvent
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -76,17 +78,19 @@ class TimelineViewModelTest {
         sessions: SessionProvider = SessionProvider { session },
         account: String = key.storageKey,
         log: LogSink = diagnostics.log,
+        store: PostStore = PostStore(sessions = sessions, scope = hubScope, log = log),
     ) = TimelineViewModel(
         account = account,
         initialKind = kind,
         sessions = sessions,
         hub = StreamHub(sessions = sessions, scope = hubScope),
+        store = store,
         log = log,
     )
 
     /** Collects the view model's events as a screen would; the list grows as events arrive. */
-    private fun TestScope.collectEvents(viewModel: TimelineViewModel): List<TimelineEvent> {
-        val events = mutableListOf<TimelineEvent>()
+    private fun TestScope.collectEvents(viewModel: TimelineViewModel): List<PostNavigationEvent> {
+        val events = mutableListOf<PostNavigationEvent>()
         backgroundScope.launch { viewModel.events.collect { events += it } }
         runCurrent()
         return events
@@ -228,37 +232,13 @@ class TimelineViewModelTest {
                 Outcome.Success(first.copy(isFavourited = favourite, favouritesCount = 9))
             }
             val viewModel = newViewModel()
-            runCurrent()
+            viewModel.posts.asSnapshot()
             viewModel.onPostAction(first, PostAction.ToggleFavourite)
             runCurrent()
             val shown = viewModel.posts.asSnapshot()
             assertEquals(listOf(true, false), shown.map { it.isFavourited })
             assertEquals(9, shown.first().favouritesCount)
             assertEquals(listOf("setFavourite 1 true"), session.interactions.calls)
-        }
-
-    @Test
-    fun `boosts and bookmarks through the interactions`() =
-        runTest(dispatcher) {
-            session.interactions.setBoost = { _, boost -> Outcome.Success(first.copy(isBoosted = boost)) }
-            session.interactions.setBookmark = { _, bookmark -> Outcome.Success(first.copy(isBookmarked = bookmark)) }
-            val viewModel = newViewModel()
-            runCurrent()
-            viewModel.onPostAction(first, PostAction.ToggleBoost)
-            viewModel.onPostAction(second, PostAction.ToggleBookmark)
-            runCurrent()
-            assertEquals(listOf("setBoost 1 true", "setBookmark 2 true"), session.interactions.calls)
-        }
-
-    @Test
-    fun `reacts to a post through the interactions`() =
-        runTest(dispatcher) {
-            session.interactions.setReaction = { _, _, _ -> Outcome.Success(first) }
-            val viewModel = newViewModel()
-            runCurrent()
-            viewModel.onPostAction(first, PostAction.ToggleReaction("👍", null))
-            runCurrent()
-            assertEquals(listOf("setReaction 1 👍 true"), session.interactions.calls)
         }
 
     @Test
@@ -269,7 +249,7 @@ class TimelineViewModelTest {
             val events = collectEvents(viewModel)
             viewModel.onPostAction(first, PostAction.ToggleFavourite)
             runCurrent()
-            assertEquals(listOf<TimelineEvent>(TimelineEvent.ShowError(SessionError.NotFound)), events)
+            assertEquals(listOf<PostNavigationEvent>(PostNavigationEvent.ShowError(SessionError.NotFound)), events)
             assertEquals(
                 false,
                 viewModel.posts
@@ -280,64 +260,53 @@ class TimelineViewModelTest {
         }
 
     @Test
-    fun `reports a toggle without a session as unauthorized`() =
+    fun `a fresh page replaces a settled change`() =
         runTest(dispatcher) {
-            val viewModel = newViewModel(sessions = SessionProvider { null })
-            val events = collectEvents(viewModel)
-            viewModel.onPostAction(first, PostAction.ToggleBoost)
+            session.interactions.setFavourite = { _, favourite ->
+                Outcome.Success(first.copy(isFavourited = favourite, favouritesCount = 9))
+            }
+            val store =
+                PostStore(sessions = SessionProvider { session }, scope = hubScope, log = diagnostics.log)
+            val viewModel = newViewModel(store = store)
             runCurrent()
-            assertEquals(listOf<TimelineEvent>(TimelineEvent.ShowError(SessionError.Unauthorized)), events)
-        }
-
-    @Test
-    fun `replaces the poll after a vote`() =
-        runTest(dispatcher) {
-            val voted = checkNotNull(first.poll).copy(hasVoted = true, ownVotes = listOf(1), votesCount = 4)
-            session.publishing.vote = { _, _ -> Outcome.Success(voted) }
-            val viewModel = newViewModel()
-            viewModel.onPostAction(first, PostAction.Vote(choices = listOf(1)))
+            viewModel.onPostAction(first, PostAction.ToggleFavourite)
             runCurrent()
-            assertEquals(listOf(voted, second.poll), viewModel.posts.asSnapshot().map { it.poll })
-            assertEquals(listOf("vote poll-1 [1]"), session.publishing.calls)
-        }
-
-    @Test
-    fun `reports a failed vote and keeps the poll`() =
-        runTest(dispatcher) {
-            session.publishing.vote = { _, _ -> Outcome.Failure(SessionError.RateLimited(retryAfterSeconds = 5L)) }
-            val viewModel = newViewModel()
-            val events = collectEvents(viewModel)
-            viewModel.onPostAction(first, PostAction.Vote(choices = listOf(0)))
-            runCurrent()
-            assertEquals(listOf<TimelineEvent>(TimelineEvent.ShowError(SessionError.RateLimited(5L))), events)
+            assertEquals(9, store.apply(account = key, post = first).favouritesCount)
+            session.timelines.timeline = { _, _ -> page(first.copy(favouritesCount = 42), second) }
+            val reopened = newViewModel(store = store)
             assertEquals(
-                first.poll,
-                viewModel.posts
+                42,
+                reopened.posts
                     .asSnapshot()
                     .first()
-                    .poll,
+                    .favouritesCount,
             )
         }
 
     @Test
-    fun `reports a vote without a session as unauthorized`() =
+    fun `shows a change made on another screen`() =
         runTest(dispatcher) {
-            val viewModel = newViewModel(sessions = SessionProvider { null })
-            val events = collectEvents(viewModel)
-            viewModel.onPostAction(first, PostAction.Vote(choices = listOf(0)))
+            session.interactions.setFavourite = { _, favourite ->
+                Outcome.Success(first.copy(isFavourited = favourite))
+            }
+            val store =
+                PostStore(sessions = SessionProvider { session }, scope = hubScope, log = diagnostics.log)
+            val viewModel = newViewModel(store = store)
+            assertFalse(
+                viewModel.posts
+                    .asSnapshot()
+                    .first()
+                    .isFavourited,
+            )
+            val change = store.toggleFavourite(key, first)
+            assertEquals(PostChange.Applied(first.copy(isFavourited = true)), change)
             runCurrent()
-            assertEquals(listOf<TimelineEvent>(TimelineEvent.ShowError(SessionError.Unauthorized)), events)
-        }
-
-    @Test
-    fun `ignores a vote on a post without a poll`() =
-        runTest(dispatcher) {
-            val viewModel = newViewModel()
-            val events = collectEvents(viewModel)
-            viewModel.onPostAction(first.copy(poll = null), PostAction.Vote(choices = listOf(0)))
-            runCurrent()
-            assertEquals(emptyList(), events)
-            assertEquals(emptyList(), session.publishing.calls)
+            assertTrue(
+                viewModel.posts
+                    .asSnapshot()
+                    .first()
+                    .isFavourited,
+            )
         }
 
     @Test
@@ -353,25 +322,12 @@ class TimelineViewModelTest {
             runCurrent()
             assertEquals(
                 listOf(
-                    TimelineEvent.OpenThread("1"),
-                    TimelineEvent.OpenProfile(first.author.id),
-                    TimelineEvent.Reply("2"),
-                    TimelineEvent.Quote("2"),
-                    TimelineEvent.OpenMedia("2", 1),
+                    PostNavigationEvent.OpenThread("1"),
+                    PostNavigationEvent.OpenProfile(first.author.id),
+                    PostNavigationEvent.Reply("2"),
+                    PostNavigationEvent.Quote("2"),
+                    PostNavigationEvent.OpenMedia("2", 1),
                 ),
-                events,
-            )
-        }
-
-    @Test
-    fun `turns a request for who engaged into an event`() =
-        runTest(dispatcher) {
-            val viewModel = newViewModel()
-            val events = collectEvents(viewModel)
-            viewModel.onPostAction(second, PostAction.OpenEngagement(EngagementKind.Boosts))
-            runCurrent()
-            assertEquals(
-                listOf<TimelineEvent>(TimelineEvent.OpenEngagement("2", EngagementKind.Boosts)),
                 events,
             )
         }
