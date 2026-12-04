@@ -38,7 +38,7 @@ private val DIVIDER_THICKNESS = 1.dp
 /**
  * One post as a card: who boosted it, whom it replies to, who wrote it and when,
  * the author's latest listen when there is one, the text behind its content warning,
- * the media, the poll, the quoted post, the action buttons and the reactions. The
+ * the media, the poll, the link card, the quoted post, the action buttons and the reactions. The
  * whole card is tappable ([PostAction.OpenThread]); every other tap is reported
  * through [onAction] and the screen decides what happens.
  *
@@ -106,7 +106,7 @@ private fun ContentWarning(
     }
 }
 
-/** What a content warning hides: the text, the media, the poll and the quote of [post]. */
+/** What a content warning hides: the text, the media, the poll, the link card and the quote of [post]. */
 @Composable
 private fun PostBody(
     post: Post,
@@ -126,6 +126,9 @@ private fun PostBody(
             }
         }
         post.poll?.let { PollBlock(poll = it, onAction = onAction) }
+        post.card?.takeIf { it.hasText() }?.let {
+            LinkCardBlock(card = it, isMediaShown = isMediaShown, isSensitive = post.isSensitive, onAction = onAction)
+        }
         post.quote?.let { QuoteBlock(quote = it, now = now, onAction = onAction) }
     }
 }

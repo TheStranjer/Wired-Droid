@@ -39,6 +39,7 @@
         <item quantity="one">%1$d attachment</item>
         <item quantity="other">%1$d attachments</item>
     </plurals>
+    <string name="post_card_open">open link: %1$s</string>
     <string name="poll_vote">vote</string>
     <string name="poll_closed">poll closed</string>
     <string name="poll_percent">%1$d%%</string>
