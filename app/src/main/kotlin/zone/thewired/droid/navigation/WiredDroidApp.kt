@@ -16,6 +16,7 @@ import androidx.navigation3.ui.NavDisplay
 import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.navigation.entries.autoScrobbleSettingsEntry
 import zone.thewired.droid.navigation.entries.chatEntry
 import zone.thewired.droid.navigation.entries.composeEntry
@@ -51,6 +52,7 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * [browserLauncher].
  * [sharedLink] is a link another app shared, opened in the scrobble form once an account is active;
  * [onSharedLinkOpen] is told when it has been opened.
+ * [onPostPublish] is told the account and the post whenever the composer published one.
  */
 @Composable
 fun WiredDroidApp(
@@ -60,6 +62,7 @@ fun WiredDroidApp(
     modifier: Modifier = Modifier,
     sharedLink: String? = null,
     onSharedLinkOpen: () -> Unit = {},
+    onPostPublish: (account: String, post: Post) -> Unit = { _, _ -> },
     browserLauncher: BrowserLauncher = CustomTabsBrowserLauncher(),
     composeViewModelFactory: ViewModelProvider.Factory? = null,
     scrobbleViewModelFactory: ViewModelProvider.Factory? = null,
@@ -101,6 +104,7 @@ fun WiredDroidApp(
                     notificationsViewModelFactory = notificationsViewModelFactory,
                     profileViewModelFactory = profileViewModelFactory,
                     engagementViewModelFactory = engagementViewModelFactory,
+                    onPostPublished = onPostPublish,
                 ),
             modifier = modifier,
             sharedLink = sharedLink,
@@ -171,7 +175,7 @@ private fun ShellNavigation(
             editProfileEntry(navigator, dependencies.profileViewModelFactory)
             threadEntry(navigator, dependencies.threadViewModelFactory)
             engagementEntry(navigator, dependencies.engagementViewModelFactory)
-            composeEntry(navigator, dependencies.composeViewModelFactory)
+            composeEntry(navigator, dependencies.composeViewModelFactory, dependencies.onPostPublished)
             scrobbleEntry(
                 navigator = navigator,
                 factory = dependencies.scrobbleViewModelFactory,

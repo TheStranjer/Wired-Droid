@@ -5,6 +5,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -16,6 +17,8 @@ import zone.thewired.droid.TestDoubles.account
 import zone.thewired.droid.core.data.AccountAuthState
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.notifications.UnreadNotifications
+import zone.thewired.droid.core.data.refresh.RefreshSignal
+import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.designsystem.theme.ThemeName
@@ -26,6 +29,7 @@ import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.core.testing.FakeAccountSession
+import zone.thewired.droid.core.testing.SampleData
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -50,6 +54,7 @@ class ShellViewModelTest {
     val diagnostics = FailureDiagnostics()
 
     private val authState = AccountAuthState(diagnostics.log)
+    private val signals = RefreshSignals(diagnostics.log)
 
     @BeforeTest
     fun setUp() {
@@ -80,7 +85,15 @@ class ShellViewModelTest {
                     log = diagnostics.log,
                 ),
             authState = authState,
+            refreshSignals = signals,
         )
+    }
+
+    /** Collects every signal sent from now on; the list grows as signals arrive. */
+    private fun TestScope.collectSignals(): List<RefreshSignal> {
+        val sent = mutableListOf<RefreshSignal>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { signals.signals.collect { sent += it } }
+        return sent
     }
 
     /** Gives [key]'s account a session whose server counts [count] unread notifications. */
@@ -178,6 +191,23 @@ class ShellViewModelTest {
             viewModel.switchTo(bob.key)
             runCurrent()
             assertEquals(listOf(bob.key), accounts.activated)
+        }
+
+    @Test
+    fun `announces a published post for the account`() =
+        runTest(dispatcher) {
+            val sent = collectSignals()
+            val post = SampleData.post()
+            viewModel().onPostPublished(alice.key.storageKey, post)
+            assertEquals(listOf<RefreshSignal>(RefreshSignal.PostPublished(alice.key, post)), sent)
+        }
+
+    @Test
+    fun `ignores a malformed account`() =
+        runTest(dispatcher) {
+            val sent = collectSignals()
+            viewModel().onPostPublished("nonsense", SampleData.post())
+            assertEquals(emptyList(), sent)
         }
 
     @Test
