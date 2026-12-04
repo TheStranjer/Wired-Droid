@@ -12,6 +12,7 @@ import zone.thewired.droid.core.protocol.ProtocolAdapter
 import zone.thewired.droid.core.protocol.ServerSoftware
 import zone.thewired.droid.core.protocol.UnsupportedReason
 import zone.thewired.droid.core.protocol.session.AccountSession
+import zone.thewired.droid.core.protocol.session.UnauthorizedListener
 import zone.thewired.droid.core.protocol.signin.SignInFlow
 import zone.thewired.droid.protocol.activitypub.api.ApiClient
 import zone.thewired.droid.protocol.activitypub.instance.InstanceClient
@@ -32,6 +33,8 @@ private const val LOG_TAG = "detect"
 public class ActivityPubAdapter(
     private val http: HttpClient,
     private val log: LogSink = LogSink { _, _, _ -> },
+    /** Hears every request a session's server refused for bad credentials. */
+    private val unauthorized: UnauthorizedListener = UnauthorizedListener { },
 ) : ProtocolAdapter {
     private val nodeInfo = NodeInfoClient(http)
     private val instance = InstanceClient(http)
@@ -60,7 +63,14 @@ public class ActivityPubAdapter(
         ActivityPubSession(
             account = account,
             capabilities = capabilities,
-            api = ApiClient(http = http, server = account.server, token = token, log = log),
+            api =
+                ApiClient(
+                    http = http,
+                    server = account.server,
+                    token = token,
+                    log = log,
+                    onUnauthorized = { unauthorized.onUnauthorized(account) },
+                ),
             http = http,
             token = token,
         )
