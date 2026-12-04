@@ -1,0 +1,14 @@
+package zone.thewired.droid.di
+
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import zone.thewired.droid.core.data.refresh.ResumeWatch
+
+/** Gives the application and the activity the refresh plumbing, which they cannot have injected. */
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface RefreshEntryPoint {
+    /** The watch of the app going to the background and back. */
+    fun resumeWatch(): ResumeWatch
+}
