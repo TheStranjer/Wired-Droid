@@ -237,10 +237,10 @@ class ApiClientTest {
         }
 
     @Test
-    fun `401 and 403 mean unauthorized`() =
+    fun `401 means unauthorized and 403 forbidden`() =
         runTest {
             assertEquals(SessionError.Unauthorized, failureOf(HttpStatusCode.Unauthorized))
-            assertEquals(SessionError.Unauthorized, failureOf(HttpStatusCode.Forbidden))
+            assertEquals(SessionError.Forbidden, failureOf(HttpStatusCode.Forbidden))
         }
 
     @Test

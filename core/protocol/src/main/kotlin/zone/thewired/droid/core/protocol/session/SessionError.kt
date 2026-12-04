@@ -12,8 +12,11 @@ public sealed interface SessionError {
         val detail: String,
     ) : SessionError
 
-    /** The server refused the account's credentials: the user must sign in again. */
+    /** The server refused the account's credentials (HTTP 401): the user must sign in again. */
     public data object Unauthorized : SessionError
+
+    /** The server knows the account but refuses this action (HTTP 403); signing in again does not help. */
+    public data object Forbidden : SessionError
 
     /** The thing asked for does not exist, or the account may not see it. */
     public data object NotFound : SessionError

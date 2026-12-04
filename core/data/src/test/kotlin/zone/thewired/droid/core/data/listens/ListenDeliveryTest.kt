@@ -104,6 +104,13 @@ class ListenDeliveryTest {
         }
 
     @Test
+    fun `drops an account that is forbidden`() =
+        runTest {
+            val session = signIn(a, error = SessionError.Forbidden)
+            assertDropped(queue = openQueue(), account = a.storageKey, session = session, calls = 1)
+        }
+
+    @Test
     fun `drops an account whose server cannot find it`() =
         runTest {
             val session = signIn(a, error = SessionError.NotFound)
