@@ -1,18 +1,21 @@
 package zone.thewired.droid
 
 import android.app.Application
+import androidx.lifecycle.ProcessLifecycleOwner
 import coil3.SingletonImageLoader
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.HiltAndroidApp
 import zone.thewired.droid.di.ImageEntryPoint
 import zone.thewired.droid.di.PushEntryPoint
+import zone.thewired.droid.di.RefreshEntryPoint
 import zone.thewired.droid.di.ServerRefreshEntryPoint
 import zone.thewired.droid.di.SettingsSyncEntryPoint
 import zone.thewired.droid.feature.autoscrobble.AutoScrobbleEntryPoint
 
 /**
- * The application: the root of the Hilt object graph, and where the settings sync, the server
- * refresh, push and the auto-scrobble prompts are started.
+ * The application: the root of the Hilt object graph, where the settings sync, the server
+ * refresh, push and the auto-scrobble prompts are started, and where the return-to-front watch is
+ * attached.
  */
 @HiltAndroidApp
 class WiredDroidApplication : Application() {
@@ -36,5 +39,8 @@ class WiredDroidApplication : Application() {
             .fromApplication(this, AutoScrobbleEntryPoint::class.java)
             .listenPrompts()
             .start()
+        ProcessLifecycleOwner.get().lifecycle.addObserver(
+            ResumeObserver(EntryPointAccessors.fromApplication(this, RefreshEntryPoint::class.java).resumeWatch()),
+        )
     }
 }

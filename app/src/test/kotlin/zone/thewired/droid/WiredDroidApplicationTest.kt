@@ -1,6 +1,8 @@
 package zone.thewired.droid
 
 import android.content.Context
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import coil3.ImageLoader
@@ -58,5 +60,11 @@ class WiredDroidApplicationTest {
         val prompts =
             EntryPointAccessors.fromApplication(application, AutoScrobbleEntryPoint::class.java).listenPrompts()
         assertTrue(prompts.isStarted)
+    }
+
+    @Test
+    fun `starting the application watches the app's lifecycle`() {
+        val lifecycle = assertIs<LifecycleRegistry>(ProcessLifecycleOwner.get().lifecycle)
+        assertTrue(lifecycle.observerCount > 0)
     }
 }
