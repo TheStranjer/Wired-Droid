@@ -37,4 +37,14 @@ class PagingTest {
         val query = mapOf("limit" to "20")
         assertEquals(query, query.withCursor(null))
     }
+
+    @Test
+    fun `a page query asks for twenty items`() {
+        assertEquals(mapOf("limit" to "20"), pageQuery(null))
+    }
+
+    @Test
+    fun `a page query carries the cursor`() {
+        assertEquals(mapOf("limit" to "20", "max_id" to "100"), pageQuery(Cursor("max_id=100")))
+    }
 }

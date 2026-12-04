@@ -24,14 +24,11 @@ import zone.thewired.droid.protocol.activitypub.api.Response
 import zone.thewired.droid.protocol.activitypub.api.entity.AccountEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.RelationshipEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.StatusEntity
+import zone.thewired.droid.protocol.activitypub.api.pageQuery
 import zone.thewired.droid.protocol.activitypub.api.unreadableAnswer
-import zone.thewired.droid.protocol.activitypub.api.withCursor
 import zone.thewired.droid.protocol.activitypub.mapping.toPost
 import zone.thewired.droid.protocol.activitypub.mapping.toProfile
 import zone.thewired.droid.protocol.activitypub.mapping.toRelationship
-
-/** How many posts a page of an account's posts asks for. */
-private const val PAGE_SIZE = "20"
 
 /** The start of every path that concerns one account. */
 private const val ACCOUNTS_PATH = "/api/v1/accounts"
@@ -74,7 +71,7 @@ internal class ActivityPubProfiles(
         cursor: Cursor?,
     ): Outcome<Page<Post>> {
         val path = "$ACCOUNTS_PATH/${accountId.encodeURLPathPart()}/statuses"
-        val query = mapOf("limit" to PAGE_SIZE).withCursor(cursor)
+        val query = pageQuery(cursor)
         return api.get<List<StatusEntity>>(path = path, query = query).map { it.toPage(localHost) }
     }
 

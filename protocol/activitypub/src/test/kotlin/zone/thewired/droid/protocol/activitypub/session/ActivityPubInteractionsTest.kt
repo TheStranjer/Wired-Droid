@@ -186,24 +186,24 @@ class ActivityPubInteractionsTest {
     private fun handles(authors: List<Author>): List<String> = authors.map { "${it.handle.user}@${it.handle.host}" }
 
     @Test
-    fun `favourited by reads a page of forty accounts`() =
+    fun `favourited by reads a page of twenty accounts`() =
         runTest {
             val server = server("/api/v1/statuses/42/favourited_by", fixture("favourited-by"))
             val outcome = server.interactions().favouritedBy("42", null)
             assertEquals(Outcome.Success(Page(expectedAccounts(), next = null, previous = null)), outcome)
             assertEquals(listOf("ada@example.social", "bob@social.example"), handles(expectedAccounts()))
             assertEquals(HttpMethod.Get, server.requests.single().method)
-            assertEquals("40", server.parameters()["limit"])
+            assertEquals("20", server.parameters()["limit"])
         }
 
     @Test
-    fun `boosted by reads a page of forty accounts`() =
+    fun `boosted by reads a page of twenty accounts`() =
         runTest {
             val server = server("/api/v1/statuses/42/reblogged_by", fixture("favourited-by"))
             val outcome = server.interactions().boostedBy("42", null)
             assertEquals(Outcome.Success(Page(expectedAccounts(), next = null, previous = null)), outcome)
             assertEquals("/api/v1/statuses/42/reblogged_by", server.path())
-            assertEquals("40", server.parameters()["limit"])
+            assertEquals("20", server.parameters()["limit"])
         }
 
     @Test
@@ -244,7 +244,7 @@ class ActivityPubInteractionsTest {
             val page = (outcome as Outcome.Success).value
             assertEquals(listOf("ada@example.social", "bob@social.example"), handles(page.items))
             assertEquals("/api/v1/statuses/42/quotes", server.path())
-            assertEquals("40", server.parameters()["limit"])
+            assertEquals("20", server.parameters()["limit"])
         }
 
     @Test

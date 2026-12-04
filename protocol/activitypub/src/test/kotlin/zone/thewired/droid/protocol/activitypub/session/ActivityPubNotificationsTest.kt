@@ -90,7 +90,7 @@ class ActivityPubNotificationsTest {
             )
             val request = requests.single()
             assertEquals(HttpMethod.Get, request.method)
-            assertEquals("https://example.social/api/v1/notifications?limit=30", request.url.toString())
+            assertEquals("https://example.social/api/v1/notifications?limit=20", request.url.toString())
         }
 
     @Test
@@ -102,7 +102,7 @@ class ActivityPubNotificationsTest {
             val outcome = notifications(body = "[]", link = link).notifications(Cursor("max_id=100"))
             assertEquals(Outcome.Success(Page(emptyList(), Cursor("max_id=5"), Cursor("min_id=9"))), outcome)
             val url = requests.single().url.toString()
-            assertEquals("https://example.social/api/v1/notifications?limit=30&max_id=100", url)
+            assertEquals("https://example.social/api/v1/notifications?limit=20&max_id=100", url)
         }
 
     @Test
