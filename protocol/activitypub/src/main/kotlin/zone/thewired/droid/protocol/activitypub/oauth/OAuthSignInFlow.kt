@@ -6,6 +6,7 @@ import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.http.ContentType
 import io.ktor.http.URLBuilder
+import kotlinx.serialization.SerializationException
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -16,6 +17,7 @@ import zone.thewired.droid.core.protocol.signin.SignInStart
 import zone.thewired.droid.core.protocol.signin.SignInState
 import zone.thewired.droid.core.protocol.signin.SignedIn
 import zone.thewired.droid.protocol.activitypub.ActivityPub
+import zone.thewired.droid.protocol.activitypub.api.ApiJson
 import zone.thewired.droid.protocol.activitypub.api.entity.AccountEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.AppRegistrationEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.TokenEntity
@@ -29,6 +31,7 @@ import java.util.concurrent.ConcurrentHashMap
  * [start] registers this app with the server and builds the address to open in the browser;
  * [finish] trades the code the browser returned for a token and reads the account it belongs to.
  * The registration is kept in memory per server and redirect address, so retries reuse one app.
+ * [revoke] invalidates a token on the server when the account signs out.
  * The client secret and the token never appear in an error or a log.
  */
 internal class OAuthSignInFlow(
@@ -71,6 +74,38 @@ internal class OAuthSignInFlow(
             ) ?: return Outcome.Failure(SessionError.Unauthorized)
         return requestToken(state, code).andThen { token -> verify(state, token) }
     }
+
+    override suspend fun revoke(
+        server: ServerAddress,
+        token: String,
+        clientCredentials: String?,
+    ): Outcome<Unit> {
+        val app = clientCredentials?.let { readCredentials(it) }
+        val form =
+            buildMap {
+                put(key = PARAM_TOKEN, value = token)
+                app?.let { credentials ->
+                    put(key = KEY_CLIENT_ID, value = credentials.clientId)
+                    put(key = KEY_CLIENT_SECRET, value = credentials.clientSecret)
+                }
+            }
+        return postForm(http = http, url = "${server.origin}$REVOKE_PATH", values = form).map { }
+    }
+
+    /** The app's credentials in [values] as the JSON [revoke] reads back, or null when the sign-in has none. */
+    private fun clientCredentialsOf(values: Map<String, String>): String? {
+        val id = values[KEY_CLIENT_ID] ?: return null
+        val secret = values[KEY_CLIENT_SECRET] ?: return null
+        return ApiJson.encodeToString(AppRegistrationEntity(clientId = id, clientSecret = secret))
+    }
+
+    /** The credentials [text] holds, or null when it is not what [clientCredentialsOf] wrote. */
+    private fun readCredentials(text: String): AppRegistrationEntity? =
+        try {
+            ApiJson.decodeFromString<AppRegistrationEntity>(text)
+        } catch (ignored: SerializationException) {
+            null
+        }
 
     /** The start of a sign-in on [server] with the credentials the server just gave this app. */
     private fun begin(
@@ -143,18 +178,21 @@ internal class OAuthSignInFlow(
                 bearerAuth(token)
                 accept(ContentType.Application.Json)
             }
-        }.decoded<AccountEntity>().andThen { entity -> signedIn(state.server, entity, token) }
+        }.decoded<AccountEntity>().andThen { entity -> signedIn(state, entity, token) }
 
     /** The signed-in account for [entity], or a failure when the server's account id is not usable as a key. */
     private fun signedIn(
-        server: ServerAddress,
+        state: SignInState,
         entity: AccountEntity,
         token: String,
     ): Outcome<SignedIn> =
         try {
-            val account = AccountKey(protocol = ActivityPub.ID, server = server, userId = entity.id)
-            val author = entity.toAuthor(localHost = server.host)
-            Outcome.Success(SignedIn(account = account, author = author, token = token))
+            val account = AccountKey(protocol = ActivityPub.ID, server = state.server, userId = entity.id)
+            val author = entity.toAuthor(localHost = state.server.host)
+            val credentials = clientCredentialsOf(state.values)
+            Outcome.Success(
+                SignedIn(account = account, author = author, token = token, clientCredentials = credentials),
+            )
         } catch (ignored: IllegalArgumentException) {
             Outcome.Failure(SessionError.Server(status = STATUS_OK, message = UNREADABLE_ANSWER))
         }
@@ -176,6 +214,8 @@ internal class OAuthSignInFlow(
         const val APPS_PATH = "/api/v1/apps"
         const val AUTHORIZE_PATH = "/oauth/authorize"
         const val TOKEN_PATH = "/oauth/token"
+        const val REVOKE_PATH = "/oauth/revoke"
+        const val PARAM_TOKEN = "token"
         const val VERIFY_PATH = "/api/v1/accounts/verify_credentials"
         const val KEY_CLIENT_ID = "client_id"
         const val KEY_CLIENT_SECRET = "client_secret"

@@ -7,6 +7,7 @@ import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.forms.FormDataContent
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
 import io.ktor.http.Url
@@ -32,6 +33,7 @@ import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class OAuthSignInFlowTest {
@@ -178,6 +180,7 @@ class OAuthSignInFlowTest {
                     account = AccountKey(ActivityPub.ID, server, "109301234567890123"),
                     author = entity.toAuthor("x.test"),
                     token = "tok",
+                    clientCredentials = appJson,
                 )
             assertEquals(Outcome.Success(expected), outcome)
 
@@ -370,9 +373,70 @@ class OAuthSignInFlowTest {
             assertFailure(SessionError.Server(status = 200, message = "unreadable answer"), outcome)
         }
 
+    @Test
+    fun `a sign-in stored without client credentials hands out none`() =
+        runTest {
+            val sut = flow(happy())
+            val start = sut.start(server, redirect).success()
+            val state = start.state.copy(values = start.state.values - "client_secret")
+            val callback = "$redirect?code=c&state=${state.values.getValue("state")}"
+
+            val signedIn = sut.finish(state, callback).success()
+
+            assertNull(signedIn.clientCredentials)
+        }
+
+    @Test
+    fun `revoke posts the token and the app's credentials`() =
+        runTest {
+            val outcome = flow(mapOf(REVOKE to Reply("{}"))).revoke(server, "tok", appJson)
+
+            assertEquals(Outcome.Success(Unit), outcome)
+            val request = requests.single()
+            assertEquals(HttpMethod.Post, request.method)
+            assertEquals("https://x.test/oauth/revoke", request.url.toString())
+            val expectedForm =
+                mapOf(
+                    "token" to listOf("tok"),
+                    "client_id" to listOf("cid"),
+                    "client_secret" to listOf("csecret"),
+                )
+            assertEquals(expectedForm, formOf(request))
+        }
+
+    @Test
+    fun `revoke without credentials sends the token alone`() =
+        runTest {
+            val outcome = flow(mapOf(REVOKE to Reply("{}"))).revoke(server, "tok", null)
+
+            assertEquals(Outcome.Success(Unit), outcome)
+            assertEquals(mapOf("token" to listOf("tok")), formOf(requests.single()))
+        }
+
+    @Test
+    fun `revoke with unreadable credentials sends the token alone`() =
+        runTest {
+            val outcome = flow(mapOf(REVOKE to Reply("{}"))).revoke(server, "tok", "not json")
+
+            assertEquals(Outcome.Success(Unit), outcome)
+            assertEquals(mapOf("token" to listOf("tok")), formOf(requests.single()))
+        }
+
+    @Test
+    fun `a refused revoke passes the failure through`() =
+        runTest {
+            val body = """{"error":"unauthorized_client"}"""
+            val replies = mapOf(REVOKE to Reply(status = HttpStatusCode.BadRequest, body = body))
+
+            val outcome = flow(replies).revoke(server, "tok", appJson)
+
+            assertFailure(SessionError.Server(status = 400, message = body), outcome)
+        }
+
     private companion object {
         const val APPS = "/api/v1/apps"
         const val TOKEN = "/oauth/token"
+        const val REVOKE = "/oauth/revoke"
         const val VERIFY = "/api/v1/accounts/verify_credentials"
     }
 }
