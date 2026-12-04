@@ -8,6 +8,9 @@
     <string name="post_open_profile">open profile</string>
     <string name="post_replying_to">replying to %1$s</string>
     <string name="post_replying">replying to a post</string>
+    <string name="post_listen">%1$s — %2$s</string>
+    <string name="post_listen_description">listened to %1$s</string>
+    <string name="post_listen_open">open what they listened to</string>
     <string name="post_show_more">show</string>
     <string name="post_show_less">hide</string>
     <string name="post_media_hidden">media hidden: %1$d</string>

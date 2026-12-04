@@ -11,6 +11,7 @@ import zone.thewired.droid.core.model.PollOption
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Quote
 import zone.thewired.droid.core.model.Reaction
+import zone.thewired.droid.core.model.Scrobble
 import zone.thewired.droid.core.model.Visibility
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -43,6 +44,19 @@ object PostFixtures {
 
     /** An author who has not set a display name. */
     val nameless: Author = lain.copy(id = "2", handle = Handle(user = "bot", host = "wired.test"), displayName = "")
+
+    /** A listen by Lain five minutes before [now], with a link. */
+    val listen: Scrobble =
+        Scrobble(
+            id = "l1",
+            account = lain,
+            title = "Duvet",
+            artist = "bôa",
+            album = null,
+            lengthMillis = 205_000,
+            externalLink = "https://music.example/duvet",
+            createdAt = now - 5.minutes,
+        )
 
     /** A plain public post by [lain], five minutes old, with 2 replies, 3 boosts and 4 favourites. */
     fun post(): Post =

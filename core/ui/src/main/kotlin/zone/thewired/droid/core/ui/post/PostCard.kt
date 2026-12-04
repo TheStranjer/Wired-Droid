@@ -37,9 +37,10 @@ private val DIVIDER_THICKNESS = 1.dp
 
 /**
  * One post as a card: who boosted it, whom it replies to, who wrote it and when,
- * the text behind its content warning, the media, the poll, the quoted post, the
- * action buttons and the reactions. The whole card is tappable ([PostAction.OpenThread]); every other
- * tap is reported through [onAction] and the screen decides what happens.
+ * the author's latest listen when there is one, the text behind its content warning,
+ * the media, the poll, the quoted post, the action buttons and the reactions. The
+ * whole card is tappable ([PostAction.OpenThread]); every other tap is reported
+ * through [onAction] and the screen decides what happens.
  *
  * [now] is a parameter so the caller decides when ages tick. Set
  * [areAvatarsShown] or [isMediaShown] to false to honour the reader's
@@ -66,6 +67,7 @@ public fun PostCard(
             }
             if (post.replyToId != null) ReplyLine(target = post.replyTo)
             PostHeader(post = post, now = now, areAvatarsShown = areAvatarsShown, onAction = onAction)
+            post.authorListen?.let { ListenLine(listen = it, now = now, onAction = onAction) }
             if (hasWarning) {
                 ContentWarning(
                     text = post.spoilerText,
