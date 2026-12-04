@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
@@ -19,6 +20,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -71,6 +73,7 @@ internal fun ChatScreen(
             }
             val listState = rememberLazyListState()
             RefreshBannerReveal(items = messages, listState = listState)
+            NewestMessageReveal(newestId = messages.itemSnapshotList.firstOrNull()?.id, listState = listState)
             LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth(), state = listState, reverseLayout = true) {
                 pagedListRefreshBanner(messages)
                 items(count = messages.itemCount, key = messages.itemKey { it.id }) { index ->
@@ -88,6 +91,24 @@ internal fun ChatScreen(
             InputRow(state = state, actions = actions)
         }
         SnackbarHost(hostState = snackbar, modifier = Modifier.align(Alignment.BottomStart))
+    }
+}
+
+/**
+ * Brings a newly arrived message, told by a change of [newestId], into view for a reader at the bottom
+ * of the list. A lazy list otherwise holds on to the item it was showing, which leaves a message added
+ * below it out of sight. A reader who has scrolled away is not moved.
+ */
+@Composable
+private fun NewestMessageReveal(
+    newestId: String?,
+    listState: LazyListState,
+) {
+    // A side effect runs before the list is measured again, so it still tells where the reader was. The
+    // position, unlike what can be scrolled, is also right before the first measure of a restored list.
+    SideEffect {
+        val isAtBottom = listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+        if (newestId != null && isAtBottom) listState.requestScrollToItem(index = 0)
     }
 }
 

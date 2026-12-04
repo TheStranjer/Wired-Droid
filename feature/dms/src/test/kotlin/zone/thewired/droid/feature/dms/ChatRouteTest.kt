@@ -19,6 +19,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import org.junit.After
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -31,10 +32,12 @@ import zone.thewired.droid.core.model.ChatMessage
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -122,6 +125,33 @@ class ChatRouteTest {
         compose.onNodeWithContentDescription("send").performClick()
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { "sendChatMessage c1 hello" in session.directMessages.calls }
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { loadedMessages() == 2 }
+    }
+
+    @Test
+    fun `loads the messages again in place after a send`() {
+        session.directMessages.sendChatMessage = { _, _ -> Outcome.Success(DmsFixtures.message(id = "m9")) }
+        show()
+        compose.onNode(hasSetTextAction()).performTextInput("hello")
+        compose.onNodeWithContentDescription("send").performClick()
+        compose.onNodeWithText("Hello chat").assertIsDisplayed()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { loadedMessages() == 2 }
+        compose.onNodeWithText("Hello chat").assertIsDisplayed()
+    }
+
+    @Test
+    fun `loads the messages again when the chat is updated`() {
+        val stream = MutableSharedFlow<StreamEvent>(extraBufferCapacity = 1)
+        session.streaming.events = { stream }
+        show()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { stream.subscriptionCount.value > 0 }
+        val theirs = DmsFixtures.message(id = "m5")
+        assertTrue(stream.tryEmit(StreamEvent.ChatUpdated(DmsFixtures.chat(id = "c1", lastMessage = theirs))))
+        // The event crosses from the hub's thread to the main looper, which only waiting for idle runs.
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) {
+            compose.waitForIdle()
+            loadedMessages() == 2
+        }
+        compose.onNodeWithText("Hello chat").assertIsDisplayed()
     }
 
     @Test
