@@ -56,6 +56,8 @@ internal data class StatusEntity(
     val reblog: StatusEntity? = null,
     /** What the status quotes, in Mastodon's shape; absent on servers that don't send it. */
     val quote: QuoteEntity? = null,
+    /** The preview card of the link the status carries, or null. */
+    val card: CardEntity? = null,
     /** The Pleroma-dialect extension block; absent on Mastodon. */
     val pleroma: PleromaStatusEntity? = null,
 )

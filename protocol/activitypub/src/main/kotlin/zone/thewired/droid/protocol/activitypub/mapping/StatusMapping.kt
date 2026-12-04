@@ -62,6 +62,7 @@ private fun StatusEntity.toUnboostedPost(localHost: String): Post =
         reactions = pleroma?.emojiReactions.orEmpty().map { it.toReaction() },
         boost = null,
         quote = toQuote(localHost),
+        card = card?.toLinkCard(),
     )
 
 /**
