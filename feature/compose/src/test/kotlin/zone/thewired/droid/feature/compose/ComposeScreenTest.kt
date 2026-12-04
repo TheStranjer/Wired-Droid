@@ -77,6 +77,7 @@ class ComposeScreenTest {
             onClose = { closes++ },
             media = ComposeTestDoubles.mediaActions(),
             poll = ComposeTestDoubles.pollActions(),
+            reply = ComposeTestDoubles.replyActions(),
         )
 
     /** The state the screen shows; a test may replace it while the screen is up. */

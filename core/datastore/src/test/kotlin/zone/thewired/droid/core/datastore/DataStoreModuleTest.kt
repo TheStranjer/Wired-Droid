@@ -51,8 +51,8 @@ class DataStoreModuleTest {
     fun `provides a draft store that round-trips a draft`() =
         runTest {
             val context = ApplicationProvider.getApplicationContext<Context>()
-            val dataStore = DataStoreModule.draftPreferences(context)
-            val store = DataStoreModule.draftStore(dataStore)
+            val dataStore = DraftStoreModule.draftPreferences(context)
+            val store = DraftStoreModule.draftStore(dataStore)
             val draft =
                 StoredDraft(
                     context = "new",

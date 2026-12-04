@@ -91,6 +91,16 @@ internal object ComposeTestDoubles {
             onToggleMultiple = { calls += "multiple" },
         )
 
+    /** Reply recovery actions that write what was asked into [calls], one word each, such as `retry`. */
+    fun replyActions(calls: MutableList<String> = mutableListOf()): ReplyRecoveryActions =
+        ReplyRecoveryActions(
+            onRetry = { calls += "retry" },
+            onContinue = { calls += "continue" },
+            onKeepFollowersOnly = { calls += "keep" },
+            onMakePublic = { calls += "public" },
+            onDiscard = { calls += "discard" },
+        )
+
     /** What the server answers to an upload: a picture with the id [id]. */
     fun attachment(id: String): MediaAttachment =
         MediaAttachment(

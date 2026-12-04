@@ -25,9 +25,6 @@ internal object DataStoreModule {
     /** The name of the file, inside the app's DataStore directory, that holds the auto-scrobble settings. */
     private const val AUTO_SCROBBLE_FILE = "auto_scrobble"
 
-    /** The name of the file, inside the app's DataStore directory, that holds the drafts. */
-    private const val DRAFTS_FILE = "drafts"
-
     /** The DataStore file that holds the encrypted tokens. */
     @Provides
     @Singleton
@@ -66,21 +63,6 @@ internal object DataStoreModule {
     fun autoScrobbleRepository(
         @AutoScrobblePreferences dataStore: DataStore<Preferences>,
     ): AutoScrobbleRepository = DataStoreAutoScrobbleRepository(dataStore)
-
-    /** The DataStore file that holds the drafts. */
-    @Provides
-    @Singleton
-    @DraftPreferences
-    fun draftPreferences(
-        @ApplicationContext context: Context,
-    ): DataStore<Preferences> = PreferenceDataStoreFactory.create { context.preferencesDataStoreFile(DRAFTS_FILE) }
-
-    /** The store the composer keeps drafts in. */
-    @Provides
-    @Singleton
-    fun draftStore(
-        @DraftPreferences dataStore: DataStore<Preferences>,
-    ): DraftStore = DataStoreDraftStore(dataStore)
 
     /** The cipher backed by the Android Keystore. */
     @Provides

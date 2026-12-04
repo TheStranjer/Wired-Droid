@@ -44,7 +44,8 @@ private const val LOG_TAG = "ComposeViewModel"
  * `storageKey`, the id of the post to reply to and the id of the post to quote, each null when there is
  * none. Editing the media and the
  * poll is `ComposeViewModel.addMedia` and its siblings, in `ComposeMediaEditing.kt` and
- * `ComposePollEditing.kt`, which keeps this class small; files are read through [reader].
+ * `ComposePollEditing.kt`, which keeps this class small, as does `ComposeReplyRecovery.kt` for going on
+ * without a reply target; files are read through [reader].
  */
 @HiltViewModel(assistedFactory = ComposeViewModel.Factory::class)
 public class ComposeViewModel
@@ -71,7 +72,13 @@ public class ComposeViewModel
 
         /** The draft; it starts out loading the reply target and the quoted post when there are any. */
         internal val mutableState =
-            MutableStateFlow(ComposeUiState(isLoadingReply = replyToId != null, isLoadingQuote = quoteId != null))
+            MutableStateFlow(
+                ComposeUiState(
+                    isLoadingReply = replyToId != null,
+                    isReply = replyToId != null,
+                    isLoadingQuote = quoteId != null,
+                ),
+            )
 
         /** Where events wait until the screen collects them. */
         private val eventChannel = Channel<ComposeEvent>(Channel.BUFFERED)
@@ -150,6 +157,22 @@ public class ComposeViewModel
             }
         }
 
+        /** Loads the post being answered again, after it failed or when the reader asks from the dialog. */
+        public fun retryReply() {
+            val postId = replyToId ?: return
+            if (mutableState.value.isLoadingReply) return
+            debug("reply retry requested ($postId)")
+            mutableState.update { draft ->
+                draft.copy(
+                    isLoadingReply = true,
+                    replyFailure = null,
+                    isReplyUnchecked = false,
+                    isReplyVisibilityAsked = false,
+                )
+            }
+            viewModelScope.launch { loadReply(postId) }
+        }
+
         /** Applies the server's limits and loads the posts being answered and quoted, when there are any. */
         private suspend fun prepare() {
             val stored = accountLookup.await()
@@ -163,37 +186,29 @@ public class ComposeViewModel
                     )
                 }
             }
-            if (replyToId != null) {
-                loadReply(
-                    postId = replyToId,
-                    own = stored?.handle,
-                    isAddressedOutsideText = stored?.run { capabilities.has(Capability.ExplicitAddressing) } == true,
-                )
-            }
+            if (replyToId != null) loadReply(replyToId)
             if (quoteId != null) loadQuote(quoteId)
         }
 
         /**
-         * Loads the post [postId] and starts the draft as a reply to it, leaving [own] out of the mentions,
-         * which go outside the text when [isAddressedOutsideText].
+         * Loads the post [postId] and starts the draft as a reply to it, leaving the own account out of the
+         * mentions, which go outside the text where the server can address them there. A failure is kept in
+         * the state until the reader retries or continues.
          */
-        private suspend fun loadReply(
-            postId: String,
-            own: Handle?,
-            isAddressedOutsideText: Boolean,
-        ) {
+        private suspend fun loadReply(postId: String) {
+            val stored = accountLookup.await()
+            val isAddressedOutsideText = stored?.run { capabilities.has(Capability.ExplicitAddressing) } == true
             debug("reply target requested ($postId)")
             when (val outcome = fetchPost(postId)) {
                 is Outcome.Success -> {
                     debug("reply target arrived, addressed outside the text: $isAddressedOutsideText")
-                    mutableState.update { it.replyingTo(outcome.value, own, isAddressedOutsideText) }
+                    mutableState.update { it.replyingTo(outcome.value, stored?.handle, isAddressedOutsideText) }
                     prefillFields(mutableState.value)
                 }
 
                 is Outcome.Failure -> {
                     debug("reply target failed: ${outcome.error::class.simpleName.orEmpty()}")
-                    mutableState.update { it.copy(isLoadingReply = false) }
-                    queue(ComposeEvent.ShowError(outcome.error))
+                    mutableState.update { it.copy(isLoadingReply = false, replyFailure = outcome.error) }
                 }
             }
         }
@@ -223,19 +238,13 @@ public class ComposeViewModel
                 is Outcome.Failure -> outcome
             }
 
-        /** Writes the text and warning of [prefilled] into the fields that are still empty. */
-        private fun prefillFields(prefilled: ComposeUiState) {
-            if (textField.text.isEmpty()) textField.setTextAndPlaceCursorAtEnd(prefilled.text)
-            if (spoilerField.text.isEmpty()) spoilerField.setTextAndPlaceCursorAtEnd(prefilled.spoilerText)
-        }
-
         /** Publishes [draft]; without a session the account counts as signed out. */
         private suspend fun publish(draft: ComposeUiState): Outcome<Post> =
             sessionLookup.await()?.run { publishing.publish(draft.toPostDraft(replyToId)) }
                 ?: Outcome.Failure(SessionError.Unauthorized)
 
         /** Queues [event] for the screen. */
-        private fun queue(event: ComposeEvent) {
+        internal fun queue(event: ComposeEvent) {
             eventChannel.trySend(event)
         }
 
@@ -244,6 +253,12 @@ public class ComposeViewModel
             log.log(LogLevel.Debug, LOG_TAG, message)
         }
     }
+
+/** Writes the text and warning of [prefilled] into the fields that are still empty. */
+internal fun ComposeViewModel.prefillFields(prefilled: ComposeUiState) {
+    if (textField.text.isEmpty()) textField.setTextAndPlaceCursorAtEnd(prefilled.text)
+    if (spoilerField.text.isEmpty()) spoilerField.setTextAndPlaceCursorAtEnd(prefilled.spoilerText)
+}
 
 /** Drops [handle] from the reply's recipients, or adds it back. */
 public fun ComposeViewModel.toggleRecipient(handle: Handle) {

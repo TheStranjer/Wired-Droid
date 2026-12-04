@@ -16,4 +16,7 @@ public sealed interface ComposeEvent {
         /** Why it failed. */
         val error: SessionError,
     ) : ComposeEvent
+
+    /** The reader discarded the draft; the composer closes without sending. */
+    public data object Discarded : ComposeEvent
 }

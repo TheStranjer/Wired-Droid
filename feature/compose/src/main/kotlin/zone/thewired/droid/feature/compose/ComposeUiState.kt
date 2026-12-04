@@ -4,6 +4,7 @@ import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Visibility
 import zone.thewired.droid.core.protocol.ServerLimits
+import zone.thewired.droid.core.protocol.session.SessionError
 
 /** Everything the composer shows: the draft, who it replies to, the server's limits and whether it is being sent. */
 public data class ComposeUiState(
@@ -25,6 +26,14 @@ public data class ComposeUiState(
     val isSending: Boolean = false,
     /** Whether the post being replied to is still loading. */
     val isLoadingReply: Boolean = false,
+    /** Whether the draft answers a post, whether or not that post has loaded; a reply never reads "new post". */
+    val isReply: Boolean = false,
+    /** Why the post being answered could not be loaded, or null; while set, the reader must retry or continue. */
+    val replyFailure: SessionError? = null,
+    /** Whether the reply goes out without its target's visibility checked; a warning line says so. */
+    val isReplyUnchecked: Boolean = false,
+    /** Whether the dialog that asks who may see the unchecked reply is open. */
+    val isReplyVisibilityAsked: Boolean = false,
     /** The post being quoted, or null for a post that quotes none or while it loads. */
     val quoteOf: Post? = null,
     /** Whether the post being quoted is still loading. */
@@ -53,12 +62,14 @@ public val ComposeUiState.remaining: Int
 
 /**
  * Whether the post may be sent now: it has text (or media), fits the limit, is not already being sent,
- * the quoted post is known, every file is uploaded and every poll option has text.
+ * the post being answered and the quoted post are known, every file is uploaded and every poll option has text.
  */
 public fun ComposeUiState.canSend(): Boolean =
     hasContent() &&
         remaining >= 0 &&
         !isSending &&
+        !isLoadingReply &&
+        replyFailure == null &&
         !isLoadingQuote &&
         attachments.all { it.status is AttachmentStatus.Uploaded } &&
         poll?.isComplete() != false
