@@ -35,6 +35,7 @@ import zone.thewired.droid.protocol.activitypub.mapping.toAuthor
 import zone.thewired.droid.protocol.activitypub.mapping.toPost
 import zone.thewired.droid.protocol.activitypub.mapping.toProfile
 import zone.thewired.droid.protocol.activitypub.mapping.toRelationship
+import zone.thewired.droid.protocol.activitypub.mapping.toVisibility
 
 /** The start of every path that concerns one account. */
 private const val ACCOUNTS_PATH = "/api/v1/accounts"
@@ -180,6 +181,8 @@ private fun AccountEntity.toEditableProfile(): EditableProfile =
         displayName = displayName,
         note = source?.note.orEmpty(),
         fields = source?.fields.orEmpty().map { ProfileFieldEdit(name = it.name, value = it.value) },
+        defaultVisibility = source?.privacy?.takeIf { it.isNotBlank() }?.toVisibility(),
+        defaultLanguage = source?.language?.takeIf { it.isNotBlank() },
     )
 
 /** The multipart form that saves this edit; the field slots count up from 0 and the images are sent only when given. */

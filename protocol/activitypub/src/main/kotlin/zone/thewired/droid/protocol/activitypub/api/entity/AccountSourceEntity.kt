@@ -9,4 +9,8 @@ internal data class AccountSourceEntity(
     val note: String = "",
     /** The profile fields as the user typed them; their values are plain text. */
     val fields: List<FieldEntity> = emptyList(),
+    /** The visibility the user's posts default to: public, unlisted, private or direct. */
+    val privacy: String? = null,
+    /** The user's default post language, an ISO 639 code; may be empty. */
+    val language: String? = null,
 )
