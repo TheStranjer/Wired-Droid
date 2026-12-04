@@ -188,6 +188,15 @@ class EntriesTest {
     }
 
     @Test
+    fun `the thread's back button goes back to the timeline`() {
+        showEntry(Home("a"))
+        compose.onNodeWithText("Hello timeline", useUnmergedTree = true).performClick()
+        compose.onNodeWithContentDescription("back").performClick()
+        compose.onNodeWithText("> thread").assertDoesNotExist()
+        compose.onNodeWithText("Hello timeline").assertIsDisplayed()
+    }
+
+    @Test
     fun `notifications shows the account's notifications`() {
         showEntry(Notifications("a"))
         compose.onNodeWithText("Lain followed you").assertIsDisplayed()
@@ -400,6 +409,14 @@ class EntriesTest {
     fun `settings shows the settings screen`() {
         showEntry(Settings)
         compose.onNodeWithText("> theme").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the settings' back button goes back`() {
+        showEntry(Settings, root = Home("a"))
+        compose.onNodeWithContentDescription("back").performClick()
+        compose.onNodeWithText("> theme").assertDoesNotExist()
+        compose.onNodeWithText("Hello timeline").assertIsDisplayed()
     }
 
     @Test

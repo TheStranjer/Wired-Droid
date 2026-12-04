@@ -65,7 +65,9 @@ class SettingsRouteTest {
             val base = LocalContext.current
             val recording = remember { RecordingContext(base, started) }
             CompositionLocalProvider(LocalContext provides recording) {
-                WiredTheme { SettingsRoute(viewModel = viewModel, onOpenAutoScrobble = { autoScrobbleOpens++ }) }
+                WiredTheme {
+                    SettingsRoute(viewModel = viewModel, onOpenAutoScrobble = { autoScrobbleOpens++ }, onBack = {})
+                }
             }
         }
     }

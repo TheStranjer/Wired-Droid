@@ -29,6 +29,7 @@ internal fun EntryProviderScope<NavKey>.engagementEntry(
             postId = key.postId,
             kind = key.kind,
             onOpenProfile = { accountId -> navigator.open(Profile(account = key.account, accountId = accountId)) },
+            onBack = navigator::back,
             modifier = Modifier.semantics { paneTitle = title },
             viewModelFactory = factory,
         )

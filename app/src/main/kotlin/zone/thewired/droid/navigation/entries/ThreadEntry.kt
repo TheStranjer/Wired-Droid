@@ -27,6 +27,7 @@ internal fun EntryProviderScope<NavKey>.threadEntry(
             account = key.account,
             postId = key.postId,
             navigation = postNavigation(navigator, key.account),
+            onBack = navigator::back,
             modifier = Modifier.semantics { paneTitle = title },
             viewModelFactory = factory,
         )

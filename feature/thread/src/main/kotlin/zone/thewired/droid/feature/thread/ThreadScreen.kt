@@ -24,7 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.ErrorBanner
-import zone.thewired.droid.core.designsystem.component.PromptHeader
+import zone.thewired.droid.core.designsystem.component.ScreenHeader
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.PostThread
@@ -35,7 +35,7 @@ import zone.thewired.droid.core.ui.post.label
 import kotlin.time.Instant
 import zone.thewired.droid.core.ui.R as UiR
 
-/** The space beside the header, below the focus details, and around the failure message. */
+/** The space below the focus details, and around the progress bar and the failure message. */
 private val SCREEN_PADDING = 12.dp
 
 /** How far a reply to another reply is pushed in. */
@@ -48,45 +48,45 @@ private val FOCUS_BORDER = 2.dp
 private val FAILURE_GAP = 8.dp
 
 /**
- * A thread: a heading, then the posts the focus answers, the focus itself marked with a line along
- * its left edge and followed by its details, and the replies. While [state] is loading it shows a
- * progress bar, and when it failed the reason with a retry button. [now] is a parameter so the caller
- * decides when ages tick; a post's reply action reaches the caller through [onAction].
- * Pulled down, it fetches the thread again through [onRefresh]; a failed refresh shows a banner above the posts.
+ * A thread: a heading with a back button, then the posts the focus answers, the focus itself marked
+ * with a line along its left edge and followed by its details, and the replies. While [state] is
+ * loading it shows a progress bar, and when it failed the reason with a retry button. [now] is a
+ * parameter so the caller decides when ages tick. What the reader asks for goes through [actions].
+ * Pulled down, it fetches the thread again; a failed refresh shows a banner above the posts.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ThreadScreen(
     state: ThreadUiState,
     now: Instant,
-    onAction: (Post, PostAction) -> Unit,
-    onRetry: () -> Unit,
-    onRefresh: () -> Unit,
+    actions: ThreadActions,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background)) {
-        PromptHeader(
-            title = stringResource(R.string.thread_header),
-            modifier = Modifier.padding(horizontal = SCREEN_PADDING),
-        )
+        ScreenHeader(title = stringResource(R.string.thread_header), onBack = actions.onBack)
         if (state is ThreadUiState.Loaded) {
             PullToRefreshBox(
                 isRefreshing = state.isRefreshing,
-                onRefresh = onRefresh,
+                onRefresh = actions.onRefresh,
                 modifier = Modifier.weight(1f),
             ) {
                 Column {
                     state.refreshError?.let { error ->
                         ErrorBanner(
                             message = stringResource(UiR.string.list_refresh_failed, error.label()),
-                            onRetry = onRefresh,
+                            onRetry = actions.onRefresh,
                         )
                     }
-                    ThreadPosts(thread = state.thread, now = now, onAction = onAction, modifier = Modifier.weight(1f))
+                    ThreadPosts(
+                        thread = state.thread,
+                        now = now,
+                        onAction = actions.onAction,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         } else if (state is ThreadUiState.Failed) {
-            FailedThread(error = state.error, onRetry = onRetry)
+            FailedThread(error = state.error, onRetry = actions.onRetry)
         } else {
             LinearProgressIndicator(
                 modifier = Modifier.fillMaxWidth().padding(SCREEN_PADDING),

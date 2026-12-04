@@ -22,6 +22,10 @@ internal fun EntryProviderScope<NavKey>.settingsEntry(
 ) {
     entry<Settings> {
         val model = factory?.let { given -> viewModel<SettingsViewModel>(factory = given) } ?: hiltViewModel()
-        SettingsRoute(viewModel = model, onOpenAutoScrobble = { navigator.open(AutoScrobbleSettings) })
+        SettingsRoute(
+            viewModel = model,
+            onOpenAutoScrobble = { navigator.open(AutoScrobbleSettings) },
+            onBack = navigator::back,
+        )
     }
 }

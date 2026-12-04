@@ -19,14 +19,16 @@ import zone.thewired.droid.core.ui.time.rememberNow
 /**
  * The thread around the post [postId] of the account whose `storageKey` is [account], wired to its
  * view model: it shows the posts, retries a failed load, refreshes on a pull, sends the reader where
- * [navigation] says and names what went wrong. The view model comes from Hilt, with [account] and
- * [postId] as its arguments, unless [viewModelFactory] is given; tests pass a factory of fakes.
+ * [navigation] says and names what went wrong. [onBack] leaves the thread. The view model comes from
+ * Hilt, with [account] and [postId] as its arguments, unless [viewModelFactory] is given; tests pass
+ * a factory of fakes.
  */
 @Composable
 public fun ThreadRoute(
     account: String,
     postId: String,
     navigation: PostNavigation,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModelFactory: ViewModelProvider.Factory? = null,
 ) {
@@ -40,9 +42,13 @@ public fun ThreadRoute(
         ThreadScreen(
             state = state,
             now = rememberNow(),
-            onAction = viewModel::onPostAction,
-            onRetry = viewModel::retry,
-            onRefresh = viewModel::refresh,
+            actions =
+                ThreadActions(
+                    onAction = viewModel::onPostAction,
+                    onRetry = viewModel::retry,
+                    onRefresh = viewModel::refresh,
+                    onBack = onBack,
+                ),
         )
         SnackbarHost(hostState = snackbar, modifier = Modifier.align(Alignment.BottomStart))
     }

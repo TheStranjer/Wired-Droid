@@ -40,6 +40,7 @@ class ThreadScreenTest {
     private val performed = mutableListOf<Pair<String, PostAction>>()
     private var retries = 0
     private var refreshes = 0
+    private var backs = 0
 
     private fun show(state: ThreadUiState) {
         compose.setContent {
@@ -47,12 +48,23 @@ class ThreadScreenTest {
                 ThreadScreen(
                     state = state,
                     now = ThreadFixtures.now,
-                    onAction = { post, action -> performed += post.id to action },
-                    onRetry = { retries++ },
-                    onRefresh = { refreshes++ },
+                    actions =
+                        ThreadActions(
+                            onAction = { post, action -> performed += post.id to action },
+                            onRetry = { retries++ },
+                            onRefresh = { refreshes++ },
+                            onBack = { backs++ },
+                        ),
                 )
             }
         }
+    }
+
+    @Test
+    fun `the back button leaves the thread`() {
+        show(ThreadUiState.Loading)
+        compose.onNodeWithContentDescription("back").performClick()
+        assertEquals(1, backs)
     }
 
     @Test

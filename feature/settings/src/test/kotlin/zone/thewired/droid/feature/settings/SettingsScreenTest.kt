@@ -47,6 +47,7 @@ class SettingsScreenTest {
     private val listenAges = mutableListOf<Pair<Int, ListenAgeUnit>>()
     private var shareCount = 0
     private var autoScrobbleOpens = 0
+    private var backs = 0
 
     private fun show(
         settings: AppSettings = AppSettings(),
@@ -70,7 +71,15 @@ class SettingsScreenTest {
             onSetListenMaxAge = { amount, unit -> listenAges += amount to unit },
             onShareLogs = { shareCount++ },
             onOpenAutoScrobble = { autoScrobbleOpens++ },
+            onBack = { backs++ },
         )
+
+    @Test
+    fun `the back button leaves the settings`() {
+        show()
+        compose.onNodeWithContentDescription("back").performClick()
+        assertEquals(1, backs)
+    }
 
     private fun capture(theme: ThemeName) {
         show(settings = AppSettings(themeId = theme.name.lowercase()), theme = theme)

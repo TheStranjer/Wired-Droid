@@ -10,4 +10,6 @@ public data class EngagementActions(
     val onLoadMore: () -> Unit,
     /** Fetches the list again while the shown accounts stay. */
     val onRefresh: () -> Unit,
+    /** Leaves the list. */
+    val onBack: () -> Unit,
 )
