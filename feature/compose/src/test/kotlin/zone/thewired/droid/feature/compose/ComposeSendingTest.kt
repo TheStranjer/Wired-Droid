@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.compose
 
+import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -66,10 +67,13 @@ class ComposeSendingTest {
                 account = key.storageKey,
                 replyToId = null,
                 quoteId = null,
-                sessions = SessionProvider { session },
-                accounts = ComposeTestDoubles.FakeAccountRepository(listOf(account())),
-                reader = ComposeTestDoubles.FakeMediaReader(),
-                log = diagnostics.log,
+                dependencies =
+                    ComposeTestDoubles.dependencies(
+                        sessions = SessionProvider { session },
+                        accounts = ComposeTestDoubles.FakeAccountRepository(listOf(account())),
+                        log = diagnostics.log,
+                    ),
+                savedState = SavedStateHandle(),
             )
         advanceUntilIdle()
         typeInto(viewModel.textField, "hello")

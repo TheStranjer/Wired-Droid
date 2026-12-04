@@ -1,6 +1,8 @@
 package zone.thewired.droid.feature.compose
 
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import zone.thewired.droid.core.model.Visibility
 
 /** Goes on without the post being answered: still a reply, followers only, and the dialog asks who may see it. */
@@ -21,10 +23,13 @@ public fun ComposeViewModel.makeReplyPublic() {
     debug("reply visibility made public")
 }
 
-/** Throws the draft away; the screen closes without sending. */
+/** Throws the draft away, the kept one too; the screen closes without sending. */
 public fun ComposeViewModel.discardDraft() {
     debug("draft discarded")
-    queue(ComposeEvent.Discarded)
+    viewModelScope.launch {
+        finishDraft()
+        queue(ComposeEvent.Discarded)
+    }
 }
 
 /** This state going on unchecked after a failed reply target; without a failure it stays as it is. */

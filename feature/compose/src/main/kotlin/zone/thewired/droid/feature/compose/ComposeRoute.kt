@@ -1,10 +1,12 @@
 package zone.thewired.droid.feature.compose
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -21,7 +23,8 @@ import zone.thewired.droid.core.ui.time.rememberNow
  * of the post [quoteId], each null when there is none, wired to its view model. [onFinish] runs once the post
  * is published and [onClose] when the reader leaves without sending. The view model comes from Hilt, with
  * [account], [replyToId] and [quoteId] as its arguments, unless [viewModelFactory] is given; tests pass a
- * factory of fakes.
+ * factory of fakes. Leaving with back or X keeps the draft; opening the composer again for the same post or a
+ * new post restores it.
  */
 @Composable
 public fun ComposeRoute(
@@ -40,10 +43,18 @@ public fun ComposeRoute(
     val snackbar = remember { SnackbarHostState() }
     ComposeEventEffect(events = viewModel.events, onFinish = onFinish, onClose = onClose, snackbar = snackbar)
     val pickMedia = rememberMediaPicker(slots = state.mediaSlots, onPick = viewModel::addMedia)
+    val scope = rememberCoroutineScope()
+    val close: () -> Unit = {
+        scope.launch {
+            viewModel.saveDraft()
+            onClose()
+        }
+    }
+    BackHandler(onBack = close)
     ComposeScreen(
         state = state,
         now = rememberNow(),
-        actions = viewModel.toActions(onClose = onClose, onAddMedia = pickMedia),
+        actions = viewModel.toActions(onClose = close, onAddMedia = pickMedia),
         snackbar = snackbar,
         modifier = modifier,
     )

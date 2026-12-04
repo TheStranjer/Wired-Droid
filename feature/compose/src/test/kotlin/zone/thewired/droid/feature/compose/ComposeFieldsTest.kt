@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.compose
 
+import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -53,10 +54,13 @@ class ComposeFieldsTest {
             account = key.storageKey,
             replyToId = replyToId,
             quoteId = null,
-            sessions = SessionProvider { session },
-            accounts = ComposeTestDoubles.FakeAccountRepository(listOf(account())),
-            reader = ComposeTestDoubles.FakeMediaReader(),
-            log = diagnostics.log,
+            dependencies =
+                ComposeTestDoubles.dependencies(
+                    sessions = SessionProvider { session },
+                    accounts = ComposeTestDoubles.FakeAccountRepository(listOf(account())),
+                    log = diagnostics.log,
+                ),
+            savedState = SavedStateHandle(),
         )
 
     /** Lets the thread of the post `7` answer with [focus]. */

@@ -1,9 +1,16 @@
 package zone.thewired.droid.feature.compose
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import zone.thewired.droid.core.data.AccountRepository
+import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.StoredAccount
+import zone.thewired.droid.core.datastore.DraftStore
+import zone.thewired.droid.core.datastore.StoredDraft
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.MediaAttachment
@@ -15,6 +22,7 @@ import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.ServerLimits
 import zone.thewired.droid.core.protocol.session.MediaUpload
 import zone.thewired.droid.core.testing.SampleData
+import kotlin.time.Clock
 import kotlin.time.Instant
 
 /** Shared fakes and sample values of this module's tests. */
@@ -143,6 +151,68 @@ internal object ComposeTestDoubles {
             }
         }
     }
+
+    /** A draft store that keeps drafts in memory, newest first, and records each call in [calls]. */
+    class FakeDraftStore : DraftStore {
+        /** The drafts of each account. */
+        val kept = MutableStateFlow<Map<String, List<StoredDraft>>>(emptyMap())
+
+        /** Every save and delete so far, in order, such as `save new`. */
+        val calls = mutableListOf<String>()
+
+        /** When set, every lookup waits until it completes. */
+        var gate: CompletableDeferred<Unit>? = null
+
+        override fun drafts(account: String): Flow<List<StoredDraft>> = kept.map { it[account].orEmpty() }
+
+        override suspend fun draft(
+            account: String,
+            context: String,
+        ): StoredDraft? {
+            gate?.await()
+            return kept.value[account].orEmpty().firstOrNull { it.context == context }
+        }
+
+        override suspend fun save(
+            account: String,
+            draft: StoredDraft,
+        ) {
+            calls += "save ${draft.context}"
+            kept.update { all ->
+                val others = all[account].orEmpty().filterNot { it.context == draft.context }
+                all + (account to listOf(draft) + others)
+            }
+        }
+
+        override suspend fun delete(
+            account: String,
+            context: String,
+        ) {
+            calls += "delete $context"
+            kept.update { all -> all + (account to all[account].orEmpty().filterNot { it.context == context }) }
+        }
+    }
+
+    /** The view model's dependencies, with in-memory drafts and a clock fixed at [now]. */
+    fun dependencies(
+        sessions: SessionProvider,
+        accounts: AccountRepository,
+        log: LogSink,
+        reader: MediaReader = FakeMediaReader(),
+        drafts: DraftStore = FakeDraftStore(),
+        now: Instant = Instant.fromEpochMilliseconds(1_000),
+    ): ComposeDependencies =
+        ComposeDependencies(
+            sessions = sessions,
+            accounts = accounts,
+            reader = reader,
+            drafts = drafts,
+            clock =
+                object : Clock {
+                    override fun now(): Instant = now
+                },
+            log = log,
+        )
 
     /** An account repository held in memory. */
     class FakeAccountRepository(
