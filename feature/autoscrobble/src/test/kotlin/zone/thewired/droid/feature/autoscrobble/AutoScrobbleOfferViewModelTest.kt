@@ -179,4 +179,33 @@ class AutoScrobbleOfferViewModelTest {
             assertTrue(opened.isEmpty())
             assertTrue(isLogged("declined"))
         }
+
+    @Test
+    fun `back on the question puts the offer off`() =
+        runTest(dispatcher) {
+            val viewModel = subscribed()
+
+            viewModel.dismiss()
+            runCurrent()
+
+            assertFalse(viewModel.state.value.isShown)
+            assertEquals(AutoScrobbleOptIn.Undecided, repository.settings.value.optIn)
+            assertTrue(isLogged("put off"))
+        }
+
+    @Test
+    fun `back on the account choice goes back to the question`() =
+        runTest(dispatcher) {
+            accounts.accounts.value = listOf(first, second)
+            val viewModel = subscribed()
+            viewModel.accept()
+            runCurrent()
+            assertTrue(viewModel.state.value.isChoosingAccounts)
+
+            viewModel.dismiss()
+            runCurrent()
+
+            assertFalse(viewModel.state.value.isChoosingAccounts)
+            assertTrue(viewModel.state.value.isShown)
+        }
 }

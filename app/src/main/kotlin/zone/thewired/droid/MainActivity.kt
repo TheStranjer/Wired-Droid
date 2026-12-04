@@ -8,6 +8,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,6 +49,7 @@ class MainActivity : ComponentActivity() {
             val state by viewModel.state.collectAsStateWithLifecycle()
             val link by sharedLink.collectAsStateWithLifecycle()
             val target by pushTarget.current.collectAsStateWithLifecycle()
+            var isWriting by rememberSaveable { mutableStateOf(false) }
             WiredTheme(state.themeName) {
                 WiredDroidApp(
                     state = state,
@@ -57,8 +61,9 @@ class MainActivity : ComponentActivity() {
                     onPostPublish = viewModel::onPostPublished,
                     pushTarget = target,
                     onPushTargetOpen = pushTarget::opened,
+                    onWritingChange = { isWriting = it },
                 )
-                ListenPromptHost()
+                ListenPromptHost(isPaused = isWriting)
             }
         }
     }

@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.autoscrobble
 
+import androidx.activity.ComponentDialog
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -14,11 +15,13 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 private const val SPOTIFY = "com.spotify.music"
@@ -38,6 +41,7 @@ class ListenPromptHostTest {
     private val queue = AutoScrobbleTestDoubles.RecordingListenQueue()
     private val visibility = AppVisibility()
     private var isHosted by mutableStateOf(true)
+    private var isPaused by mutableStateOf(false)
     private val names = mapOf(SPOTIFY to "Spotify", YOUTUBE to "YouTube")
 
     private fun show(contest: PlayerContest = AutoScrobbleTestDoubles.FakePlayerContest()) {
@@ -55,9 +59,41 @@ class ListenPromptHostTest {
             )
         compose.setContent {
             WiredTheme {
-                if (isHosted) ListenPromptHost(viewModel = viewModel, choiceViewModel = choiceViewModel)
+                if (isHosted) {
+                    ListenPromptHost(isPaused = isPaused, viewModel = viewModel, choiceViewModel = choiceViewModel)
+                }
             }
         }
+    }
+
+    @Test
+    fun `shows nothing while paused`() {
+        queue.listens.value = listOf(AutoScrobbleTestDoubles.listen("1"))
+        isPaused = true
+        show(AutoScrobbleTestDoubles.FakePlayerContest(listOf(SPOTIFY, YOUTUBE)))
+        compose.onNodeWithText("> check this listen").assertDoesNotExist()
+        compose.onNodeWithText("> which one counts?").assertDoesNotExist()
+
+        isPaused = false
+
+        compose.onNodeWithText("> check this listen").assertIsDisplayed()
+    }
+
+    @Test
+    fun `back puts the shown listen off`() {
+        queue.listens.value = listOf(AutoScrobbleTestDoubles.listen("1"))
+        show()
+        compose.onNodeWithText("> check this listen").assertIsDisplayed()
+
+        compose.runOnUiThread {
+            assertIs<ComponentDialog>(ShadowDialog.getLatestDialog()).onBackPressedDispatcher.onBackPressed()
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("> check this listen").assertDoesNotExist()
+        assertTrue(queue.confirmed.isEmpty())
+        assertTrue(queue.discarded.isEmpty())
+        assertTrue(queue.done.isEmpty())
     }
 
     @Test

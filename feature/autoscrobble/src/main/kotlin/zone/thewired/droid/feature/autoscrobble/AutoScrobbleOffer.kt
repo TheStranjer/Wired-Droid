@@ -32,6 +32,7 @@ public fun AutoScrobbleOffer(
                 onToggle = viewModel::toggle,
                 onConfirmAccounts = viewModel::confirmAccounts,
                 onBack = viewModel::back,
+                onDismiss = viewModel::dismiss,
             )
         }
     if (state.isShown) {

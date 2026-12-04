@@ -178,4 +178,50 @@ class ListenPromptViewModelTest {
             viewModel.setVisible(isVisible = false)
             assertFalse(visibility.visible.value)
         }
+
+    @Test
+    fun `back puts the listen off until the app comes to the front`() =
+        runTest(dispatcher) {
+            queue.add(waiting)
+            val viewModel = subscribed()
+
+            viewModel.later()
+            runCurrent()
+            assertNull(viewModel.prompt.value)
+
+            viewModel.setVisible(isVisible = false)
+            viewModel.setVisible(isVisible = true)
+            runCurrent()
+
+            assertEquals(waiting.id, viewModel.prompt.value?.id)
+            assertTrue(queue.confirmed.isEmpty())
+            assertTrue(queue.discarded.isEmpty())
+            assertTrue(diagnostics.log.entries.any { it.message == "listen put off" })
+            assertTrue(diagnostics.log.entries.any { it.message == "put-off listens asked again" })
+        }
+
+    @Test
+    fun `a put-off listen lets the next one through`() =
+        runTest(dispatcher) {
+            queue.add(waiting)
+            queue.add(AutoScrobbleTestDoubles.listen("2"))
+            val viewModel = subscribed()
+
+            viewModel.later()
+            runCurrent()
+
+            assertEquals("2", viewModel.prompt.value?.id)
+        }
+
+    @Test
+    fun `later does nothing without a listen`() =
+        runTest(dispatcher) {
+            val viewModel = subscribed()
+
+            viewModel.later()
+            runCurrent()
+
+            assertNull(viewModel.prompt.value)
+            assertFalse(diagnostics.log.entries.any { it.message == "listen put off" })
+        }
 }

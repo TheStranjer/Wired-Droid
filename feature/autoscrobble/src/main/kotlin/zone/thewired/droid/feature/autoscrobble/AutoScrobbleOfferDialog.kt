@@ -21,8 +21,7 @@ internal fun AutoScrobbleOfferDialog(
     modifier: Modifier = Modifier,
 ) {
     AlertDialog(
-        // The question waits for an answer; backing out of the screen under it removes it.
-        onDismissRequest = {},
+        onDismissRequest = actions.onDismiss,
         confirmButton = {
             if (state.isChoosingAccounts) {
                 BracketButton(
