@@ -20,6 +20,11 @@ public fun ComposeViewModel.removeMedia(localId: String) {
     mutableState.update { it.withoutAttachment(localId) }
 }
 
+/** Hides the note about files of a restored draft that expired. */
+public fun ComposeViewModel.dismissExpiredMedia() {
+    mutableState.update { it.copy(expiredMediaCount = 0) }
+}
+
 /** Uploads the failed attachment [localId] again. */
 public fun ComposeViewModel.retryUpload(localId: String) {
     uploads.retry(localId)

@@ -156,6 +156,21 @@ class ComposeEditorsScreenTest {
     }
 
     @Test
+    fun `says how many files of the draft expired`() {
+        show(ComposeUiState(expiredMediaCount = 2))
+        compose.onNodeWithText("2 files of this draft expired on the server and were removed").assertIsDisplayed()
+        compose.onRoot().captureRoboImage()
+        compose.onNodeWithContentDescription("dismiss").performClick()
+        assertEquals(listOf("dismiss expired"), calls)
+    }
+
+    @Test
+    fun `says that one file of the draft expired`() {
+        show(ComposeUiState(expiredMediaCount = 1))
+        compose.onNodeWithText("1 file of this draft expired on the server and was removed").assertIsDisplayed()
+    }
+
+    @Test
     fun `offers the media button until the limit and not beside a poll`() {
         show(ComposeUiState(limits = ServerLimits.DEFAULT.copy(maxMediaAttachments = 1)))
         compose.onNodeWithContentDescription("media").assertIsEnabled()

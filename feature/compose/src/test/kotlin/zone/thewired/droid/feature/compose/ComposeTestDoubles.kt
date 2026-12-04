@@ -85,6 +85,7 @@ internal object ComposeTestDoubles {
             onRemove = { calls += "remove $it" },
             onRetry = { calls += "retry $it" },
             onToggleSensitive = { calls += "sensitive" },
+            onDismissExpired = { calls += "dismiss expired" },
         )
 
     /** Poll actions that write what was asked into [calls], one line each, such as `option 0 yes`. */

@@ -140,6 +140,7 @@ private fun ComposeBody(
             lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = MIN_LINES),
         )
         state.quoteOf?.let { quoted -> QuotedPostPreview(post = quoted, now = now) }
+        ExpiredMediaNote(count = state.expiredMediaCount, onDismiss = actions.media.onDismissExpired)
         AttachmentList(state = state, actions = actions.media)
         state.poll?.let { poll -> PollEditor(poll = poll, limits = state.limits, actions = actions.poll) }
     }

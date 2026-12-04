@@ -35,6 +35,10 @@
     <string name="compose_description_hint">describe it for people who can’t see it</string>
     <string name="compose_description_sent">description sent</string>
     <string name="compose_description_pending">description changes when you send</string>
+    <plurals name="compose_media_expired">
+        <item quantity="one">%1$d file of this draft expired on the server and was removed</item>
+        <item quantity="other">%1$d files of this draft expired on the server and were removed</item>
+    </plurals>
     <string name="compose_remove">remove</string>
     <string name="compose_retry">retry</string>
     <string name="compose_upload_failed">upload failed</string>
