@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
+import androidx.paging.filter
 import androidx.paging.map
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -123,12 +124,13 @@ public class ProfileViewModel
         /** What the screen should do once, such as opening a thread; each event arrives once. */
         public val events: Flow<PostNavigationEvent> = eventChannel.receiveAsFlow()
 
-        /** The posts of the account, with the local changes applied. */
+        /** The posts of the account, with the local changes applied and the deleted ones left out. */
         public val posts: Flow<PagingData<Post>> =
             combine(
-                sessionPager { cursor -> loadPosts(cursor) }.flow.cachedIn(viewModelScope),
-                feed.overrides,
-            ) { data, _ -> data.map(feed::overlay) }
+                flow = sessionPager { cursor -> loadPosts(cursor) }.flow.cachedIn(viewModelScope),
+                flow2 = feed.overrides,
+                flow3 = feed.deleted,
+            ) { data, _, deleted -> data.filter { it.id !in deleted }.map(feed::overlay) }
 
         init {
             reload()
