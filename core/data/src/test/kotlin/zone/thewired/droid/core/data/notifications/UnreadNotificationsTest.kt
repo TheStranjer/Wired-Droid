@@ -31,6 +31,8 @@ class UnreadNotificationsTest {
     private val key = SampleData.accountKey()
     private val stream = MutableSharedFlow<StreamEvent>()
     private val session = session(key, unread = 3)
+    private val evicted = mutableListOf<Triple<AccountKey, List<String>, String?>>()
+    private val lines = mutableListOf<String>()
 
     private fun session(
         account: AccountKey,
@@ -45,7 +47,13 @@ class UnreadNotificationsTest {
         UnreadNotifications(
             sessions = sessions,
             hub = StreamHub(sessions = sessions, scope = backgroundScope),
-            log = diagnostics.log,
+            log = { level, tag, message ->
+                lines += message
+                diagnostics.log.log(level, tag, message)
+            },
+            eviction = { account, items, lastReadId ->
+                evicted += Triple(account, items.map { it.id }, lastReadId)
+            },
         )
 
     private fun TestScope.watch(
@@ -58,24 +66,29 @@ class UnreadNotificationsTest {
         return seen
     }
 
-    private fun newNotification(id: String = "42"): StreamEvent =
-        StreamEvent.NewNotification(
-            Notification(
-                id = id,
-                type = NotificationType.Mention,
-                createdAt = Instant.fromEpochSeconds(1_700_000_000),
-                account = SampleData.author(),
-                post = SampleData.post(),
-                reaction = null,
-            ),
+    private fun notification(id: String): Notification =
+        Notification(
+            id = id,
+            type = NotificationType.Mention,
+            createdAt = Instant.fromEpochSeconds(1_700_000_000),
+            account = SampleData.author(),
+            post = SampleData.post(),
+            reaction = null,
         )
+
+    private fun newNotification(id: String = "42"): StreamEvent = StreamEvent.NewNotification(notification(id))
+
+    // Typed here: a literal Triple with a non-null or null marker does not share the type of the recorded list.
+    private fun assertEvicted(vararg expected: Triple<AccountKey, List<String>, String?>) {
+        assertEquals(expected.toList(), evicted.toList())
+    }
 
     @Test
     fun `reports the count of the server`() =
         runTest {
             val seen = watch(unreadNotifications())
             assertEquals(3, seen.last())
-            assertEquals(listOf("unreadCount"), session.notifications.calls)
+            assertEquals(listOf("unreadCount", "readMarker"), session.notifications.calls)
         }
 
     @Test
@@ -114,7 +127,7 @@ class UnreadNotificationsTest {
             unread.markRead(key, "42")
             runCurrent()
             assertEquals(0, seen.last())
-            assertEquals(listOf("unreadCount", "markRead 42"), session.notifications.calls)
+            assertEquals(listOf("unreadCount", "readMarker", "markRead 42"), session.notifications.calls)
         }
 
     @Test
@@ -143,7 +156,7 @@ class UnreadNotificationsTest {
             unread.markRead(key, "42")
             runCurrent()
             assertEquals(0, seen.last())
-            assertEquals(listOf("unreadCount", "markRead 42"), session.notifications.calls)
+            assertEquals(listOf("unreadCount", "readMarker", "markRead 42"), session.notifications.calls)
             assertTrue(diagnostics.log.entries.any { it.message == "already marked read up to 42" })
         }
 
@@ -226,6 +239,80 @@ class UnreadNotificationsTest {
             val second = watch(unread)
             assertEquals(3, first.last())
             assertEquals(3, second.last())
-            assertEquals(listOf("unreadCount", "unreadCount"), session.notifications.calls)
+            assertEquals(
+                listOf("unreadCount", "readMarker", "unreadCount", "readMarker"),
+                session.notifications.calls,
+            )
+        }
+
+    @Test
+    fun `marking read evicts up to the marked notification`() =
+        runTest {
+            session.notifications.markRead = { Outcome.Success(Unit) }
+            unreadNotifications().markRead(key, "42", loaded = listOf(notification("42")))
+            assertEvicted(Triple(key, listOf("42"), "42"))
+        }
+
+    @Test
+    fun `an already marked id is not sent again but still evicts`() =
+        runTest {
+            session.notifications.markRead = { Outcome.Success(Unit) }
+            val unread = unreadNotifications()
+            unread.markRead(key, "42")
+            unread.markRead(key, "42", loaded = listOf(notification("42")))
+            assertEquals(listOf("markRead 42"), session.notifications.calls)
+            assertEvicted(Triple(key, emptyList(), "42"), Triple(key, listOf("42"), "42"))
+        }
+
+    @Test
+    fun `a failed mark still evicts what the page shows as seen`() =
+        runTest {
+            session.notifications.markRead = { Outcome.Failure(SessionError.NotFound) }
+            unreadNotifications().markRead(key, "42", loaded = listOf(notification("42"), notification("41")))
+            assertEvicted(Triple(key, listOf("42", "41"), null))
+        }
+
+    @Test
+    fun `marking read without a session evicts nothing`() =
+        runTest {
+            unreadNotifications(sessions = { null }).markRead(key, "42", loaded = listOf(notification("42")))
+            assertEquals(emptyList(), evicted)
+            assertEquals(1, lines.count { it == "mark read failed: no session" })
+        }
+
+    @Test
+    fun `a refresh evicts up to the read marker`() =
+        runTest {
+            session.notifications.readMarker = { Outcome.Success("40") }
+            val seen = watch(unreadNotifications())
+            assertEquals(3, seen.last())
+            assertEvicted(Triple(key, emptyList(), "40"))
+            assertEquals(1, lines.count { it == "read marker: 40" })
+        }
+
+    @Test
+    fun `a refresh without a marker evicts only by age`() =
+        runTest {
+            session.notifications.readMarker = { Outcome.Success(null) }
+            unreadNotifications().refresh(key)
+            assertEvicted(Triple(key, emptyList(), null))
+            assertEquals(1, lines.count { it == "read marker: none" })
+        }
+
+    @Test
+    fun `a refresh with a failing marker evicts only by age`() =
+        runTest {
+            session.notifications.readMarker = { Outcome.Failure(SessionError.NotFound) }
+            unreadNotifications().refresh(key)
+            assertEvicted(Triple(key, emptyList(), null))
+            assertEquals(1, lines.count { it.startsWith("read marker failed: ") })
+        }
+
+    @Test
+    fun `a refresh without a session evicts nothing`() =
+        runTest {
+            unreadNotifications(sessions = { null }).refresh(key)
+            assertEquals(emptyList(), evicted)
+            assertEquals(1, lines.count { it == "refresh failed: no session" })
         }
 }
