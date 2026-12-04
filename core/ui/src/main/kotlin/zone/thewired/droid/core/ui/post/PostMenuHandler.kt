@@ -7,8 +7,10 @@ import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.model.Relationship
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.ProfileApi
 import zone.thewired.droid.core.protocol.session.PublishingApi
 import zone.thewired.droid.core.protocol.session.SessionError
 
@@ -17,7 +19,8 @@ private const val LOG_TAG = "PostMenu"
 
 /**
  * Carries out what a post's overflow menu asks, for [account] through its [session]: deleting goes to the
- * server and then to [store], so every list drops the post; the outcome goes to [send] as a notice or an error.
+ * server and then to [store], so every list drops the post; muting and blocking its author go to the server
+ * only, which leaves their posts out from the next load. The outcome goes to [send] as a notice or an error.
  */
 internal class PostMenuHandler(
     /** The account the posts are read as, or null when its key did not parse. */
@@ -39,7 +42,44 @@ internal class PostMenuHandler(
         action: PostMenuAction,
     ) {
         when (action) {
-            PostMenuAction.Delete -> delete(post)
+            PostMenuAction.Delete -> {
+                delete(post)
+            }
+
+            PostMenuAction.MuteAuthor -> {
+                relate(notice = PostNotice.AuthorMuted) { it.setMuting(accountId = post.author.id, mute = true) }
+            }
+
+            PostMenuAction.BlockAuthor -> {
+                relate(notice = PostNotice.AuthorBlocked) { it.setBlocking(accountId = post.author.id, block = true) }
+            }
+        }
+    }
+
+    /** Asks the account's profiles to [change] how it relates to an author, then sends [notice] or the error. */
+    private fun relate(
+        notice: PostNotice,
+        change: suspend (ProfileApi) -> Outcome<Relationship>,
+    ) {
+        scope.launch {
+            debug("${notice.name} requested")
+            val profiles = session()?.profiles
+            if (profiles == null) {
+                debug("${notice.name} skipped: no session")
+                send(PostNavigationEvent.ShowError(SessionError.Unauthorized))
+            } else {
+                when (val outcome = change(profiles)) {
+                    is Outcome.Success -> {
+                        send(PostNavigationEvent.Notice(notice))
+                        debug("${notice.name} done")
+                    }
+
+                    is Outcome.Failure -> {
+                        send(PostNavigationEvent.ShowError(outcome.error))
+                        debug("${notice.name} failed: ${outcome.error}")
+                    }
+                }
+            }
         }
     }
 

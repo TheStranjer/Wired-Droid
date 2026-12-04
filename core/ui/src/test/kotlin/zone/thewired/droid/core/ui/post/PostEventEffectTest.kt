@@ -101,6 +101,13 @@ class PostEventEffectTest {
     }
 
     @Test
+    fun `author muted`() {
+        show()
+        send(PostNavigationEvent.Notice(PostNotice.AuthorMuted))
+        awaitText("author muted")
+    }
+
+    @Test
     fun `names the error that stopped an action`() {
         show()
         send(PostNavigationEvent.ShowError(SessionError.NotFound))

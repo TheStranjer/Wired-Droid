@@ -32,9 +32,9 @@ private const val SHARED_TYPE = "text/plain"
 
 /**
  * The `more` button at the end of a post's action row and the menu it opens: the entries of
- * [postMenuItems] for [post]. Copying, sharing and opening in the browser happen here; deleting, offered on
- * the active account's own posts, goes to [onAction] once the reader has confirmed it. Nothing shows when no
- * entry applies.
+ * [postMenuItems] for [post]. Copying, sharing and opening in the browser happen here. The rest goes to
+ * [onAction]: muting another account's author at once, blocking them and deleting an own post once the reader
+ * has confirmed it.
  */
 @Composable
 internal fun PostOverflowMenu(
@@ -43,10 +43,10 @@ internal fun PostOverflowMenu(
     modifier: Modifier = Modifier,
 ) {
     val items = postMenuItems(post = post, isOwn = post.author.id == LocalActiveAccountId.current)
-    if (items.isEmpty()) return
     var isOpen by rememberSaveable { mutableStateOf(false) }
-    var isConfirmingDelete by rememberSaveable { mutableStateOf(false) }
-    val perform = rememberMenuPerformer(url = post.url.orEmpty(), onDelete = { isConfirmingDelete = true })
+    var confirming by rememberSaveable { mutableStateOf<PostMenuItem?>(null) }
+    val perform =
+        rememberMenuPerformer(url = post.url.orEmpty(), onAction = onAction, onConfirm = { confirming = it })
     Box(modifier = modifier) {
         GlyphButton(
             glyph = Glyph.More,
@@ -68,15 +68,12 @@ internal fun PostOverflowMenu(
                 )
             }
         }
-        if (isConfirmingDelete) {
-            DeleteDialog(
-                onConfirm = {
-                    isConfirmingDelete = false
-                    onAction(PostMenuAction.Delete)
-                },
-                onDismiss = { isConfirmingDelete = false },
-            )
-        }
+        PostMenuDialogs(
+            confirming = confirming,
+            post = post,
+            onAction = onAction,
+            onDismiss = { confirming = null },
+        )
     }
 }
 
@@ -100,28 +97,52 @@ private fun PostMenuEntry(
     )
 }
 
-/** Asks whether the post is really to be deleted. */
+/**
+ * The question the entry [confirming] asks before it is carried out on [post], if it asks one. Confirming
+ * hands the action to [onAction]; either answer runs [onDismiss].
+ */
 @Composable
-private fun DeleteDialog(
-    onConfirm: () -> Unit,
+private fun PostMenuDialogs(
+    confirming: PostMenuItem?,
+    post: Post,
+    onAction: (PostAction) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    PostConfirmDialog(
-        title = stringResource(R.string.post_delete_title),
-        body = stringResource(R.string.post_delete_body),
-        confirmLabel = stringResource(R.string.post_delete),
-        onConfirm = onConfirm,
-        onDismiss = onDismiss,
-        modifier = modifier,
-    )
+    val confirm: (PostMenuAction) -> Unit = { action ->
+        onDismiss()
+        onAction(action)
+    }
+    if (confirming == PostMenuItem.Delete) {
+        PostConfirmDialog(
+            title = stringResource(R.string.post_delete_title),
+            body = stringResource(R.string.post_delete_body),
+            confirmLabel = stringResource(R.string.post_delete),
+            onConfirm = { confirm(PostMenuAction.Delete) },
+            onDismiss = onDismiss,
+            modifier = modifier,
+        )
+    } else if (confirming == PostMenuItem.BlockAuthor) {
+        PostConfirmDialog(
+            title = stringResource(R.string.post_block_title, post.author.handle.toString()),
+            body = stringResource(R.string.post_block_body),
+            confirmLabel = stringResource(R.string.post_block),
+            onConfirm = { confirm(PostMenuAction.BlockAuthor) },
+            onDismiss = onDismiss,
+            modifier = modifier,
+        )
+    }
 }
 
-/** What choosing an entry does: with the post's address [url], or by asking about a deletion with [onDelete]. */
+/**
+ * What choosing an entry does: with the post's address [url], by handing [onAction] what needs no question, or
+ * by asking first with [onConfirm].
+ */
 @Composable
 private fun rememberMenuPerformer(
     url: String,
-    onDelete: () -> Unit,
+    onAction: (PostAction) -> Unit,
+    onConfirm: (PostMenuItem) -> Unit,
 ): (PostMenuItem) -> Unit {
     val clipboard = LocalClipboard.current
     val context = LocalContext.current
@@ -143,8 +164,12 @@ private fun rememberMenuPerformer(
                 uriHandler.openUri(url)
             }
 
-            PostMenuItem.Delete -> {
-                onDelete()
+            PostMenuItem.MuteAuthor -> {
+                onAction(PostMenuAction.MuteAuthor)
+            }
+
+            PostMenuItem.Delete, PostMenuItem.BlockAuthor -> {
+                onConfirm(item)
             }
         }
     }

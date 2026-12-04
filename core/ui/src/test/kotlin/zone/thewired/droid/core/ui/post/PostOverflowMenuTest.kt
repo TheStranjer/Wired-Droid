@@ -53,6 +53,7 @@ class PostOverflowMenuTest {
     val compose = WiredComposeRule()
 
     private val post = SampleData.post("1")
+    private val blockQuestion = "> block ${post.author.handle}?"
     private val recorded = mutableListOf<PostAction>()
     private val started = mutableListOf<Intent>()
     private val opened = mutableListOf<String>()
@@ -142,10 +143,14 @@ class PostOverflowMenuTest {
     }
 
     @Test
-    fun `no more button without an address`() {
-        show(post.copy(url = null))
+    fun `another account's post without an address offers only mute and block`() {
+        show(post.copy(url = null), activeId = "someone else")
 
-        compose.onNodeWithContentDescription("more").assertDoesNotExist()
+        compose.onNodeWithContentDescription("more").performClick()
+
+        compose.onNodeWithText("mute author").assertIsDisplayed()
+        compose.onNodeWithText("block author").assertIsDisplayed()
+        entries.forEach { compose.onNodeWithText(it).assertDoesNotExist() }
     }
 
     @Test
@@ -174,13 +179,14 @@ class PostOverflowMenuTest {
     @OptIn(ExperimentalRoborazziApi::class)
     @Test
     fun `the open menu`() {
-        show()
+        show(activeId = "someone else")
         compose.onNodeWithContentDescription("more").performClick()
 
         ThemeName.entries.forEach { next ->
             theme = next
             compose.waitForIdle()
             compose.onNodeWithText("copy link").assertIsDisplayed()
+            compose.onNodeWithText("block author").assertIsDisplayed()
             captureScreenRoboImage("build/outputs/roborazzi/PostOverflowMenu_${next.name}.png")
         }
     }
@@ -242,6 +248,66 @@ class PostOverflowMenuTest {
             compose.waitForIdle()
             compose.onNodeWithText("> delete this post?").assertIsDisplayed()
             compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/PostDeleteDialog_${next.name}.png")
+        }
+    }
+
+    @Test
+    fun `mute author takes one tap`() {
+        show(activeId = "someone else")
+
+        choose("mute author")
+
+        assertEquals(listOf<PostAction>(PostMenuAction.MuteAuthor), recorded)
+        compose.onNode(isDialog()).assertDoesNotExist()
+    }
+
+    /** Shows another account's post and chooses block in its menu. */
+    private fun askToBlock() {
+        show(activeId = "someone else")
+        choose("block author")
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h900dp")
+    fun `block author asks first`() {
+        askToBlock()
+
+        compose.onNodeWithText(blockQuestion).assertIsDisplayed()
+        assertEquals(emptyList<PostAction>(), recorded)
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h900dp")
+    fun `confirming blocks`() {
+        askToBlock()
+
+        compose.onNodeWithText("[block]").performClick()
+
+        assertEquals(listOf<PostAction>(PostMenuAction.BlockAuthor), recorded)
+        compose.onNodeWithText(blockQuestion).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h900dp")
+    fun `cancelling does not block`() {
+        askToBlock()
+
+        compose.onNodeWithText("[never mind]").performClick()
+
+        compose.onNodeWithText(blockQuestion).assertDoesNotExist()
+        assertEquals(emptyList<PostAction>(), recorded)
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h900dp")
+    fun `the block question`() {
+        askToBlock()
+
+        ThemeName.entries.forEach { next ->
+            theme = next
+            compose.waitForIdle()
+            compose.onNodeWithText(blockQuestion).assertIsDisplayed()
+            compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/PostBlockDialog_${next.name}.png")
         }
     }
 

@@ -73,4 +73,10 @@ public sealed interface PostAction {
 public sealed interface PostMenuAction : PostAction {
     /** Deletes the post; the reader has already confirmed. */
     public data object Delete : PostMenuAction
+
+    /** Mutes the post's author. */
+    public data object MuteAuthor : PostMenuAction
+
+    /** Blocks the post's author; the reader has already confirmed. */
+    public data object BlockAuthor : PostMenuAction
 }
