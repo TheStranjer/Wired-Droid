@@ -1,0 +1,23 @@
+[
+  {
+    "id": "12",
+    "title": "spoilers",
+    "context": ["home", "public"],
+    "expires_at": null,
+    "filter_action": "warn",
+    "keywords": [
+      {"id": "31", "keyword": "finale", "whole_word": true},
+      {"id": "32", "keyword": "season 3", "whole_word": false}
+    ],
+    "statuses": []
+  },
+  {
+    "id": "13",
+    "title": "politics",
+    "context": ["notifications", "thread"],
+    "expires_at": "2027-01-01T00:00:00.000Z",
+    "filter_action": "hide",
+    "keywords": [{"id": "33", "keyword": "vote", "whole_word": true}],
+    "statuses": []
+  }
+]

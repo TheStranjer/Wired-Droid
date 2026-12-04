@@ -11,6 +11,7 @@ import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.protocol.session.FilterApi
 import zone.thewired.droid.core.protocol.session.ListApi
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.ScrobbleApi
@@ -49,6 +50,12 @@ class ActivityPubSessionTest {
     fun `listens go through the scrobble endpoints`() {
         val scrobbles: ScrobbleApi = session.scrobbles
         assertIs<ActivityPubScrobbles>(scrobbles)
+    }
+
+    @Test
+    fun `content filters go through the filter endpoints`() {
+        val filters: FilterApi = session.filters
+        assertIs<ActivityPubFilters>(filters)
     }
 
     @Test

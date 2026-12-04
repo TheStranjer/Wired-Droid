@@ -26,7 +26,11 @@ internal object CapabilityMap {
     private val PLEROMA_ALWAYS = setOf(Capability.LocalOnlyPosts, Capability.SettingsStore, Capability.Scrobbles)
 
     /** Every supported Mastodon has these. */
-    private val MASTODON_ALWAYS = setOf(Capability.Editing, Capability.Polls, Capability.Streaming)
+    private val MASTODON_ALWAYS =
+        setOf(Capability.Editing, Capability.Polls, Capability.Streaming, Capability.FilterGroups)
+
+    /** Wired has these on top of the Pleroma dialect. */
+    private val WIRED_ALWAYS = setOf(Capability.FilterGroups)
 
     /** The first Mastodon with the grouped notifications API. */
     private val MASTODON_GROUPED_NOTIFICATIONS = SoftwareVersion(major = 4, minor = 3, patch = 0)
@@ -47,12 +51,18 @@ internal object CapabilityMap {
         features: Set<String>,
         postFormats: Set<String> = emptySet(),
     ): Capabilities {
-        val base = if (family.isPleromaDialect) pleroma(features) else mastodon(version)
+        val base = if (family.isPleromaDialect) pleroma(family, features) else mastodon(version)
         return if (MARKDOWN_FORMAT in postFormats) Capabilities(base.features + Capability.MarkdownPosts) else base
     }
 
-    private fun pleroma(features: Set<String>): Capabilities =
-        Capabilities(features.mapNotNull { PLEROMA_FEATURES[it] }.toSet() + PLEROMA_ALWAYS)
+    private fun pleroma(
+        family: BackendFamily,
+        features: Set<String>,
+    ): Capabilities {
+        val advertised = features.mapNotNull { PLEROMA_FEATURES[it] }.toSet()
+        val extra = if (family == BackendFamily.Wired) WIRED_ALWAYS else emptySet()
+        return Capabilities(advertised + PLEROMA_ALWAYS + extra)
+    }
 
     private fun mastodon(version: SoftwareVersion?): Capabilities =
         Capabilities(

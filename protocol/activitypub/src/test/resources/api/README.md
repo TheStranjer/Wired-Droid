@@ -45,3 +45,6 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `list-mastodon.json`: the first Mastodon list alone, as creating and renaming answer it.
 - `list-accounts.json`: a list's members, the two accounts of `favourited-by.json`.
 - `timeline-list.json`: a list timeline, a copy of `timeline-home.json`.
+- `filters-v2-mastodon.json`: the `GET /api/v2/filters` answer with two filters: a `warn` one with two keywords that never expires, and a `hide` one with one keyword and an `expires_at`.
+- `filters-v2-wired.json`: the same two filters in Wired's rendering, with UUID text as ids and `blur` as the first one's action.
+- `filter-v2.json`: the first filter of `filters-v2-mastodon.json` alone, as `POST` and `PUT` answer it.
