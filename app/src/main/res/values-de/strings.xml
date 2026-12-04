@@ -15,6 +15,9 @@
     <string name="settings_title">Einstellungen</string>
     <string name="share_scrobble">auf Wired Droid scrobbeln</string>
     <string name="sign_in_title">Anmelden</string>
+    <string name="sign_out_confirm_body">%1$s wird auf diesem Telefon und auf dem zugehörigen Server abgemeldet. Eine erneute Anmeldung ist jederzeit möglich.</string>
+    <string name="sign_out_confirm_cancel">Abmeldung abbrechen</string>
+    <string name="sign_out_confirm_title">abmelden?</string>
     <string name="tab_home">Startseite</string>
     <string name="tab_me">mich</string>
     <string name="tab_messages">Direktnachrichten (DM)</string>

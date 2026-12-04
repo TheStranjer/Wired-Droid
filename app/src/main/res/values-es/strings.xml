@@ -15,6 +15,9 @@
     <string name="settings_title">Configuración</string>
     <string name="share_scrobble">hacer scrobble en Wired Droid</string>
     <string name="sign_in_title">Iniciar sesión</string>
+    <string name="sign_out_confirm_body">Se cerrará la sesión de %1$s en este teléfono y en su servidor. Puedes volver a iniciar sesión en cualquier momento.</string>
+    <string name="sign_out_confirm_cancel">cancelar cierre de sesión</string>
+    <string name="sign_out_confirm_title">¿cerrar sesión?</string>
     <string name="tab_home">Inicio</string>
     <string name="tab_me">me</string>
     <string name="tab_messages">mensajes directos (DM)</string>

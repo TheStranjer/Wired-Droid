@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -140,12 +141,31 @@ class ShellScreenshotTest {
     }
 
     @Test
-    fun `signs the active account out`() {
+    fun `signs the active account out after asking`() {
         val first = account("1")
         show(shellState(listOf(first, account("2"))))
         openSwitcher()
         compose.onNodeWithText("sign out").performClick()
+        assertEquals(emptyList(), signedOut)
+        compose.onNodeWithText("> sign out?").assertIsDisplayed()
+        val body =
+            "@user1@example.social will be signed out on this phone and on its server. " +
+                "You can sign in again at any time."
+        compose.onNodeWithText(body).assertIsDisplayed()
+        compose.onNode(isDialog()).captureRoboImage()
+        compose.onNodeWithContentDescription("sign out").performClick()
         assertEquals(listOf(first.key), signedOut)
+        compose.onNode(isDialog()).assertDoesNotExist()
+    }
+
+    @Test
+    fun `cancelling the sign-out keeps the account`() {
+        show(shellState(listOf(account("1"), account("2"))))
+        openSwitcher()
+        compose.onNodeWithText("sign out").performClick()
+        compose.onNodeWithContentDescription("cancel sign-out").performClick()
+        assertEquals(emptyList(), signedOut)
+        compose.onNode(isDialog()).assertDoesNotExist()
     }
 
     @Test
