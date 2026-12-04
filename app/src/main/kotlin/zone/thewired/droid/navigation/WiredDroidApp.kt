@@ -158,6 +158,7 @@ private fun ShellNavigation(
         onOpen = onSharedLinkOpen,
     )
     SignedInAgainEffect(signedOut = state.signedOut, top = navigator.shown.lastOrNull(), navigator = navigator)
+    val handle = state.active?.run { handle.toString() }
     val provider =
         entryProvider<NavKey> {
             signInEntry(dependencies.browserLauncher, dependencies.signInViewModelFactory)
@@ -166,9 +167,9 @@ private fun ShellNavigation(
             notificationsEntry(navigator, dependencies.notificationsViewModelFactory)
             searchEntry(navigator, dependencies.searchViewModelFactory)
             directMessagesEntry(navigator, dependencies.messagesViewModelFactory)
-            chatEntry(navigator, dependencies.chatViewModelFactory)
+            chatEntry(navigator, dependencies.chatViewModelFactory, handle)
             profileEntry(navigator, dependencies.profileViewModelFactory)
-            editProfileEntry(navigator, dependencies.profileViewModelFactory)
+            editProfileEntry(navigator, dependencies.profileViewModelFactory, handle)
             threadEntry(navigator, dependencies.threadViewModelFactory)
             engagementEntry(navigator, dependencies.engagementViewModelFactory)
             composeEntry(navigator, dependencies.composeViewModelFactory)

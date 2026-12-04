@@ -12,6 +12,8 @@ internal data class ChatUiState(
     val handle: String?,
     /** Whether a message is on its way. */
     val isSending: Boolean,
+    /** The active account's handle, shown in the header, or null when there is none. */
+    val accountHandle: String? = null,
 )
 
 /** What the chat screen can ask for, bundled so the screen takes one parameter for them. */
@@ -28,4 +30,6 @@ internal data class ChatActions(
     val onOpenParticipant: () -> Unit,
     /** Loads the newest messages again. */
     val onRefresh: () -> Unit,
+    /** Leaves the chat. */
+    val onBack: () -> Unit,
 )

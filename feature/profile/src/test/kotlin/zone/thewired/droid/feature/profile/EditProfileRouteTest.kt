@@ -71,6 +71,7 @@ class EditProfileRouteTest {
                     EditProfileRoute(
                         account = key.storageKey,
                         onDone = { done++ },
+                        accountHandle = "@me@example.social",
                         viewModelFactory = viewModelFactory { initializer { viewModel } },
                     )
                 }
@@ -118,7 +119,7 @@ class EditProfileRouteTest {
     @Test
     fun `calls onDone when cancelled without saving`() {
         show()
-        compose.onNodeWithContentDescription("cancel edit").performClick()
+        compose.onNodeWithContentDescription("back").performClick()
         assertEquals(1, done)
         assertEquals(emptyList(), sent)
     }

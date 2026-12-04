@@ -10,11 +10,15 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 
-/** The edit profile screen for [account] (its storage key); calls [onDone] once saved or cancelled. */
+/**
+ * The edit profile screen for [account] (its storage key); calls [onDone] once saved or cancelled.
+ * [accountHandle] is the active account's handle, shown in the header.
+ */
 @Composable
 public fun EditProfileRoute(
     account: String,
     onDone: () -> Unit,
+    accountHandle: String?,
     modifier: Modifier = Modifier,
     viewModelFactory: ViewModelProvider.Factory? = null,
 ) {
@@ -44,6 +48,7 @@ public fun EditProfileRoute(
                 onSave = viewModel::save,
                 onCancel = onDone,
             ),
+        accountHandle = accountHandle,
         modifier = modifier,
     )
 }

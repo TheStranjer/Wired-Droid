@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -28,6 +29,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.AutoScrobbleTestDoubles.autoScrobbleOfferViewModelFactory
 import zone.thewired.droid.AutoScrobbleTestDoubles.autoScrobbleSettingsViewModelFactory
+import zone.thewired.droid.TestDoubles.account
 import zone.thewired.droid.TestDoubles.chatViewModelFactory
 import zone.thewired.droid.TestDoubles.composeViewModelFactory
 import zone.thewired.droid.TestDoubles.engagementViewModelFactory
@@ -38,6 +40,7 @@ import zone.thewired.droid.TestDoubles.profileViewModelFactory
 import zone.thewired.droid.TestDoubles.scrobbleViewModelFactory
 import zone.thewired.droid.TestDoubles.searchViewModelFactory
 import zone.thewired.droid.TestDoubles.settingsViewModelFactory
+import zone.thewired.droid.TestDoubles.shellState
 import zone.thewired.droid.TestDoubles.signInViewModelFactory
 import zone.thewired.droid.TestDoubles.threadViewModelFactory
 import zone.thewired.droid.TestDoubles.timelineViewModelFactory
@@ -123,9 +126,9 @@ class EntriesTest {
                             notificationsEntry(navigator, notificationsFactory)
                             searchEntry(navigator, searchFactory)
                             directMessagesEntry(navigator, messagesFactory)
-                            chatEntry(navigator, chatFactory)
+                            chatEntry(navigator, chatFactory, null)
                             profileEntry(navigator, profileFactory)
-                            editProfileEntry(navigator, profileFactory)
+                            editProfileEntry(navigator, profileFactory, null)
                             threadEntry(navigator, threadFactory)
                             engagementEntry(navigator, engagementFactory)
                             composeEntry(navigator, composeFactory)
@@ -252,6 +255,32 @@ class EntriesTest {
     }
 
     @Test
+    fun `the chat shows the active account's handle`() {
+        val active = account("1")
+        val timelineFactory = timelineViewModelFactory()
+        val messagesFactory = messagesViewModelFactory(hasChats = true)
+        val chatFactory = chatViewModelFactory()
+        compose.setContent {
+            WiredTheme {
+                WiredDroidApp(
+                    state = shellState(listOf(active)),
+                    onSwitchAccount = {},
+                    onSignOut = {},
+                    timelineViewModelFactory = timelineFactory,
+                    messagesViewModelFactory = messagesFactory,
+                    chatViewModelFactory = chatFactory,
+                )
+            }
+        }
+        // The bottom bar's tab comes after any same-named screen content.
+        compose.onAllNodesWithText("dms").onLast().performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Hello chat"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("Hello chat").performClick()
+        compose.waitUntilAtLeastOneExists(hasSetTextAction(), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText(active.handle.toString()).assertIsDisplayed()
+    }
+
+    @Test
     fun `profile of the account itself shows its bio, posts and an edit button but no follow button`() {
         showEntry(Profile("a", "1"))
         compose.onNodeWithText("About me").assertIsDisplayed()
@@ -274,7 +303,7 @@ class EntriesTest {
         showEntry(Profile("a", "1"))
         compose.onNodeWithContentDescription("edit profile").performClick()
         compose.onNodeWithText("> edit profile").assertIsDisplayed()
-        compose.onNodeWithContentDescription("cancel edit").performClick()
+        compose.onNodeWithContentDescription("back").performClick()
         compose.onNodeWithText("> edit profile").assertDoesNotExist()
         compose.onNodeWithText("About me").assertIsDisplayed()
     }
