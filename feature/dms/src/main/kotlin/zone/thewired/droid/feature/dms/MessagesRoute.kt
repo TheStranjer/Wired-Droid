@@ -25,10 +25,9 @@ public fun MessagesRoute(
     val create = { factory: MessagesViewModel.Factory -> factory.create(account) }
     val given = viewModelFactory?.let { viewModel<MessagesViewModel>(factory = it) }
     val viewModel = given ?: hiltViewModel(creationCallback = create)
-    val hasChats by viewModel.hasChats.collectAsStateWithLifecycle()
-    val section by viewModel.section.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     MessagesScreen(
-        state = MessagesUiState(hasChats = hasChats, section = section),
+        state = state,
         conversations = viewModel.conversations.collectAsLazyPagingItems(),
         chats = viewModel.chats.collectAsLazyPagingItems(),
         now = rememberNow(),

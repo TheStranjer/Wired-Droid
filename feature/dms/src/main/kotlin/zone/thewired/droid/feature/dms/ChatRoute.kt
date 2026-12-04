@@ -39,21 +39,14 @@ public fun ChatRoute(
     val create = { factory: ChatViewModel.Factory -> factory.create(account, chatId) }
     val given = viewModelFactory?.let { viewModel<ChatViewModel>(factory = it) }
     val viewModel = given ?: hiltViewModel(creationCallback = create)
-    val isSending by viewModel.sending.collectAsStateWithLifecycle()
-    val participant by viewModel.participant.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     ChatEventEffect(events = viewModel.events, navigation = navigation, snackbar = snackbar)
     val messages = viewModel.messages.collectAsLazyPagingItems()
     LaunchedEffect(viewModel) { viewModel.refreshRequests.collect { messages.refresh() } }
     ChatScreen(
         messages = messages,
-        state =
-            ChatUiState(
-                ownId = viewModel.ownId.orEmpty(),
-                handle = participant?.run { handle.toString() },
-                isSending = isSending,
-                accountHandle = accountHandle,
-            ),
+        state = state.copy(accountHandle = accountHandle),
         now = rememberNow(),
         actions =
             ChatActions(

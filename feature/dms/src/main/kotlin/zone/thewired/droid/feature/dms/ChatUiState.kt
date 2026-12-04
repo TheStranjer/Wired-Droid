@@ -5,13 +5,13 @@ import zone.thewired.droid.core.model.MediaAttachment
 import zone.thewired.droid.core.ui.richtext.RichLink
 
 /** What the chat screen shows besides the messages themselves. */
-internal data class ChatUiState(
-    /** The id of the account that reads, to tell its messages from the others'. */
-    val ownId: String,
+public data class ChatUiState(
+    /** The id of the account that reads, to tell its messages from the others'; empty when the key is malformed. */
+    val ownId: String = "",
     /** The other account's handle, or null when it is not known. */
-    val handle: String?,
+    val handle: String? = null,
     /** Whether a message is on its way. */
-    val isSending: Boolean,
+    val isSending: Boolean = false,
     /** The active account's handle, shown in the header, or null when there is none. */
     val accountHandle: String? = null,
 )

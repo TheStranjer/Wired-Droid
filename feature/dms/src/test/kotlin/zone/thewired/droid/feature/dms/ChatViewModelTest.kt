@@ -111,8 +111,31 @@ class ChatViewModelTest {
     @Test
     fun `knows the account that reads`() =
         runTest(dispatcher) {
-            assertEquals("1", newViewModel().ownId)
-            assertNull(newViewModel(account = "garbage").ownId)
+            assertEquals("1", newViewModel().state.value.ownId)
+            assertEquals("", newViewModel(account = "garbage").state.value.ownId)
+        }
+
+    @Test
+    fun `the state starts with the reader's id and nothing else`() =
+        runTest(dispatcher) {
+            assertEquals(ChatUiState(ownId = "1"), newViewModel().state.value)
+        }
+
+    @Test
+    fun `opening the participant still works after the state holds its handle`() =
+        runTest(dispatcher) {
+            val lines = mutableListOf<String>()
+            val lain = DmsFixtures.author(id = "2", name = "Lain")
+            session.directMessages.chats = {
+                Outcome.Success(Page(listOf(DmsFixtures.chat(id = "c1", participant = lain)), null, null))
+            }
+            val viewModel = newViewModel(log = LogSink { _, _, message -> lines += message })
+            val events = collectEvents(viewModel)
+            assertEquals(lain.handle.toString(), viewModel.state.value.handle)
+            assertTrue(lines.contains("participant: ${lain.handle}"))
+            viewModel.onOpenParticipant()
+            runCurrent()
+            assertEquals(listOf<ChatEvent>(ChatEvent.OpenProfile(lain.id)), events)
         }
 
     @Test
@@ -124,9 +147,9 @@ class ChatViewModelTest {
                 Outcome.Success(Page(listOf(others, DmsFixtures.chat(id = "c1", participant = lain)), null, null))
             }
             val viewModel = newViewModel()
-            assertNull(viewModel.participant.value)
+            assertNull(viewModel.state.value.handle)
             runCurrent()
-            assertEquals(lain, viewModel.participant.value)
+            assertEquals(lain.handle.toString(), viewModel.state.value.handle)
         }
 
     @Test
@@ -137,7 +160,7 @@ class ChatViewModelTest {
             }
             val viewModel = newViewModel()
             runCurrent()
-            assertNull(viewModel.participant.value)
+            assertNull(viewModel.state.value.handle)
         }
 
     @Test
@@ -145,7 +168,7 @@ class ChatViewModelTest {
         runTest(dispatcher) {
             val viewModel = newViewModel()
             runCurrent()
-            assertNull(viewModel.participant.value)
+            assertNull(viewModel.state.value.handle)
             assertEquals(listOf("chats null"), session.directMessages.calls)
         }
 
@@ -154,7 +177,7 @@ class ChatViewModelTest {
         runTest(dispatcher) {
             val viewModel = newViewModel(sessions = SessionProvider { null })
             runCurrent()
-            assertNull(viewModel.participant.value)
+            assertNull(viewModel.state.value.handle)
         }
 
     @Test
@@ -186,7 +209,7 @@ class ChatViewModelTest {
             viewModel.send()
             runCurrent()
             assertEquals("", viewModel.typed())
-            assertEquals(false, viewModel.sending.value)
+            assertEquals(false, viewModel.state.value.isSending)
             assertEquals(1, requests.size)
             assertTrue(lines.contains("refresh requested (message sent)"))
             assertEquals(1, session.directMessages.calls.count { it == "sendChatMessage c1 hello" })
@@ -214,7 +237,7 @@ class ChatViewModelTest {
             viewModel.send()
             runCurrent()
             assertEquals("hello", viewModel.typed())
-            assertEquals(false, viewModel.sending.value)
+            assertEquals(false, viewModel.state.value.isSending)
             assertEquals(listOf<ChatEvent>(ChatEvent.ShowError(SessionError.Unauthorized)), events)
         }
 
@@ -224,6 +247,9 @@ class ChatViewModelTest {
             val lines = mutableListOf<String>()
             val viewModel = newViewModel(log = LogSink { _, _, message -> lines += message })
             session.directMessages.sendChatMessage = { _, _ -> Outcome.Success(sent) }
+            // The lookup of the other account leaves its own breadcrumb; only the sends' are checked here.
+            runCurrent()
+            lines.clear()
             viewModel.type("hello")
             viewModel.send()
             runCurrent()
@@ -288,7 +314,7 @@ class ChatViewModelTest {
             viewModel.send()
             runCurrent()
             assertEquals(emptyList(), session.directMessages.calls.filter { it.startsWith("sendChatMessage") })
-            assertEquals(false, viewModel.sending.value)
+            assertEquals(false, viewModel.state.value.isSending)
         }
 
     @Test
@@ -301,11 +327,11 @@ class ChatViewModelTest {
             viewModel.send()
             viewModel.send()
             runCurrent()
-            assertEquals(true, viewModel.sending.value)
+            assertEquals(true, viewModel.state.value.isSending)
             assertEquals(1, session.directMessages.calls.count { it.startsWith("sendChatMessage") })
             answer.complete(Outcome.Success(sent))
             runCurrent()
-            assertEquals(false, viewModel.sending.value)
+            assertEquals(false, viewModel.state.value.isSending)
         }
 
     @Test
