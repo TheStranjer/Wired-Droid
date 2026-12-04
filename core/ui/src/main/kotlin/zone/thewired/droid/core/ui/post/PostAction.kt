@@ -74,6 +74,9 @@ public sealed interface PostMenuAction : PostAction {
     /** Deletes the post; the reader has already confirmed. */
     public data object Delete : PostMenuAction
 
+    /** Pins the post to the reader's profile, or unpins it when it is pinned. */
+    public data object TogglePin : PostMenuAction
+
     /** Mutes the post's author. */
     public data object MuteAuthor : PostMenuAction
 

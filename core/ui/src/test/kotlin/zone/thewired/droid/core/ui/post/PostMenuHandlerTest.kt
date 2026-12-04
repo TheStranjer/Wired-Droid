@@ -8,6 +8,7 @@ import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Relationship
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -45,12 +46,13 @@ class PostMenuHandlerTest {
     private fun TestScope.newStore(): PostStore =
         PostStore(sessions = SessionProvider { session }, scope = backgroundScope, log = diagnostics.log)
 
-    /** Asks a handler to delete the post, or to do [action], and runs what that starts. */
+    /** Asks a handler to delete the post [shown], or to do [action] on it, and runs what that starts. */
     private fun TestScope.delete(
         store: PostStore,
         account: AccountKey? = key,
         open: suspend () -> AccountSession? = { session },
         action: PostMenuAction = PostMenuAction.Delete,
+        shown: Post = post,
     ) {
         val handler =
             PostMenuHandler(
@@ -61,7 +63,7 @@ class PostMenuHandlerTest {
                 log = diagnostics.log,
                 send = { sent += it },
             )
-        handler.handle(post = post, action = action)
+        handler.handle(post = shown, action = action)
         runCurrent()
     }
 
@@ -171,6 +173,46 @@ class PostMenuHandlerTest {
             delete(store = newStore(), action = PostMenuAction.Report(comment = "secret words", isForwarded = false))
             assertTrue("Reported done" in breadcrumbs())
             assertTrue(breadcrumbs().none { "secret" in it })
+        }
+
+    @Test
+    fun `pins an unpinned post, stores the answer and says so`() =
+        runTest {
+            session.interactions.setPinned = { _, pin -> Outcome.Success(post.copy(isPinned = pin)) }
+            val store = newStore()
+            delete(store = store, action = PostMenuAction.TogglePin)
+            assertEquals(listOf("setPinned 1 true"), session.interactions.calls)
+            assertEquals(true, store.overrides(key).value["1"]?.isPinned)
+            assertEquals(listOf<PostNavigationEvent>(PostNavigationEvent.Notice(PostNotice.Pinned)), sent)
+            assertTrue("pin change requested (true)" in breadcrumbs())
+        }
+
+    @Test
+    fun `unpins a pinned post`() =
+        runTest {
+            session.interactions.setPinned = { _, pin -> Outcome.Success(post.copy(isPinned = pin)) }
+            delete(store = newStore(), action = PostMenuAction.TogglePin, shown = post.copy(isPinned = true))
+            assertEquals(listOf("setPinned 1 false"), session.interactions.calls)
+            assertEquals(listOf<PostNavigationEvent>(PostNavigationEvent.Notice(PostNotice.Unpinned)), sent)
+        }
+
+    @Test
+    fun `reports a failed pin and stores nothing`() =
+        runTest {
+            session.interactions.setPinned = { _, _ -> Outcome.Failure(SessionError.NotFound) }
+            val store = newStore()
+            delete(store = store, action = PostMenuAction.TogglePin)
+            assertEquals(listOf<PostNavigationEvent>(PostNavigationEvent.ShowError(SessionError.NotFound)), sent)
+            assertEquals(emptyMap<String, Post>(), store.overrides(key).value)
+            assertTrue("pin change failed: NotFound" in breadcrumbs())
+        }
+
+    @Test
+    fun `pinning without a session shows as signed out`() =
+        runTest {
+            delete(store = newStore(), open = { null }, action = PostMenuAction.TogglePin)
+            assertEquals(signedOut, sent)
+            assertEquals(emptyList<String>(), session.interactions.calls)
         }
 
     @Test

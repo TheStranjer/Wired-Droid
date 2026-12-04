@@ -138,6 +138,19 @@ class PostStoreTest {
         }
 
     @Test
+    fun `a replaced post shows in every list of the account`() =
+        runTest {
+            val boost = Boost(id = "b1", by = SampleData.author("2"), createdAt = Instant.fromEpochSeconds(1))
+            val boostedRow = post.copy(boost = boost)
+            val store = newStore()
+            store.replace(key, post.copy(isPinned = true))
+            assertEquals(true, store.overrides(key).value["1"]?.isPinned)
+            assertEquals(boostedRow.boost, store.apply(key, boostedRow).boost)
+            assertTrue("post replaced (1)" in messages())
+            assertEquals(emptyMap(), store.overrides(key.copy(userId = "2")).value)
+        }
+
+    @Test
     fun `rolls back and reports the failure`() =
         runTest {
             api.setFavourite = { _, _ -> Outcome.Failure(SessionError.NotFound) }

@@ -280,6 +280,13 @@ class FakeAccountSessionTest {
         }
 
     @Test
+    fun `pinning is unsupported and recorded by default`() =
+        runTest {
+            assertEquals(unsupported, session.interactions.setPinned("1", true))
+            assertEquals(listOf("setPinned 1 true"), session.interactions.calls)
+        }
+
+    @Test
     fun `interaction and direct message calls are unsupported and recorded by default`() =
         runTest {
             assertEquals(unsupported, session.interactions.setFavourite("7", true))

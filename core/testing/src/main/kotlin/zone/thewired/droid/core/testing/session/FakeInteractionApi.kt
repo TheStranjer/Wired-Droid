@@ -23,6 +23,9 @@ public class FakeInteractionApi : InteractionApi {
     /** The answer to [setBookmark]. */
     public var setBookmark: suspend (String, Boolean) -> Outcome<Post> = { _, _ -> UNSUPPORTED }
 
+    /** The answer to [setPinned]. */
+    public var setPinned: suspend (String, Boolean) -> Outcome<Post> = { _, _ -> UNSUPPORTED }
+
     /** The answer to [setReaction]. */
     public var setReaction: suspend (String, String, Boolean) -> Outcome<Post> = { _, _, _ -> UNSUPPORTED }
 
@@ -60,6 +63,14 @@ public class FakeInteractionApi : InteractionApi {
     ): Outcome<Post> {
         calls += "setBookmark $postId $bookmark"
         return setBookmark.invoke(postId, bookmark)
+    }
+
+    override suspend fun setPinned(
+        postId: String,
+        pin: Boolean,
+    ): Outcome<Post> {
+        calls += "setPinned $postId $pin"
+        return setPinned.invoke(postId, pin)
     }
 
     override suspend fun setReaction(

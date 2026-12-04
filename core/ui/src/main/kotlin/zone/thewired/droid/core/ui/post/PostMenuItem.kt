@@ -2,6 +2,7 @@ package zone.thewired.droid.core.ui.post
 
 import androidx.annotation.StringRes
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.model.Visibility
 import zone.thewired.droid.core.ui.R
 
 /** One entry of a post's overflow menu, with the string resource that names it. */
@@ -17,6 +18,12 @@ internal enum class PostMenuItem(
 
     /** Opens the post's address in the browser. */
     OpenInBrowser(R.string.post_open_in_browser),
+
+    /** Pins the post to the reader's profile. */
+    Pin(R.string.post_pin),
+
+    /** Unpins the post from the reader's profile. */
+    Unpin(R.string.post_unpin),
 
     /** Deletes the post, after asking. */
     Delete(R.string.post_delete),
@@ -46,10 +53,19 @@ internal fun postMenuItems(
             add(PostMenuItem.OpenInBrowser)
         }
         if (isOwn) {
-            add(PostMenuItem.Delete)
+            addAll(ownItems(post))
         } else {
             add(PostMenuItem.MuteAuthor)
             add(PostMenuItem.BlockAuthor)
             add(PostMenuItem.Report)
         }
+    }
+
+/** The entries for the reader's own [post]: pinning or unpinning it, unless it is a direct message, then deleting. */
+private fun ownItems(post: Post): List<PostMenuItem> =
+    buildList {
+        if (post.visibility != Visibility.Direct) {
+            add(if (post.isPinned) PostMenuItem.Unpin else PostMenuItem.Pin)
+        }
+        add(PostMenuItem.Delete)
     }
