@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.Module
 import dagger.Provides
+import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -69,6 +70,14 @@ class NowPlayingListenerTest {
         assertIs<ListenPrompts>(entryPoint.listenPrompts())
     }
 
+    @Test
+    fun `hilt reads notification access from the system`() {
+        val context: Application = ApplicationProvider.getApplicationContext()
+        val entryPoint = EntryPointAccessors.fromApplication(context, AccessEntryPoint::class.java)
+
+        assertIs<SystemListenerAccess>(entryPoint.listenerAccess())
+    }
+
     /** The sink the service gets from the object graph, which must be the auto-scrobbler. */
     private fun scrobbler(): AutoScrobbler {
         val context: Application = ApplicationProvider.getApplicationContext()
@@ -76,6 +85,14 @@ class NowPlayingListenerTest {
         val sink = entryPoint.snapshotSink()
         assertIs<AutoScrobbler>(sink)
         return sink
+    }
+
+    /** Reads the listener access out of the object graph. */
+    @EntryPoint
+    @InstallIn(SingletonComponent::class)
+    interface AccessEntryPoint {
+        /** What tells the settings screen whether notification access is on. */
+        fun listenerAccess(): ListenerAccess
     }
 
     /** What the app module provides and the library modules do not: the protocol registry and the log. */

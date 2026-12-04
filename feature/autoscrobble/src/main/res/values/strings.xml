@@ -14,4 +14,20 @@
     <string name="autoscrobble_posts_to">posts to %1$s</string>
     <string name="autoscrobble_post">post</string>
     <string name="autoscrobble_skip">skip</string>
+    <!-- Names both the settings screen's heading and its on/off switch. -->
+    <string name="autoscrobble_settings_header">auto-scrobble</string>
+    <string name="autoscrobble_settings_body">post what your music apps play as listens. you check each one, unless its app is set to always and its artist is certain.</string>
+    <string name="autoscrobble_access_header">notification access</string>
+    <string name="autoscrobble_access_on">notification access is on</string>
+    <string name="autoscrobble_access_off">Wired Droid reads what your music apps play through notification access. it reads media sessions only, never your notifications.</string>
+    <string name="autoscrobble_access_open">open notification access</string>
+    <string name="autoscrobble_access_restricted">if the switch there is greyed out as a restricted setting, open app info, tap ⋮, choose allow restricted settings, then try again.</string>
+    <string name="autoscrobble_app_info">open app info</string>
+    <string name="autoscrobble_priority_header">when two apps play</string>
+    <string name="autoscrobble_priority_switch">ask me which one counts</string>
+    <string name="autoscrobble_visibility_header">who sees listens</string>
+    <string name="autoscrobble_visibility_public">public</string>
+    <string name="autoscrobble_visibility_unlisted">unlisted</string>
+    <string name="autoscrobble_visibility_followers">followers only</string>
+    <string name="autoscrobble_visibility_direct">mentioned people only</string>
 </resources>

@@ -7,7 +7,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 
-/** Says what the media listener reports to, and how listens to check are shown. */
+/** Says what the media listener reports to, how listens to check are shown and how its access is read. */
 @Module
 @InstallIn(SingletonComponent::class)
 internal object AutoScrobbleModule {
@@ -20,4 +20,10 @@ internal object AutoScrobbleModule {
     fun listenNotifier(
         @ApplicationContext context: Context,
     ): ListenNotifier = SystemListenNotifier(context)
+
+    /** Reads from the system whether notification access is on. */
+    @Provides
+    fun listenerAccess(
+        @ApplicationContext context: Context,
+    ): ListenerAccess = SystemListenerAccess(context)
 }
