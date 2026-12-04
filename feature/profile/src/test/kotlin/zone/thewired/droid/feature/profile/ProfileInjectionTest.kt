@@ -68,6 +68,19 @@ class ProfileInjectionTest {
     }
 
     @Test
+    fun `hilt provides what the follow list view model needs`() {
+        val viewModel =
+            FollowListViewModel(
+                account = SampleData.accountKey().storageKey,
+                accountId = "7",
+                kind = FollowListKind.Followers,
+                sessions = sessions,
+                log = log,
+            )
+        assertNotNull(viewModel)
+    }
+
+    @Test
     fun `hilt provides a reader that goes through the content resolver`() {
         assertIs<ContentResolverImageReader>(reader)
     }
