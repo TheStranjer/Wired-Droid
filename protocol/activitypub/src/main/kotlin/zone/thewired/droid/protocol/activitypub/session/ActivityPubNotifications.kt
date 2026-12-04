@@ -2,22 +2,36 @@ package zone.thewired.droid.protocol.activitypub.session
 
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Notification
+import zone.thewired.droid.core.model.NotificationType
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.protocol.has
 import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.NotificationApi
+import zone.thewired.droid.core.protocol.session.NotificationGroup
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.map
 import zone.thewired.droid.protocol.activitypub.api.ApiClient
+import zone.thewired.droid.protocol.activitypub.api.entity.GroupedNotificationsEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.MarkerEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.MarkersEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.NotificationEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.UnreadCountEntity
 import zone.thewired.droid.protocol.activitypub.api.pageQuery
+import zone.thewired.droid.protocol.activitypub.mapping.toGroups
 import zone.thewired.droid.protocol.activitypub.mapping.toNotification
+import zone.thewired.droid.protocol.activitypub.mapping.wireName
 
 /** The path of the notification list. */
 private const val NOTIFICATIONS_PATH = "/api/v1/notifications"
+
+/** The path of the grouped notification list. */
+private const val GROUPED_PATH = "/api/v2/notifications"
+
+/** The query parameter that limits a list to some kinds, sent once per kind. */
+private const val TYPES_PARAM = "types[]"
 
 /** The path of the unread notification count. */
 private const val UNREAD_COUNT_PATH = "/api/v1/notifications/unread_count"
@@ -32,21 +46,61 @@ private const val COUNT_LIMIT = "40"
 private val CLIENT_ERRORS: IntRange = 400..499
 
 /**
- * Notifications through the Mastodon client API; always the ungrouped list. A server whose unread count fails with a
- * client error gets its count from the read marker.
+ * Notifications through the Mastodon client API: the plain list, and the grouped one where the server has it; both
+ * can be limited to some kinds. A server whose unread count fails with a client error gets its count from the read
+ * marker.
  */
 internal class ActivityPubNotifications(
     /** The client every call goes through. */
     val api: ApiClient,
     /** The account the calls are made for. */
     val account: AccountKey,
+    /** What the server can do; decides whether notifications can be grouped. */
+    val capabilities: Capabilities,
 ) : NotificationApi {
-    override suspend fun notifications(cursor: Cursor?): Outcome<Page<Notification>> {
-        val query = pageQuery(cursor)
+    override suspend fun notifications(
+        cursor: Cursor?,
+        types: Set<NotificationType>,
+    ): Outcome<Page<Notification>> {
         val localHost = account.server.host
-        return api.get<List<NotificationEntity>>(path = NOTIFICATIONS_PATH, query = query).map { response ->
+        val answer =
+            api.get<List<NotificationEntity>>(
+                path = NOTIFICATIONS_PATH,
+                query = kindlessPageQuery(cursor),
+                repeated = typesQuery(types),
+            )
+        return answer.map { response ->
             Page(
-                items = response.body.map { it.toNotification(localHost) },
+                items =
+                    response.body
+                        .map { it.toNotification(localHost) }
+                        .filter { types.isEmpty() || it.type in types },
+                next = response.next,
+                previous = response.previous,
+            )
+        }
+    }
+
+    override suspend fun groupedNotifications(
+        cursor: Cursor?,
+        types: Set<NotificationType>,
+    ): Outcome<Page<NotificationGroup>> {
+        if (!capabilities.has(Capability.GroupedNotifications)) {
+            return Outcome.Failure(SessionError.Unsupported(capability = Capability.GroupedNotifications))
+        }
+        val localHost = account.server.host
+        val answer =
+            api.get<GroupedNotificationsEntity>(
+                path = GROUPED_PATH,
+                query = kindlessPageQuery(cursor),
+                repeated = typesQuery(types),
+            )
+        return answer.map { response ->
+            Page(
+                items =
+                    response.body
+                        .toGroups(localHost)
+                        .filter { types.isEmpty() || it.type in types },
                 next = response.next,
                 previous = response.previous,
             )
@@ -101,6 +155,15 @@ internal class ActivityPubNotifications(
         val query = mapOf("since_id" to lastReadId, "limit" to COUNT_LIMIT)
         return api.get<List<NotificationEntity>>(path = NOTIFICATIONS_PATH, query = query).map { it.body.size }
     }
+}
+
+/** The page size with the [cursor]'s parameters, except the kinds, which [typesQuery] sends. */
+private fun kindlessPageQuery(cursor: Cursor?): Map<String, String> = pageQuery(cursor).filterKeys { it != TYPES_PARAM }
+
+/** The kinds to ask for, by wire name; nothing when [types] is empty. */
+private fun typesQuery(types: Set<NotificationType>): Map<String, List<String>> {
+    val names = types.mapNotNull { it.wireName() }.sorted()
+    return if (names.isEmpty()) emptyMap() else mapOf(TYPES_PARAM to names)
 }
 
 /** Whether this failure of the unread count means the server has no working count: any 4xx but 401, 403 and 429. */

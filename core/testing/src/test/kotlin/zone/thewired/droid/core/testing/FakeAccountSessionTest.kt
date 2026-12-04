@@ -4,12 +4,14 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import zone.thewired.droid.core.model.CustomEmoji
+import zone.thewired.droid.core.model.NotificationType
 import zone.thewired.droid.core.model.Visibility
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.session.AccountPostsFilter
 import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.MediaUpload
+import zone.thewired.droid.core.protocol.session.NotificationGroup
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.PostDraft
@@ -161,6 +163,29 @@ class FakeAccountSessionTest {
 
             assertEquals(Outcome.Success(3), session.notifications.unreadCount())
             assertEquals(Outcome.Success(Unit), session.notifications.markRead("9"))
+        }
+
+    @Test
+    fun `grouped notifications are unsupported and recorded by default and a test can answer them`() =
+        runTest {
+            val kinds = setOf(NotificationType.Mention, NotificationType.Follow)
+            assertEquals(unsupported, session.notifications.groupedNotifications(null))
+            assertEquals(listOf("groupedNotifications null"), session.notifications.calls)
+            assertEquals(unsupported, session.notifications.groupedNotifications(null, kinds))
+            assertEquals("groupedNotifications null types=Follow,Mention", session.notifications.calls.last())
+
+            val page = Page<NotificationGroup>(items = emptyList(), next = null, previous = null)
+            session.notifications.groupedNotifications = { _, _ -> Outcome.Success(page) }
+
+            assertEquals(Outcome.Success(page), session.notifications.groupedNotifications(null))
+        }
+
+    @Test
+    fun `the plain list records the kinds it was asked for`() =
+        runTest {
+            assertEquals(unsupported, session.notifications.notifications(null, setOf(NotificationType.Mention)))
+
+            assertEquals(listOf("notifications null types=Mention"), session.notifications.calls)
         }
 
     @Test

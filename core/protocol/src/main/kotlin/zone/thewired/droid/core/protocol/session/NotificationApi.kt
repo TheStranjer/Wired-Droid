@@ -1,13 +1,29 @@
 package zone.thewired.droid.core.protocol.session
 
 import zone.thewired.droid.core.model.Notification
+import zone.thewired.droid.core.model.NotificationType
 
 /**
  * Reading the signed-in account's notifications.
  */
 public interface NotificationApi {
-    /** One page of notifications, starting at [cursor] or at the newest when null. */
-    public suspend fun notifications(cursor: Cursor?): Outcome<Page<Notification>>
+    /**
+     * One page of notifications, starting at [cursor] or at the newest when null; only the kinds in [types], or
+     * every kind when it is empty.
+     */
+    public suspend fun notifications(
+        cursor: Cursor?,
+        types: Set<NotificationType> = emptySet(),
+    ): Outcome<Page<Notification>>
+
+    /**
+     * One page of notification groups, starting at [cursor] or at the newest when null; only the kinds in [types],
+     * or every kind when it is empty. Fails as unsupported where the server cannot group notifications.
+     */
+    public suspend fun groupedNotifications(
+        cursor: Cursor?,
+        types: Set<NotificationType> = emptySet(),
+    ): Outcome<Page<NotificationGroup>>
 
     /** How many notifications the account has not read yet, as the server counts them. */
     public suspend fun unreadCount(): Outcome<Int>

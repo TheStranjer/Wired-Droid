@@ -1,8 +1,10 @@
 package zone.thewired.droid.core.testing.session
 
 import zone.thewired.droid.core.model.Notification
+import zone.thewired.droid.core.model.NotificationType
 import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.NotificationApi
+import zone.thewired.droid.core.protocol.session.NotificationGroup
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.testing.session.FakeDefaults.UNSUPPORTED
@@ -15,6 +17,10 @@ public class FakeNotificationApi : NotificationApi {
     /** The answer to [notifications]. */
     public var notifications: suspend (Cursor?) -> Outcome<Page<Notification>> = { UNSUPPORTED }
 
+    /** The answer to [groupedNotifications]. */
+    public var groupedNotifications: suspend (Cursor?, Set<NotificationType>) -> Outcome<Page<NotificationGroup>> =
+        { _, _ -> UNSUPPORTED }
+
     /** The answer to [unreadCount]. */
     public var unreadCount: suspend () -> Outcome<Int> = { UNSUPPORTED }
 
@@ -24,9 +30,20 @@ public class FakeNotificationApi : NotificationApi {
     /** The answer to [markRead]. */
     public var markRead: suspend (String) -> Outcome<Unit> = { UNSUPPORTED }
 
-    override suspend fun notifications(cursor: Cursor?): Outcome<Page<Notification>> {
-        calls += "notifications ${FakeDefaults.label(cursor)}"
+    override suspend fun notifications(
+        cursor: Cursor?,
+        types: Set<NotificationType>,
+    ): Outcome<Page<Notification>> {
+        calls += "notifications ${FakeDefaults.label(cursor)}${typesLabel(types)}"
         return notifications.invoke(cursor)
+    }
+
+    override suspend fun groupedNotifications(
+        cursor: Cursor?,
+        types: Set<NotificationType>,
+    ): Outcome<Page<NotificationGroup>> {
+        calls += "groupedNotifications ${FakeDefaults.label(cursor)}${typesLabel(types)}"
+        return groupedNotifications.invoke(cursor, types)
     }
 
     override suspend fun unreadCount(): Outcome<Int> {
@@ -42,5 +59,12 @@ public class FakeNotificationApi : NotificationApi {
     override suspend fun markRead(notificationId: String): Outcome<Unit> {
         calls += "markRead $notificationId"
         return markRead.invoke(notificationId)
+    }
+
+    /** What a call log adds for [types]: their names in alphabetical order, or nothing when it is empty. */
+    private fun typesLabel(types: Set<NotificationType>): String {
+        if (types.isEmpty()) return ""
+        val names = types.map { it.name }.sorted()
+        return " types=${names.joinToString(separator = ",")}"
     }
 }

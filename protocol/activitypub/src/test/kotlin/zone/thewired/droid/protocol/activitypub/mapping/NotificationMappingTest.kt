@@ -123,6 +123,17 @@ class NotificationMappingTest {
     }
 
     @Test
+    fun `every known kind has a wire name, reactions by their dialect name`() {
+        assertEquals("mention", NotificationType.Mention.wireName())
+        assertEquals("reblog", NotificationType.Boost.wireName())
+        assertEquals("pleroma:emoji_reaction", NotificationType.Reaction.wireName())
+        assertNull(NotificationType.Other.wireName())
+        NotificationType.entries
+            .filter { it != NotificationType.Other }
+            .forEach { assertEquals(it, it.wireName()?.toNotificationType()) }
+    }
+
+    @Test
     fun `maps a quote with the quoting post`() {
         val entity = ApiJson.decodeFromString<NotificationEntity>(Fixtures.read("api/notification-quote.json"))
         val expected =

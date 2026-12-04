@@ -49,3 +49,6 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `status-card-pleroma.json`: `status-plain.json` with the same card in the Pleroma dialect's shape, with a `pleroma.opengraph` block.
 - `status-card-wired.json`: `status-card-mastodon.json` with the status id as UUID text, since Wired renders cards like Mastodon.
 - `status-card-rich.json`: `status-plain.json` with a `rich` card holding `html` markup, a plain `http://` image and an empty `provider_name`.
+- `notifications-grouped-mastodon.json`: a Mastodon `GET /api/v2/notifications` answer recorded on FedLab (accounts and status cut down): a follow group of three with a **numeric** `most_recent_notification_id`, a follow of one, and a boost group with its status.
+- `notifications-grouped-pleroma.json`: the same from a Pleroma-dialect server on FedLab (string ids): a mention and a poll, plus a hand-made `pleroma:emoji_reaction` group with `emoji`.
+- `notifications-grouped-wired.json`: the same from Wired on FedLab: UUIDv7 ids, a mention and a poll.

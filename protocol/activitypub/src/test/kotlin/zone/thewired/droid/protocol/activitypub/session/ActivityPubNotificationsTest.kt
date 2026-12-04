@@ -12,8 +12,10 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.core.model.Notification
 import zone.thewired.droid.core.model.NotificationType
 import zone.thewired.droid.core.model.ServerAddress
+import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
@@ -26,6 +28,7 @@ import zone.thewired.droid.protocol.activitypub.api.entity.NotificationEntity
 import zone.thewired.droid.protocol.activitypub.mapping.toNotification
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 class ActivityPubNotificationsTest {
     private val account = AccountKey(ActivityPub.ID, ServerAddress("example.social"), "1")
@@ -66,8 +69,18 @@ class ActivityPubNotificationsTest {
                         ->
                     },
             )
-        return ActivityPubNotifications(api, account)
+        return ActivityPubNotifications(api, account, Capabilities.NONE)
     }
+
+    @Test
+    fun `filters the plain list by kind`() =
+        runTest {
+            val outcome = notifications().notifications(null, setOf(NotificationType.Follow))
+            val page = assertIs<Outcome.Success<Page<Notification>>>(outcome).value
+            assertEquals(listOf("9004"), page.items.map { it.id })
+            val url = requests.single().url
+            assertEquals(listOf("follow"), url.parameters.getAll("types[]"))
+        }
 
     @Test
     fun `fetches the first page from the notifications path`() =
@@ -266,7 +279,8 @@ class ActivityPubNotificationsTest {
         }
 
     /** Notifications over [server]. */
-    private fun over(server: MockServer.MockApi) = ActivityPubNotifications(server.client, server.account)
+    private fun over(server: MockServer.MockApi) =
+        ActivityPubNotifications(server.client, server.account, Capabilities.NONE)
 
     /** A server that answers the count and the markers with an empty body and [status]. */
     private fun refusing(status: HttpStatusCode): MockServer.MockApi {
