@@ -44,6 +44,7 @@ class FakeAccountSessionTest {
             assertEquals(unsupported, session.timelines.timeline(TimelineKind.Home, null))
             assertEquals(unsupported, session.timelines.timeline(TimelineKind.Hashtag("cats"), Cursor("c1")))
             assertEquals(unsupported, session.timelines.thread("7"))
+            assertEquals(unsupported, session.timelines.post("7"))
             assertEquals(unsupported, session.profiles.profile("7"))
             assertEquals(unsupported, session.profiles.posts("7", null))
             assertEquals(unsupported, session.profiles.posts("7", Cursor("c2")))
@@ -53,7 +54,7 @@ class FakeAccountSessionTest {
             assertEquals(unsupported, session.profiles.updateProfile(ProfileEdit("Ada", "bio", emptyList())))
 
             assertEquals(
-                listOf("timeline Home null", "timeline Hashtag(name=cats) c1", "thread 7"),
+                listOf("timeline Home null", "timeline Hashtag(name=cats) c1", "thread 7", "post 7"),
                 session.timelines.calls,
             )
             assertEquals(
