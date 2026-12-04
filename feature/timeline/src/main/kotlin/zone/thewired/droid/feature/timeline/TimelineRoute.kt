@@ -6,12 +6,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
+import kotlinx.coroutines.flow.distinctUntilChanged
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.ui.post.PostEventEffect
 import zone.thewired.droid.core.ui.time.rememberNow
@@ -19,7 +22,8 @@ import zone.thewired.droid.core.ui.time.rememberNow
 /**
  * The timeline [kind] of the account whose `storageKey` is [account], wired to its view model: it
  * shows the pages, refreshes them, sends the reader where [navigation] says and names what went wrong.
- * The view model comes from Hilt, with [account] and [kind] as its arguments, unless [viewModelFactory]
+ * It refreshes on its own when the view model asks and the reader is at the top, and forgets the count
+ * of new posts whenever the list refreshes. The view model comes from Hilt, with [account] and [kind] as its arguments, unless [viewModelFactory]
  * is given; tests pass a factory of fakes.
  */
 @Composable
@@ -45,6 +49,14 @@ public fun TimelineRoute(
             posts.refresh()
             listState.scrollToItem(0)
         }
+    }
+    LaunchedEffect(viewModel) {
+        viewModel.autoRefreshes.collect { if (listState.firstVisibleItemIndex == 0) posts.refresh() }
+    }
+    LaunchedEffect(posts) {
+        snapshotFlow { posts.loadState.refresh is LoadState.Loading }
+            .distinctUntilChanged()
+            .collect { isLoading -> if (isLoading) viewModel.onRefreshStarted() }
     }
     TimelineScreen(
         kind = shownKind,

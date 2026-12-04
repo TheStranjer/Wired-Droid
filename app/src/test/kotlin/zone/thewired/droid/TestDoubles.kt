@@ -146,6 +146,7 @@ internal object TestDoubles {
                 sessions = SessionProvider { session },
                 hub = hubOf(session),
                 store = storeOf(session),
+                signals = RefreshSignals(LogSink { _, _, _ -> }),
                 log = LogSink { _, _, _ -> },
             )
         return viewModelFactory { initializer { viewModel } }
