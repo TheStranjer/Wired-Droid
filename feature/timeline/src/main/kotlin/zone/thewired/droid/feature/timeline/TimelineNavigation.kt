@@ -18,6 +18,8 @@ public data class TimelineNavigation(
     val onOpenEngagement: (postId: String, kind: EngagementKind) -> Unit,
     /** Opens the timeline of this hashtag, given without its leading `#`. */
     val onOpenHashtag: (name: String) -> Unit,
+    /** Opens the scrobble form, to post what is playing. */
+    val onScrobble: () -> Unit,
 )
 
 /** Carries out [event] when it is about going somewhere, and says whether it was. */

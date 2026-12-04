@@ -19,6 +19,7 @@ class TimelineNavigationTest {
             onQuote = { calls += "quote $it" },
             onOpenEngagement = { postId, kind -> calls += "engagement $postId $kind" },
             onOpenHashtag = { calls += "hashtag $it" },
+            onScrobble = {},
         )
 
     @Test

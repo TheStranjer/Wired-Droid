@@ -6,11 +6,16 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -18,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
 import androidx.paging.PagingData
@@ -51,6 +57,7 @@ class TimelineScreenTest {
     private val performed = mutableListOf<Pair<String, PostAction>>()
     private var composes = 0
     private var shows = 0
+    private var scrobbles = 0
 
     private val actions =
         TimelineActions(
@@ -59,6 +66,7 @@ class TimelineScreenTest {
             onAction = { post, action -> performed += post.id to action },
             onCompose = { composes++ },
             onShowNew = { shows++ },
+            onScrobble = { scrobbles++ },
         )
 
     private fun show(
@@ -67,6 +75,7 @@ class TimelineScreenTest {
         refresh: LoadState = LoadState.NotLoading(endOfPaginationReached = false),
         message: String? = null,
         newCount: Int = 0,
+        isScrobbleAvailable: Boolean = false,
     ) {
         val states =
             LoadStates(
@@ -87,6 +96,7 @@ class TimelineScreenTest {
                         actions = actions,
                         snackbar = snackbar,
                         newCount = newCount,
+                        isScrobbleAvailable = isScrobbleAvailable,
                     )
                 }
             }
@@ -141,6 +151,51 @@ class TimelineScreenTest {
         show()
         compose.onNodeWithContentDescription("post").performClick()
         assertEquals(1, composes)
+    }
+
+    @Test
+    fun `offers no scrobble unless told the server keeps listens`() {
+        compose.setContent {
+            val items = flowOf(PagingData.from(listOf(TimelineFixtures.post("1")))).collectAsLazyPagingItems()
+            WiredTheme(ThemeName.Wired) {
+                TimelineScreen(
+                    kind = TimelineKind.Home,
+                    posts = items,
+                    now = TimelineFixtures.now,
+                    actions = actions,
+                    snackbar = remember { SnackbarHostState() },
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("post").performTouchInput { longClick() }
+        compose.onNodeWithText("scrobble").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a long press on the pencil offers a scrobble where the server keeps listens`() {
+        show(isScrobbleAvailable = true)
+        compose.onNodeWithContentDescription("post").performTouchInput { longClick() }
+        compose.onNodeWithText("scrobble").performClick()
+        assertEquals(1, scrobbles)
+        assertEquals(0, composes)
+        compose.onNodeWithText("scrobble").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the pencil names its long press for screen readers`() {
+        show(isScrobbleAvailable = true)
+        compose.onNodeWithContentDescription("post").assert(
+            SemanticsMatcher("long click is labelled 'more ways to post'") {
+                it.config.getOrNull(SemanticsActions.OnLongClick)?.label == "more ways to post"
+            },
+        )
+    }
+
+    @Test
+    fun `without listens a long press offers nothing`() {
+        show(isScrobbleAvailable = false)
+        compose.onNodeWithContentDescription("post").performTouchInput { longClick() }
+        compose.onNodeWithText("scrobble").assertDoesNotExist()
     }
 
     @Test

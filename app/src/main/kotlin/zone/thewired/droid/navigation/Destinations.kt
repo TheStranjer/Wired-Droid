@@ -76,6 +76,15 @@ data class Compose(
     val quoteId: String? = null,
 ) : NavKey
 
+/** The scrobble form: post what an account is listening to, starting from the link [link] when it is given. */
+@Serializable
+data class Scrobble(
+    /** The `storageKey` of the account that posts. */
+    val account: String,
+    /** A link to what is playing, to look up at once, or null. */
+    val link: String? = null,
+) : NavKey
+
 /** The editor of an account's own profile. */
 @Serializable
 data class EditProfile(

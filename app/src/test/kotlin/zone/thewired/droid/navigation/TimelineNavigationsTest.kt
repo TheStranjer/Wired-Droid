@@ -52,6 +52,12 @@ class TimelineNavigationsTest {
     }
 
     @Test
+    fun `opens the scrobble form as the account`() {
+        navigation.onScrobble()
+        assertEquals(listOf(home, Scrobble(account = "account")), backStack)
+    }
+
+    @Test
     fun `opens who engaged with a post`() {
         navigation.onOpenEngagement("p1", EngagementKind.Boosts)
         assertEquals(

@@ -7,6 +7,7 @@ import zone.thewired.droid.navigation.Hashtag
 import zone.thewired.droid.navigation.Media
 import zone.thewired.droid.navigation.Navigator
 import zone.thewired.droid.navigation.Profile
+import zone.thewired.droid.navigation.Scrobble
 import zone.thewired.droid.navigation.Thread
 
 /** Where a timeline read as [account] sends the reader: each callback opens a destination through [navigator]. */
@@ -24,4 +25,5 @@ internal fun timelineNavigation(
             navigator.open(Engagement(account = account, postId = postId, kind = kind))
         },
         onOpenHashtag = { name -> navigator.open(Hashtag(account = account, name = name)) },
+        onScrobble = { navigator.open(Scrobble(account = account)) },
     )

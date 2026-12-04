@@ -26,6 +26,7 @@ import zone.thewired.droid.navigation.entries.homeEntry
 import zone.thewired.droid.navigation.entries.mediaEntry
 import zone.thewired.droid.navigation.entries.notificationsEntry
 import zone.thewired.droid.navigation.entries.profileEntry
+import zone.thewired.droid.navigation.entries.scrobbleEntry
 import zone.thewired.droid.navigation.entries.searchEntry
 import zone.thewired.droid.navigation.entries.settingsEntry
 import zone.thewired.droid.navigation.entries.signInEntry
@@ -43,9 +44,9 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * [composeViewModelFactory], [settingsViewModelFactory], [signInViewModelFactory],
  * [timelineViewModelFactory], [searchViewModelFactory], [messagesViewModelFactory],
  * [chatViewModelFactory], [mediaViewModelFactory], [threadViewModelFactory],
- * [notificationsViewModelFactory], [profileViewModelFactory] and [engagementViewModelFactory] build
- * those screens' view models when they are not null; Hilt does otherwise. The sign-in page opens
- * through [browserLauncher].
+ * [notificationsViewModelFactory], [profileViewModelFactory], [engagementViewModelFactory] and
+ * [scrobbleViewModelFactory] build those screens' view models when they are not null; Hilt does
+ * otherwise. The sign-in page opens through [browserLauncher].
  */
 @Composable
 fun WiredDroidApp(
@@ -55,6 +56,7 @@ fun WiredDroidApp(
     modifier: Modifier = Modifier,
     browserLauncher: BrowserLauncher = CustomTabsBrowserLauncher(),
     composeViewModelFactory: ViewModelProvider.Factory? = null,
+    scrobbleViewModelFactory: ViewModelProvider.Factory? = null,
     settingsViewModelFactory: ViewModelProvider.Factory? = null,
     signInViewModelFactory: ViewModelProvider.Factory? = null,
     mediaViewModelFactory: ViewModelProvider.Factory? = null,
@@ -81,6 +83,7 @@ fun WiredDroidApp(
                         EntryDependencies(
                             browserLauncher = browserLauncher,
                             composeViewModelFactory = composeViewModelFactory,
+                            scrobbleViewModelFactory = scrobbleViewModelFactory,
                             settingsViewModelFactory = settingsViewModelFactory,
                             signInViewModelFactory = signInViewModelFactory,
                             mediaViewModelFactory = mediaViewModelFactory,
@@ -140,6 +143,7 @@ private fun ShellNavigation(
                     threadEntry(navigator, dependencies.threadViewModelFactory)
                     engagementEntry(navigator, dependencies.engagementViewModelFactory)
                     composeEntry(navigator, dependencies.composeViewModelFactory)
+                    scrobbleEntry(navigator, dependencies.scrobbleViewModelFactory)
                     settingsEntry(navigator, dependencies.settingsViewModelFactory)
                     mediaEntry(navigator, dependencies.mediaViewModelFactory)
                 },

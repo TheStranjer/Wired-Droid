@@ -16,6 +16,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
@@ -34,6 +36,8 @@ import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Poll
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.protocol.has
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -93,6 +97,11 @@ public class TimelineViewModel
         /** The session of the account, or null when it is gone. */
         private val sessionLookup: Deferred<AccountSession?> =
             viewModelScope.async { AccountKey.parse(account)?.let { sessions.session(it) } }
+
+        /** Whether the account's server keeps listens, so other ways to post include a scrobble. */
+        public val hasScrobbles: StateFlow<Boolean> =
+            flow { emit(sessionLookup.await()?.run { capabilities.has(Capability.Scrobbles) } == true) }
+                .stateIn(scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = false)
 
         /** The optimistic interactions, created once the session is known. */
         private val interactions: Deferred<PostInteractions?> =
