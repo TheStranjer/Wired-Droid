@@ -96,6 +96,10 @@ data class EditProfile(
 @Serializable
 data object Settings : NavKey
 
+/** The auto-scrobble settings, opened from Settings. */
+@Serializable
+data object AutoScrobbleSettings : NavKey
+
 /** One attachment of a post, shown full screen. */
 @Serializable
 data class Media(

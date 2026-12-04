@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -20,9 +21,9 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.push.PushStatus
 
 /**
- * The settings: the theme, what to display, push notifications with where they stand ([pushStatus])
- * and the diagnostics to share when reporting a problem. It only reports what the person chose, to
- * [actions]; [SettingsRoute] connects it to the view model.
+ * The settings: the theme, what to display, push notifications with where they stand ([pushStatus]),
+ * the way to the auto-scrobble settings and the diagnostics to share when reporting a problem. It only
+ * reports what the person chose, to [actions]; [SettingsRoute] connects it to the view model.
  */
 @Composable
 public fun SettingsScreen(
@@ -53,17 +54,9 @@ public fun SettingsScreen(
             isChecked = settings.isMediaShown,
             onCheckedChange = actions.onSetMedia,
         )
-        PromptHeader(title = stringResource(R.string.settings_push))
-        SwitchRow(
-            label = stringResource(R.string.settings_push_switch),
-            isChecked = settings.isPushEnabled,
-            onCheckedChange = actions.onSetPush,
-        )
-        Text(
-            text = pushStatusText(pushStatus),
-            color = WiredTheme.colors.foreground,
-            style = MaterialTheme.typography.bodyMedium,
-        )
+        PushSection(isEnabled = settings.isPushEnabled, status = pushStatus, onSetPush = actions.onSetPush)
+        PromptHeader(title = stringResource(R.string.settings_listening))
+        BracketButton(label = stringResource(R.string.settings_autoscrobble), onClick = actions.onOpenAutoScrobble)
         PromptHeader(title = stringResource(R.string.settings_diagnostics))
         Text(
             text = stringResource(R.string.settings_diagnostics_body),
@@ -71,5 +64,28 @@ public fun SettingsScreen(
             style = MaterialTheme.typography.bodyMedium,
         )
         BracketButton(label = stringResource(R.string.settings_share_logs), onClick = actions.onShareLogs)
+    }
+}
+
+/** The push notifications: their switch, on when [isEnabled], and where push stands ([status]). */
+@Composable
+private fun PushSection(
+    isEnabled: Boolean,
+    status: PushStatus,
+    onSetPush: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PromptHeader(title = stringResource(R.string.settings_push))
+        SwitchRow(
+            label = stringResource(R.string.settings_push_switch),
+            isChecked = isEnabled,
+            onCheckedChange = onSetPush,
+        )
+        Text(
+            text = pushStatusText(status),
+            color = WiredTheme.colors.foreground,
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
 }

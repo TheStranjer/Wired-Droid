@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -23,6 +24,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.AutoScrobbleTestDoubles.autoScrobbleSettingsViewModelFactory
 import zone.thewired.droid.TestDoubles.chatViewModelFactory
 import zone.thewired.droid.TestDoubles.composeViewModelFactory
 import zone.thewired.droid.TestDoubles.engagementViewModelFactory
@@ -45,6 +47,7 @@ import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.navigation.entries.autoScrobbleSettingsEntry
 import zone.thewired.droid.navigation.entries.chatEntry
 import zone.thewired.droid.navigation.entries.composeEntry
 import zone.thewired.droid.navigation.entries.directMessagesEntry
@@ -86,6 +89,7 @@ class EntriesTest {
     ) {
         val composeFactory = composeViewModelFactory(sendResult, quoteId)
         val settingsFactory = settingsViewModelFactory()
+        val autoScrobbleFactory = autoScrobbleSettingsViewModelFactory()
         val signInFactory = signInViewModelFactory(signInResult)
         val timelineFactory = timelineViewModelFactory(timelineKind)
         val messagesFactory = messagesViewModelFactory(hasChats)
@@ -121,6 +125,7 @@ class EntriesTest {
                             composeEntry(navigator, composeFactory)
                             scrobbleEntry(navigator, scrobbleFactory)
                             settingsEntry(navigator, settingsFactory)
+                            autoScrobbleSettingsEntry(autoScrobbleFactory)
                             mediaEntry(navigator, mediaFactory)
                         },
                 )
@@ -360,6 +365,19 @@ class EntriesTest {
     fun `settings shows the settings screen`() {
         showEntry(Settings)
         compose.onNodeWithText("> theme").assertIsDisplayed()
+    }
+
+    @Test
+    fun `auto-scrobble settings show the switch`() {
+        showEntry(AutoScrobbleSettings)
+        compose.onNodeWithText("> auto-scrobble").assertIsDisplayed()
+    }
+
+    @Test
+    fun `settings open auto-scrobble`() {
+        showEntry(Settings)
+        compose.onNodeWithText("[auto-scrobble]").performScrollTo().performClick()
+        compose.onNodeWithText("> notification access").performScrollTo().assertIsDisplayed()
     }
 
     @Test

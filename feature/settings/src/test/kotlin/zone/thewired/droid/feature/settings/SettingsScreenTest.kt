@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -39,6 +40,7 @@ class SettingsScreenTest {
     private val mediaChoices = mutableListOf<Boolean>()
     private val pushChoices = mutableListOf<Boolean>()
     private var shareCount = 0
+    private var autoScrobbleOpens = 0
 
     private fun show(
         settings: AppSettings = AppSettings(),
@@ -59,6 +61,7 @@ class SettingsScreenTest {
             onSetMedia = { mediaChoices += it },
             onSetPush = { pushChoices += it },
             onShareLogs = { shareCount++ },
+            onOpenAutoScrobble = { autoScrobbleOpens++ },
         )
 
     private fun capture(theme: ThemeName) {
@@ -78,14 +81,19 @@ class SettingsScreenTest {
     @Test
     fun `shows every section`() {
         show()
-        listOf("> theme", "> display", "> notifications", "> diagnostics", "> wired", "> lain", "> bnet").forEach {
-            compose.onNodeWithText(it).assertIsDisplayed()
+        listOf("> theme", "> wired", "> lain", "> bnet", "> display", "show avatars", "show media previews").forEach {
+            compose.onNodeWithText(it).performScrollTo().assertIsDisplayed()
         }
-        compose.onNodeWithText("show avatars").assertIsDisplayed()
-        compose.onNodeWithText("show media previews").assertIsDisplayed()
         val explanation = "share the app’s recent log when reporting a problem; tokens and passwords are removed"
-        compose.onNodeWithText(explanation).assertIsDisplayed()
-        compose.onNodeWithText("[share logs]").assertIsDisplayed()
+        val lower = listOf("> notifications", "> listening", "[auto-scrobble]", "> diagnostics", explanation)
+        (lower + "[share logs]").forEach { compose.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
+    }
+
+    @Test
+    fun `opens auto-scrobble`() {
+        show()
+        compose.onNodeWithText("[auto-scrobble]").performScrollTo().performClick()
+        assertEquals(1, autoScrobbleOpens)
     }
 
     @Test
@@ -135,7 +143,7 @@ class SettingsScreenTest {
     @Test
     fun `reports sharing the logs`() {
         show()
-        compose.onNodeWithText("[share logs]").performClick()
+        compose.onNodeWithText("[share logs]").performScrollTo().performClick()
         assertEquals(1, shareCount)
     }
 

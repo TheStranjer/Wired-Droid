@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -56,13 +57,14 @@ class SettingsRouteTest {
             push = push,
         )
     private val started = mutableListOf<Intent>()
+    private var autoScrobbleOpens = 0
 
     private fun show() {
         compose.setContent {
             val base = LocalContext.current
             val recording = remember { RecordingContext(base, started) }
             CompositionLocalProvider(LocalContext provides recording) {
-                WiredTheme { SettingsRoute(viewModel = viewModel) }
+                WiredTheme { SettingsRoute(viewModel = viewModel, onOpenAutoScrobble = { autoScrobbleOpens++ }) }
             }
         }
     }
@@ -123,10 +125,18 @@ class SettingsRouteTest {
     }
 
     @Test
+    fun `asks to open the auto-scrobble settings`() {
+        show()
+        compose.onNodeWithText("[auto-scrobble]").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(1, autoScrobbleOpens)
+    }
+
+    @Test
     fun `opens the share sheet with the diagnostics`() {
         logBuffer.log(LogLevel.Info, "net", "refresh with access_token=secret")
         show()
-        compose.onNodeWithText("[share logs]").performClick()
+        compose.onNodeWithText("[share logs]").performScrollTo().performClick()
         compose.waitUntil { started.isNotEmpty() }
         val chooser = started.single()
         assertEquals(Intent.ACTION_CHOOSER, chooser.action)
