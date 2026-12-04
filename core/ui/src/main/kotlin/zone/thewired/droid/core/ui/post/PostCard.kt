@@ -19,7 +19,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.FilterAction
+import zone.thewired.droid.core.model.FilterContext
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.model.filterIn
 import zone.thewired.droid.core.richtext.RichTextParser
 import zone.thewired.droid.core.ui.R
 import zone.thewired.droid.core.ui.richtext.RichContent
@@ -44,10 +47,43 @@ private val DIVIDER_THICKNESS = 1.dp
  *
  * [now] is a parameter so the caller decides when ages tick. Set
  * [areAvatarsShown] or [isMediaShown] to false to honour the reader's
- * data-saving settings.
+ * data-saving settings. [filterContext] is where the card is shown; a post one
+ * of the reader's filters matches there is hidden or collapsed; null shows every
+ * post in full.
  */
 @Composable
 public fun PostCard(
+    post: Post,
+    now: Instant,
+    onAction: (PostAction) -> Unit,
+    modifier: Modifier = Modifier,
+    areAvatarsShown: Boolean = true,
+    isMediaShown: Boolean = true,
+    filterContext: FilterContext? = null,
+) {
+    val filter = filterContext?.let { post.filterIn(it) }
+    var isShownAnyway by rememberSaveable(post.id) { mutableStateOf(false) }
+    when {
+        filter == null || isShownAnyway -> {
+            PostCardContent(
+                post = post,
+                now = now,
+                onAction = onAction,
+                modifier = modifier,
+                areAvatarsShown = areAvatarsShown,
+                isMediaShown = isMediaShown,
+            )
+        }
+
+        filter.action == FilterAction.Warn -> {
+            FilteredPostNotice(title = filter.title, onShow = { isShownAnyway = true }, modifier = modifier)
+        }
+    }
+}
+
+/** The card itself, with every part of [post]. */
+@Composable
+private fun PostCardContent(
     post: Post,
     now: Instant,
     onAction: (PostAction) -> Unit,

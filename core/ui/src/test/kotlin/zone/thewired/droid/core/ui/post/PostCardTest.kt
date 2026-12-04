@@ -16,6 +16,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.FilterAction
+import zone.thewired.droid.core.model.FilterContext
 import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Quote
@@ -37,6 +39,7 @@ class PostCardTest {
         post: Post = PostFixtures.post(),
         areAvatarsShown: Boolean = true,
         isMediaShown: Boolean = true,
+        filterContext: FilterContext? = null,
     ) {
         compose.setContent {
             WiredTheme {
@@ -46,9 +49,54 @@ class PostCardTest {
                     onAction = { actions += it },
                     areAvatarsShown = areAvatarsShown,
                     isMediaShown = isMediaShown,
+                    filterContext = filterContext,
                 )
             }
         }
+    }
+
+    private fun filtered(action: FilterAction): Post =
+        PostFixtures.post().copy(filters = listOf(PostFixtures.filter(action)))
+
+    @Test
+    fun `shows a filtered post in full without a context`() {
+        show(filtered(FilterAction.Warn))
+
+        compose.onNodeWithText("Plain body", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("filtered: spoilers", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `collapses a post a warning filter matches`() {
+        show(filtered(FilterAction.Warn), filterContext = FilterContext.Home)
+
+        compose.onNodeWithText("filtered: spoilers", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Plain body", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `shows a collapsed post on request`() {
+        show(filtered(FilterAction.Warn), filterContext = FilterContext.Home)
+
+        compose.onNodeWithContentDescription("show").performClick()
+
+        compose.onNodeWithText("Plain body", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("filtered: spoilers", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `hides a post a hiding filter matches`() {
+        show(filtered(FilterAction.Hide), filterContext = FilterContext.Home)
+
+        compose.onNodeWithText("Plain body", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("filtered:", substring = true, useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `ignores filters for other contexts`() {
+        show(filtered(FilterAction.Warn), filterContext = FilterContext.Public)
+
+        compose.onNodeWithText("Plain body", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test

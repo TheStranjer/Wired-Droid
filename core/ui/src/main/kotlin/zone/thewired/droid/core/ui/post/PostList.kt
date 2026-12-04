@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
+import zone.thewired.droid.core.model.FilterContext
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.ui.list.TabReselectEffect
 import kotlin.time.Instant
@@ -28,6 +29,7 @@ private const val CLOSING_KEY = "wired:list:closing"
  * [listState] lets the caller scroll the list. [contentPadding] is the space around the posts, e.g.
  * room for a floating button. Above the posts, a banner says when the last refresh failed, with a
  * retry button. Tapping its bottom-bar tab again scrolls it to the top and refreshes it.
+ * [filterContext] is passed to every card.
  */
 @Composable
 public fun PostList(
@@ -38,6 +40,7 @@ public fun PostList(
     header: (@Composable () -> Unit)? = null,
     areAvatarsShown: Boolean = true,
     isMediaShown: Boolean = true,
+    filterContext: FilterContext? = null,
     footer: (@Composable () -> Unit)? = null,
     listState: LazyListState = rememberLazyListState(),
     contentPadding: PaddingValues = PaddingValues(),
@@ -57,6 +60,7 @@ public fun PostList(
                     onAction = { action -> onAction(post, action) },
                     areAvatarsShown = areAvatarsShown,
                     isMediaShown = isMediaShown,
+                    filterContext = filterContext,
                 )
             }
         }

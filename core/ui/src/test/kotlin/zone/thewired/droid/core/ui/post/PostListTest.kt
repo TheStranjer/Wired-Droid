@@ -32,6 +32,8 @@ import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.data.paging.SessionErrorException
 import zone.thewired.droid.core.data.paging.sessionPager
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.FilterAction
+import zone.thewired.droid.core.model.FilterContext
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
@@ -61,6 +63,7 @@ class PostListTest {
         isHeaderShown: Boolean = false,
         isFooterShown: Boolean = false,
         contentPadding: PaddingValues = PaddingValues(),
+        filterContext: FilterContext? = null,
     ) {
         compose.setContent {
             val posts = flowOf(data).collectAsLazyPagingItems()
@@ -73,6 +76,7 @@ class PostListTest {
                     header = headerContent.takeIf { isHeaderShown },
                     footer = footerContent.takeIf { isFooterShown },
                     contentPadding = contentPadding,
+                    filterContext = filterContext,
                 )
             }
         }
@@ -92,6 +96,14 @@ class PostListTest {
     fun `shows every post`() {
         show(PagingData.from(listOf(first, second), states()))
         compose.onNodeWithText("First body").assertIsDisplayed()
+        compose.onNodeWithText("Second body").assertIsDisplayed()
+    }
+
+    @Test
+    fun `passes the filter context to its cards`() {
+        val hidden = first.copy(filters = listOf(PostFixtures.filter(FilterAction.Hide)))
+        show(PagingData.from(listOf(hidden, second), states()), filterContext = FilterContext.Home)
+        compose.onNodeWithText("First body").assertDoesNotExist()
         compose.onNodeWithText("Second body").assertIsDisplayed()
     }
 

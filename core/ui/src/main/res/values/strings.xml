@@ -14,6 +14,7 @@
     <string name="post_listen_open">open what they listened to</string>
     <string name="post_show_more">show</string>
     <string name="post_show_less">hide</string>
+    <string name="post_filtered">filtered: %1$s</string>
     <string name="post_media_hidden">media hidden: %1$d</string>
     <string name="post_reply">reply</string>
     <string name="post_boost">boost</string>

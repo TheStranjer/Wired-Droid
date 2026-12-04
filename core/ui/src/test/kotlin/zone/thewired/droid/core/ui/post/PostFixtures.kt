@@ -3,6 +3,8 @@ package zone.thewired.droid.core.ui.post
 import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Boost
 import zone.thewired.droid.core.model.CustomEmoji
+import zone.thewired.droid.core.model.FilterAction
+import zone.thewired.droid.core.model.FilterContext
 import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.LinkCard
 import zone.thewired.droid.core.model.LinkCardKind
@@ -11,6 +13,7 @@ import zone.thewired.droid.core.model.MediaType
 import zone.thewired.droid.core.model.Poll
 import zone.thewired.droid.core.model.PollOption
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.model.PostFilter
 import zone.thewired.droid.core.model.Quote
 import zone.thewired.droid.core.model.Reaction
 import zone.thewired.droid.core.model.Scrobble
@@ -71,6 +74,10 @@ object PostFixtures {
             providerName = "Example",
             kind = LinkCardKind.Link,
         )
+
+    /** A filter of the reader's that matched, for [action], applying at home. */
+    fun filter(action: FilterAction): PostFilter =
+        PostFilter(id = "f1", title = "spoilers", action = action, contexts = setOf(FilterContext.Home))
 
     /** A plain public post by [lain], five minutes old, with 2 replies, 3 boosts and 4 favourites. */
     fun post(): Post =
