@@ -8,8 +8,11 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -234,6 +237,17 @@ class ProfileRouteTest {
     }
 
     @Test
+    fun `pulling down loads the profile and the posts again`() {
+        show()
+        compose.waitUntilAtLeastOneExists(hasText("Present day", substring = true), timeoutMillis = WAIT_MILLIS)
+        compose.onRoot().performTouchInput { swipeDown(startY = top + PULL_START, endY = bottom) }
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) {
+            session.profiles.calls.count { it == "profile 7" } == 2 &&
+                session.profiles.calls.count { it.startsWith("posts 7") } == 2
+        }
+    }
+
+    @Test
     fun `marks the view model as shown so that showing it again loads the profile again`() {
         session.profiles.profile = { Outcome.Success(ProfileFixtures.profile()) }
         session.profiles.relationship = { Outcome.Success(ProfileFixtures.relationship(accountId = it)) }
@@ -266,3 +280,6 @@ class ProfileRouteTest {
 
 /** How long a test lets the view model and the pager do their work on their own threads before it gives up. */
 private const val WAIT_MILLIS = 10_000L
+
+/** Where a pull starts, below the top edge, so the whole gesture stays inside the screen. */
+private const val PULL_START = 100f

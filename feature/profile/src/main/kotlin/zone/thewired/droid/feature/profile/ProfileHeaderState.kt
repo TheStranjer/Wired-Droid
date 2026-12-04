@@ -22,6 +22,8 @@ public sealed interface ProfileHeaderState {
         val isFollowBusy: Boolean,
         /** The account's latest listens, newest first; empty when there are none or the server keeps none. */
         val listens: List<Scrobble> = emptyList(),
+        /** Whether a newer copy of the profile is being fetched while this one stays on screen. */
+        val isRefreshing: Boolean = false,
     ) : ProfileHeaderState
 
     /** The profile could not be loaded. */

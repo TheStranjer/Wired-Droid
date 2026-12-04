@@ -75,3 +75,11 @@ internal fun ProfileHeaderState.finishedFollow(updated: Relationship?): ProfileH
     } else {
         this
     }
+
+/** This state once a refresh is over without a newer copy: a loaded profile stays as it is, no longer refreshing. */
+internal fun ProfileHeaderState.finishedRefresh(): ProfileHeaderState =
+    if (this is ProfileHeaderState.Loaded) {
+        copy(isRefreshing = false)
+    } else {
+        this
+    }
