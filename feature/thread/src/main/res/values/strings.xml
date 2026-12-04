@@ -5,7 +5,6 @@
 -->
 <resources>
     <string name="thread_header">thread</string>
-    <string name="thread_failed">that did not work</string>
     <string name="thread_edited_at">edited %1$s</string>
     <string name="thread_visibility_public">public</string>
     <string name="thread_visibility_unlisted">unlisted</string>

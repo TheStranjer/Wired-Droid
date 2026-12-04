@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.StoredAccount
+import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.notifications.UnreadNotifications
 import zone.thewired.droid.core.data.signin.BeginResult
 import zone.thewired.droid.core.data.streaming.StreamHub
@@ -147,6 +148,14 @@ internal object TestDoubles {
     private fun hubOf(session: FakeAccountSession): StreamHub =
         StreamHub(sessions = SessionProvider { session }, scope = CoroutineScope(SupervisorJob()))
 
+    /** A post store over [session] whose requests run on their own threads, as a screen's would. */
+    private fun storeOf(session: FakeAccountSession): PostStore =
+        PostStore(
+            sessions = SessionProvider { session },
+            scope = CoroutineScope(SupervisorJob()),
+            log = LogSink { _, _, _ -> },
+        )
+
     /** The other account of the sample conversation and chat, without an avatar. */
     private fun friend(): Author =
         SampleData.author("2").copy(displayName = "Friend", avatarUrl = null, emojis = emptyList())
@@ -257,6 +266,7 @@ internal object TestDoubles {
                 account = owner.storageKey,
                 postId = "11",
                 sessions = SessionProvider { session },
+                store = storeOf(session),
                 log = LogSink { _, _, _ -> },
             )
         return viewModelFactory { initializer { viewModel } }

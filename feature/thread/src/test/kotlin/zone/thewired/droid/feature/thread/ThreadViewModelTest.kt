@@ -12,8 +12,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.interactions.PostChange
+import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.logging.LogSink
-import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.PostThread
@@ -22,7 +23,7 @@ import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.core.ui.post.PostAction
-import zone.thewired.droid.core.ui.richtext.RichLink
+import zone.thewired.droid.core.ui.post.PostNavigationEvent
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -53,15 +54,16 @@ class ThreadViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun newViewModel(
+    private fun TestScope.newViewModel(
         sessions: SessionProvider = SessionProvider { session },
         account: String = key.storageKey,
         log: LogSink = diagnostics.log,
-    ) = ThreadViewModel(account = account, postId = "2", sessions = sessions, log = log)
+        store: PostStore = PostStore(sessions = sessions, scope = backgroundScope, log = log),
+    ) = ThreadViewModel(account = account, postId = "2", sessions = sessions, store = store, log = log)
 
     /** Collects the view model's events as a screen would; the list grows as events arrive. */
-    private fun TestScope.collectEvents(viewModel: ThreadViewModel): List<ThreadEvent> {
-        val events = mutableListOf<ThreadEvent>()
+    private fun TestScope.collectEvents(viewModel: ThreadViewModel): List<PostNavigationEvent> {
+        val events = mutableListOf<PostNavigationEvent>()
         backgroundScope.launch { viewModel.events.collect { events += it } }
         runCurrent()
         return events
@@ -198,29 +200,36 @@ class ThreadViewModelTest {
         }
 
     @Test
-    fun `boosts and bookmarks through the interactions`() =
+    fun `shows a change made on another screen`() =
         runTest(dispatcher) {
-            session.interactions.setBoost = { _, boost -> Outcome.Success(focus.copy(isBoosted = boost)) }
-            session.interactions.setBookmark = { _, bookmark -> Outcome.Success(reply.copy(isBookmarked = bookmark)) }
-            val viewModel = newViewModel()
+            session.interactions.setFavourite = { _, favourite ->
+                Outcome.Success(focus.copy(isFavourited = favourite))
+            }
+            val store =
+                PostStore(sessions = SessionProvider { session }, scope = backgroundScope, log = diagnostics.log)
+            val viewModel = newViewModel(store = store)
             runCurrent()
-            viewModel.onPostAction(focus, PostAction.ToggleBoost)
-            viewModel.onPostAction(reply, PostAction.ToggleBookmark)
+            val change = store.toggleFavourite(key, focus)
+            assertEquals(PostChange.Applied(focus.copy(isFavourited = true)), change)
             runCurrent()
-            assertEquals(listOf("setBoost 2 true", "setBookmark 3 true"), session.interactions.calls)
-            assertEquals(true, viewModel.shownPost("2").isBoosted)
-            assertEquals(true, viewModel.shownPost("3").isBookmarked)
+            assertEquals(true, viewModel.shownPost("2").isFavourited)
         }
 
     @Test
-    fun `reacts to a post through the interactions`() =
+    fun `a fresh load replaces a settled change`() =
         runTest(dispatcher) {
-            session.interactions.setReaction = { _, _, _ -> Outcome.Success(focus) }
+            session.interactions.setFavourite = { _, favourite ->
+                Outcome.Success(focus.copy(isFavourited = favourite, favouritesCount = 1))
+            }
             val viewModel = newViewModel()
             runCurrent()
-            viewModel.onPostAction(focus, PostAction.ToggleReaction("👍", null))
+            viewModel.onPostAction(focus, PostAction.ToggleFavourite)
             runCurrent()
-            assertEquals(listOf("setReaction 2 👍 true"), session.interactions.calls)
+            assertEquals(1, viewModel.shownPost("2").favouritesCount)
+            session.timelines.thread = { Outcome.Success(thread.copy(focus = focus.copy(favouritesCount = 42))) }
+            viewModel.retry()
+            runCurrent()
+            assertEquals(42, viewModel.shownPost("2").favouritesCount)
         }
 
     @Test
@@ -231,64 +240,8 @@ class ThreadViewModelTest {
             val events = collectEvents(viewModel)
             viewModel.onPostAction(focus, PostAction.ToggleFavourite)
             runCurrent()
-            assertEquals(listOf<ThreadEvent>(ThreadEvent.ShowError(SessionError.NotFound)), events)
+            assertEquals(listOf<PostNavigationEvent>(PostNavigationEvent.ShowError(SessionError.NotFound)), events)
             assertEquals(false, viewModel.shownPost("2").isFavourited)
-        }
-
-    @Test
-    fun `reports a toggle without a session as unauthorized`() =
-        runTest(dispatcher) {
-            val viewModel = newViewModel(sessions = SessionProvider { null })
-            val events = collectEvents(viewModel)
-            viewModel.onPostAction(focus, PostAction.ToggleBoost)
-            runCurrent()
-            assertEquals(listOf<ThreadEvent>(ThreadEvent.ShowError(SessionError.Unauthorized)), events)
-        }
-
-    @Test
-    fun `replaces the poll after a vote`() =
-        runTest(dispatcher) {
-            val voted = checkNotNull(reply.poll).copy(hasVoted = true, ownVotes = listOf(1), votesCount = 4)
-            session.publishing.vote = { _, _ -> Outcome.Success(voted) }
-            val viewModel = newViewModel()
-            runCurrent()
-            viewModel.onPostAction(reply, PostAction.Vote(choices = listOf(1)))
-            runCurrent()
-            assertEquals(listOf(ancestor.poll, focus.poll, voted), viewModel.shownPosts().map { it.poll })
-            assertEquals(listOf("vote poll-3 [1]"), session.publishing.calls)
-        }
-
-    @Test
-    fun `reports a failed vote and keeps the poll`() =
-        runTest(dispatcher) {
-            session.publishing.vote = { _, _ -> Outcome.Failure(SessionError.RateLimited(retryAfterSeconds = 5L)) }
-            val viewModel = newViewModel()
-            val events = collectEvents(viewModel)
-            viewModel.onPostAction(reply, PostAction.Vote(choices = listOf(0)))
-            runCurrent()
-            assertEquals(listOf<ThreadEvent>(ThreadEvent.ShowError(SessionError.RateLimited(5L))), events)
-            assertEquals(reply.poll, viewModel.shownPost("3").poll)
-        }
-
-    @Test
-    fun `reports a vote without a session as unauthorized`() =
-        runTest(dispatcher) {
-            val viewModel = newViewModel(sessions = SessionProvider { null })
-            val events = collectEvents(viewModel)
-            viewModel.onPostAction(reply, PostAction.Vote(choices = listOf(0)))
-            runCurrent()
-            assertEquals(listOf<ThreadEvent>(ThreadEvent.ShowError(SessionError.Unauthorized)), events)
-        }
-
-    @Test
-    fun `ignores a vote on a post without a poll`() =
-        runTest(dispatcher) {
-            val viewModel = newViewModel()
-            val events = collectEvents(viewModel)
-            viewModel.onPostAction(reply.copy(poll = null), PostAction.Vote(choices = listOf(0)))
-            runCurrent()
-            assertEquals(emptyList(), events)
-            assertEquals(emptyList(), session.publishing.calls)
         }
 
     @Test
@@ -304,78 +257,13 @@ class ThreadViewModelTest {
             runCurrent()
             assertEquals(
                 listOf(
-                    ThreadEvent.OpenThread("1"),
-                    ThreadEvent.OpenProfile(focus.author.id),
-                    ThreadEvent.Reply("3"),
-                    ThreadEvent.Quote("3"),
-                    ThreadEvent.OpenMedia("3", 1),
+                    PostNavigationEvent.OpenThread("1"),
+                    PostNavigationEvent.OpenProfile(focus.author.id),
+                    PostNavigationEvent.Reply("3"),
+                    PostNavigationEvent.Quote("3"),
+                    PostNavigationEvent.OpenMedia("3", 1),
                 ),
                 events,
             )
-        }
-
-    @Test
-    fun `turns a request for who engaged into an event`() =
-        runTest(dispatcher) {
-            val viewModel = newViewModel()
-            val events = collectEvents(viewModel)
-            viewModel.onPostAction(reply, PostAction.OpenEngagement(EngagementKind.Boosts))
-            runCurrent()
-            assertEquals(listOf<ThreadEvent>(ThreadEvent.OpenEngagement("3", EngagementKind.Boosts)), events)
-        }
-
-    @Test
-    fun `turns links into events`() =
-        runTest(dispatcher) {
-            session.search.resolveAccount = { Outcome.Success(focus.author.copy(id = "9")) }
-            val viewModel = newViewModel()
-            val events = collectEvents(viewModel)
-            val tag = RichLink.Hashtag(name = "wired", url = "https://x/tags/wired")
-            viewModel.onPostAction(focus, PostAction.OpenLink(tag))
-            viewModel.onPostAction(focus, PostAction.OpenLink(RichLink.Url(url = "https://example.com/a")))
-            val mention = RichLink.Mention(url = "https://x/@lain", text = "@lain")
-            viewModel.onPostAction(focus, PostAction.OpenLink(mention))
-            runCurrent()
-            assertEquals(
-                listOf(
-                    ThreadEvent.OpenHashtag("wired"),
-                    ThreadEvent.OpenUrl("https://example.com/a"),
-                    ThreadEvent.OpenProfile("9"),
-                ),
-                events,
-            )
-            assertEquals(listOf("resolveAccount https://x/@lain"), session.search.calls)
-        }
-
-    /** The events that a tap on a mention of `@lain` gives. */
-    private fun TestScope.tapMention(viewModel: ThreadViewModel): List<ThreadEvent> {
-        val events = collectEvents(viewModel)
-        val mention = RichLink.Mention(url = "https://x/@lain", text = "@lain")
-        viewModel.onPostAction(focus, PostAction.OpenLink(mention))
-        runCurrent()
-        return events
-    }
-
-    @Test
-    fun `a mention the server does not know opens its page`() =
-        runTest(dispatcher) {
-            session.search.resolveAccount = { Outcome.Failure(SessionError.NotFound) }
-            val events = tapMention(newViewModel())
-            assertEquals(listOf<ThreadEvent>(ThreadEvent.OpenUrl("https://x/@lain")), events)
-        }
-
-    @Test
-    fun `a mention that fails to resolve shows the error`() =
-        runTest(dispatcher) {
-            session.search.resolveAccount = { Outcome.Failure(SessionError.Network("down")) }
-            val events = tapMention(newViewModel())
-            assertEquals(listOf<ThreadEvent>(ThreadEvent.ShowError(SessionError.Network("down"))), events)
-        }
-
-    @Test
-    fun `a mention without a session shows signed out`() =
-        runTest(dispatcher) {
-            val events = tapMention(newViewModel(sessions = SessionProvider { null }))
-            assertEquals(listOf<ThreadEvent>(ThreadEvent.ShowError(SessionError.Unauthorized)), events)
         }
 }

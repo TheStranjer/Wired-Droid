@@ -13,6 +13,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.protocol.ProtocolRegistry
@@ -34,6 +35,9 @@ class ThreadInjectionTest {
     @Inject
     lateinit var log: LogSink
 
+    @Inject
+    lateinit var store: PostStore
+
     @Before
     fun setUp() {
         hilt.inject()
@@ -46,6 +50,7 @@ class ThreadInjectionTest {
                 account = SampleData.accountKey().storageKey,
                 postId = "3",
                 sessions = sessions,
+                store = store,
                 log = log,
             )
         assertEquals(ThreadUiState.Loading, viewModel.state.value)
