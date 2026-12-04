@@ -2,6 +2,8 @@ package zone.thewired.droid.core.ui.post
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.interactions.PostChange
@@ -10,6 +12,7 @@ import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.model.Scrobble
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.SessionError
 
@@ -38,8 +41,22 @@ public class PostFeed(
     /** Hands an event to the screen. */
     private val send: (PostNavigationEvent) -> Unit,
 ) {
-    /** The posts the account changed locally, by id; empty without an account. */
-    public val overrides: Flow<Map<String, Post>> = account?.let { store.overrides(it) } ?: flowOf(emptyMap())
+    /** The listens to show, by author id, as last emitted; [overlay] reads it. */
+    private val listensShown = MutableStateFlow<Map<String, Scrobble>>(emptyMap())
+
+    /** The posts the account changed locally, by id, as the store holds them; empty without an account. */
+    private val storeOverrides: Flow<Map<String, Post>> =
+        account?.let { store.overrides(it) } ?: flowOf(emptyMap())
+
+    /**
+     * The posts the account changed locally, by id; empty without an account. It emits when they change and
+     * whenever the listens to show change.
+     */
+    public val overrides: Flow<Map<String, Post>> =
+        combine(storeOverrides, listenSource()) { posts, listens ->
+            listensShown.value = listens
+            posts
+        }
 
     /** The ids of the account's deleted posts, to drop from the list; empty without an account. */
     public val deleted: Flow<Set<String>> = account?.let { store.deleted(it) } ?: flowOf(emptySet())
@@ -61,8 +78,17 @@ public class PostFeed(
         }
     }
 
-    /** [post] with the account's local change laid over it. */
-    public fun overlay(post: Post): Post = account?.let { store.apply(account = it, post = post) } ?: post
+    /**
+     * [post] with the account's local change laid over it. It also asks for the author's latest listen and
+     * shows it when there is a recent one.
+     */
+    public fun overlay(post: Post): Post {
+        val overlaid = account?.let { store.apply(account = it, post = post) } ?: post
+        val listens = store.listens ?: return overlaid
+        val key = account ?: return overlaid
+        listens.request(account = key, authorId = post.author.id)
+        return overlaid.copy(authorListen = listensShown.value[post.author.id])
+    }
 
     /** Takes [fresh], posts just loaded from the server, so they replace settled local changes. */
     public fun reconcile(fresh: List<Post>) {
@@ -123,6 +149,12 @@ public class PostFeed(
             val change = request(key)
             if (change is PostChange.Failed) send(PostNavigationEvent.ShowError(change.error))
         }
+    }
+
+    /** The listens of [account] to show, or none without an account or without listens in the store. */
+    private fun listenSource(): Flow<Map<String, Scrobble>> {
+        val key = account ?: return flowOf(emptyMap())
+        return store.listens?.shown(key) ?: flowOf(emptyMap())
     }
 
     /** Writes one step to the log. */

@@ -14,7 +14,7 @@ import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.logging.LogSink
 import javax.inject.Singleton
 
-/** Provides the listen queue and its delivery. */
+/** Provides the listen queue, its delivery and the listens post lists show. */
 @Module
 @InstallIn(SingletonComponent::class)
 internal object ListenModule {
@@ -44,4 +44,8 @@ internal object ListenModule {
         sessions: SessionProvider,
         log: LogSink,
     ): ListenDelivery = ListenDelivery(queue = queue, sessions = sessions, log = log)
+
+    /** The listens post lists show, filtered by the reader's settings. */
+    @Provides
+    fun shownListens(listens: SettingsShownListens): ShownListens = listens
 }
