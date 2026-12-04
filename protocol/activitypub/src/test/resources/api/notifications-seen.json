@@ -1,0 +1,17 @@
+[
+  {
+    "id": "183",
+    "type": "mention",
+    "pleroma": {"is_muted": false, "is_seen": true},
+    "created_at": "2026-12-04T11:24:27.000Z",
+    "account": {"id": "BCmW4I4qhrZFCAQwlc", "username": "frank", "acct": "frank"},
+    "group_key": "ungrouped-183"
+  },
+  {
+    "id": "182",
+    "type": "follow",
+    "pleroma": {"is_muted": false, "is_seen": false},
+    "created_at": "2026-12-04T11:20:00.000Z",
+    "account": {"id": "BCmW4I4qhrZFCAQwlc", "username": "frank", "acct": "frank"}
+  }
+]

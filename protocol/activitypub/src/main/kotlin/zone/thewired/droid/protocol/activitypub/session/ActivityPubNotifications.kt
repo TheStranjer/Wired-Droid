@@ -28,7 +28,13 @@ private const val MARKERS_PATH = "/api/v1/markers"
 /** The most unread notifications counted by listing them. */
 private const val COUNT_LIMIT = "40"
 
-/** Notifications through the Mastodon client API; always the ungrouped list. */
+/** The HTTP client error statuses. */
+private val CLIENT_ERRORS: IntRange = 400..499
+
+/**
+ * Notifications through the Mastodon client API; always the ungrouped list. A server whose unread count fails with a
+ * client error gets its count from the read marker.
+ */
 internal class ActivityPubNotifications(
     /** The client every call goes through. */
     val api: ApiClient,
@@ -49,32 +55,45 @@ internal class ActivityPubNotifications(
 
     override suspend fun unreadCount(): Outcome<Int> {
         val counted = api.get<UnreadCountEntity>(UNREAD_COUNT_PATH)
-        return if (counted is Outcome.Failure && counted.error == SessionError.NotFound) {
+        return if (counted is Outcome.Failure && counted.error.meansNoCount()) {
             countFromMarker()
         } else {
             counted.map { it.body.count }
         }
     }
 
+    override suspend fun readMarker(): Outcome<String?> = marker().map { it?.lastReadId }
+
     override suspend fun markRead(notificationId: String): Outcome<Unit> {
         val form = mapOf("notifications[last_read_id]" to listOf(notificationId))
         return api.post<Unit>(path = MARKERS_PATH, form = form).map { }
     }
 
-    /** The unread count worked out from the read marker, for servers without a count of their own. */
-    private suspend fun countFromMarker(): Outcome<Int> {
-        val query = mapOf("timeline[]" to "notifications")
-        return when (val markers = api.get<MarkersEntity>(path = MARKERS_PATH, query = query)) {
-            is Outcome.Failure -> markers
-            is Outcome.Success -> countPast(markers.value.body.notifications)
-        }
-    }
+    /** The notifications read marker; null when the server keeps none. */
+    private suspend fun marker(): Outcome<MarkerEntity?> =
+        api
+            .get<MarkersEntity>(path = MARKERS_PATH, query = mapOf("timeline[]" to "notifications"))
+            .map { it.body.notifications }
 
-    /** How many notifications are newer than [marker]; none when nothing was ever marked. */
+    /** The unread count worked out from the read marker, for servers without a working count of their own. */
+    private suspend fun countFromMarker(): Outcome<Int> =
+        when (val marker = marker()) {
+            is Outcome.Failure -> marker
+            is Outcome.Success -> countPast(marker.value)
+        }
+
+    /**
+     * How many notifications are newer than [marker]: its own count when it has one, else counted; none when
+     * nothing was ever marked.
+     */
     private suspend fun countPast(marker: MarkerEntity?): Outcome<Int> {
-        val lastReadId = marker?.lastReadId ?: return Outcome.Success(value = 0)
-        val counted = marker.pleroma?.unreadCount
-        return if (counted == null) countSince(lastReadId) else Outcome.Success(counted)
+        val own = marker?.pleroma?.unreadCount
+        val lastReadId = marker?.lastReadId
+        return when {
+            own != null -> Outcome.Success(own)
+            lastReadId == null -> Outcome.Success(value = 0)
+            else -> countSince(lastReadId)
+        }
     }
 
     /** How many notifications the list holds after [lastReadId], up to one request's worth. */
@@ -82,4 +101,10 @@ internal class ActivityPubNotifications(
         val query = mapOf("since_id" to lastReadId, "limit" to COUNT_LIMIT)
         return api.get<List<NotificationEntity>>(path = NOTIFICATIONS_PATH, query = query).map { it.body.size }
     }
+}
+
+/** Whether this failure of the unread count means the server has no working count: any 4xx but 401, 403 and 429. */
+private fun SessionError.meansNoCount(): Boolean {
+    val isClientError = this is SessionError.Server && status in CLIENT_ERRORS
+    return this == SessionError.NotFound || isClientError
 }

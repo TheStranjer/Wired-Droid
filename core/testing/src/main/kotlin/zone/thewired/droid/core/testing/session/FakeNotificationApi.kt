@@ -18,6 +18,9 @@ public class FakeNotificationApi : NotificationApi {
     /** The answer to [unreadCount]. */
     public var unreadCount: suspend () -> Outcome<Int> = { UNSUPPORTED }
 
+    /** The answer to [readMarker]. */
+    public var readMarker: suspend () -> Outcome<String?> = { UNSUPPORTED }
+
     /** The answer to [markRead]. */
     public var markRead: suspend (String) -> Outcome<Unit> = { UNSUPPORTED }
 
@@ -29,6 +32,11 @@ public class FakeNotificationApi : NotificationApi {
     override suspend fun unreadCount(): Outcome<Int> {
         calls += "unreadCount"
         return unreadCount.invoke()
+    }
+
+    override suspend fun readMarker(): Outcome<String?> {
+        calls += "readMarker"
+        return readMarker.invoke()
     }
 
     override suspend fun markRead(notificationId: String): Outcome<Unit> {

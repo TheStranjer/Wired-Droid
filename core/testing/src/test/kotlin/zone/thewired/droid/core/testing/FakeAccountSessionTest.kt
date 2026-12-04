@@ -138,6 +138,17 @@ class FakeAccountSessionTest {
         }
 
     @Test
+    fun `the read marker is unsupported and recorded by default and a test can answer it`() =
+        runTest {
+            assertEquals(unsupported, session.notifications.readMarker())
+            assertEquals(listOf("readMarker"), session.notifications.calls)
+
+            session.notifications.readMarker = { Outcome.Success("7") }
+
+            assertEquals(Outcome.Success("7"), session.notifications.readMarker())
+        }
+
+    @Test
     fun `emoji calls are unsupported and recorded by default and a test can answer them`() =
         runTest {
             assertEquals(unsupported, session.emojis.customEmojis())

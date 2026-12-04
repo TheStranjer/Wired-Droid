@@ -20,4 +20,6 @@ internal data class NotificationEntity(
     val emoji: String? = null,
     /** The image URL of a custom reaction emoji, if any. */
     @SerialName("emoji_url") val emojiUrl: String? = null,
+    /** The Pleroma-dialect additions, or null on other servers. */
+    val pleroma: NotificationPleromaEntity? = null,
 )
