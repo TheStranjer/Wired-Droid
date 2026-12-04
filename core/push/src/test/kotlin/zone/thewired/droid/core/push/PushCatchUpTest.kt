@@ -24,6 +24,7 @@ import zone.thewired.droid.core.testing.FakeAccountSession
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
 
 /** Checks which notifications a catch-up shows and remembers. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -38,7 +39,8 @@ class PushCatchUpTest {
     private val session = FakeAccountSession(account.key)
     private val marks = MemoryMarks()
     private val shown = mutableListOf<PushNotice>()
-    private val displayed = DisplayedNotifications(MemoryDisplayed(), PushTestDoubles.fixedClock, diagnostics.log)
+    private val displayedStore = MemoryDisplayed()
+    private val displayed = DisplayedNotifications(displayedStore, PushTestDoubles.fixedClock, diagnostics.log)
     private val catchUp =
         PushCatchUp(
             sessions = SessionProvider { key -> session.takeIf { key == account.key } },
@@ -172,6 +174,38 @@ class PushCatchUpTest {
             catchUp.catchUp(account.key)
 
             assertEquals(setOf("4", "5", "6", "7", "8"), displayed.displayed(account.key))
+        }
+
+    @Test
+    fun `a catch-up evicts notifications seen on the server`() =
+        runTest {
+            marks.marks[storageKey] = "2"
+            displayed.record(account.key, listOf("3"))
+            val items =
+                listOf(
+                    PushTestDoubles.notification("4"),
+                    PushTestDoubles.notification("3").copy(isSeen = true),
+                )
+            session.notifications.notifications = {
+                Outcome.Success(Page(items = items, next = null, previous = null))
+            }
+
+            catchUp.catchUp(account.key)
+
+            assertEquals(listOf<String?>("4"), shownIds())
+            assertEquals(setOf("4"), displayed.displayed(account.key))
+        }
+
+    @Test
+    fun `a catch-up evicts displayed notifications older than a day`() =
+        runTest {
+            marks.marks[storageKey] = "2"
+            displayedStore.add(storageKey, listOf("1"), PushTestDoubles.fixedClock.now() - 25.hours)
+            session.notifications.notifications = { page("2") }
+
+            catchUp.catchUp(account.key)
+
+            assertTrue(displayed.displayed(account.key).isEmpty())
         }
 
     @Test
