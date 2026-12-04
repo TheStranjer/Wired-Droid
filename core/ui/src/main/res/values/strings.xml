@@ -39,6 +39,13 @@
     <string name="post_block">block</string>
     <string name="post_author_muted">author muted</string>
     <string name="post_author_blocked">author blocked</string>
+    <string name="post_report">report</string>
+    <string name="post_report_title">report %1$s?</string>
+    <string name="post_report_body">the moderators of your server see this post and what you write here.</string>
+    <string name="post_report_comment">what is wrong (optional)</string>
+    <string name="post_report_forward">also send to %1$s</string>
+    <string name="post_report_send">send</string>
+    <string name="post_reported">report sent</string>
     <string name="post_favourited_by">who favourited</string>
     <string name="post_who_boosted">who boosted</string>
     <string name="post_quoted_by">who quoted</string>

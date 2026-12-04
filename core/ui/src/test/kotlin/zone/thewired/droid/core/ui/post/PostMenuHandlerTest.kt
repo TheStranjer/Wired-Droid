@@ -140,6 +140,40 @@ class PostMenuHandlerTest {
         }
 
     @Test
+    fun `reports the author with the post and says so`() =
+        runTest {
+            val comments = mutableListOf<String>()
+            session.profiles.report = { _, _, comment, _ ->
+                comments += comment
+                Outcome.Success(Unit)
+            }
+            delete(store = newStore(), action = PostMenuAction.Report(comment = "spam", isForwarded = true))
+            assertEquals("report ${post.author.id} ${post.id} true", session.profiles.calls.last())
+            assertEquals(listOf("spam"), comments)
+            assertEquals<PostNavigationEvent>(PostNavigationEvent.Notice(PostNotice.Reported), sent.last())
+            assertTrue("Reported requested" in breadcrumbs())
+            assertTrue("Reported done" in breadcrumbs())
+        }
+
+    @Test
+    fun `reports a failed report`() =
+        runTest {
+            session.profiles.report = { _, _, _, _ -> Outcome.Failure(SessionError.NotFound) }
+            delete(store = newStore(), action = PostMenuAction.Report(comment = "", isForwarded = false))
+            assertEquals(listOf<PostNavigationEvent>(PostNavigationEvent.ShowError(SessionError.NotFound)), sent)
+            assertTrue("Reported failed: NotFound" in breadcrumbs())
+        }
+
+    @Test
+    fun `the comment never reaches the breadcrumbs`() =
+        runTest {
+            session.profiles.report = { _, _, _, _ -> Outcome.Success(Unit) }
+            delete(store = newStore(), action = PostMenuAction.Report(comment = "secret words", isForwarded = false))
+            assertTrue("Reported done" in breadcrumbs())
+            assertTrue(breadcrumbs().none { "secret" in it })
+        }
+
+    @Test
     fun `muting without a session shows as signed out`() =
         runTest {
             delete(store = newStore(), open = { null }, action = PostMenuAction.MuteAuthor)
