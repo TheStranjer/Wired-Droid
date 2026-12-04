@@ -14,20 +14,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.ui.time.rememberNow
 
 /**
  * The composer of the account whose `storageKey` is [account], for a reply to the post [replyToId] and a quote
- * of the post [quoteId], each null when there is none, wired to its view model. [onFinish] runs once the post
- * is published and [onClose] when the reader leaves without sending. The view model comes from Hilt, with
- * [account], [replyToId] and [quoteId] as its arguments, unless [viewModelFactory] is given; tests pass a
- * factory of fakes.
+ * of the post [quoteId], each null when there is none, wired to its view model. [onFinish] gets the published
+ * post, as the server answered it, and [onClose] runs when the reader leaves without sending. The view model
+ * comes from Hilt, with [account], [replyToId] and [quoteId] as its arguments, unless [viewModelFactory] is
+ * given; tests pass a factory of fakes.
  */
 @Composable
 public fun ComposeRoute(
     account: String,
     replyToId: String?,
-    onFinish: () -> Unit,
+    onFinish: (Post) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     quoteId: String? = null,
@@ -50,13 +51,13 @@ public fun ComposeRoute(
 }
 
 /**
- * Carries out the view model's [events]: [onFinish] after a send, [onClose] after the draft is discarded, a
- * message on [snackbar] for a failure.
+ * Carries out the view model's [events]: [onFinish] with the published post after a send, [onClose] after the
+ * draft is discarded, a message on [snackbar] for a failure.
  */
 @Composable
 private fun ComposeEventEffect(
     events: Flow<ComposeEvent>,
-    onFinish: () -> Unit,
+    onFinish: (Post) -> Unit,
     onClose: () -> Unit,
     snackbar: SnackbarHostState,
 ) {
@@ -66,7 +67,7 @@ private fun ComposeEventEffect(
     LaunchedEffect(events) {
         events.collect { event ->
             when (event) {
-                is ComposeEvent.Sent -> currentOnFinish()
+                is ComposeEvent.Sent -> currentOnFinish(event.post)
                 is ComposeEvent.ShowError -> launch { snackbar.showSnackbar(failureMessage) }
                 is ComposeEvent.Discarded -> currentOnClose()
             }

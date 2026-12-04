@@ -28,6 +28,7 @@ import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.interactions.PostStore
+import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.PostThread
@@ -78,6 +79,7 @@ class ThreadRouteTest {
                         scope = CoroutineScope(SupervisorJob()),
                         log = compose.log,
                     ),
+                signals = RefreshSignals(compose.log),
                 log = compose.log,
             )
         val uriHandler =

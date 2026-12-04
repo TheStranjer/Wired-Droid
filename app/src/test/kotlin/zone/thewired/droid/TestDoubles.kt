@@ -12,6 +12,7 @@ import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.notifications.UnreadNotifications
+import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.data.signin.BeginResult
 import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.datastore.AppSettings
@@ -267,6 +268,7 @@ internal object TestDoubles {
                 postId = "11",
                 sessions = SessionProvider { session },
                 store = storeOf(session),
+                signals = RefreshSignals(LogSink { _, _, _ -> }),
                 log = LogSink { _, _, _ -> },
             )
         return viewModelFactory { initializer { viewModel } }

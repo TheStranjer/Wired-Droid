@@ -14,11 +14,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.interactions.PostStore
+import zone.thewired.droid.core.data.refresh.RefreshSignal
+import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.data.sessionFor
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
@@ -40,7 +44,7 @@ private const val LOG_TAG = "ThreadViewModel"
  * account's local changes laid over them (optimistic favourites, boosts, bookmarks and reactions, and
  * voted polls), which every screen of the account shares. It is built with the account's `storageKey`
  * and the id of the post to open the thread at, loads the thread when it is created and fetches it
- * again when asked to refresh.
+ * again when asked to refresh. A reply the account publishes to one of its posts is shown at once.
  */
 @HiltViewModel(assistedFactory = ThreadViewModel.Factory::class)
 public class ThreadViewModel
@@ -50,6 +54,7 @@ public class ThreadViewModel
         @Assisted("postId") private val postId: String,
         sessions: SessionProvider,
         store: PostStore,
+        signals: RefreshSignals,
         private val log: LogSink,
     ) : ViewModel() {
         /** Builds a view model for an account and a post; Hilt implements it. */
@@ -71,10 +76,13 @@ public class ThreadViewModel
         /** The session of the account, or null when it is gone. */
         private val sessionLookup: Deferred<AccountSession?> = viewModelScope.async { sessions.sessionFor(account) }
 
+        /** The key of the account, or null when it is malformed. */
+        private val key: AccountKey? = AccountKey.parse(account)
+
         /** What the reader's taps on the posts do. */
         private val feed =
             PostFeed(
-                account = AccountKey.parse(account),
+                account = key,
                 store = store,
                 session = { sessionLookup.await() },
                 scope = viewModelScope,
@@ -92,6 +100,12 @@ public class ThreadViewModel
 
         init {
             load()
+            viewModelScope.launch {
+                signals.signals
+                    .filterIsInstance<RefreshSignal.PostPublished>()
+                    .filter { it.account == key }
+                    .collect { onPublished(it.post) }
+            }
         }
 
         /** Fetches the thread again, unless it is being fetched right now. */
@@ -155,6 +169,20 @@ public class ThreadViewModel
                         }
                     }
             }
+        }
+
+        /**
+         * Shows [post], just published by this account, when it answers a post of the loaded thread: it is
+         * added after the replies at once, then the thread is fetched again for the server's order.
+         */
+        private fun onPublished(post: Post) {
+            val loaded = fetched.value as? ThreadUiState.Loaded ?: return
+            val thread = loaded.thread
+            val posts = thread.ancestors + thread.focus + thread.descendants
+            if (posts.none { it.id == post.replyToId } || thread.descendants.any { it.id == post.id }) return
+            debug("own reply arrived (${post.id}), refreshing")
+            fetched.value = loaded.copy(thread = thread.copy(descendants = thread.descendants + post))
+            refresh()
         }
 
         /** Asks the server for the thread; without a session the account counts as signed out. */
