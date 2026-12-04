@@ -222,17 +222,17 @@ class ComposeMediaProcessingTest {
         }
 
     @Test
-    fun `locks the description while the server processes the file`() =
+    fun `the description can change while the server processes the file`() =
         runTest(dispatcher) {
             val viewModel = withProcessingFile()
             viewModel.setDescription(
                 viewModel.state.value.attachments
                     .single()
                     .localId,
-                "too late",
+                "later",
             )
             assertEquals(
-                "",
+                "later",
                 viewModel.state.value.attachments
                     .single()
                     .description,

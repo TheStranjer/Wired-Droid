@@ -33,7 +33,8 @@
     <string name="compose_add_poll">poll</string>
     <string name="compose_emoji">emoji</string>
     <string name="compose_description_hint">describe it for people who can’t see it</string>
-    <string name="compose_description_locked">description sent</string>
+    <string name="compose_description_sent">description sent</string>
+    <string name="compose_description_pending">description changes when you send</string>
     <string name="compose_remove">remove</string>
     <string name="compose_retry">retry</string>
     <string name="compose_upload_failed">upload failed</string>

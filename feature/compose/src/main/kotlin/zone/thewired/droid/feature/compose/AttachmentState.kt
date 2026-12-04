@@ -8,8 +8,13 @@ public data class AttachmentState(
     val uri: String,
     /** The file's MIME type; empty until the file has been read. */
     val mimeType: String,
-    /** The text for people who cannot see the file; it travels with the upload. */
+    /**
+     * The text for people who cannot see the file; it travels with the upload, and a later change is sent
+     * before the post.
+     */
     val description: String,
     /** How far the upload got. */
     val status: AttachmentStatus,
+    /** The description the server has for the file: the one sent with the upload or by a later change. */
+    val sentDescription: String = "",
 )

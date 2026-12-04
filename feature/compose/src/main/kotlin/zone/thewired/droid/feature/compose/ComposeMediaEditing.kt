@@ -7,7 +7,7 @@ public fun ComposeViewModel.addMedia(uris: List<String>) {
     uploads.add(uris)
 }
 
-/** Sets the description of the attachment [localId]; once the file is uploaded the description is sent and stays. */
+/** Sets the description of the attachment [localId]; a change after the upload is sent before the post. */
 public fun ComposeViewModel.setDescription(
     localId: String,
     text: String,

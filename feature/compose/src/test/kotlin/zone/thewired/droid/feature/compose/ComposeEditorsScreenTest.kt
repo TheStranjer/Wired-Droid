@@ -127,22 +127,32 @@ class ComposeEditorsScreenTest {
 
     @Test
     fun `shows a file the server processes`() {
-        val processing = attachment(1, AttachmentStatus.Processing("srv-1"), description = "a cat")
+        val processing =
+            attachment(1, AttachmentStatus.Processing("srv-1"), description = "a cat").copy(sentDescription = "a cat")
         show(ComposeUiState(attachments = listOf(processing)))
         compose.onNodeWithText("processing…").assertIsDisplayed()
-        compose.onNodeWithText("a cat").assertIsNotEnabled()
+        compose.onNodeWithText("a cat").assertIsEnabled()
         compose.onNodeWithContentDescription("send").assertIsEnabled()
         compose.onRoot().captureRoboImage()
     }
 
     @Test
-    fun `locks the description of an uploaded file and says why`() {
-        val uploaded = attachment(1, AttachmentStatus.Uploaded("srv-1"), description = "a cat")
+    fun `keeps the description of an uploaded file editable and says it was sent`() {
+        val uploaded =
+            attachment(1, AttachmentStatus.Uploaded("srv-1"), description = "a cat").copy(sentDescription = "a cat")
         show(ComposeUiState(attachments = listOf(uploaded), isSensitive = true))
-        compose.onNodeWithText("a cat").assertIsNotEnabled()
+        compose.onNodeWithText("a cat").assertIsEnabled()
         compose.onNodeWithText("description sent").assertIsDisplayed()
         compose.onNodeWithContentDescription("sensitive").assertIsSelected()
         compose.onNodeWithContentDescription("send").assertIsEnabled()
+    }
+
+    @Test
+    fun `says a changed description goes with the post`() {
+        val changed = attachment(1, AttachmentStatus.Uploaded("srv-1"), description = "a cat")
+        show(ComposeUiState(attachments = listOf(changed)))
+        compose.onNodeWithText("description changes when you send").assertIsDisplayed()
+        compose.onRoot().captureRoboImage()
     }
 
     @Test

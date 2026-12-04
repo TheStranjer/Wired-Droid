@@ -8,9 +8,29 @@ internal val ComposeUiState.mediaSlots: Int
 internal val ComposeUiState.isPollAllowed: Boolean
     get() = poll == null && attachments.isEmpty()
 
-/** Whether the server has the file, and with it the description that was sent along. */
+/** Whether the server has the file, processed or not. */
 internal val AttachmentStatus.isOnServer: Boolean
     get() = this is AttachmentStatus.Uploaded || this is AttachmentStatus.Processing
+
+/** The id the server gave this file, or null while it is uploading or after it failed. */
+internal val AttachmentState.mediaId: String?
+    get() =
+        when (val current = status) {
+            is AttachmentStatus.Uploaded -> current.mediaId
+            is AttachmentStatus.Processing -> current.mediaId
+            AttachmentStatus.Uploading, is AttachmentStatus.Failed -> null
+        }
+
+/** Whether the server has this file but not its description as the reader wrote it. */
+internal val AttachmentState.isDescriptionChanged: Boolean
+    get() = mediaId != null && description != sentDescription
+
+/**
+ * Whether the post cannot go out with its files yet: one is not uploaded and processed, or its description
+ * has changed since it was sent.
+ */
+internal val ComposeUiState.isMediaUnfinished: Boolean
+    get() = attachments.any { it.status !is AttachmentStatus.Uploaded || it.isDescriptionChanged }
 
 /** Whether a file of the draft is still being processed by the server. */
 internal val ComposeUiState.isProcessingMedia: Boolean
@@ -36,11 +56,15 @@ internal fun ComposeUiState.withAttachment(
     change: (AttachmentState) -> AttachmentState,
 ): ComposeUiState = copy(attachments = attachments.map { if (it.localId == localId) change(it) else it })
 
-/** This state with the description of the attachment [localId] set to [text], unless the server has the file. */
+/** The attachment [localId], or null when the draft has none, such as after the reader removed it. */
+internal fun ComposeUiState.findAttachment(localId: String): AttachmentState? =
+    attachments.firstOrNull { it.localId == localId }
+
+/** This state with the description of the attachment [localId] set to [text], however far its upload got. */
 internal fun ComposeUiState.withDescription(
     localId: String,
     text: String,
-): ComposeUiState = withAttachment(localId) { if (it.status.isOnServer) it else it.copy(description = text) }
+): ComposeUiState = withAttachment(localId) { it.copy(description = text) }
 
 /** This state with the sensitive flag flipped, which only matters while there is media. */
 internal fun ComposeUiState.withSensitiveToggled(): ComposeUiState =
