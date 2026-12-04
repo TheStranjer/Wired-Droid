@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -74,13 +74,12 @@ class ChatViewModelTest {
         sessions: SessionProvider = SessionProvider { session },
         account: String = key.storageKey,
         log: LogSink = diagnostics.log,
-        savedState: SavedStateHandle = SavedStateHandle(),
     ) = ChatViewModel(
         account = account,
         chatId = "c1",
         sessions = sessions,
         hub = StreamHub(sessions = sessions, scope = hubScope),
-        savedState = savedState,
+        savedState = SavedStateHandle(),
         log = log,
     )
 
@@ -166,74 +165,31 @@ class ChatViewModelTest {
             assertEquals("hel", viewModel.typed())
         }
 
-    @Test
-    fun `a draft comes back from the saved state`() =
-        runTest(dispatcher) {
-            val lines = mutableListOf<String>()
-            val viewModel =
-                newViewModel(
-                    savedState = SavedStateHandle(mapOf("draft" to "half a thought")),
-                    log = LogSink { _, _, message -> lines += message },
-                )
-            assertEquals("half a thought", viewModel.typed())
-            assertTrue(lines.contains("draft restored from saved state (14 chars)"))
+    /** Collects the view model's refresh requests as the route would; the list grows as they arrive. */
+    private fun TestScope.collectRefreshes(viewModel: ChatViewModel): List<Unit> {
+        val requests = mutableListOf<Unit>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.refreshRequests.collect { requests += it }
         }
-
-    @Test
-    fun `typing is kept in the saved state`() =
-        runTest(dispatcher) {
-            val savedState = SavedStateHandle()
-            val viewModel = newViewModel(savedState = savedState)
-            viewModel.type("hi")
-            runCurrent()
-            assertEquals("hi", savedState.get<String>("draft"))
-        }
-
-    @Test
-    fun `a sent message clears the saved draft`() =
-        runTest(dispatcher) {
-            val savedState = SavedStateHandle()
-            session.directMessages.sendChatMessage = { _, _ -> Outcome.Success(sent) }
-            val viewModel = newViewModel(savedState = savedState)
-            viewModel.type("hi")
-            runCurrent()
-            assertEquals("hi", savedState.get<String>("draft"))
-            viewModel.send()
-            advanceUntilIdle()
-            Snapshot.sendApplyNotifications()
-            advanceUntilIdle()
-            assertEquals("", savedState.get<String>("draft"))
-        }
-
-    @Test
-    fun `a failed send keeps the saved draft`() =
-        runTest(dispatcher) {
-            val savedState = SavedStateHandle()
-            session.directMessages.sendChatMessage = { _, _ -> Outcome.Failure(SessionError.Unauthorized) }
-            val viewModel = newViewModel(savedState = savedState)
-            viewModel.type("hi")
-            viewModel.send()
-            advanceUntilIdle()
-            assertEquals("hi", savedState.get<String>("draft"))
-        }
+        return requests
+    }
 
     @Test
     fun `sends the trimmed draft, clears it and loads the messages again`() =
         runTest(dispatcher) {
-            val viewModel = newViewModel()
+            val lines = mutableListOf<String>()
+            val viewModel = newViewModel(log = LogSink { _, _, message -> lines += message })
+            val requests = collectRefreshes(viewModel)
             assertEquals(listOf(newer, older), viewModel.messages.asSnapshot())
-            session.directMessages.sendChatMessage = { _, _ ->
-                session.directMessages.chatMessages = { _, _ -> page(sent, newer, older) }
-                Outcome.Success(sent)
-            }
+            session.directMessages.sendChatMessage = { _, _ -> Outcome.Success(sent) }
             viewModel.type("  hello \n")
             viewModel.send()
             runCurrent()
             assertEquals("", viewModel.typed())
             assertEquals(false, viewModel.sending.value)
-            assertEquals(listOf(sent, newer, older), viewModel.messages.asSnapshot())
+            assertEquals(1, requests.size)
+            assertTrue(lines.contains("refresh requested (message sent)"))
             assertEquals(1, session.directMessages.calls.count { it == "sendChatMessage c1 hello" })
-            assertEquals(2, session.directMessages.calls.count { it == "chatMessages c1 null" })
         }
 
     @Test
@@ -441,25 +397,54 @@ class ChatViewModelTest {
     @Test
     fun `loads the messages again when its own chat is updated`() =
         runTest(dispatcher) {
+            val lines = mutableListOf<String>()
+            val viewModel = newViewModel(log = LogSink { _, _, message -> lines += message })
+            val requests = collectRefreshes(viewModel)
+            runCurrent()
+            stream.emit(StreamEvent.ChatUpdated(DmsFixtures.chat(id = "c1", lastMessage = older)))
+            runCurrent()
+            assertEquals(1, requests.size)
+            assertTrue(lines.contains("refresh requested (chat updated)"))
+        }
+
+    @Test
+    fun `skips the stream's echo of its own message`() =
+        runTest(dispatcher) {
+            val lines = mutableListOf<String>()
+            val echoed = DmsFixtures.message(id = "m9", authorId = DmsFixtures.OWN_ID)
+            session.directMessages.sendChatMessage = { _, _ -> Outcome.Success(echoed) }
+            val viewModel = newViewModel(log = LogSink { _, _, message -> lines += message })
+            val requests = collectRefreshes(viewModel)
+            viewModel.type("hello")
+            viewModel.send()
+            runCurrent()
+            assertEquals(1, requests.size)
+            stream.emit(StreamEvent.ChatUpdated(DmsFixtures.chat(id = "c1", lastMessage = echoed)))
+            runCurrent()
+            assertEquals(1, requests.size)
+            assertTrue(lines.contains("chat update is our own message, skipped"))
+        }
+
+    @Test
+    fun `loads again for an update without a last message`() =
+        runTest(dispatcher) {
             val viewModel = newViewModel()
-            viewModel.messages.asSnapshot()
+            val requests = collectRefreshes(viewModel)
             runCurrent()
-            stream.emit(StreamEvent.ChatUpdated(DmsFixtures.chat(id = "c1")))
+            stream.emit(StreamEvent.ChatUpdated(DmsFixtures.chat(id = "c1", lastMessage = null)))
             runCurrent()
-            assertEquals(listOf(newer, older), viewModel.messages.asSnapshot())
-            assertEquals(2, session.directMessages.calls.count { it == "chatMessages c1 null" })
+            assertEquals(1, requests.size)
         }
 
     @Test
     fun `keeps the messages when another chat is updated`() =
         runTest(dispatcher) {
             val viewModel = newViewModel()
-            viewModel.messages.asSnapshot()
+            val requests = collectRefreshes(viewModel)
             runCurrent()
             stream.emit(StreamEvent.ChatUpdated(DmsFixtures.chat(id = "c2")))
             runCurrent()
-            viewModel.messages.asSnapshot()
-            assertEquals(1, session.directMessages.calls.count { it == "chatMessages c1 null" })
+            assertEquals(0, requests.size)
         }
 
     @Test

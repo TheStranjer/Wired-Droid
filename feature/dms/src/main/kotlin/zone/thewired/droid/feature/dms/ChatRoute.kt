@@ -22,7 +22,8 @@ import zone.thewired.droid.core.ui.time.rememberNow
  * The chat [chatId] of the account whose `storageKey` is [account], wired to its view model: it shows
  * the messages, sends the draft, opens addresses outside the app and tells about failures. Hashtags and
  * profiles open through [navigation]. The view model comes from Hilt, with [account] and [chatId] as its
- * arguments, unless [viewModelFactory] is given; tests pass a factory of fakes.
+ * arguments, unless [viewModelFactory] is given; tests pass a factory of fakes. It loads the messages
+ * again in place when the view model asks.
  */
 @Composable
 public fun ChatRoute(
@@ -39,8 +40,10 @@ public fun ChatRoute(
     val participant by viewModel.participant.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     ChatEventEffect(events = viewModel.events, navigation = navigation, snackbar = snackbar)
+    val messages = viewModel.messages.collectAsLazyPagingItems()
+    LaunchedEffect(viewModel) { viewModel.refreshRequests.collect { messages.refresh() } }
     ChatScreen(
-        messages = viewModel.messages.collectAsLazyPagingItems(),
+        messages = messages,
         state =
             ChatUiState(
                 ownId = viewModel.ownId.orEmpty(),

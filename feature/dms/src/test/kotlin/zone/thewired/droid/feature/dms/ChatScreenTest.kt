@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -21,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
@@ -28,6 +30,7 @@ import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -75,6 +78,9 @@ class ChatScreenTest {
             attachment = DmsFixtures.attachment(),
         )
     private val messages = listOf(newest, middle, oldest)
+
+    /** Thirty messages, more than fit on the screen, newest first. */
+    private val history = List(30) { DmsFixtures.message(id = "h$it", content = "<p>Earlier $it</p>") }
 
     private fun show(
         shown: List<ChatMessage> = messages,
@@ -228,6 +234,44 @@ class ChatScreenTest {
         show(refresh = LoadState.Error(SessionErrorException(SessionError.Network("down"))))
         compose.onNodeWithText("couldn’t refresh: network").assertIsDisplayed()
         assertTrue(bounds("couldn’t refresh: network").top > bounds("Mine, newest").top)
+    }
+
+    /** Shows [history]; the returned function then delivers a message newer than all of it. */
+    private fun showHistory(): () -> Unit {
+        val pages = MutableStateFlow(PagingData.from(history))
+        compose.setContent {
+            WiredTheme(ThemeName.Wired) {
+                ChatScreen(
+                    messages = pages.collectAsLazyPagingItems(),
+                    state = ChatUiState(ownId = DmsFixtures.OWN_ID, handle = null, isSending = false),
+                    now = DmsFixtures.now,
+                    actions = actions,
+                    snackbar = remember { SnackbarHostState() },
+                )
+            }
+        }
+        compose.waitUntilAtLeastOneExists(hasText("Earlier 0"))
+        return {
+            val arrival = DmsFixtures.message(id = "m9", content = "<p>Just arrived</p>")
+            pages.value = PagingData.from(listOf(arrival) + history)
+            compose.waitForIdle()
+        }
+    }
+
+    @Test
+    fun `brings a new message into view for a reader at the bottom`() {
+        val deliver = showHistory()
+        deliver()
+        compose.onNodeWithText("Just arrived").assertIsDisplayed()
+    }
+
+    @Test
+    fun `leaves a reader who scrolled away where they are when a message arrives`() {
+        val deliver = showHistory()
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(20)
+        deliver()
+        compose.onNodeWithText("Earlier 20").assertIsDisplayed()
+        compose.onNodeWithText("Just arrived").assertDoesNotExist()
     }
 
     @Test

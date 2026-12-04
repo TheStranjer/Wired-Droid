@@ -13,7 +13,6 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -21,9 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.paging.sessionPager
@@ -33,6 +30,7 @@ import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Author
+import zone.thewired.droid.core.model.Chat
 import zone.thewired.droid.core.model.ChatMessage
 import zone.thewired.droid.core.model.MediaAttachment
 import zone.thewired.droid.core.protocol.session.AccountSession
@@ -44,6 +42,7 @@ import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.core.protocol.session.profileLinkTarget
 import zone.thewired.droid.core.ui.richtext.RichLink
+import java.util.concurrent.ConcurrentHashMap
 
 /** The identifier of the assisted account argument, which Dagger needs to tell two strings apart. */
 private const val ACCOUNT = "account"
@@ -60,7 +59,7 @@ private const val DRAFT_KEY = "draft"
 /**
  * Holds one chat of one account: its messages, the draft of the next one and the sending of it. It
  * is built with the account's `storageKey` and the chat's id. The draft outlives the process through
- * the saved state.
+ * the saved state. The messages are loaded once and refreshed in place when the chat changes.
  */
 @HiltViewModel(assistedFactory = ChatViewModel.Factory::class)
 public class ChatViewModel
@@ -87,8 +86,11 @@ public class ChatViewModel
         /** The session of the account, or null when it is gone. */
         private val sessionLookup: Deferred<AccountSession?> = viewModelScope.async { sessions.sessionFor(account) }
 
-        /** Counts the times the messages must be loaded again; each change starts a new load. */
-        private val refreshTrigger = MutableStateFlow(0)
+        /** Where requests to load the messages again wait until the screen collects them. */
+        private val refreshChannel = Channel<Unit>(Channel.CONFLATED)
+
+        /** The ids of the messages this view model sent, so their echo on the stream is not loaded twice. */
+        private val sentIds: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
         /** Whether a message is on its way. */
         private val sendingState = MutableStateFlow(false)
@@ -117,12 +119,12 @@ public class ChatViewModel
         /** What the screen should do once, such as showing a failure; each event arrives once. */
         public val events: Flow<ChatEvent> = eventChannel.receiveAsFlow()
 
-        /** The messages of the chat, newest first, loaded again after each message that was sent. */
-        @OptIn(ExperimentalCoroutinesApi::class)
+        /** Each item asks the screen to load the messages again in place, keeping what is shown meanwhile. */
+        public val refreshRequests: Flow<Unit> = refreshChannel.receiveAsFlow()
+
+        /** The messages of the chat, newest first; [refreshRequests] asks the screen to load them again. */
         public val messages: Flow<PagingData<ChatMessage>> =
-            refreshTrigger
-                .flatMapLatest { sessionPager { cursor -> loadMessages(cursor) }.flow }
-                .cachedIn(viewModelScope)
+            sessionPager { cursor -> loadMessages(cursor) }.flow.cachedIn(viewModelScope)
 
         init {
             if (draft.text.isNotEmpty()) debug("draft restored from saved state (${draft.text.length} chars)")
@@ -135,7 +137,7 @@ public class ChatViewModel
                     hub
                         .events(key)
                         .filterIsInstance<StreamEvent.ChatUpdated>()
-                        .collect { event -> if (event.chat.id == chatId) refreshTrigger.update { it + 1 } }
+                        .collect { event -> if (event.chat.id == chatId) onChatUpdated(event.chat) }
                 }
             }
         }
@@ -156,7 +158,8 @@ public class ChatViewModel
                     is Outcome.Success -> {
                         debug("message sent")
                         if (draft.text.toString().trim() == text) draft.clearText()
-                        refreshTrigger.update { it + 1 }
+                        sentIds += outcome.value.id
+                        requestRefresh("message sent")
                     }
 
                     is Outcome.Failure -> {
@@ -170,6 +173,22 @@ public class ChatViewModel
                 }
                 sendingState.value = false
             }
+        }
+
+        /** Loads the messages again for [chat]'s update, unless its newest message is one this view model sent. */
+        private fun onChatUpdated(chat: Chat) {
+            val newest = chat.lastMessage?.id
+            if (newest != null && newest in sentIds) {
+                debug("chat update is our own message, skipped")
+            } else {
+                requestRefresh("chat updated")
+            }
+        }
+
+        /** Asks the screen to load the messages again, noting [reason]. */
+        private fun requestRefresh(reason: String) {
+            debug("refresh requested ($reason)")
+            refreshChannel.trySend(Unit)
         }
 
         /**
