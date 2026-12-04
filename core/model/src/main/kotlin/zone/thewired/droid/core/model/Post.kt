@@ -69,6 +69,11 @@ public data class Post(
     val isPinned: Boolean = false,
     /** The preview of the page the post links to, or null when it has none. */
     val card: LinkCard? = null,
+    /**
+     * The author's latest listen, to show beside the post, or null for none. Servers never send it with the
+     * post: the app adds it where the account's server keeps listens.
+     */
+    val authorListen: Scrobble? = null,
 ) {
     /** A key unique per timeline row, since the same post can appear once on its own and once boosted. */
     val timelineKey: String
