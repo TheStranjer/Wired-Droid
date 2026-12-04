@@ -22,9 +22,6 @@ internal object DataStoreModule {
     /** The name of the file, inside the app's DataStore directory, that holds the app settings. */
     private const val SETTINGS_FILE = "settings"
 
-    /** The name of the file, inside the app's DataStore directory, that holds the push marks. */
-    private const val PUSH_MARKS_FILE = "push_marks"
-
     /** The name of the file, inside the app's DataStore directory, that holds the auto-scrobble settings. */
     private const val AUTO_SCROBBLE_FILE = "auto_scrobble"
 
@@ -53,28 +50,6 @@ internal object DataStoreModule {
     fun appSettingsRepository(
         @SettingsPreferences dataStore: DataStore<Preferences>,
     ): AppSettingsRepository = DataStoreAppSettingsRepository(dataStore)
-
-    /** The DataStore file that holds the newest notification push has shown per account. */
-    @Provides
-    @Singleton
-    @PushMarkPreferences
-    fun pushMarkPreferences(
-        @ApplicationContext context: Context,
-    ): DataStore<Preferences> = PreferenceDataStoreFactory.create { context.preferencesDataStoreFile(PUSH_MARKS_FILE) }
-
-    /** The store push reads and records what it has shown through. */
-    @Provides
-    @Singleton
-    fun pushMarkStore(
-        @PushMarkPreferences dataStore: DataStore<Preferences>,
-    ): PushMarkStore = DataStorePushMarkStore(dataStore)
-
-    /** The store push keeps its registered accounts in, in the same file as the marks. */
-    @Provides
-    @Singleton
-    fun pushRegistrationStore(
-        @PushMarkPreferences dataStore: DataStore<Preferences>,
-    ): PushRegistrationStore = DataStorePushRegistrationStore(dataStore)
 
     /** The DataStore file that holds the auto-scrobble settings. */
     @Provides
