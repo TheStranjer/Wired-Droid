@@ -94,4 +94,7 @@ public enum class Glyph(
 
     /** Post what is playing: a musical note. */
     Scrobble(R.drawable.ic_scrobble),
+
+    /** Wait while something is sent or processed: an hourglass. */
+    Hourglass(R.drawable.ic_hourglass),
 }
