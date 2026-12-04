@@ -26,6 +26,7 @@ import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.ErrorBanner
 import zone.thewired.droid.core.designsystem.component.ScreenHeader
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.FilterContext
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.PostThread
 import zone.thewired.droid.core.protocol.session.SessionError
@@ -122,6 +123,7 @@ private fun FailedThread(
 /**
  * The posts of [thread] in reading order. The list starts out scrolled to the focus, so the posts
  * it answers wait above it. Replies that do not answer the focus directly are indented one step.
+ * The reader's thread filters apply to every post but the focus, which was opened on purpose.
  */
 @Composable
 private fun ThreadPosts(
@@ -134,7 +136,12 @@ private fun ThreadPosts(
     LaunchedEffect(Unit) { listState.scrollToItem(thread.ancestors.size) }
     LazyColumn(modifier = modifier, state = listState) {
         items(items = thread.ancestors, key = { it.timelineKey }) { post ->
-            PostCard(post = post, now = now, onAction = { action -> onAction(post, action) })
+            PostCard(
+                post = post,
+                now = now,
+                onAction = { action -> onAction(post, action) },
+                filterContext = FilterContext.Thread,
+            )
         }
         item(key = thread.focus.timelineKey) {
             FocusFrame {
@@ -151,6 +158,7 @@ private fun ThreadPosts(
                 now = now,
                 onAction = { action -> onAction(post, action) },
                 modifier = Modifier.padding(start = indent),
+                filterContext = FilterContext.Thread,
             )
         }
     }

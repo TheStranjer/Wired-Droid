@@ -23,6 +23,9 @@ import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.FilterAction
+import zone.thewired.droid.core.model.FilterContext
+import zone.thewired.droid.core.model.PostFilter
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.ui.post.PostAction
 import kotlin.math.abs
@@ -166,7 +169,54 @@ class ThreadScreenTest {
         compose.waitForIdle()
         assertEquals(1, refreshes)
     }
+
+    @Test
+    fun `collapses a reply a filter matches`() {
+        val thread = ThreadFixtures.thread()
+        val reply = thread.descendants.first().copy(filters = listOf(WARNING_FILTER))
+        show(ThreadUiState.Loaded(thread.copy(descendants = listOf(reply))))
+        compose.onNodeWithText("filtered: spoilers").assertIsDisplayed()
+        compose.onNodeWithText("Hello reply 4").assertDoesNotExist()
+    }
+
+    @Test
+    fun `hides an ancestor a hiding filter matches`() {
+        val thread = ThreadFixtures.thread()
+        val (first, second) = thread.ancestors
+        val hidden = second.copy(filters = listOf(HIDING_FILTER))
+        show(ThreadUiState.Loaded(thread.copy(ancestors = listOf(first, hidden))))
+        compose.onNodeWithText("Hello ancestor 1").assertIsDisplayed()
+        compose.onNodeWithText("Hello ancestor 2").assertDoesNotExist()
+        compose.onNodeWithText("Hello focus").assertIsDisplayed()
+    }
+
+    @Test
+    fun `always shows the opened post in full`() {
+        val thread = ThreadFixtures.thread()
+        val focus = thread.focus.copy(filters = listOf(WARNING_FILTER))
+        show(ThreadUiState.Loaded(thread.copy(focus = focus)))
+        compose.onNodeWithText("Hello focus").assertIsDisplayed()
+        compose.onNodeWithText("filtered: spoilers").assertDoesNotExist()
+    }
 }
+
+/** A filter of the reader's that collapses the posts it matches. */
+private val WARNING_FILTER =
+    PostFilter(
+        id = "f1",
+        title = "spoilers",
+        action = FilterAction.Warn,
+        contexts = setOf(FilterContext.Thread, FilterContext.Notifications),
+    )
+
+/** A filter of the reader's that hides the posts it matches. */
+private val HIDING_FILTER =
+    PostFilter(
+        id = "f2",
+        title = "politics",
+        action = FilterAction.Hide,
+        contexts = setOf(FilterContext.Thread, FilterContext.Notifications),
+    )
 
 /** How far a reply to a reply is indented, in dp. */
 private const val INDENT_DP = 12f

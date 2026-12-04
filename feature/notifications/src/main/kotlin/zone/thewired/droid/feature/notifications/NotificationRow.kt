@@ -17,9 +17,12 @@ import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.component.Avatar
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Author
+import zone.thewired.droid.core.model.FilterAction
+import zone.thewired.droid.core.model.FilterContext
 import zone.thewired.droid.core.model.Notification
 import zone.thewired.droid.core.model.NotificationType
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.model.filterIn
 import zone.thewired.droid.core.ui.post.PostAction
 import zone.thewired.droid.core.ui.post.PostCard
 import kotlin.time.Instant
@@ -54,9 +57,34 @@ private val EXCERPT_TYPES: Set<NotificationType> =
  * or a follow request shows the account, which opens its profile. Anything else is only a summary line.
  * [onAction] gets the post an action was taken on; [now] is a parameter so the caller decides when ages tick.
  * [count] is how many notifications of its kind the row stands for; above one the summary names how many others.
+ * One whose post a hiding filter of the reader's matches in notifications is not drawn at all, and a mention a
+ * warning filter matches there has its card collapsed.
  */
 @Composable
 internal fun NotificationRow(
+    notification: Notification,
+    now: Instant,
+    onAction: (Post, PostAction) -> Unit,
+    onOpenAccount: (Author) -> Unit,
+    modifier: Modifier = Modifier,
+    count: Int = 1,
+) {
+    val isHidden = notification.post?.filterIn(FilterContext.Notifications)?.action == FilterAction.Hide
+    if (!isHidden) {
+        NotificationRowContent(
+            notification = notification,
+            now = now,
+            onAction = onAction,
+            onOpenAccount = onOpenAccount,
+            modifier = modifier,
+            count = count,
+        )
+    }
+}
+
+/** The row of a notification no filter hides, with the same parameters as [NotificationRow]. */
+@Composable
+private fun NotificationRowContent(
     notification: Notification,
     now: Instant,
     onAction: (Post, PostAction) -> Unit,
@@ -70,7 +98,12 @@ internal fun NotificationRow(
         when {
             post != null && isCard -> {
                 NotificationSummary(notification = notification, now = now, count = count)
-                PostCard(post = post, now = now, onAction = { action -> onAction(post, action) })
+                PostCard(
+                    post = post,
+                    now = now,
+                    onAction = { action -> onAction(post, action) },
+                    filterContext = FilterContext.Notifications,
+                )
             }
 
             notification.type in FOLLOW_TYPES -> {
