@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.semantics
 import zone.thewired.droid.R
 import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.navigation.Bookmarks
 import zone.thewired.droid.navigation.Navigator
 import zone.thewired.droid.navigation.Settings
 import zone.thewired.droid.navigation.SignIn
@@ -25,7 +26,8 @@ private const val OTHER_MARK = "  "
 
 /**
  * The menu behind the top bar: one row per account with the active one marked,
- * then adding an account, signing the active one out (after asking) and the settings.
+ * then adding an account, the active one's bookmarks, signing it out (after asking)
+ * and the settings.
  */
 @Composable
 fun AccountSwitcher(
@@ -57,6 +59,13 @@ fun AccountSwitcher(
             },
         )
         state.active?.let { active ->
+            SwitcherItem(
+                text = stringResource(R.string.bookmarks_title),
+                onClick = {
+                    menu.onDismiss()
+                    navigator.open(Bookmarks(account = active.key.storageKey))
+                },
+            )
             SwitcherItem(
                 text = stringResource(R.string.account_sign_out),
                 onClick = {

@@ -140,6 +140,15 @@ class TimelineScreenTest {
     }
 
     @Test
+    fun `bookmarks have a heading and no switcher`() {
+        show(kind = TimelineKind.Bookmarks)
+        compose.onNodeWithText("> bookmarks").assertIsDisplayed()
+        compose.onNodeWithText("[home]").assertDoesNotExist()
+        compose.onNodeWithContentDescription("home").assertDoesNotExist()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
     fun `passes an action together with its post`() {
         show()
         compose.onNodeWithText("Hello timeline 2").performClick()

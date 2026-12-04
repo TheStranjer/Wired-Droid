@@ -125,6 +125,7 @@ class ShellScreenshotTest {
         compose.onNodeWithText("> @user1@example.social").assertIsDisplayed()
         compose.onNodeWithText("@user2@example.social", substring = true).assertIsDisplayed()
         compose.onNodeWithText("add account").assertIsDisplayed()
+        compose.onNodeWithText("bookmarks").assertIsDisplayed()
         compose.onNodeWithText("sign out").assertIsDisplayed()
         compose.onNodeWithText("settings").assertIsDisplayed()
         captureScreenRoboImage()
