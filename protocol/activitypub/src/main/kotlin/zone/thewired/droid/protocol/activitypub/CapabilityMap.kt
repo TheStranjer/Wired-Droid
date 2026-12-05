@@ -23,7 +23,10 @@ internal object CapabilityMap {
         )
 
     /** Every Pleroma-dialect server has these, advertised or not. */
-    private val PLEROMA_ALWAYS = setOf(Capability.LocalOnlyPosts, Capability.SettingsStore, Capability.Scrobbles)
+    private val PLEROMA_ALWAYS = setOf(Capability.LocalOnlyPosts, Capability.SettingsStore)
+
+    /** The Pleroma-dialect servers that keep listens; Akkoma removed scrobbling. */
+    private val SCROBBLING_FAMILIES = setOf(BackendFamily.Wired, BackendFamily.Pleroma)
 
     /** Every supported Mastodon has these. */
     private val MASTODON_ALWAYS =
@@ -67,7 +70,8 @@ internal object CapabilityMap {
     ): Capabilities {
         val advertised = features.mapNotNull { PLEROMA_FEATURES[it] }.toSet()
         val extra = if (family == BackendFamily.Wired) WIRED_ALWAYS else emptySet()
-        return Capabilities(advertised + PLEROMA_ALWAYS + extra)
+        val listens = if (family in SCROBBLING_FAMILIES) setOf(Capability.Scrobbles) else emptySet()
+        return Capabilities(advertised + PLEROMA_ALWAYS + extra + listens)
     }
 
     private fun mastodon(version: SoftwareVersion?): Capabilities =

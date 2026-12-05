@@ -20,6 +20,7 @@ import zone.thewired.droid.core.protocol.UnsupportedReason
 import zone.thewired.droid.core.protocol.has
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.without
 import zone.thewired.droid.core.testing.Fixtures
 import zone.thewired.droid.core.testing.mockHttpClient
 import kotlin.test.Test
@@ -89,7 +90,7 @@ class ActivityPubAdapterTest {
         }
 
     @Test
-    fun `pleroma and akkoma speak the same dialect`() =
+    fun `akkoma speaks the pleroma dialect without listens`() =
         runTest {
             val pleromaHttp =
                 recorded(name = "pleroma", host = "pleroma.test", instance = PLEROMA_V1, instancePath = V1_PATH)
@@ -101,7 +102,7 @@ class ActivityPubAdapterTest {
             assertTrue(pleroma.capabilities.has(Capability.ExplicitAddressing))
             assertTrue(pleroma.capabilities.has(Capability.MarkdownPosts))
             assertTrue(pleroma.capabilities.has(Capability.Scrobbles))
-            assertEquals(pleroma.capabilities, akkoma.capabilities)
+            assertEquals(pleroma.capabilities.without(Capability.Scrobbles), akkoma.capabilities)
             assertEquals(pleroma.limits, akkoma.limits)
             assertEquals(5000, pleroma.limits.maxCharacters)
             assertEquals("akkoma", akkoma.software.name)
