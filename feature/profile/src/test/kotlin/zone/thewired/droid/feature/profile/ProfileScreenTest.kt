@@ -58,6 +58,7 @@ class ProfileScreenTest {
 
     private var follows = 0
     private var edits = 0
+    private val messaged = mutableListOf<String>()
     private var listenOpens = 0
     private var retries = 0
     private var refreshes = 0
@@ -68,6 +69,7 @@ class ProfileScreenTest {
         ProfileActions(
             onToggleFollow = { follows++ },
             onEditProfile = { edits++ },
+            onMessage = { messaged += it },
             onOpenListens = { listenOpens++ },
             onAction = { post, action -> performed += post.id to action },
             onRetry = { retries++ },
@@ -155,6 +157,27 @@ class ProfileScreenTest {
         show(other())
         compose.onNodeWithContentDescription("follow").assertIsDisplayed()
         compose.onNodeWithContentDescription("edit profile").assertDoesNotExist()
+    }
+
+    @Test
+    fun `offers to message another account`() {
+        show(other())
+        compose.onNodeWithText("[message]").assertIsDisplayed().performClick()
+        assertEquals(listOf("@lain@example.com"), messaged)
+        assertEquals(0, follows)
+    }
+
+    @Test
+    fun `offers no message on the own profile`() {
+        show(
+            ProfileHeaderState.Loaded(
+                profile = ProfileFixtures.profile(),
+                relationship = null,
+                isSelf = true,
+                isFollowBusy = false,
+            ),
+        )
+        compose.onNodeWithContentDescription("message").assertDoesNotExist()
     }
 
     @Test

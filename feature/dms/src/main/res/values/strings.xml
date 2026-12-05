@@ -7,6 +7,7 @@
     <string name="dms_header">messages</string>
     <string name="dms_conversations">conversations</string>
     <string name="dms_chats">chats</string>
+    <string name="dms_new">new message</string>
     <string name="dms_unread">unread</string>
     <plurals name="dms_unread_count">
         <item quantity="one">%1$d unread</item>

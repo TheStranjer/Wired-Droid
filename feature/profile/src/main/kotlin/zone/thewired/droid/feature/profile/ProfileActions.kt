@@ -10,6 +10,8 @@ internal data class ProfileActions(
     val onToggleFollow: () -> Unit,
     /** Opens the editor of the account's own profile. */
     val onEditProfile: () -> Unit,
+    /** Opens the composer for a direct message to the account with this handle. */
+    val onMessage: (handle: String) -> Unit,
     /** Opens every listen of the account. */
     val onOpenListens: () -> Unit,
     /** Does something with a post, such as favouriting it. */

@@ -2,6 +2,8 @@ package zone.thewired.droid.feature.dms
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
 import androidx.paging.PagingData
@@ -47,12 +50,14 @@ class MessagesScreenTest {
     private val selected = mutableListOf<MessagesSection>()
     private val threads = mutableListOf<String>()
     private val chatsOpened = mutableListOf<String>()
+    private var newMessages = 0
 
     private val actions =
         MessagesActions(
             onSelectSection = { selected += it },
             onOpenThread = { threads += it },
             onOpenChat = { chatsOpened += it },
+            onNewMessage = { newMessages++ },
         )
 
     private val conversations =
@@ -99,6 +104,7 @@ class MessagesScreenTest {
         shownConversations: List<ConversationSummary> = conversations,
         shownChats: List<Chat> = chats,
         refresh: LoadState = LoadState.NotLoading(endOfPaginationReached = false),
+        offersChats: State<Boolean> = mutableStateOf(hasChats),
     ) {
         compose.setContent {
             val conversationItems =
@@ -109,7 +115,7 @@ class MessagesScreenTest {
             WiredTheme(ThemeName.Wired) {
                 Box(Modifier.background(WiredTheme.colors.background)) {
                     MessagesScreen(
-                        state = MessagesUiState(hasChats = hasChats, section = section),
+                        state = MessagesUiState(hasChats = offersChats.value, section = section),
                         conversations = conversationItems,
                         chats = chatItems,
                         now = DmsFixtures.now,
@@ -212,6 +218,17 @@ class MessagesScreenTest {
     }
 
     @Test
+    fun `offers a new message`() {
+        val offersChats = mutableStateOf(false)
+        show(offersChats = offersChats)
+        compose.onNodeWithText("[new message]").assertIsDisplayed()
+        compose.runOnIdle { offersChats.value = true }
+        compose.onNodeWithContentDescription("chats").assertExists()
+        compose.onNodeWithText("[new message]").assertIsDisplayed().performClick()
+        assertEquals(1, newMessages)
+    }
+
+    @Test
     fun `marks the shown section`() {
         show(section = MessagesSection.Chats, hasChats = true)
         compose.onNodeWithContentDescription("chats").assertIsSelected()
@@ -221,7 +238,7 @@ class MessagesScreenTest {
     @Test
     fun `selects the section that was tapped`() {
         show(hasChats = true)
-        compose.onNodeWithContentDescription("chats").performClick()
+        compose.onNodeWithContentDescription("chats").performScrollTo().performClick()
         compose.onNodeWithContentDescription("conversations").performClick()
         assertEquals(listOf(MessagesSection.Chats, MessagesSection.Conversations), selected)
         compose.onRoot().captureRoboImage()

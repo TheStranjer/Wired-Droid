@@ -23,6 +23,13 @@ class ProfileNavigationsTest {
     }
 
     @Test
+    fun `a message opens the composer as a direct message to the handle`() {
+        navigation.onMessage("@lain@wired.test")
+        val compose = Compose(account = "account", isDirect = true, mention = "@lain@wired.test")
+        assertEquals(listOf(home, compose), backStack)
+    }
+
+    @Test
     fun `opens the listens of a profile as the account`() {
         navigation.onOpenListens("9")
         assertEquals(listOf(home, ListenHistory(account = "account", accountId = "9")), backStack)

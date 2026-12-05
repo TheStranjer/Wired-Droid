@@ -1,12 +1,14 @@
 package zone.thewired.droid.feature.dms
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -36,10 +38,10 @@ private const val HEADER_KEY = "wired:dms:header"
 private const val SCREEN_HEADER_KEY = "wired:dms:screen-header"
 
 /**
- * The private messages: the screen's header, a row that switches between conversations and chats where the
- * server has both, then the shown list, all scrolling together and pulled down to refresh. [now] is a
- * parameter so the caller decides when ages tick. Tapping the messages tab again scrolls to the top and
- * refreshes the shown list.
+ * The private messages: the screen's header, a row with the new-message button and, where the server has
+ * both, the switch between conversations and chats, then the shown list, all scrolling together and pulled
+ * down to refresh. [now] is a parameter so the caller decides when ages tick. Tapping the messages tab again
+ * scrolls to the top and refreshes the shown list.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,10 +68,8 @@ internal fun MessagesScreen(
             item(key = SCREEN_HEADER_KEY, contentType = SCREEN_HEADER_KEY) {
                 ScreenHeader(title = stringResource(R.string.dms_header))
             }
-            if (state.hasChats) {
-                item(key = HEADER_KEY, contentType = HEADER_KEY) {
-                    SectionSwitcher(section = state.section, onSelectSection = actions.onSelectSection)
-                }
+            item(key = HEADER_KEY, contentType = HEADER_KEY) {
+                MessagesHeader(state = state, actions = actions)
             }
             if (isChats) {
                 pagedListRefreshBanner(chats)
@@ -84,6 +84,24 @@ internal fun MessagesScreen(
     }
 }
 
+/** The new-message button, then the section switch where there are chats, scrolling sideways when too wide. */
+@Composable
+private fun MessagesHeader(
+    state: MessagesUiState,
+    actions: MessagesActions,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.horizontalScroll(rememberScrollState()).padding(horizontal = HEADER_PADDING),
+        horizontalArrangement = Arrangement.spacedBy(HEADER_PADDING),
+    ) {
+        BracketButton(label = stringResource(R.string.dms_new), onClick = actions.onNewMessage)
+        if (state.hasChats) {
+            SectionSwitcher(section = state.section, onSelectSection = actions.onSelectSection)
+        }
+    }
+}
+
 /** Two buttons, conversations and chats, with the shown section highlighted. */
 @Composable
 private fun SectionSwitcher(
@@ -91,10 +109,7 @@ private fun SectionSwitcher(
     onSelectSection: (MessagesSection) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier.padding(horizontal = HEADER_PADDING),
-        horizontalArrangement = Arrangement.spacedBy(HEADER_PADDING),
-    ) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(HEADER_PADDING)) {
         BracketButton(
             label = stringResource(R.string.dms_conversations),
             onClick = { onSelectSection(MessagesSection.Conversations) },
