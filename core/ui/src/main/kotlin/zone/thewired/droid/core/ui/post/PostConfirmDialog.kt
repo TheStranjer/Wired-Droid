@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.PromptHeader
+import zone.thewired.droid.core.designsystem.overlay.OverlayPresence
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.ui.R
 
@@ -24,6 +25,7 @@ internal fun PostConfirmDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    OverlayPresence()
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { BracketButton(label = confirmLabel, onClick = onConfirm) },

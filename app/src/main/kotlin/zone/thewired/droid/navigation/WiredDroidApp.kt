@@ -18,7 +18,6 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.launch
-import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
@@ -77,6 +76,7 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * [onPushTargetOpen] is told when it has been opened or dropped.
  * [onRefreshUnread] is called each time the account switcher opens.
  * [onWritingChange] is told whether the composer or the scrobble form is shown, so pop-ups can wait.
+ * [navigationTracker] is kept told where the reader is and what they have going on.
  */
 @Composable
 fun WiredDroidApp(
@@ -91,6 +91,7 @@ fun WiredDroidApp(
     pushTarget: PushTarget? = null,
     onPushTargetOpen: () -> Unit = {},
     onWritingChange: (Boolean) -> Unit = {},
+    navigationTracker: NavigationTracker = remember { NavigationTracker() },
     browserLauncher: BrowserLauncher = CustomTabsBrowserLauncher(),
     composeViewModelFactory: ViewModelProvider.Factory? = null,
     draftsViewModelFactory: ViewModelProvider.Factory? = null,
@@ -152,6 +153,7 @@ fun WiredDroidApp(
                     listsViewModelFactory = listsViewModelFactory,
                     listMembersViewModelFactory = listMembersViewModelFactory,
                     followRequestsViewModelFactory = followRequestsViewModelFactory,
+                    tracker = navigationTracker,
                 ),
             modifier = modifier,
             sharedLink = sharedLink,
@@ -244,6 +246,7 @@ private fun ShellNavigation(
         }
     val currentKey = navigator.shown.lastOrNull() ?: start
     WritingEffect(currentKey = currentKey, onWritingChange = onWritingChange)
+    NavigationTrackingEffect(navigator = navigator, tracker = dependencies.tracker)
     ShellScaffold(
         state = state,
         navigator = navigator,
@@ -303,6 +306,7 @@ private fun EntryProviderScope<NavKey>.shellEntries(
         factory = dependencies.composeViewModelFactory,
         onPublished = dependencies.onPostPublished,
         onNotice = onNotice,
+        tracker = dependencies.tracker,
     )
     draftsEntry(navigator, dependencies.draftsViewModelFactory)
     scrobbleEntry(
@@ -310,6 +314,7 @@ private fun EntryProviderScope<NavKey>.shellEntries(
         factory = dependencies.scrobbleViewModelFactory,
         offerFactory = dependencies.autoScrobbleOfferViewModelFactory,
         accountHandle = accountHandle,
+        tracker = dependencies.tracker,
     )
     settingsEntry(navigator, dependencies.settingsViewModelFactory, activeAccount = account)
     accountsEntry(navigator, dependencies.settingsViewModelFactory)
@@ -317,46 +322,6 @@ private fun EntryProviderScope<NavKey>.shellEntries(
     filterEditorEntry(navigator, dependencies.filterEditorViewModelFactory)
     autoScrobbleSettingsEntry(dependencies.autoScrobbleSettingsViewModelFactory)
     mediaEntry(navigator, dependencies.mediaViewModelFactory, accountHandle)
-}
-
-/** Tells [onWritingChange] whether [currentKey] is a screen the reader writes in: [Compose] or [Scrobble]. */
-@Composable
-private fun WritingEffect(
-    currentKey: NavKey,
-    onWritingChange: (Boolean) -> Unit,
-) {
-    val isWriting = currentKey is Compose || currentKey is Scrobble
-    val currentOnWritingChange by rememberUpdatedState(onWritingChange)
-    SideEffect(key1 = isWriting) { currentOnWritingChange(isWriting) }
-}
-
-/** Goes back from [SignInAgain] once no account must sign in again, so a finished sign-in returns to the app. */
-@Composable
-private fun SignedInAgainEffect(
-    signedOut: StoredAccount?,
-    top: NavKey?,
-    navigator: Navigator,
-) {
-    SideEffect(key1 = signedOut, key2 = top) {
-        if (top is SignInAgain && signedOut == null) navigator.back()
-    }
-}
-
-/** Opens [link] in the scrobble form for [account] once both are known, then reports it through [onOpen]. */
-@Composable
-private fun SharedLinkEffect(
-    link: String?,
-    account: String?,
-    navigator: Navigator,
-    onOpen: () -> Unit,
-) {
-    val currentOnOpen by rememberUpdatedState(onOpen)
-    SideEffect(key1 = link, key2 = account) {
-        if (link != null && account != null) {
-            navigator.open(Scrobble(account = account, link = link))
-            currentOnOpen()
-        }
-    }
 }
 
 /**

@@ -28,6 +28,7 @@ import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.CustomEmoji
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.navigation.NavigationTracker
 import javax.inject.Inject
 
 /** Holds what the app's chrome shows: the theme, the accounts and the active one. */
@@ -45,6 +46,9 @@ class ShellViewModel
         /** Signs accounts out. */
         private val signOuts: AccountSignOut,
     ) : ViewModel() {
+        /** Where the reader is; kept here so it outlives a rotation, as the screens' own view models do. */
+        val navigationTracker: NavigationTracker = NavigationTracker()
+
         /** The accounts, with the one that must sign in again (the active one first), or null. */
         private val accountsAndSignedOut: Flow<Pair<List<StoredAccount>, StoredAccount?>> =
             combine(

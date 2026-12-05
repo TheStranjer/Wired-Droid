@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import zone.thewired.droid.R
 import zone.thewired.droid.core.data.StoredAccount
+import zone.thewired.droid.core.designsystem.overlay.OverlayPresence
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.navigation.Accounts
 import zone.thewired.droid.navigation.Bookmarks
@@ -45,6 +46,7 @@ fun AccountSwitcher(
     SideEffect(key1 = menu.isOpen) {
         if (menu.isOpen) actions.onRefreshUnread()
     }
+    if (menu.isOpen) OverlayPresence()
     DropdownMenu(expanded = menu.isOpen, onDismissRequest = menu.onDismiss, modifier = modifier) {
         state.accounts.forEach { account ->
             val isCurrent = account.key == state.active?.key

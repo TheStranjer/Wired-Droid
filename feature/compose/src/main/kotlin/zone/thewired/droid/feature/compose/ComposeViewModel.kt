@@ -11,6 +11,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -54,8 +55,9 @@ private const val SPOILER_KEY = "spoiler"
  * `ComposePollEditing.kt`, which keeps this class small, as does `ComposeReplyRecovery.kt` for going on
  * without a reply target, `ComposeDraftSaving.kt` for keeping the draft on the device,
  * `ComposeSending.kt` for publishing it, `ComposeScheduling.kt` for sending later,
- * `ComposeAccountDefaults.kt` for starting at the account's posting defaults and `ComposeEditing.kt` for
- * editing a published post, whose draft is never kept on the device.
+ * `ComposeAccountDefaults.kt` for starting at the account's posting defaults, `ComposeWork.kt` for saying
+ * what is unsent or on its way and `ComposeEditing.kt` for editing a published post, whose draft is never
+ * kept on the device.
  */
 @HiltViewModel(assistedFactory = ComposeViewModel.Factory::class)
 public class ComposeViewModel
@@ -119,8 +121,11 @@ public class ComposeViewModel
                 log = log,
             )
 
-        /** The text the composer wrote itself, which alone is not worth keeping. */
-        internal var prefilled = ""
+        /** What the composer wrote itself, which alone is not worth keeping. */
+        internal val prefill = MutableStateFlow(Prefill())
+
+        /** Tells the latest asker of [reportWork] about changes; null until one asks. */
+        internal var workReport: Job? = null
 
         /** Whether the kept draft was looked up; nothing is saved before, so an early close cannot wipe it. */
         internal var isRestored = false
@@ -354,10 +359,13 @@ public class ComposeViewModel
  */
 internal fun ComposeViewModel.prefillFields(filled: ComposeUiState) {
     if (textField.text.isEmpty()) {
-        prefilled = filled.text
+        prefill.update { it.copy(text = filled.text) }
         textField.setTextAndPlaceCursorAtEnd(filled.text)
     }
-    if (spoilerField.text.isEmpty()) spoilerField.setTextAndPlaceCursorAtEnd(filled.spoilerText)
+    if (spoilerField.text.isEmpty()) {
+        prefill.update { it.copy(spoilerText = filled.spoilerText) }
+        spoilerField.setTextAndPlaceCursorAtEnd(filled.spoilerText)
+    }
     mutableState.update { it.copy(text = textField.text.toString(), spoilerText = spoilerField.text.toString()) }
 }
 

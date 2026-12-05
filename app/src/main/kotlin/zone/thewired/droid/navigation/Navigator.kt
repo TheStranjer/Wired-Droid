@@ -46,6 +46,12 @@ class Navigator(
     /** The back stack of [tab]. */
     fun stack(tab: Tab): List<NavKey> = stacks.getValue(tab)
 
+    /** A copy of every tab's back stack; reading it observes them all. */
+    fun backStacks(): Map<Tab, List<NavKey>> = stacks.mapValues { it.value.toList() }
+
+    /** The tab shown whose back stack holds [key], the selected one first; the selected one when none does. */
+    fun tabOf(key: NavKey): Tab = visibleTabs.lastOrNull { key in stacks.getValue(it) } ?: currentTab
+
     /** Each item: [tab] was tapped again while its first screen was shown, so its list should go to the top. */
     fun reselections(tab: Tab): Flow<Unit> = reselections.getValue(tab)
 

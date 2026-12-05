@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.designsystem.component.GlyphButton
 import zone.thewired.droid.core.designsystem.icon.Glyph
+import zone.thewired.droid.core.designsystem.overlay.OverlayPresence
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.Capability
@@ -59,6 +60,7 @@ internal fun PostOverflowMenu(
             label = stringResource(R.string.post_more),
             onClick = { isOpen = true },
         )
+        if (isOpen) OverlayPresence()
         DropdownMenu(
             expanded = isOpen,
             onDismissRequest = { isOpen = false },

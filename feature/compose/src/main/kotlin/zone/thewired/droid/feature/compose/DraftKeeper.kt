@@ -21,7 +21,8 @@ internal class DraftKeeper(
     private val log: LogSink,
 ) {
     /** Whether the draft was sent or discarded. */
-    private var isFinished = false
+    var isFinished = false
+        private set
 
     /** The kept draft, or null when there is none. */
     suspend fun restore(): StoredDraft? {
