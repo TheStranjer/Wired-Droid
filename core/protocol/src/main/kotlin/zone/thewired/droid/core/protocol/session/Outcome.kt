@@ -3,7 +3,7 @@ package zone.thewired.droid.core.protocol.session
 /**
  * The result of a call on an [AccountSession]: a value or a [SessionError].
  *
- * Calls return outcomes instead of throwing (see AGENTS.md).
+ * Calls return outcomes instead of throwing across module boundaries.
  */
 public sealed interface Outcome<out T> {
     /** The call worked. */

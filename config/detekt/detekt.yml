@@ -1,8 +1,7 @@
 # detekt runs with allRules: every rule, including the opt-in ones, is on
 # (build-logic: configureQuality). This file only sets the thresholds the
-# project agreed on (AGENTS.md "Size limits") and switches off rules that
-# contradict ktlint, each other or Jetpack Compose's conventions; each such
-# entry says why. Never add an entry here to make a failure go away.
+# project agreed on and switches off rules that contradict ktlint, each
+# other or Jetpack Compose's conventions; each such entry says why. Never add an entry here to make a failure go away.
 
 config:
   validation: true
@@ -49,7 +48,7 @@ naming:
 
 comments:
   DocumentationOverPrivateProperty:
-    # AGENTS.md asks for KDoc on every declaration, private ones included.
+    # The project wants KDoc on every declaration, private ones included.
     active: false
   DocumentationOverPrivateFunction:
     active: false

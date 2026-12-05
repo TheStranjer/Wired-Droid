@@ -14,7 +14,6 @@
     <string name="media_title">Medien</string>
     <string name="messages_title">Nachrichten</string>
     <string name="notifications_title">Benachrichtigungen</string>
-    <string name="placeholder_body">noch nicht angeschlossen</string>
     <string name="profile_title">Profil</string>
     <string name="search_title">im Fediverse suchen</string>
     <string name="settings_title">Einstellungen</string>

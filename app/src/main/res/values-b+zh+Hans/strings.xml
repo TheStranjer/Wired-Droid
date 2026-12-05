@@ -14,7 +14,6 @@
     <string name="media_title">媒体</string>
     <string name="messages_title">消息</string>
     <string name="notifications_title">通知</string>
-    <string name="placeholder_body">尚未连接</string>
     <string name="profile_title">个人资料</string>
     <string name="search_title">在联邦宇宙中搜索</string>
     <string name="settings_title">设置</string>

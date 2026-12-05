@@ -3,14 +3,36 @@ build/
 .gradle/
 .kotlin/
 captures/
+out/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+.externalNativeBuild/
+.cxx/
 # Screenshot test images are build output; Roborazzi writes them under build/
 **/src/test/screenshots/
+
+# Logs, dumps and scratch files
+*.log
+*.hprof
+*.tmp
+*.swp
+*~
 
 # Machine-local configuration
 local.properties
 .idea/
 *.iml
+.vscode/
+.fleet/
 .DS_Store
+Thumbs.db
+.claude/
+CLAUDE.local.md
+.mise.local.toml
+mise.local.toml
 
 # Signing material never enters the repository
 *.jks
@@ -19,3 +41,8 @@ keystore.properties
 
 # Secrets
 .env
+.env.*
+
+# Local agent instructions
+AGENTS.md
+CLAUDE.md

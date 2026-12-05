@@ -2,7 +2,7 @@
 <!--
     Release builds trust only the system certificate store and no cleartext.
     debug-overrides applies only to debuggable builds: it adds user-installed
-    certificates so that FedLab's local CA, installed on the device as a user
+    certificates so that a local test CA, installed on the device as a user
     certificate, is trusted for the *.test servers.
 -->
 <network-security-config>

@@ -45,8 +45,8 @@ class ActivityPubEmojisTest {
                 listOf("blob-cat", "blob-dog").map { shortcode ->
                     CustomEmoji(
                         shortcode = shortcode,
-                        url = "https://pleroma.test/emoji/fedlab/$shortcode.png",
-                        category = "pack:fedlab",
+                        url = "https://pleroma.test/emoji/blobs/$shortcode.png",
+                        category = "pack:blobs",
                         isVisibleInPicker = true,
                     )
                 }

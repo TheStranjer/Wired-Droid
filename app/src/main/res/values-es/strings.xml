@@ -14,7 +14,6 @@
     <string name="media_title">medios</string>
     <string name="messages_title">mensajes</string>
     <string name="notifications_title">notificaciones</string>
-    <string name="placeholder_body">todavía no está conectado</string>
     <string name="profile_title">perfil</string>
     <string name="search_title">buscar en el fediverso</string>
     <string name="settings_title">Configuración</string>

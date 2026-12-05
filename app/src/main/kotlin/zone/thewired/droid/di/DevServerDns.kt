@@ -5,7 +5,7 @@ import java.net.InetAddress
 
 /**
  * Resolves every `*.test` host name to one development machine, so debug
- * builds reach FedLab's servers; every other host goes to [fallback].
+ * builds reach test servers running on it; every other host goes to [fallback].
  *
  * A blank [address] switches the override off, which is what release builds
  * get.
@@ -23,7 +23,7 @@ internal class DevServerDns(
         }
 
     private companion object {
-        /** The reserved top-level domain FedLab's servers live under. */
+        /** The reserved top-level domain local test servers live under. */
         const val DEV_SUFFIX = ".test"
     }
 }

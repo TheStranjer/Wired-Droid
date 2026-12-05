@@ -1,6 +1,6 @@
 # Adding a protocol
 
-Read decisions 2, 3 and 5 of `docs/ARCHITECTURE.md` first. This is the order of work; each numbered step is sized to be one ticket. `<id>` is the protocol's id (`matrix`), `<Name>` its name in code (`Matrix`). Copy from `protocol/activitypub`, the first protocol.
+Read decisions 2, 3 and 5 of `docs/ARCHITECTURE.md` first. This is the order of work; each numbered step is sized to be one change. `<id>` is the protocol's id (`matrix`), `<Name>` its name in code (`Matrix`). Copy from `protocol/activitypub`, the first protocol.
 
 ## 1. Create the module
 
@@ -18,7 +18,7 @@ Read decisions 2, 3 and 5 of `docs/ARCHITECTURE.md` first. This is the order of 
 ## 3. Map the protocol's features to capabilities
 
 - Reuse existing `Capability` values where the meaning is the same (`Polls`, `Editing`, ...).
-- A feature with no existing capability gets a new `Capability` entry in `core/protocol`, named for what the user can do, never after the protocol. Add it in its own ticket, before this one.
+- A feature with no existing capability gets a new `Capability` entry in `core/protocol`, named for what the user can do, never after the protocol. Add it in its own change, first.
 
 ## 4. Record fixtures and test
 

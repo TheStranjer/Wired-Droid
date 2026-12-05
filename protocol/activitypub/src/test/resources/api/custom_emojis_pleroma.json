@@ -1,18 +1,18 @@
 [
   {
-    "category": "pack:fedlab",
+    "category": "pack:blobs",
     "shortcode": "blob-cat",
-    "static_url": "https://pleroma.test/emoji/fedlab/blob-cat.png",
-    "tags": ["pack:fedlab"],
-    "url": "https://pleroma.test/emoji/fedlab/blob-cat.png",
+    "static_url": "https://pleroma.test/emoji/blobs/blob-cat.png",
+    "tags": ["pack:blobs"],
+    "url": "https://pleroma.test/emoji/blobs/blob-cat.png",
     "visible_in_picker": true
   },
   {
-    "category": "pack:fedlab",
+    "category": "pack:blobs",
     "shortcode": "blob-dog",
-    "static_url": "https://pleroma.test/emoji/fedlab/blob-dog.png",
-    "tags": ["pack:fedlab"],
-    "url": "https://pleroma.test/emoji/fedlab/blob-dog.png",
+    "static_url": "https://pleroma.test/emoji/blobs/blob-dog.png",
+    "tags": ["pack:blobs"],
+    "url": "https://pleroma.test/emoji/blobs/blob-dog.png",
     "visible_in_picker": true
   }
 ]

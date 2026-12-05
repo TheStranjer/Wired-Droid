@@ -11,8 +11,8 @@
 # green pipeline there.
 #
 # Every check runs even after another has failed, so one pass reports
-# everything that is broken. The output is terse, so an agent can read all of
-# it: a passing check prints nothing; a failing one prints its own output with
+# everything that is broken. The output is terse, so it can be read in full:
+# a passing check prints nothing; a failing one prints its own output with
 # Gradle's boilerplate, colour codes and the repository path stripped. Failed
 # tests are listed by name with their exception and the stack frames in this
 # project, and a failed lint or dependency analysis prints its report. A fully

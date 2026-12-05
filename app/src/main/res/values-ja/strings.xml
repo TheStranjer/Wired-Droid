@@ -14,7 +14,6 @@
     <string name="media_title">メディア</string>
     <string name="messages_title">メッセージ</string>
     <string name="notifications_title">通知</string>
-    <string name="placeholder_body">まだ接続されていません</string>
     <string name="profile_title">プロフィール</string>
     <string name="search_title">フェディバースを検索する</string>
     <string name="settings_title">設定</string>

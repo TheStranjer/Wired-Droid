@@ -1,8 +1,8 @@
 # Architecture
 
-The numbered decisions behind Wired Droid. Code, tests and `AGENTS.md` cite them by number ("decision 5"). A decision changes only by editing it here, in the same change that changes the code; numbers are never reused.
+The numbered decisions behind Wired Droid. Code and tests cite them by number ("decision 5"). A decision changes only by editing it here, in the same change that changes the code; numbers are never reused.
 
-Decisions marked **(planned)** describe the design that tickets will build; nothing implements them yet.
+Decisions marked **(planned)** describe design that is not built yet.
 
 ## 1. A native Android app in Kotlin and Jetpack Compose
 
@@ -10,7 +10,7 @@ Android only, written in Kotlin with Jetpack Compose and Material 3 components, 
 
 ## 2. Modules, layers and pure Kotlin
 
-The build is split into Gradle modules (see the layout in `AGENTS.md`). Dependencies only flow downward: `app` → `feature/*` → `core/*`, and `app` → `protocol/*` → `core/protocol` → `core/model`. The pure modules (`core/logging`, `core/model`, `core/nowplaying`, `core/protocol`, `core/richtext`, `core/testing`, `core/trackinfo` and `protocol/*`) are pure Kotlin/JVM with no Android dependency, so they test fast and could later be shared with other platforms. Library modules use Kotlin's explicit API mode.
+The build is split into Gradle modules. Dependencies only flow downward: `app` → `feature/*` → `core/*`, and `app` → `protocol/*` → `core/protocol` → `core/model`. The pure modules (`core/logging`, `core/model`, `core/nowplaying`, `core/protocol`, `core/richtext`, `core/testing`, `core/trackinfo` and `protocol/*`) are pure Kotlin/JVM with no Android dependency, so they test fast and could later be shared with other platforms. Library modules use Kotlin's explicit API mode.
 
 All build configuration lives in convention plugins in `build-logic/` (`wired.android.application`, `wired.android.library`, `wired.kotlin.library`, `wired.compose`, `wired.hilt`, `wired.room`, which runs Room's compiler through KSP, and `wired.serialization`). A module's build file only names its plugins, its namespace and its dependencies, so no module can opt out of a check.
 

@@ -3,7 +3,7 @@
   Android Lint runs with every check on and every warning an error
   (build-logic: configureStrict). This file only turns off checks that look
   up the network for newer versions: their answer changes from day to day,
-  which would make the gate flaky. Dependency upgrades are deliberate tickets.
+  which would make the gate flaky. Dependency upgrades are deliberate changes.
   Never add an entry here to make a failure go away.
 -->
 <lint>

@@ -26,14 +26,14 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `quote-wired.json`: a status quoting another, with both Mastodon's `quote` (state `accepted`) and the Pleroma block's `quote`, `quote_id`, `quote_url` and `quote_visible`.
 - `quote-mastodon.json`: a status with only Mastodon's `quote` (state `accepted` with a `quoted_status`).
 - `quote-pleroma.json`: a status with only the `pleroma` block's quote keys.
-- `custom_emojis_wired.json`, `custom_emojis_pleroma.json`, `custom_emojis_mastodon.json`: the `GET /api/v1/custom_emojis` answers of the three server families, in the shapes seen on FedLab: Wired with one categorised emoji, Pleroma with two in a `pack:` category, Mastodon with three uncategorised ones (one hidden from the picker).
+- `custom_emojis_wired.json`, `custom_emojis_pleroma.json`, `custom_emojis_mastodon.json`: the `GET /api/v1/custom_emojis` answers of the three server families, in the shapes real servers send: Wired with one categorised emoji, Pleroma with two in a `pack:` category, Mastodon with three uncategorised ones (one hidden from the picker).
 - `notification-quote.json`: one `quote` notification with the quoting status.
 - `notification-chat-mention.json`: one `pleroma:chat_mention` notification without a status.
 - `verify-credentials.json`: the signed-in account as `verify_credentials` and `update_credentials` answer it: HTML `note` and field values at the top level, and a `source` object with the plain-text `note` (two lines) and two plain-text fields, plus extra `source` keys the entity ignores.
 - `favourited-by.json`: a `favourited_by` answer of two accounts: the local `ada` and the remote `bob@social.example`.
 - `reactions-pleroma.json`: a status's reaction list: `🔥` (count 2, mine) with two accounts and a custom `blobcat` with a `url` and one account.
-- `scrobble.json`: the `POST /api/v1/pleroma/scrobble` answer, recorded from FedLab's Pleroma with the account trimmed: a listen with every field set and both link spellings.
-- `scrobbles.json`: an account's scrobble list, recorded from FedLab's Pleroma with the accounts trimmed: the listen above, then one edited by hand to test the null and camel-case paths (null `artist`, `album`, `length` and `external_link`, only `externalLink` set).
+- `scrobble.json`: the `POST /api/v1/pleroma/scrobble` answer, recorded from a Pleroma server with the account trimmed: a listen with every field set and both link spellings.
+- `scrobbles.json`: an account's scrobble list, recorded from a Pleroma server with the accounts trimmed: the listen above, then one edited by hand to test the null and camel-case paths (null `artist`, `album`, `length` and `external_link`, only `externalLink` set).
 - `scheduled-status-mastodon.json`: the answer to a post sent with `scheduled_at`, as Mastodon's `ScheduledStatus`: `id`, `scheduled_at`, `params` in Mastodon's shape (`text`, null `media_ids` and `poll`) and no media.
 - `scheduled-status-pleroma.json`: the same schedule with `params` in the Pleroma shape (`status`, a null `in_reply_to_id`).
 - `unread-count-error-pleroma.json`: the 400 body a Pleroma-dialect server sends for the unread count it does not have.
@@ -53,13 +53,13 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `filters-v2-mastodon.json`: the `GET /api/v2/filters` answer with two filters: a `warn` one with two keywords that never expires, and a `hide` one with one keyword and an `expires_at`.
 - `filters-v2-wired.json`: the same two filters in Wired's rendering, with UUID text as ids and `blur` as the first one's action.
 - `filter-v2.json`: the first filter of `filters-v2-mastodon.json` alone, as `POST` and `PUT` answer it.
-- `notifications-grouped-mastodon.json`: a Mastodon `GET /api/v2/notifications` answer recorded on FedLab (accounts and status cut down): a follow group of three with a **numeric** `most_recent_notification_id`, a follow of one, and a boost group with its status.
-- `notifications-grouped-pleroma.json`: the same from a Pleroma-dialect server on FedLab (string ids): a mention and a poll, plus a hand-made `pleroma:emoji_reaction` group with `emoji`.
-- `notifications-grouped-wired.json`: the same from Wired on FedLab: UUIDv7 ids, a mention and a poll.
+- `notifications-grouped-mastodon.json`: a Mastodon `GET /api/v2/notifications` answer recorded from a real server (accounts and status cut down): a follow group of three with a **numeric** `most_recent_notification_id`, a follow of one, and a boost group with its status.
+- `notifications-grouped-pleroma.json`: the same from a Pleroma-dialect server (string ids): a mention and a poll, plus a hand-made `pleroma:emoji_reaction` group with `emoji`.
+- `notifications-grouped-wired.json`: the same from Wired: UUIDv7 ids, a mention and a poll.
 - `filters-v1-pleroma.json`: the v1 filter list as Pleroma 2.10 renders it: an irreversible whole-word filter that never expires, and a reversible one with an `expires_at`.
 - `filters-v1-akkoma.json`: the same two filters from Akkoma, which renders v1 filters with the same view.
 - `filter-v1-pleroma.json`: the first filter of `filters-v1-pleroma.json` alone, as `POST` and `PUT` answer it.
-- `follow-requests-mastodon.json`: a Mastodon `GET /api/v1/follow_requests` answer recorded on FedLab (one remote account with a custom emoji in its name; fields cut down).
-- `follow-requests-empty.json`: the empty answer of a Pleroma-dialect or Wired server with no request waiting, as recorded on FedLab.
+- `follow-requests-mastodon.json`: a Mastodon `GET /api/v1/follow_requests` answer recorded from a real server (one remote account with a custom emoji in its name; fields cut down).
+- `follow-requests-empty.json`: the empty answer of a Pleroma-dialect or Wired server with no request waiting, as recorded from a real server.
 - `status-source.json`: the `GET /api/v1/statuses/:id/source` answer in Mastodon's shape: `id`, the typed `text` and `spoiler_text`.
 - `status-source-pleroma.json`: the same in the Pleroma dialect's shape, which adds `content_type`.
