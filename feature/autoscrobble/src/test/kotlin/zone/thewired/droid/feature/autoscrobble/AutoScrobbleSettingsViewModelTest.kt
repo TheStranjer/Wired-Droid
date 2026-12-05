@@ -20,6 +20,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** What the settings screen's view model shows and stores. */
@@ -33,7 +34,8 @@ class AutoScrobbleSettingsViewModelTest {
     private val first = AutoScrobbleTestDoubles.account("1")
     private val second = AutoScrobbleTestDoubles.account("2")
     private val accounts = AutoScrobbleTestDoubles.FakeAccountRepository(listOf(first))
-    private var isAccessGranted = false
+    private val recovery =
+        AutoScrobbleTestDoubles.FakeListenerRecovery().apply { next = ListenerStatus.NotGranted }
 
     /** The names the apps go by; an app not here goes by its package name. */
     private val names =
@@ -65,7 +67,7 @@ class AutoScrobbleSettingsViewModelTest {
             AutoScrobbleSettingsViewModel(
                 repository = repository,
                 accounts = accounts,
-                access = { isAccessGranted },
+                recovery = recovery,
                 log = diagnostics.log,
                 labels = { names[it] ?: it },
             )
@@ -77,7 +79,7 @@ class AutoScrobbleSettingsViewModelTest {
     @Test
     fun `shows the stored settings`() =
         runTest(dispatcher) {
-            isAccessGranted = true
+            recovery.next = ListenerStatus.Running
             repository.settings.value =
                 AutoScrobbleSettings(
                     optIn = AutoScrobbleOptIn.On,
@@ -93,7 +95,11 @@ class AutoScrobbleSettingsViewModelTest {
                     visibility = Visibility.Unlisted,
                     accounts = listOf(offRow(first, "@user1@example.social")),
                 )
-            assertEquals(expected, subscribed().state.value)
+            val viewModel = subscribed()
+            viewModel.refreshAccess()
+            runCurrent()
+
+            assertEquals(expected, viewModel.state.value)
         }
 
     @Test
@@ -149,13 +155,20 @@ class AutoScrobbleSettingsViewModelTest {
     fun `refreshes access`() =
         runTest(dispatcher) {
             val viewModel = subscribed()
-            isAccessGranted = true
+            recovery.next = ListenerStatus.Stopped
 
             viewModel.refreshAccess()
             runCurrent()
 
+            assertEquals(1, recovery.rechecks)
             assertTrue(viewModel.state.value.hasAccess)
-            assertTrue(diagnostics.log.entries.any { it.message == "access=true" })
+            assertTrue(diagnostics.log.entries.any { it.message == "listener=Stopped" })
+
+            recovery.next = ListenerStatus.NotGranted
+            viewModel.refreshAccess()
+            runCurrent()
+
+            assertFalse(viewModel.state.value.hasAccess)
         }
 
     @Test

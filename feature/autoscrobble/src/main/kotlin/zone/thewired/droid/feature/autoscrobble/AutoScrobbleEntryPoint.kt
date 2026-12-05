@@ -17,4 +17,10 @@ public interface AutoScrobbleEntryPoint {
 
     /** The prompts the application starts. */
     public fun listenPrompts(): ListenPrompts
+
+    /** Where the service reports whether it is bound. */
+    public fun listenerConnection(): ListenerConnection
+
+    /** What the application asks to check the media listener. */
+    public fun listenerRecovery(): ListenerRecovery
 }

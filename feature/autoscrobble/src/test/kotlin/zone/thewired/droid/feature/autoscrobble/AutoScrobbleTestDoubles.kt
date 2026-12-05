@@ -77,6 +77,30 @@ internal object AutoScrobbleTestDoubles {
         }
     }
 
+    /** A listener recovery that answers [next] and counts what it was asked. */
+    class FakeListenerRecovery : ListenerRecovery {
+        /** What the next check finds. */
+        var next = ListenerStatus.Running
+
+        override val status = MutableStateFlow<ListenerStatus?>(null)
+
+        /** How many times [recheck] was called. */
+        var rechecks = 0
+
+        /** How many times [recheckSoon] was called. */
+        var soonRechecks = 0
+
+        override fun recheck(): ListenerStatus {
+            rechecks++
+            status.value = next
+            return next
+        }
+
+        override fun recheckSoon() {
+            soonRechecks++
+        }
+    }
+
     /** A contest between players that records the picks. */
     class FakePlayerContest(
         initial: List<String> = emptyList(),

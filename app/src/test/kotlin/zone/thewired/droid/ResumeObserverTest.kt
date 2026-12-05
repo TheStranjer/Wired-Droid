@@ -45,6 +45,7 @@ class ResumeObserverTest {
                     watch = ResumeWatch(signals, clock, log),
                     markers = markers,
                     places = places(sessions, markers, clock),
+                    listeners = AutoScrobbleTestDoubles.FakeListenerRecovery(),
                 )
             val received = mutableListOf<RefreshSignal>()
             backgroundScope.launch(
@@ -72,6 +73,7 @@ class ResumeObserverTest {
                     watch = ResumeWatch(RefreshSignals(log), Clock.System, log),
                     markers = markers,
                     places = places(sessions, markers, Clock.System),
+                    listeners = AutoScrobbleTestDoubles.FakeListenerRecovery(),
                 )
             markers.save(key, "7")
             runCurrent()
@@ -94,12 +96,34 @@ class ResumeObserverTest {
                     watch = ResumeWatch(RefreshSignals(log), Clock.System, log),
                     markers = markers,
                     places = places(sessions, markers, Clock.System),
+                    listeners = AutoScrobbleTestDoubles.FakeListenerRecovery(),
                 )
 
             observer.onStart(ProcessLifecycleOwner.get())
             runCurrent()
 
             assertEquals(listOf("homeMarker"), session.timelines.calls)
+        }
+
+    @Test
+    fun `only coming to the front checks the media listener`() =
+        runTest {
+            val sessions = SessionProvider { null }
+            val markers = PlaceTestDoubles.markers(sessions, backgroundScope, log)
+            val listeners = AutoScrobbleTestDoubles.FakeListenerRecovery()
+            val observer =
+                ResumeObserver(
+                    watch = ResumeWatch(RefreshSignals(log), Clock.System, log),
+                    markers = markers,
+                    places = places(sessions, markers, Clock.System),
+                    listeners = listeners,
+                )
+
+            observer.onStop(ProcessLifecycleOwner.get())
+            assertEquals(0, listeners.soonRechecks)
+
+            observer.onStart(ProcessLifecycleOwner.get())
+            assertEquals(1, listeners.soonRechecks)
         }
 
     /** A check for a place read elsewhere that runs on this test's virtual time. */
