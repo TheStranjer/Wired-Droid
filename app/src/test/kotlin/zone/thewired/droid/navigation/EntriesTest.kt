@@ -86,6 +86,7 @@ class EntriesTest {
 
     private val opened = mutableListOf<String>()
     private val published = mutableListOf<Pair<String, Post>>()
+    private val notices = mutableListOf<String>()
 
     /** Shows [key] through every destination's entry; signing in answers [signInResult]. */
     private fun showEntry(
@@ -138,7 +139,12 @@ class EntriesTest {
                             editProfileEntry(navigator, profileFactory, null)
                             threadEntry(navigator, threadFactory)
                             engagementEntry(navigator, engagementFactory)
-                            composeEntry(navigator, composeFactory) { account, post -> published += account to post }
+                            composeEntry(
+                                navigator = navigator,
+                                factory = composeFactory,
+                                onPublished = { account, post -> published += account to post },
+                                onNotice = { notices += it },
+                            )
                             scrobbleEntry(
                                 navigator = navigator,
                                 factory = scrobbleFactory,
@@ -416,6 +422,7 @@ class EntriesTest {
         compose.waitUntilAtLeastOneExists(hasText("Hello timeline"), timeoutMillis = WAIT_MILLIS)
         compose.onNodeWithText("> new post").assertDoesNotExist()
         assertEquals(listOf("a" to SampleData.post()), published)
+        assertEquals(listOf("posted"), notices)
     }
 
     @Test

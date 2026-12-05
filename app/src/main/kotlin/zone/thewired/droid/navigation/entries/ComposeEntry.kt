@@ -22,22 +22,24 @@ internal fun Compose.toStart(): ComposeStart =
 /**
  * Registers the Compose destination: the composer of `feature/compose`, for a new post, a reply or a quote.
  * It goes back through [navigator] once the post was sent or the reader closes it; a sent post is handed
- * to [onPublished] with the account's `storageKey` first. Its view model comes from Hilt unless a
- * [factory] is given; tests pass a factory of fakes.
+ * to [onPublished] with the account's `storageKey` first, and the words that confirm it to [onNotice] after.
+ * Its view model comes from Hilt unless a [factory] is given; tests pass a factory of fakes.
  */
 internal fun EntryProviderScope<NavKey>.composeEntry(
     navigator: Navigator,
     factory: ViewModelProvider.Factory?,
     onPublished: (account: String, post: Post) -> Unit,
+    onNotice: (String) -> Unit,
 ) {
     entry<Compose> { key ->
         val title = stringResource(R.string.compose_title)
         ComposeRoute(
             account = key.account,
             start = key.toStart(),
-            onFinish = { post ->
+            onFinish = { post, confirmation ->
                 onPublished(key.account, post)
                 navigator.back()
+                onNotice(confirmation)
             },
             onClose = navigator::back,
             modifier = Modifier.semantics { paneTitle = title },

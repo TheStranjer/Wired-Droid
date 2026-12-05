@@ -21,17 +21,18 @@ import zone.thewired.droid.core.ui.time.rememberNow
 
 /**
  * The composer of the account whose `storageKey` is [account], beginning as [start] says, wired to its view
- * model. [onFinish] gets the published post, as the server answered it, and [onClose] runs when the reader
- * leaves without sending. The view model comes from Hilt, with [account] and [start] as its arguments, unless
- * [viewModelFactory] is given; tests pass a factory of fakes. Leaving with back or X keeps the draft; opening
- * the composer again for the same post or a new post restores it. When [onOpenDrafts] is given, the composer
- * offers the list of kept drafts; the draft being written is kept before it runs.
+ * model. [onFinish] runs once the post was sent, with the published post, as the server answered it, and the
+ * words that confirm it, and [onClose] runs when the reader leaves without sending. The view model comes from
+ * Hilt, with [account] and [start] as its arguments, unless [viewModelFactory] is given; tests pass a factory
+ * of fakes. Leaving with back or X keeps the draft; opening the composer again for the same post or a new post
+ * restores it. When [onOpenDrafts] is given, the composer offers the list of kept drafts; the draft being
+ * written is kept before it runs.
  */
 @Composable
 public fun ComposeRoute(
     account: String,
     start: ComposeStart,
-    onFinish: (Post) -> Unit,
+    onFinish: (post: Post, confirmation: String) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenDrafts: (() -> Unit)? = null,
@@ -71,23 +72,24 @@ public fun ComposeRoute(
 }
 
 /**
- * Carries out the view model's [events]: [onFinish] with the published post after a send, [onClose] after the
- * draft is discarded, a message on [snackbar] for a failure.
+ * Carries out the view model's [events]: [onFinish] with the published post and its confirmation after a send,
+ * [onClose] after the draft is discarded, a message on [snackbar] for a failure.
  */
 @Composable
 private fun ComposeEventEffect(
     events: Flow<ComposeEvent>,
-    onFinish: (Post) -> Unit,
+    onFinish: (post: Post, confirmation: String) -> Unit,
     onClose: () -> Unit,
     snackbar: SnackbarHostState,
 ) {
     val currentOnFinish by rememberUpdatedState(onFinish)
     val currentOnClose by rememberUpdatedState(onClose)
     val failureMessage = stringResource(R.string.compose_failed)
+    val posted = stringResource(R.string.compose_posted)
     LaunchedEffect(events) {
         events.collect { event ->
             when (event) {
-                is ComposeEvent.Sent -> currentOnFinish(event.post)
+                is ComposeEvent.Sent -> currentOnFinish(event.post, posted)
                 is ComposeEvent.ShowError -> launch { snackbar.showSnackbar(failureMessage) }
                 is ComposeEvent.Discarded -> currentOnClose()
             }

@@ -33,6 +33,7 @@ import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Visibility
+import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.ServerLimits
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.PollDraft
@@ -83,7 +84,10 @@ class ComposeRouteTest {
                 dependencies =
                     ComposeTestDoubles.dependencies(
                         sessions = SessionProvider { session },
-                        accounts = ComposeTestDoubles.FakeAccountRepository(listOf(account(limits = limits))),
+                        accounts =
+                            ComposeTestDoubles.FakeAccountRepository(
+                                listOf(account(features = setOf(Capability.Polls), limits = limits)),
+                            ),
                         log = compose.log,
                         drafts = store,
                     ),
@@ -97,7 +101,7 @@ class ComposeRouteTest {
                     ComposeRoute(
                         account = key.storageKey,
                         start = ComposeStart(replyToId = replyToId),
-                        onFinish = { post -> went += "sent ${post.id}" },
+                        onFinish = { post, confirmation -> went += "sent ${post.id}: $confirmation" },
                         onClose = { went += "close" },
                         onOpenDrafts = onOpenDrafts,
                         viewModelFactory = viewModelFactory { initializer { viewModel } },
@@ -136,7 +140,7 @@ class ComposeRouteTest {
         compose.onNode(hasSetTextAction()).performTextInput("Hello world")
         compose.onNodeWithContentDescription("send").assertIsEnabled().performClick()
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
-        assertEquals(listOf("sent 99"), went)
+        assertEquals(listOf("sent 99: posted"), went)
         assertEquals(listOf(PostDraft(text = "Hello world", visibility = Visibility.Public)), drafts)
     }
 
