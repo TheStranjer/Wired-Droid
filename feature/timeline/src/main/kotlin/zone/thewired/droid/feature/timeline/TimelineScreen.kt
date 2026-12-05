@@ -68,6 +68,7 @@ internal fun TimelineScreen(
                         kind = state.kind,
                         onSelectKind = actions.onSelectKind,
                         lists = SwitcherLists(state.lists),
+                        onOpenLists = actions.onOpenLists,
                     )
                 },
                 listState = listState,

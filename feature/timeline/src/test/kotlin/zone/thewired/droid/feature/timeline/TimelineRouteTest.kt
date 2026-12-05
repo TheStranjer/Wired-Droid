@@ -2,6 +2,10 @@ package zone.thewired.droid.feature.timeline
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsActions
@@ -21,6 +25,10 @@ import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -224,6 +232,47 @@ class TimelineRouteTest {
         compose.onNodeWithContentDescription("local").assertIsSelected()
     }
 
+    /** Waits for the lists to be asked for a second time, and checks that it was only that often. */
+    private fun waitForSecondListLoad() {
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { session.lists.calls.size > 1 }
+        assertEquals(listOf("lists", "lists"), session.lists.calls)
+    }
+
+    @Test
+    fun `loads the lists again when the screen comes back`() {
+        val owner = TestOwner()
+        show(
+            setContent = { content ->
+                compose.setContent { CompositionLocalProvider(LocalLifecycleOwner provides owner) { content() } }
+            },
+        )
+        compose.waitForIdle()
+        assertEquals(listOf("lists"), session.lists.calls)
+        compose.runOnIdle { owner.registry.currentState = Lifecycle.State.CREATED }
+        compose.runOnIdle { owner.registry.currentState = Lifecycle.State.RESUMED }
+        waitForSecondListLoad()
+    }
+
+    @Test
+    fun `loads the lists again when it comes back into the composition`() {
+        var isShown by mutableStateOf(true)
+        show(
+            setContent = { content ->
+                compose.setContent {
+                    val holder = rememberSaveableStateHolder()
+                    if (isShown) holder.SaveableStateProvider("timeline") { content() }
+                }
+            },
+        )
+        // Each change is made on the UI thread and checked, so the screen has really left and come back:
+        // waiting for the calls alone looks at no node, and nothing would compose the screen again.
+        compose.runOnIdle { isShown = false }
+        compose.onNodeWithText("Hello timeline 1").assertDoesNotExist()
+        compose.runOnIdle { isShown = true }
+        compose.waitUntilAtLeastOneExists(hasText("Hello timeline 1"), timeoutMillis = WAIT_MILLIS)
+        waitForSecondListLoad()
+    }
+
     @Test
     fun `shows the hashtag timeline under its tag`() {
         show(kind = TimelineKind.Hashtag("wired"))
@@ -334,6 +383,18 @@ class TimelineRouteTest {
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { session.timelines.calls.size > loads }
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) {
             compose.onAllNodesWithContentDescription("1 new").fetchSemanticsNodes().isEmpty()
+        }
+    }
+
+    /** A resumed lifecycle a test can move. */
+    private class TestOwner : LifecycleOwner {
+        val registry = LifecycleRegistry(this)
+
+        override val lifecycle: Lifecycle
+            get() = registry
+
+        init {
+            registry.currentState = Lifecycle.State.RESUMED
         }
     }
 }

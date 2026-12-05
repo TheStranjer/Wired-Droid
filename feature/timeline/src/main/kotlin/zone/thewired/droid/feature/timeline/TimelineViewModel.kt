@@ -187,6 +187,11 @@ public class TimelineViewModel
             feed.onPostAction(post = post, action = action)
         }
 
+        /** Loads the reader's lists again, for when the reader comes back from managing them. */
+        public fun refreshLists() {
+            if (stateFlow.value.kind.isSwitchable()) viewModelScope.launch { loadLists() }
+        }
+
         /** Loads the reader's lists for the switcher; a failure leaves the switcher without lists. */
         private suspend fun loadLists() {
             debug("lists requested")

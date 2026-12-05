@@ -84,6 +84,7 @@ class TimelineScreenTest {
         newCount: Int = 0,
         isScrobbleAvailable: Boolean = false,
         lists: List<TimelineList> = emptyList(),
+        onOpenLists: (() -> Unit)? = null,
     ) {
         val states =
             LoadStates(
@@ -107,7 +108,7 @@ class TimelineScreenTest {
                             ),
                         posts = items,
                         now = TimelineFixtures.now,
-                        actions = actions,
+                        actions = actions.copy(onOpenLists = onOpenLists),
                         snackbar = snackbar,
                     )
                 }
@@ -170,6 +171,29 @@ class TimelineScreenTest {
         compose.onNodeWithContentDescription("friends").assertIsSelected()
         compose.onNodeWithContentDescription("music").assertIsNotSelected()
         compose.onNodeWithContentDescription("home").assertIsNotSelected()
+    }
+
+    @Test
+    @Config(qualifiers = "w480dp-h800dp")
+    fun `offers list management on a switchable timeline`() {
+        var opens = 0
+        show(onOpenLists = { opens++ })
+        compose.onNodeWithContentDescription("edit lists").performScrollTo().assertIsDisplayed()
+        compose.onRoot().captureRoboImage()
+        compose.onNodeWithContentDescription("edit lists").performClick()
+        assertEquals(1, opens)
+    }
+
+    @Test
+    fun `offers no list management without the callback`() {
+        show()
+        compose.onNodeWithContentDescription("edit lists").assertDoesNotExist()
+    }
+
+    @Test
+    fun `offers no list management on a hashtag`() {
+        show(kind = TimelineKind.Hashtag("wired"), onOpenLists = {})
+        compose.onNodeWithContentDescription("edit lists").assertDoesNotExist()
     }
 
     @Test

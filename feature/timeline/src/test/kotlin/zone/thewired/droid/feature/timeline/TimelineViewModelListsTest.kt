@@ -105,6 +105,27 @@ class TimelineViewModelListsTest {
         }
 
     @Test
+    fun `refreshLists loads the lists again`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            runCurrent()
+            session.lists.lists = { Outcome.Success(listOf(music)) }
+            viewModel.refreshLists()
+            runCurrent()
+            assertEquals(listOf("lists", "lists"), session.lists.calls)
+            assertEquals(listOf(music), viewModel.state.value.lists)
+        }
+
+    @Test
+    fun `refreshLists does nothing on a hashtag`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel(kind = TimelineKind.Hashtag("wired"))
+            viewModel.refreshLists()
+            runCurrent()
+            assertEquals(emptyList(), session.lists.calls)
+        }
+
+    @Test
     fun `selecting a list shows its timeline`() =
         runTest(dispatcher) {
             val viewModel = newViewModel()
