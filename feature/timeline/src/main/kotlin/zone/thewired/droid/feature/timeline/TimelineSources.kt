@@ -1,6 +1,7 @@
 package zone.thewired.droid.feature.timeline
 
 import zone.thewired.droid.core.data.streaming.StreamHub
+import zone.thewired.droid.core.data.timeline.TimelineAnchors
 import zone.thewired.droid.core.data.timeline.TimelineCache
 import javax.inject.Inject
 
@@ -12,4 +13,6 @@ public data class TimelineSources
         public val hub: StreamHub,
         /** The saved timelines, shown before the server answers and when it cannot be reached. */
         public val cache: TimelineCache,
+        /** Where the reader was in the saved home timeline. */
+        public val anchors: TimelineAnchors,
     )

@@ -51,12 +51,13 @@ import zone.thewired.droid.core.ui.post.PostNavigationEvent
 private const val LOG_TAG = "TimelineViewModel"
 
 /** The key the home timeline is saved under. */
-private const val HOME_CACHE_KEY = "home"
+internal const val HOME_CACHE_KEY = "home"
 
 /**
  * Holds one timeline of one account: which kind is shown, its pages, and the local changes laid over
  * them (optimistic favourites, boosts, bookmarks and reactions, and voted polls), which every screen of
- * the account shares. The home timeline is read through its saved copy, so it shows without a network.
+ * the account shares. The home timeline is read through its saved copy, so it shows without a network,
+ * and the reader's place in it is saved and offered again when it opens.
  * It is built with the account's `storageKey` and the kind to start with; later screens copy this
  * assisted-injection pattern.
  */
@@ -67,7 +68,7 @@ public class TimelineViewModel
         @Assisted account: String,
         @Assisted initialKind: TimelineKind,
         sessions: SessionProvider,
-        /** Live updates and the saved home timeline. */
+        /** Live updates, the saved home timeline and the reader's place in it. */
         private val sources: TimelineSources,
         store: PostStore,
         signals: RefreshSignals,
@@ -92,6 +93,16 @@ public class TimelineViewModel
 
         /** What the screen shows besides the posts. */
         public val state: StateFlow<TimelineUiState> = stateFlow.asStateFlow()
+
+        /** The reader's place in the saved home timeline. */
+        private val place =
+            ReadingPlace(
+                account = accountKey,
+                anchors = sources.anchors,
+                state = stateFlow,
+                scope = viewModelScope,
+                debug = ::debug,
+            )
 
         /** The shown timeline, each value once. */
         private val shownKind: Flow<TimelineKind> = stateFlow.map { it.kind }.distinctUntilChanged()
@@ -153,9 +164,14 @@ public class TimelineViewModel
             }
             accountKey?.let { key ->
                 viewModelScope.launch { signals.signals.collect { onSignal(it, key) } }
-                forgetSaved(key)
+                // Deletions arrive through the feed, from the live updates and from every screen of the account.
+                viewModelScope.launch {
+                    sources.cache.forgetDeleted(account = key, deleted = feed.deleted, debug = ::debug)
+                }
             }
-            if (initialKind.isSwitchable()) viewModelScope.launch { loadLists() }
+            if (initialKind.isSwitchable()) {
+                viewModelScope.launch { stateFlow.loadLists(session = sessionLookup, debug = ::debug) }
+            }
         }
 
         /** Shows [kind], when both it and the shown timeline are home, local, federated or a list. */
@@ -193,26 +209,22 @@ public class TimelineViewModel
 
         /** Loads the reader's lists again, for when the reader comes back from managing them. */
         public fun refreshLists() {
-            if (stateFlow.value.kind.isSwitchable()) viewModelScope.launch { loadLists() }
+            if (stateFlow.value.kind.isSwitchable()) {
+                viewModelScope.launch { stateFlow.loadLists(session = sessionLookup, debug = ::debug) }
+            }
         }
 
-        /** Loads the reader's lists for the switcher; a failure leaves the switcher without lists. */
-        private suspend fun loadLists() {
-            debug("lists requested")
-            when (val outcome = sessionLookup.await()?.run { lists.lists() }) {
-                is Outcome.Success -> {
-                    debug("lists arrived: ${outcome.value.size}")
-                    stateFlow.update { it.copy(lists = outcome.value) }
-                }
+        /** The screen has brought the saved place of the home timeline back, or given up on it. */
+        public fun onRestored() {
+            place.onRestored()
+        }
 
-                is Outcome.Failure -> {
-                    debug("lists failed: ${outcome.error}")
-                }
-
-                null -> {
-                    debug("lists skipped: no session")
-                }
-            }
+        /**
+         * The post [postKey] is now at the top of the screen, or the timeline's top when null. The home
+         * timeline's place is saved once the reader stops scrolling.
+         */
+        public fun onTopPost(postKey: String?) {
+            place.onTopPost(postKey)
         }
 
         /**
@@ -230,23 +242,6 @@ public class TimelineViewModel
                 )
             } else {
                 sessionPager { cursor -> load(shown, cursor) }.flow
-            }
-        }
-
-        /**
-         * Forgets in the saved timelines of the account [key] each post deleted while this view model lives,
-         * whether the live updates or a screen of the account said so (both arrive through the feed).
-         */
-        private fun forgetSaved(key: AccountKey) {
-            var forgotten = emptySet<String>()
-            viewModelScope.launch {
-                feed.deleted.collect { deleted ->
-                    (deleted - forgotten).forEach { postId ->
-                        debug("forgetting a deleted post in the saved timelines ($postId)")
-                        sources.cache.forget(account = key, postKey = postId)
-                    }
-                    forgotten = deleted
-                }
             }
         }
 

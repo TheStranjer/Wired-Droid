@@ -3,6 +3,7 @@ package zone.thewired.droid
 import androidx.paging.PagingData
 import kotlinx.coroutines.flow.Flow
 import zone.thewired.droid.core.data.paging.sessionPager
+import zone.thewired.droid.core.data.timeline.TimelineAnchors
 import zone.thewired.droid.core.data.timeline.TimelineCache
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
@@ -35,6 +36,28 @@ internal object TimelineTestDoubles {
 
         override suspend fun forgetAccount(account: AccountKey) {
             calls += "forgetAccount ${account.storageKey}"
+        }
+    }
+
+    /** Timeline anchors that remember no place and record what they were asked. */
+    class RecordingTimelineAnchors : TimelineAnchors {
+        /** What the anchors were asked, in order. */
+        val calls: MutableList<String> = mutableListOf()
+
+        override suspend fun anchor(
+            account: AccountKey,
+            timeline: String,
+        ): String? {
+            calls += "anchor ${account.storageKey} $timeline"
+            return null
+        }
+
+        override suspend fun saveAnchor(
+            account: AccountKey,
+            timeline: String,
+            postKey: String?,
+        ) {
+            calls += "save ${account.storageKey} $timeline ${postKey ?: "null"}"
         }
     }
 }

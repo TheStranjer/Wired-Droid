@@ -34,8 +34,9 @@ import zone.thewired.droid.core.ui.time.rememberNow
  * It refreshes on its own when the view model asks and the reader is at the top, and forgets the count
  * of new posts whenever the list refreshes. The timeline shown (home, local, federated or a list) is kept
  * in saved state and survives the process being killed; switching starts the new one at the top. The reader's
- * lists load again whenever the screen comes back. The view model comes from Hilt, with [account] and the shown
- * kind as its arguments, unless [viewModelFactory] is given; tests pass a factory of fakes.
+ * lists load again whenever the screen comes back. The home timeline opens at the post that was at the top of the
+ * screen when the reader left it. The view model comes from Hilt, with [account] and the shown kind as its
+ * arguments, unless [viewModelFactory] is given; tests pass a factory of fakes.
  */
 @Composable
 public fun TimelineRoute(
@@ -54,7 +55,7 @@ public fun TimelineRoute(
     val snackbar = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
     PostEventEffect(events = viewModel.events, navigation = navigation.post, snackbar = snackbar)
-    viewModel.RefreshEffects(posts = posts, listState = listState)
+    viewModel.ListEffects(posts = posts, listState = listState, restoreKey = state.restoreKey)
     viewModel.ListsRefreshEffect()
     LaunchedEffect(state.kind) {
         if (state.kind != savedKind) {
@@ -87,12 +88,21 @@ public fun TimelineRoute(
 /**
  * Loads [posts] again when this view model asks, and tells it when a load from the newest post starts.
  * A requested load also scrolls [listState] to the top; an automatic one happens only if it is there.
+ * Brings the post [restoreKey] back to the top of the screen, and tells the view model which post is there.
  */
 @Composable
-private fun TimelineViewModel.RefreshEffects(
+private fun TimelineViewModel.ListEffects(
     posts: LazyPagingItems<Post>,
     listState: LazyListState,
+    restoreKey: String?,
 ) {
+    ReadingPlaceEffect(
+        restoreKey = restoreKey,
+        posts = posts,
+        listState = listState,
+        onRestore = ::onRestored,
+        onTopPost = ::onTopPost,
+    )
     LaunchedEffect(this) {
         refreshRequests.collect {
             posts.refresh()

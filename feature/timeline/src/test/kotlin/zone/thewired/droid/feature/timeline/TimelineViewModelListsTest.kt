@@ -66,6 +66,7 @@ class TimelineViewModelListsTest {
             TimelineSources(
                 hub = StreamHub(sessions = sessions, scope = hubScope),
                 cache = TimelineFixtures.RecordingTimelineCache(),
+                anchors = TimelineFixtures.RecordingTimelineAnchors(),
             ),
         store = PostStore(sessions = sessions, scope = hubScope, log = diagnostics.log),
         signals = RefreshSignals(diagnostics.log),
