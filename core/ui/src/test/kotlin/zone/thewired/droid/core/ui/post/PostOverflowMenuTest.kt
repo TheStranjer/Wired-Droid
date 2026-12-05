@@ -58,6 +58,7 @@ class PostOverflowMenuTest {
     private val started = mutableListOf<Intent>()
     private val opened = mutableListOf<String>()
     private val entries = listOf("copy link", "share", "open in browser")
+    private val editing = Capabilities(setOf(Capability.Editing))
     private var theme by mutableStateOf(ThemeName.Wired)
     private var clipboard: ClipboardManager? = null
 
@@ -196,12 +197,13 @@ class PostOverflowMenuTest {
     @OptIn(ExperimentalRoborazziApi::class)
     @Test
     fun `the open menu of an own post`() {
-        show(activeId = post.author.id)
+        show(post.copy(poll = null), capabilities = editing, activeId = post.author.id)
         compose.onNodeWithContentDescription("more").performClick()
 
         ThemeName.entries.forEach { next ->
             theme = next
             compose.waitForIdle()
+            compose.onNodeWithText("edit").assertIsDisplayed()
             compose.onNodeWithText("pin to profile").assertIsDisplayed()
             compose.onNodeWithText("delete").assertIsDisplayed()
             captureScreenRoboImage("build/outputs/roborazzi/PostOverflowMenu_own_${next.name}.png")
@@ -226,6 +228,26 @@ class PostOverflowMenuTest {
 
         assertEquals(listOf<PostAction>(PostMenuAction.TogglePin), recorded)
         compose.onNode(isDialog()).assertDoesNotExist()
+    }
+
+    @Test
+    fun `edit opens the composer`() {
+        show(post.copy(poll = null), capabilities = editing, activeId = post.author.id)
+
+        choose("edit")
+
+        assertEquals(listOf<PostAction>(PostAction.Edit), recorded)
+        compose.onNode(isDialog()).assertDoesNotExist()
+    }
+
+    @Test
+    fun `no edit on a server that can't`() {
+        show(post.copy(poll = null), activeId = post.author.id)
+
+        compose.onNodeWithContentDescription("more").performClick()
+
+        compose.onNodeWithText("delete").assertIsDisplayed()
+        compose.onNodeWithText("edit").assertDoesNotExist()
     }
 
     /** Shows the reader's own post and chooses delete in its menu. */

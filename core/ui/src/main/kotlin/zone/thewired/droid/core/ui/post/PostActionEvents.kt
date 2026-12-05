@@ -28,12 +28,13 @@ public fun PostAction.toNavigationEvent(post: Post): PostNavigationEvent? =
 
         PostAction.Quote -> PostNavigationEvent.Quote(postId = post.id)
 
+        PostAction.Edit -> PostNavigationEvent.Edit(postId = post.id)
+
         is PostAction.OpenEngagement -> PostNavigationEvent.OpenEngagement(postId = post.id, kind = kind)
 
         is PostAction.OpenMedia -> PostNavigationEvent.OpenMedia(postId = post.id, index = index)
 
-        is PostAction.OpenLink -> null
-
+        is PostAction.OpenLink,
         PostAction.ToggleBoost,
         PostAction.ToggleFavourite,
         PostAction.ToggleBookmark,

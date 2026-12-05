@@ -91,6 +91,7 @@ class TimelineRouteTest {
                     onQuote = { went += "quote $it" },
                     onOpenEngagement = { postId, kind -> went += "engagement $postId $kind" },
                     onOpenHashtag = { went += "hashtag $it" },
+                    onEdit = { went += "edit $it" },
                 ),
             onCompose = { went += "compose new" },
             onScrobble = { went += "scrobble" },

@@ -18,6 +18,8 @@ public data class PostNavigation(
     val onOpenEngagement: (postId: String, kind: EngagementKind) -> Unit,
     /** Opens the timeline of this hashtag, given without its leading `#`. */
     val onOpenHashtag: (name: String) -> Unit,
+    /** Opens the composer to edit the reader's own post with this id. */
+    val onEdit: (postId: String) -> Unit,
 )
 
 /**
@@ -35,6 +37,8 @@ public fun PostNavigation.handle(event: PostNavigationEvent): Boolean {
         is PostNavigationEvent.Reply -> onReply(event.postId)
 
         is PostNavigationEvent.Quote -> onQuote(event.postId)
+
+        is PostNavigationEvent.Edit -> onEdit(event.postId)
 
         is PostNavigationEvent.OpenEngagement -> onOpenEngagement(event.postId, event.kind)
 

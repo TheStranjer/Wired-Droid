@@ -24,7 +24,10 @@ import zone.thewired.droid.core.designsystem.component.GlyphButton
 import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.protocol.has
 import zone.thewired.droid.core.ui.R
+import zone.thewired.droid.core.ui.account.LocalAccountCapabilities
 import zone.thewired.droid.core.ui.account.LocalActiveAccountId
 
 /** The type of what is shared: the address as plain text. */
@@ -33,9 +36,9 @@ private const val SHARED_TYPE = "text/plain"
 /**
  * The `more` button at the end of a post's action row and the menu it opens: the entries of
  * [postMenuItems] for [post]. Copying, sharing and opening in the browser happen here. The rest goes to
- * [onAction]: muting another account's author and pinning or unpinning an own post at once, blocking them and
- * deleting an own post once the reader has confirmed it, and reporting them once the reader has filled in the
- * report.
+ * [onAction]: muting another account's author and editing, pinning or unpinning an own post at once, blocking
+ * them and deleting an own post once the reader has confirmed it, and reporting them once the reader has filled
+ * in the report.
  */
 @Composable
 internal fun PostOverflowMenu(
@@ -43,7 +46,9 @@ internal fun PostOverflowMenu(
     onAction: (PostAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val items = postMenuItems(post = post, isOwn = post.author.id == LocalActiveAccountId.current)
+    val hasEditing = LocalAccountCapabilities.current.has(Capability.Editing)
+    val items =
+        postMenuItems(post = post, isOwn = post.author.id == LocalActiveAccountId.current, canEdit = hasEditing)
     var isOpen by rememberSaveable { mutableStateOf(false) }
     var confirming by rememberSaveable { mutableStateOf<PostMenuItem?>(null) }
     val perform =
@@ -172,6 +177,10 @@ private fun rememberMenuPerformer(
 
             PostMenuItem.OpenInBrowser -> {
                 uriHandler.openUri(url)
+            }
+
+            PostMenuItem.Edit -> {
+                onAction(PostAction.Edit)
             }
 
             PostMenuItem.MuteAuthor -> {

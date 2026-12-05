@@ -37,6 +37,12 @@ public sealed interface PostNavigationEvent {
         val postId: String,
     ) : PostNavigationEvent
 
+    /** Opens the composer to edit the post with this id. */
+    public data class Edit(
+        /** The server's id for the post to edit. */
+        val postId: String,
+    ) : PostNavigationEvent
+
     /** Show who favourited, boosted, quoted or reacted to a post. */
     public data class OpenEngagement(
         /** The post. */

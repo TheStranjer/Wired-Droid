@@ -20,7 +20,14 @@ class PostNavigationTest {
             onQuote = { went += "quote $it" },
             onOpenEngagement = { postId, kind -> went += "engagement $postId $kind" },
             onOpenHashtag = { went += "hashtag $it" },
+            onEdit = { went += "edit $it" },
         )
+
+    @Test
+    fun `edit opens the editor`() {
+        assertTrue(navigation.handle(PostNavigationEvent.Edit("7")))
+        assertEquals(listOf("edit 7"), went)
+    }
 
     @Test
     fun `carries out the events that are about going somewhere`() {

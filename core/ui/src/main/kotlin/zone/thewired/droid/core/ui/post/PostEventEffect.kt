@@ -62,7 +62,7 @@ private fun Resources.message(event: PostNavigationEvent): String =
 
         is PostNavigationEvent.OpenThread, is PostNavigationEvent.OpenProfile, is PostNavigationEvent.OpenMedia,
         is PostNavigationEvent.Reply, is PostNavigationEvent.Quote, is PostNavigationEvent.OpenEngagement,
-        is PostNavigationEvent.OpenHashtag, is PostNavigationEvent.OpenUrl,
+        is PostNavigationEvent.OpenHashtag, is PostNavigationEvent.OpenUrl, is PostNavigationEvent.Edit,
         -> {
             getString(R.string.post_link_failed)
         }
