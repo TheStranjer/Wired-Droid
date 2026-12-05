@@ -62,8 +62,7 @@ class ComposeReplyFailureTest {
     private fun newViewModel(replyToId: String? = "7") =
         ComposeViewModel(
             account = key.storageKey,
-            replyToId = replyToId,
-            quoteId = null,
+            start = ComposeStart(replyToId = replyToId),
             dependencies =
                 ComposeTestDoubles.dependencies(
                     sessions = SessionProvider { session },

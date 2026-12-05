@@ -90,6 +90,10 @@ data class Compose(
     val replyToId: String? = null,
     /** The id of the post being quoted, or null. */
     val quoteId: String? = null,
+    /** Whether the post starts as a direct message. */
+    val isDirect: Boolean = false,
+    /** A handle the text starts with, such as `@lain@wired.test`, or null. */
+    val mention: String? = null,
 ) : NavKey
 
 /** The kept drafts of an account, to resume or delete. */

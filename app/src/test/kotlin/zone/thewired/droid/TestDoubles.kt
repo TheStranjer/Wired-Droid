@@ -54,6 +54,7 @@ import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.core.trackinfo.TrackLookupChain
 import zone.thewired.droid.feature.compose.ComposeDependencies
+import zone.thewired.droid.feature.compose.ComposeStart
 import zone.thewired.droid.feature.compose.ComposeViewModel
 import zone.thewired.droid.feature.compose.DraftsViewModel
 import zone.thewired.droid.feature.compose.MediaReader
@@ -348,8 +349,7 @@ internal object TestDoubles {
         val viewModel =
             ComposeViewModel(
                 account = owner.key.storageKey,
-                replyToId = null,
-                quoteId = quoteId,
+                start = ComposeStart(quoteId = quoteId),
                 dependencies =
                     ComposeDependencies(
                         sessions = SessionProvider { session },

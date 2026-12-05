@@ -20,26 +20,24 @@ import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.ui.time.rememberNow
 
 /**
- * The composer of the account whose `storageKey` is [account], for a reply to the post [replyToId] and a quote
- * of the post [quoteId], each null when there is none, wired to its view model. [onFinish] gets the published
- * post, as the server answered it, and [onClose] runs when the reader leaves without sending. The view model
- * comes from Hilt, with [account], [replyToId] and [quoteId] as its arguments, unless [viewModelFactory] is
- * given; tests pass a factory of fakes. Leaving with back or X keeps the draft; opening the composer again for
- * the same post or a new post restores it. When [onOpenDrafts] is given, the composer offers the list of kept
- * drafts; the draft being written is kept before it runs.
+ * The composer of the account whose `storageKey` is [account], beginning as [start] says, wired to its view
+ * model. [onFinish] gets the published post, as the server answered it, and [onClose] runs when the reader
+ * leaves without sending. The view model comes from Hilt, with [account] and [start] as its arguments, unless
+ * [viewModelFactory] is given; tests pass a factory of fakes. Leaving with back or X keeps the draft; opening
+ * the composer again for the same post or a new post restores it. When [onOpenDrafts] is given, the composer
+ * offers the list of kept drafts; the draft being written is kept before it runs.
  */
 @Composable
 public fun ComposeRoute(
     account: String,
-    replyToId: String?,
+    start: ComposeStart,
     onFinish: (Post) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    quoteId: String? = null,
     onOpenDrafts: (() -> Unit)? = null,
     viewModelFactory: ViewModelProvider.Factory? = null,
 ) {
-    val create = { factory: ComposeViewModel.Factory -> factory.create(account, replyToId, quoteId) }
+    val create = { factory: ComposeViewModel.Factory -> factory.create(account, start) }
     val given = viewModelFactory?.let { viewModel<ComposeViewModel>(factory = it) }
     val viewModel = given ?: hiltViewModel(creationCallback = create)
     val state by viewModel.state.collectAsStateWithLifecycle()

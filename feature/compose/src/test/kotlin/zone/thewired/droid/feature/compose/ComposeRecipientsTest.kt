@@ -67,8 +67,7 @@ class ComposeRecipientsTest {
         val viewModel =
             ComposeViewModel(
                 account = key.storageKey,
-                replyToId = "7",
-                quoteId = null,
+                start = ComposeStart(replyToId = "7"),
                 dependencies =
                     ComposeTestDoubles.dependencies(
                         sessions = { session },

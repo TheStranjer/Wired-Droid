@@ -10,9 +10,14 @@ import androidx.navigation3.runtime.NavKey
 import zone.thewired.droid.R
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.feature.compose.ComposeRoute
+import zone.thewired.droid.feature.compose.ComposeStart
 import zone.thewired.droid.navigation.Compose
 import zone.thewired.droid.navigation.Drafts
 import zone.thewired.droid.navigation.Navigator
+
+/** What the composer opened by this key starts from. */
+internal fun Compose.toStart(): ComposeStart =
+    ComposeStart(replyToId = replyToId, quoteId = quoteId, isDirect = isDirect, mention = mention)
 
 /**
  * Registers the Compose destination: the composer of `feature/compose`, for a new post, a reply or a quote.
@@ -29,8 +34,7 @@ internal fun EntryProviderScope<NavKey>.composeEntry(
         val title = stringResource(R.string.compose_title)
         ComposeRoute(
             account = key.account,
-            replyToId = key.replyToId,
-            quoteId = key.quoteId,
+            start = key.toStart(),
             onFinish = { post ->
                 onPublished(key.account, post)
                 navigator.back()

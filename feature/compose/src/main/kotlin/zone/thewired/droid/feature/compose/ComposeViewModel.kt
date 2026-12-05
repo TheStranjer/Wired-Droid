@@ -47,8 +47,7 @@ private const val SPOILER_KEY = "spoiler"
 /**
  * Holds the draft of one post of one account: its text, content warning and visibility, the post it
  * replies to or quotes, its media and poll, and whether it is being sent. It is built with the account's
- * `storageKey`, the id of the post to reply to and the id of the post to quote, each null when there is
- * none. Editing the media and the
+ * `storageKey` and the [ComposeStart] it begins from. Editing the media and the
  * poll is `ComposeViewModel.addMedia` and its siblings, in `ComposeMediaEditing.kt` and
  * `ComposePollEditing.kt`, which keeps this class small, as does `ComposeReplyRecovery.kt` for going on
  * without a reply target, `ComposeDraftSaving.kt` for keeping the draft on the device and
@@ -59,32 +58,34 @@ public class ComposeViewModel
     @AssistedInject
     constructor(
         @Assisted("account") account: String,
-        @Assisted("replyToId") private val replyToId: String?,
-        @Assisted("quoteId") private val quoteId: String?,
+        @Assisted private val start: ComposeStart,
         dependencies: ComposeDependencies,
         savedState: SavedStateHandle,
     ) : ViewModel() {
         /** Where breadcrumbs go. */
         private val log: LogSink = dependencies.log
 
-        /** Builds a view model for an account and an optional post to reply to or quote; Hilt implements it. */
+        /** Builds a view model for an account and what its composer starts from; Hilt implements it. */
         @AssistedFactory
         public interface Factory {
-            /** The view model that writes as the account [account], replying to [replyToId] and quoting [quoteId]. */
+            /** The view model that writes as the account [account], beginning as [start] says. */
             public fun create(
                 @Assisted("account") account: String,
-                @Assisted("replyToId") replyToId: String?,
-                @Assisted("quoteId") quoteId: String?,
+                start: ComposeStart,
             ): ComposeViewModel
         }
 
-        /** The draft; it starts out loading the reply target and the quoted post when there are any. */
+        /**
+         * The draft; it starts out loading the reply target and the quoted post when there are any. A direct
+         * message is direct before anything has loaded, so an early send cannot make it public.
+         */
         internal val mutableState =
             MutableStateFlow(
                 ComposeUiState(
-                    isLoadingReply = replyToId != null,
-                    isReply = replyToId != null,
-                    isLoadingQuote = quoteId != null,
+                    visibility = if (start.isDirect) Visibility.Direct else Visibility.Public,
+                    isLoadingReply = start.replyToId != null,
+                    isReply = start.replyToId != null,
+                    isLoadingQuote = start.quoteId != null,
                 ),
             )
 
@@ -102,7 +103,7 @@ public class ComposeViewModel
             DraftKeeper(
                 store = dependencies.drafts,
                 account = account,
-                context = draftContext(replyToId = replyToId, quoteId = quoteId),
+                context = draftContext(replyToId = start.replyToId, quoteId = start.quoteId),
                 clock = dependencies.clock,
                 log = log,
             )
@@ -240,7 +241,7 @@ public class ComposeViewModel
 
         /** Loads the post being answered again, after it failed or when the reader asks from the dialog. */
         public fun retryReply() {
-            val postId = replyToId ?: return
+            val postId = start.replyToId ?: return
             if (mutableState.value.isLoadingReply) return
             debug("reply retry requested ($postId)")
             mutableState.update { draft ->
@@ -255,8 +256,8 @@ public class ComposeViewModel
         }
 
         /**
-         * Applies the server's limits and the account's default visibility, puts back the kept draft and loads
-         * the posts being answered and quoted, when there are any.
+         * Applies the server's limits, the account's default visibility and what [start] asks for, puts back
+         * the kept draft and loads the posts being answered and quoted, when there are any.
          */
         private suspend fun prepare() {
             val stored = accountLookup.await()
@@ -272,9 +273,10 @@ public class ComposeViewModel
                 }
             }
             applyDefaultVisibility(sessionLookup.await())
+            applyStart(start)
             restoreDraft()
-            if (replyToId != null) loadReply(replyToId)
-            if (quoteId != null) loadQuote(quoteId)
+            if (start.replyToId != null) loadReply(start.replyToId)
+            if (start.quoteId != null) loadQuote(start.quoteId)
         }
 
         /**
@@ -331,7 +333,7 @@ public class ComposeViewModel
         /** Publishes [draft]; without a session the account counts as signed out. */
         private suspend fun publish(draft: ComposeUiState): Outcome<Post> =
             sessionLookup.await()?.run {
-                publishing.publish(draft.toPostDraft(replyToId = replyToId, idempotencyKey = idempotencyKey))
+                publishing.publish(draft.toPostDraft(replyToId = start.replyToId, idempotencyKey = idempotencyKey))
             } ?: Outcome.Failure(SessionError.Unauthorized)
 
         /** Queues [event] for the screen. */

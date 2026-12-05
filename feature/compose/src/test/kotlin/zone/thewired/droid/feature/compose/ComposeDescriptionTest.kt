@@ -64,8 +64,7 @@ class ComposeDescriptionTest {
         val viewModel =
             ComposeViewModel(
                 account = key.storageKey,
-                replyToId = null,
-                quoteId = null,
+                start = ComposeStart(),
                 dependencies =
                     ComposeTestDoubles.dependencies(
                         sessions = SessionProvider { session },
