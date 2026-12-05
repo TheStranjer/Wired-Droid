@@ -4,9 +4,9 @@ package zone.thewired.droid.feature.compose
 internal val ComposeUiState.mediaSlots: Int
     get() = if (poll != null) 0 else (limits.maxMediaAttachments - attachments.size).coerceAtLeast(0)
 
-/** Whether a poll may be added: the post has no media and no poll yet. */
+/** Whether a poll may be added: the server takes polls, and the post has no media and no poll yet. */
 internal val ComposeUiState.isPollAllowed: Boolean
-    get() = poll == null && attachments.isEmpty()
+    get() = isPollAvailable && poll == null && attachments.isEmpty()
 
 /** Whether the server has the file, processed or not. */
 internal val AttachmentStatus.isOnServer: Boolean

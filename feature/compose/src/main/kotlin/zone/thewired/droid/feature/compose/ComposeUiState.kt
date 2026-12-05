@@ -58,6 +58,8 @@ public data class ComposeUiState(
     val replyRecipients: List<Handle> = emptyList(),
     /** Whether the account's server formats posts written in Markdown, so the switch is offered. */
     val isMarkdownAvailable: Boolean = false,
+    /** Whether the server takes polls; the poll button shows only then. */
+    val isPollAvailable: Boolean = true,
     /** Whether the text is Markdown; on by default, and sent as such only where [isMarkdownAvailable]. */
     val isMarkdown: Boolean = true,
 )
@@ -67,22 +69,13 @@ public val ComposeUiState.remaining: Int
     get() = maxCharacters - (text.codePointLength() + if (isSpoilerShown) spoilerText.codePointLength() else 0)
 
 /**
- * Whether the post may be sent now: it has text (or media), fits the limit, is not already being sent,
- * the post being answered and the quoted post are known, every file is uploaded or being processed by the
- * server (the send waits for it) and every poll option has text.
+ * Whether the post may be sent now: it is not already being sent and none of the blockers of `SendBlocker`
+ * applies. A file the server still processes does not block: the send waits for it.
  */
-public fun ComposeUiState.canSend(): Boolean =
-    hasContent() &&
-        remaining >= 0 &&
-        !isSending &&
-        !isLoadingReply &&
-        replyFailure == null &&
-        !isLoadingQuote &&
-        attachments.all { it.status.isOnServer } &&
-        poll?.isComplete() != false
+public fun ComposeUiState.canSend(): Boolean = !isSending && sendBlocker() == null
 
 /** Whether there is something to say: text, or at least one file, which needs no text. */
-private fun ComposeUiState.hasContent(): Boolean = text.isNotBlank() || attachments.isNotEmpty()
+internal fun ComposeUiState.hasContent(): Boolean = text.isNotBlank() || attachments.isNotEmpty()
 
 /** The number of code points in this text, so an emoji counts once however many chars it takes. */
 private fun String.codePointLength(): Int = codePointCount(beginIndex = 0, endIndex = length)

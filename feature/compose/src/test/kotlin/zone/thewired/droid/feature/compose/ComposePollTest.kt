@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import zone.thewired.droid.core.model.Visibility
+import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.ServerLimits
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.PollDraft
@@ -51,7 +52,10 @@ class ComposePollTest {
         Dispatchers.resetMain()
     }
 
-    private fun TestScope.newViewModel(limits: ServerLimits = ServerLimits.DEFAULT): ComposeViewModel {
+    private fun TestScope.newViewModel(
+        limits: ServerLimits = ServerLimits.DEFAULT,
+        features: Set<Capability> = setOf(Capability.Polls),
+    ): ComposeViewModel {
         val viewModel =
             ComposeViewModel(
                 account = key.storageKey,
@@ -60,7 +64,10 @@ class ComposePollTest {
                 dependencies =
                     ComposeTestDoubles.dependencies(
                         sessions = { session },
-                        accounts = ComposeTestDoubles.FakeAccountRepository(listOf(account(limits = limits))),
+                        accounts =
+                            ComposeTestDoubles.FakeAccountRepository(
+                                listOf(account(features = features, limits = limits)),
+                            ),
                         log = diagnostics.log,
                     ),
                 savedState = SavedStateHandle(),
@@ -92,6 +99,15 @@ class ComposePollTest {
             val long = newViewModel(ServerLimits.DEFAULT.copy(minPollExpirationSeconds = 259_200))
             long.addPoll()
             assertEquals(259_200, long.poll().durationSeconds)
+        }
+
+    @Test
+    fun `a server without polls offers none`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel(features = emptySet())
+            assertFalse(viewModel.state.value.isPollAllowed)
+            viewModel.addPoll()
+            assertNull(viewModel.state.value.poll)
         }
 
     @Test

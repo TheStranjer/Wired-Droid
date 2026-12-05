@@ -10,7 +10,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -385,6 +389,54 @@ class ComposeScreenTest {
         val next = compose.onNodeWithContentDescription("media").getUnclippedBoundsInRoot()
         assertTrue(next.left - button.right > 24.dp)
         compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `reads the counter as a sentence`() {
+        show(ComposeUiState(text = "x".repeat(485)))
+        compose
+            .onNodeWithContentDescription("15 characters left")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        shown.value = ComposeUiState(text = "x".repeat(504))
+        compose.onNodeWithContentDescription("4 characters too many").assertIsDisplayed()
+        shown.value = ComposeUiState(text = "x")
+        compose
+            .onNodeWithContentDescription("499 characters left")
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
+    }
+
+    @Test
+    fun `says why the post cannot be sent`() {
+        show(ComposeUiState())
+        val reasons =
+            listOf(
+                "too long to send",
+                "waiting for the post being answered or quoted",
+                "a file failed: retry or remove it",
+                "waiting for files to upload",
+                "fill in every poll option",
+            )
+        reasons.forEach { compose.onNodeWithText(it).assertDoesNotExist() }
+        val uploading =
+            AttachmentState(
+                localId = "media-1",
+                uri = "content://media/1",
+                mimeType = "image/png",
+                description = "",
+                status = AttachmentStatus.Uploading,
+            )
+        shown.value = ComposeUiState(text = "look", attachments = listOf(uploading))
+        compose.onNodeWithText("waiting for files to upload").assertIsDisplayed()
+        compose.onRoot().captureRoboImage()
+        shown.value = shown.value.copy(isSending = true)
+        compose.onNodeWithText("waiting for files to upload").assertDoesNotExist()
+    }
+
+    @Test
+    fun `hides the poll button where the server has no polls`() {
+        show(ComposeUiState(isPollAvailable = false))
+        compose.onNodeWithContentDescription("media").assertIsDisplayed()
+        compose.onNodeWithContentDescription("poll").assertDoesNotExist()
     }
 
     @Test

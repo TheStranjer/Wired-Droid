@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.model.Visibility
+import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.ServerLimits
 import zone.thewired.droid.core.protocol.session.MediaUpload
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -73,7 +74,10 @@ class ComposeMediaTest {
                 dependencies =
                     ComposeTestDoubles.dependencies(
                         sessions = sessions,
-                        accounts = ComposeTestDoubles.FakeAccountRepository(listOf(account(limits = limits))),
+                        accounts =
+                            ComposeTestDoubles.FakeAccountRepository(
+                                listOf(account(features = setOf(Capability.Polls), limits = limits)),
+                            ),
                         log = diagnostics.log,
                         reader = reader,
                     ),

@@ -112,6 +112,7 @@ class ComposeViewModelTest {
                         listOf(Visibility.Public, Visibility.Unlisted, Visibility.FollowersOnly, Visibility.Direct),
                     isSending = false,
                     isLoadingReply = false,
+                    isPollAvailable = false,
                     limits = ServerLimits.DEFAULT,
                     attachments = emptyList(),
                     isSensitive = false,

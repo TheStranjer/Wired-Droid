@@ -1,8 +1,11 @@
 package zone.thewired.droid.feature.compose
 
-/** This state with a new poll, unless it has a poll or media already: a post holds either, never both. */
+/**
+ * This state with a new poll, unless the server takes none or it has a poll or media already: a post holds
+ * either, never both.
+ */
 internal fun ComposeUiState.withNewPoll(): ComposeUiState =
-    if (poll != null || attachments.isNotEmpty()) {
+    if (!isPollAllowed) {
         this
     } else {
         copy(poll = PollEditorState(durationSeconds = limits.clampPollDuration(POLL_DEFAULT_DURATION_SECONDS)))

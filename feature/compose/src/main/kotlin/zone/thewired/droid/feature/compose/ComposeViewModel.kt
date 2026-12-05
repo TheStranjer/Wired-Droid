@@ -268,6 +268,7 @@ public class ComposeViewModel
                         limits = stored.limits,
                         availableVisibilities = stored.capabilities.postVisibilities(),
                         isMarkdownAvailable = stored.capabilities.has(Capability.MarkdownPosts),
+                        isPollAvailable = stored.capabilities.has(Capability.Polls),
                     )
                 }
             }
