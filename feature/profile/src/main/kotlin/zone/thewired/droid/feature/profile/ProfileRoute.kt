@@ -51,6 +51,7 @@ public fun ProfileRoute(
                 onToggleFollow = viewModel::toggleFollow,
                 onEditProfile = navigation.onEditProfile,
                 onMessage = navigation.onMessage,
+                onMention = navigation.onMention,
                 onOpenListens = { navigation.onOpenListens(accountId) },
                 onAction = viewModel::onPostAction,
                 onRetry = viewModel::reload,

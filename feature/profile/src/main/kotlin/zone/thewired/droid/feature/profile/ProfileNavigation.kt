@@ -10,6 +10,8 @@ public data class ProfileNavigation(
     val onEditProfile: () -> Unit,
     /** Opens the composer for a direct message to the account with this handle. */
     val onMessage: (handle: String) -> Unit,
+    /** Opens the composer with a post that starts with this handle. */
+    val onMention: (handle: String) -> Unit,
     /** Opens every listen of the account with this id. */
     val onOpenListens: (accountId: String) -> Unit,
 )

@@ -12,6 +12,8 @@ internal data class ProfileActions(
     val onEditProfile: () -> Unit,
     /** Opens the composer for a direct message to the account with this handle. */
     val onMessage: (handle: String) -> Unit,
+    /** Opens the composer with a post that starts with this handle. */
+    val onMention: (handle: String) -> Unit,
     /** Opens every listen of the account. */
     val onOpenListens: () -> Unit,
     /** Does something with a post, such as favouriting it. */

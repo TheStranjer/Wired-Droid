@@ -66,6 +66,7 @@ class ProfileRouteTest {
                 ),
             onEditProfile = { went += "edit" },
             onMessage = { went += "message $it" },
+            onMention = { went += "mention $it" },
             onOpenListens = { went += "listens $it" },
         )
 
@@ -249,6 +250,15 @@ class ProfileRouteTest {
         compose.onNodeWithContentDescription("message").performClick()
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
         assertEquals(listOf("message @lain@example.com"), went)
+    }
+
+    @Test
+    fun `the mention button goes where the navigation says`() {
+        show()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("mention"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithContentDescription("mention").performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
+        assertEquals(listOf("mention @lain@example.com"), went)
     }
 
     @Test
