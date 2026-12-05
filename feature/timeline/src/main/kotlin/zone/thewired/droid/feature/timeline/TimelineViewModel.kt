@@ -99,6 +99,7 @@ public class TimelineViewModel
             ReadingPlace(
                 account = accountKey,
                 anchors = sources.anchors,
+                markers = sources.markers,
                 state = stateFlow,
                 scope = viewModelScope,
                 debug = ::debug,

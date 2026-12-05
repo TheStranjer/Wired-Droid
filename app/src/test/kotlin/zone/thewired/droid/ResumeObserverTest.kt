@@ -4,11 +4,19 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.refresh.RefreshSignal
 import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.data.refresh.ResumeWatch
+import zone.thewired.droid.core.data.timeline.HomeMarkerSync
 import zone.thewired.droid.core.logging.LogSink
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.testing.FakeAccountSession
+import zone.thewired.droid.core.testing.SampleData
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
@@ -17,6 +25,8 @@ import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ResumeObserverTest {
+    private val log = LogSink { _, _, _ -> }
+
     @Test
     fun `reports a return after a long stop`() =
         runTest {
@@ -25,9 +35,9 @@ class ResumeObserverTest {
                 object : Clock {
                     override fun now(): Instant = now
                 }
-            val log = LogSink { _, _, _ -> }
             val signals = RefreshSignals(log)
-            val observer = ResumeObserver(ResumeWatch(signals, clock, log))
+            val markers = HomeMarkerSync(sessions = SessionProvider { null }, scope = backgroundScope, log = log)
+            val observer = ResumeObserver(watch = ResumeWatch(signals, clock, log), markers = markers)
             val received = mutableListOf<RefreshSignal>()
             backgroundScope.launch(
                 UnconfinedTestDispatcher(testScheduler),
@@ -38,5 +48,24 @@ class ResumeObserverTest {
             observer.onStart(ProcessLifecycleOwner.get())
 
             assertEquals(listOf<RefreshSignal>(RefreshSignal.Resumed(3.minutes)), received)
+        }
+
+    @Test
+    fun `writes the waiting reading place when the app goes to the background`() =
+        runTest {
+            val key = SampleData.accountKey()
+            val session = FakeAccountSession(key, Capabilities(setOf(Capability.HomeMarker)))
+            session.timelines.homeMarker = { Outcome.Success(null) }
+            session.timelines.saveHomeMarker = { Outcome.Success(Unit) }
+            val markers = HomeMarkerSync(sessions = SessionProvider { session }, scope = backgroundScope, log = log)
+            val observer =
+                ResumeObserver(watch = ResumeWatch(RefreshSignals(log), Clock.System, log), markers = markers)
+            markers.save(key, "7")
+            runCurrent()
+
+            observer.onStop(ProcessLifecycleOwner.get())
+            runCurrent()
+
+            assertEquals(listOf("homeMarker", "saveHomeMarker 7"), session.timelines.calls)
         }
 }

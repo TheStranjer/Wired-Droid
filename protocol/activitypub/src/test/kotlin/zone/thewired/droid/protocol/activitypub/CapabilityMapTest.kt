@@ -30,8 +30,25 @@ class CapabilityMapTest {
         assertFalse(hasFilterGroups(BackendFamily.Akkoma))
     }
 
-    private fun hasFilterGroups(family: BackendFamily): Boolean =
+    @Test
+    fun `wired and mastodon keep a home marker`() {
+        assertTrue(has(BackendFamily.Wired, Capability.HomeMarker))
+        assertTrue(has(BackendFamily.Mastodon, Capability.HomeMarker))
+    }
+
+    @Test
+    fun `pleroma and akkoma do not keep a home marker`() {
+        assertFalse(has(BackendFamily.Pleroma, Capability.HomeMarker))
+        assertFalse(has(BackendFamily.Akkoma, Capability.HomeMarker))
+    }
+
+    private fun hasFilterGroups(family: BackendFamily): Boolean = has(family, Capability.FilterGroups)
+
+    private fun has(
+        family: BackendFamily,
+        capability: Capability,
+    ): Boolean =
         CapabilityMap
             .capabilitiesOf(family = family, version = null, features = emptySet())
-            .has(Capability.FilterGroups)
+            .has(capability)
 }

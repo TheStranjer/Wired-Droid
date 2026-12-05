@@ -80,6 +80,7 @@ class ActivityPubAdapterTest {
                         Capability.MarkdownPosts,
                         Capability.Scrobbles,
                         Capability.FilterGroups,
+                        Capability.HomeMarker,
                     ),
                 ),
                 detection.capabilities,

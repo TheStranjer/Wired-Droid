@@ -15,6 +15,7 @@ import zone.thewired.droid.core.data.notifications.UnreadNotifications
 import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.data.signin.BeginResult
 import zone.thewired.droid.core.data.streaming.StreamHub
+import zone.thewired.droid.core.data.timeline.HomeMarkerSync
 import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.datastore.AppSettingsRepository
 import zone.thewired.droid.core.designsystem.theme.ThemeName
@@ -144,6 +145,12 @@ internal object TestDoubles {
                         hub = hubOf(session),
                         cache = TimelineTestDoubles.PassThroughTimelineCache(),
                         anchors = TimelineTestDoubles.RecordingTimelineAnchors(),
+                        markers =
+                            HomeMarkerSync(
+                                sessions = SessionProvider { session },
+                                scope = CoroutineScope(SupervisorJob()),
+                                log = LogSink { _, _, _ -> },
+                            ),
                     ),
                 store = storeOf(session),
                 signals = RefreshSignals(LogSink { _, _, _ -> }),

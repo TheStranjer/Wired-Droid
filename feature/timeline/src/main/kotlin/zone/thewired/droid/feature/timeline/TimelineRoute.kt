@@ -9,10 +9,12 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
@@ -23,6 +25,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.ui.post.PostEventEffect
@@ -55,7 +58,7 @@ public fun TimelineRoute(
     val snackbar = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
     PostEventEffect(events = viewModel.events, navigation = navigation.post, snackbar = snackbar)
-    viewModel.ListEffects(posts = posts, listState = listState, restoreKey = state.restoreKey)
+    viewModel.ListEffects(posts = posts, listState = listState, restoreKey = state.restoreKey, snackbar = snackbar)
     viewModel.ListsRefreshEffect()
     LaunchedEffect(state.kind) {
         if (state.kind != savedKind) {
@@ -88,19 +91,27 @@ public fun TimelineRoute(
 /**
  * Loads [posts] again when this view model asks, and tells it when a load from the newest post starts.
  * A requested load also scrolls [listState] to the top; an automatic one happens only if it is there.
- * Brings the post [restoreKey] back to the top of the screen, and tells the view model which post is there.
+ * Brings the post [restoreKey] back to the top of the screen, saying through [snackbar] when it is too far back
+ * to find, and tells the view model which post is there.
  */
 @Composable
 private fun TimelineViewModel.ListEffects(
     posts: LazyPagingItems<Post>,
     listState: LazyListState,
     restoreKey: String?,
+    snackbar: SnackbarHostState,
 ) {
+    // The screen's scope: restoring ends the search's own effect, which would take the message with it.
+    val scope = rememberCoroutineScope()
+    val tooFarBack = stringResource(R.string.timeline_place_too_far)
     ReadingPlaceEffect(
         restoreKey = restoreKey,
         posts = posts,
         listState = listState,
-        onRestore = ::onRestored,
+        onRestore = { isTooFarBack ->
+            onRestored()
+            if (isTooFarBack) scope.launch { snackbar.showSnackbar(tooFarBack) }
+        },
         onTopPost = ::onTopPost,
     )
     LaunchedEffect(this) {

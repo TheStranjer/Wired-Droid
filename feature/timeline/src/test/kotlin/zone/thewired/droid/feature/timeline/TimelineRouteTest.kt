@@ -47,6 +47,7 @@ import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.refresh.RefreshSignal
 import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.data.streaming.StreamHub
+import zone.thewired.droid.core.data.timeline.HomeMarkerSync
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.Capabilities
@@ -122,6 +123,7 @@ class TimelineRouteTest {
                         hub = StreamHub(sessions = SessionProvider { session }, scope = hubScope),
                         cache = TimelineFixtures.RecordingTimelineCache(),
                         anchors = anchors,
+                        markers = HomeMarkerSync(SessionProvider { session }, hubScope, compose.log),
                     ),
                 store = PostStore(sessions = SessionProvider { session }, scope = hubScope, log = compose.log),
                 signals = signals,
@@ -240,6 +242,14 @@ class TimelineRouteTest {
             compose.onAllNodesWithContentDescription("home").fetchSemanticsNodes().isEmpty()
         }
         compose.onNodeWithText("Hello timeline $SAVED_POST").assertIsDisplayed()
+    }
+
+    @Test
+    fun `says so when the saved place is too far back`() {
+        show(anchors = TimelineFixtures.RecordingTimelineAnchors(saved = "$SAVED_POST"))
+        val message = "Your place is further back than the last 200 posts."
+        compose.waitUntilAtLeastOneExists(hasText(message), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText(message).assertIsDisplayed()
     }
 
     @Test

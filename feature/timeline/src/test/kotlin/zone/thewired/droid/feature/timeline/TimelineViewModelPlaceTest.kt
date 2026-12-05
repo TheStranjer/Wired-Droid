@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -17,6 +18,11 @@ import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.data.streaming.StreamHub
+import zone.thewired.droid.core.data.timeline.HomeMarkerSync
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.protocol.session.Marker
+import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.testing.FailureDiagnostics
@@ -39,7 +45,7 @@ class TimelineViewModelPlaceTest {
 
     private val dispatcher = StandardTestDispatcher()
     private val key = SampleData.accountKey()
-    private val session = FakeAccountSession(account = key)
+    private var session = FakeAccountSession(account = key)
     private val stream = MutableSharedFlow<StreamEvent>()
     private val hubScope = CoroutineScope(SupervisorJob() + dispatcher)
 
@@ -71,6 +77,7 @@ class TimelineViewModelPlaceTest {
                     hub = StreamHub(sessions = sessions, scope = hubScope),
                     cache = TimelineFixtures.RecordingTimelineCache(),
                     anchors = anchors,
+                    markers = HomeMarkerSync(sessions, hubScope, diagnostics.log),
                 ),
             store = PostStore(sessions = sessions, scope = hubScope, log = diagnostics.log),
             signals = RefreshSignals(diagnostics.log),
@@ -87,6 +94,75 @@ class TimelineViewModelPlaceTest {
 
     /** Whether the view model left the breadcrumb [message]. */
     private fun isLogged(message: String): Boolean = diagnostics.log.entries.any { it.message == message }
+
+    /** Gives the account a server with a home marker at [entryId], or never set when null. */
+    private fun keepMarker(entryId: String?) {
+        session = FakeAccountSession(account = key, capabilities = Capabilities(setOf(Capability.HomeMarker)))
+        session.streaming.events = { stream }
+        session.timelines.homeMarker = {
+            Outcome.Success(entryId?.let { Marker(lastReadId = it, version = 6) })
+        }
+        session.timelines.saveHomeMarker = { Outcome.Success(Unit) }
+    }
+
+    @Test
+    fun `offers the server's place when it is newer than the device's`() =
+        runTest(dispatcher) {
+            keepMarker("200")
+            val viewModel = newViewModel(TimelineFixtures.RecordingTimelineAnchors(saved = "100"))
+            advanceUntilIdle()
+            assertEquals("200", viewModel.state.value.restoreKey)
+            assertEquals(6L, viewModel.state.value.markerVersion)
+            assertTrue(isLogged("server place is newer, version 6"))
+        }
+
+    @Test
+    fun `offers the device's place when it is newer than the server's`() =
+        runTest(dispatcher) {
+            keepMarker("100")
+            val viewModel = newViewModel(TimelineFixtures.RecordingTimelineAnchors(saved = "200"))
+            advanceUntilIdle()
+            assertEquals("200", viewModel.state.value.restoreKey)
+            assertNull(viewModel.state.value.markerVersion)
+        }
+
+    @Test
+    fun `offers the server's place when the device has none`() =
+        runTest(dispatcher) {
+            keepMarker("300")
+            val viewModel = newViewModel(TimelineFixtures.RecordingTimelineAnchors())
+            advanceUntilIdle()
+            assertEquals("300", viewModel.state.value.restoreKey)
+            assertEquals(6L, viewModel.state.value.markerVersion)
+        }
+
+    @Test
+    fun `goes by the device's place when the server does not answer`() =
+        runTest(dispatcher) {
+            keepMarker("300")
+            session.timelines.homeMarker = { awaitCancellation() }
+            val viewModel = newViewModel(TimelineFixtures.RecordingTimelineAnchors(saved = "100"))
+            advanceTimeBy(4.seconds)
+            assertNull(viewModel.state.value.restoreKey)
+            advanceTimeBy(2.seconds)
+            assertEquals("100", viewModel.state.value.restoreKey)
+        }
+
+    @Test
+    fun `sends a saved post to the server but not the top`() =
+        runTest(dispatcher) {
+            keepMarker(null)
+            val viewModel = newViewModel(TimelineFixtures.RecordingTimelineAnchors())
+            advanceUntilIdle()
+            viewModel.onTopPost("400")
+            advanceUntilIdle()
+            viewModel.onTopPost(null)
+            advanceUntilIdle()
+            assertEquals(
+                listOf("saveHomeMarker 400"),
+                session.timelines.calls.filter { it.startsWith("saveHomeMarker") },
+            )
+        }
 
     @Test
     fun `offers the saved place of the home timeline`() =

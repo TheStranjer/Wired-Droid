@@ -24,6 +24,7 @@ import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.paging.SessionErrorException
 import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.data.streaming.StreamHub
+import zone.thewired.droid.core.data.timeline.HomeMarkerSync
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.Capabilities
@@ -89,6 +90,7 @@ class TimelineViewModelTest {
                 hub = StreamHub(sessions = sessions, scope = hubScope),
                 cache = TimelineFixtures.RecordingTimelineCache(),
                 anchors = TimelineFixtures.RecordingTimelineAnchors(),
+                markers = HomeMarkerSync(sessions, hubScope, log),
             ),
         store = store,
         signals = RefreshSignals(log),

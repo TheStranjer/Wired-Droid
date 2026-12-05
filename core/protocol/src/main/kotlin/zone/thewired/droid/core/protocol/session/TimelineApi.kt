@@ -17,4 +17,16 @@ public interface TimelineApi {
 
     /** The post [postId] with its ancestors and descendants. */
     public suspend fun thread(postId: String): Outcome<PostThread>
+
+    /**
+     * The marker of the home timeline, or null when it was never set. Fails as unsupported where the server
+     * keeps none.
+     */
+    public suspend fun homeMarker(): Outcome<Marker?>
+
+    /**
+     * Moves the marker of the home timeline to the entry [entryId]. The server does not check that it moves
+     * forward; the caller does. Fails as unsupported where the server keeps none.
+     */
+    public suspend fun saveHomeMarker(entryId: String): Outcome<Unit>
 }

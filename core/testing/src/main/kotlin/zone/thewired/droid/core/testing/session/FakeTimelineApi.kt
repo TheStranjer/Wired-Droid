@@ -2,6 +2,7 @@ package zone.thewired.droid.core.testing.session
 
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.Cursor
+import zone.thewired.droid.core.protocol.session.Marker
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.PostThread
@@ -22,6 +23,22 @@ public class FakeTimelineApi : TimelineApi {
 
     /** The answer to [thread]. */
     public var thread: suspend (String) -> Outcome<PostThread> = { UNSUPPORTED }
+
+    /** The answer to [homeMarker]. */
+    public var homeMarker: suspend () -> Outcome<Marker?> = { UNSUPPORTED }
+
+    /** The answer to [saveHomeMarker]. */
+    public var saveHomeMarker: suspend (String) -> Outcome<Unit> = { UNSUPPORTED }
+
+    override suspend fun homeMarker(): Outcome<Marker?> {
+        calls += "homeMarker"
+        return homeMarker.invoke()
+    }
+
+    override suspend fun saveHomeMarker(entryId: String): Outcome<Unit> {
+        calls += "saveHomeMarker $entryId"
+        return saveHomeMarker.invoke(entryId)
+    }
 
     override suspend fun timeline(
         kind: TimelineKind,

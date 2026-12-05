@@ -14,6 +14,7 @@ import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.session.AccountPostsFilter
 import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.FilterDraft
+import zone.thewired.droid.core.protocol.session.Marker
 import zone.thewired.droid.core.protocol.session.MediaUpload
 import zone.thewired.droid.core.protocol.session.NotificationGroup
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -48,6 +49,22 @@ class FakeAccountSessionTest {
         assertEquals(capabilities, custom.capabilities)
         assertEquals(Capabilities.NONE, session.capabilities)
     }
+
+    @Test
+    fun `the home marker is unsupported and recorded by default and a test can answer it`() =
+        runTest {
+            assertEquals(unsupported, session.timelines.homeMarker())
+            assertEquals(unsupported, session.timelines.saveHomeMarker("7"))
+            session.timelines.homeMarker = { Outcome.Success(Marker(lastReadId = "7", version = 1)) }
+            session.timelines.saveHomeMarker = { Outcome.Success(Unit) }
+
+            assertEquals(Outcome.Success(Marker(lastReadId = "7", version = 1)), session.timelines.homeMarker())
+            assertEquals(Outcome.Success(Unit), session.timelines.saveHomeMarker("8"))
+            assertEquals(
+                listOf("homeMarker", "saveHomeMarker 7", "homeMarker", "saveHomeMarker 8"),
+                session.timelines.calls,
+            )
+        }
 
     @Test
     fun `timeline and profile calls are unsupported and recorded by default`() =

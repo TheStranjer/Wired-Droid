@@ -8,8 +8,12 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import zone.thewired.droid.core.data.timeline.HomeMarkerSync
 import zone.thewired.droid.core.data.timeline.TimelineAnchors
 import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.core.model.TimelineKeyOrder
+import zone.thewired.droid.core.model.isNewer
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -17,16 +21,22 @@ import kotlin.time.Duration.Companion.seconds
 /** How long the reader must stop scrolling before the place is saved. */
 private val SAVE_PLACE_AFTER: Duration = 1.seconds
 
+/** How long opening waits for the server's marker before it goes by the device's place alone. */
+private val MARKER_WAIT: Duration = 5.seconds
+
 /**
  * The reader's place in the saved home timeline of [account]: offers the remembered post to the screen
  * through [state] once, when the screen opens on home, and saves the post at the top as the screen reports
- * it. Its work runs in [scope] and its steps are noted through [debug].
+ * it. The remembered post is the newer of the device's and the server's marker, and every saved one goes to
+ * the marker too. Its work runs in [scope] and its steps are noted through [debug].
  */
 internal class ReadingPlace(
     /** The account whose place this is, or null when its key does not parse; then nothing is read or saved. */
     private val account: AccountKey?,
-    /** Where the place is kept. */
+    /** Where the place is kept on the device. */
     private val anchors: TimelineAnchors,
+    /** Where the place is kept on the server. */
+    private val markers: HomeMarkerSync,
     /** The screen's state, which says what is shown and carries the place to restore. */
     private val state: MutableStateFlow<TimelineUiState>,
     /** Where the lookup and the saving run. */
@@ -60,12 +70,21 @@ internal class ReadingPlace(
         topPosts.trySend(postKey)
     }
 
-    /** Looks up the saved place of the account [key] and offers it to the screen. */
+    /** Looks up the saved places of the account [key] and offers the newer one to the screen. */
     private fun restorePlace(key: AccountKey) {
         scope.launch {
             val anchor = anchors.anchor(account = key, timeline = HOME_CACHE_KEY)
             debug("saved place ${if (anchor == null) "absent" else "present"}")
-            if (anchor == null) isPlaceSettled = true else state.update { it.copy(restoreKey = anchor) }
+            val marker =
+                withTimeoutOrNull(MARKER_WAIT) { markers.marker(key) }
+                    ?.takeIf { TimelineKeyOrder.isNewer(key = it.lastReadId, than = anchor) }
+            if (marker != null) debug("server place is newer, version ${marker.version}")
+            val place = marker?.lastReadId ?: anchor
+            if (place == null) {
+                isPlaceSettled = true
+            } else {
+                state.update { it.copy(restoreKey = place, markerVersion = marker?.version) }
+            }
         }
     }
 
@@ -76,6 +95,8 @@ internal class ReadingPlace(
             topPosts.receiveAsFlow().debounce(SAVE_PLACE_AFTER).collect { postKey ->
                 anchors.saveAnchor(account = key, timeline = HOME_CACHE_KEY, postKey = postKey)
                 debug("place saved: ${if (postKey == null) "top" else "a post"}")
+                // The top has no entry id the server could keep, so it is not sent there.
+                if (postKey != null) markers.save(account = key, entryId = postKey)
             }
         }
     }
