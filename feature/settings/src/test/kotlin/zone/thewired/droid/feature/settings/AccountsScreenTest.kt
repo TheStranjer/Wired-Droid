@@ -5,6 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
@@ -26,6 +29,8 @@ import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.core.model.Visibility
+import zone.thewired.droid.core.protocol.session.PostingDefaults
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.account
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -43,7 +48,15 @@ class AccountsScreenTest {
     private val switches = mutableListOf<AccountKey>()
     private val signOuts = mutableListOf<AccountKey>()
     private var adds = 0
+    private val visibilities = mutableListOf<Visibility>()
+    private val sensitivities = mutableListOf<Boolean>()
     private var state by mutableStateOf(AccountsUiState(listOf(first, second), first.key))
+    private val loaded =
+        AccountsUiState(
+            accounts = listOf(first, second),
+            activeKey = first.key,
+            postingDefaults = PostingDefaults(Visibility.Unlisted, true),
+        )
 
     private fun show(theme: ThemeName = ThemeName.Wired) {
         val actions =
@@ -51,6 +64,8 @@ class AccountsScreenTest {
                 onSwitch = { switches += it },
                 onSignOut = { signOuts += it },
                 onAdd = { adds++ },
+                onSetVisibility = { visibilities += it },
+                onSetSensitive = { sensitivities += it },
             )
         compose.setContent {
             WiredTheme(theme) { AccountsScreen(state = state, actions = actions) }
@@ -68,6 +83,7 @@ class AccountsScreenTest {
     }
 
     private fun captureList(theme: ThemeName) {
+        state = loaded
         show(theme)
         compose.onRoot().captureRoboImage()
     }
@@ -172,6 +188,73 @@ class AccountsScreenTest {
 
         compose.onNodeWithText("no accounts on this phone yet").assertIsDisplayed()
         compose.onNodeWithText("[add account]").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows the posting defaults of the active account`() {
+        state = loaded
+        show()
+
+        compose.onNodeWithText("> posting defaults for @user1@example.social").assertIsDisplayed()
+        compose.onNodeWithText("who new posts reach").assertIsDisplayed()
+        compose.onNodeWithText("public").assertIsNotSelected()
+        compose.onNodeWithText("followers only").assertIsNotSelected()
+        compose.onNodeWithText("unlisted").assertIsSelected()
+        compose.onNodeWithText("local only").assertDoesNotExist()
+        compose.onNodeWithText("mark media sensitive").assertIsOn()
+        compose.onNodeWithText("that change could not be saved; try again").assertDoesNotExist()
+    }
+
+    @Test
+    fun `choosing a visibility reports it`() {
+        state = loaded
+        show()
+
+        compose.onNodeWithText("mentioned people only").performClick()
+
+        assertEquals(listOf(Visibility.Direct), visibilities)
+    }
+
+    @Test
+    fun `the switch reports the sensitive default`() {
+        state = loaded
+        show()
+
+        compose.onNodeWithText("mark media sensitive").performClick()
+
+        assertEquals(listOf(false), sensitivities)
+    }
+
+    @Test
+    fun `says while loading`() {
+        state = loaded.copy(postingDefaults = null, isLoadingDefaults = true)
+        show()
+
+        compose.onNodeWithText("loading…").assertIsDisplayed()
+        compose.onNodeWithText("mark media sensitive").assertDoesNotExist()
+    }
+
+    @Test
+    fun `says when the server does not share them`() {
+        show()
+
+        compose.onNodeWithText("this server does not share its posting defaults").assertIsDisplayed()
+        compose.onNodeWithText("who new posts reach").assertDoesNotExist()
+    }
+
+    @Test
+    fun `says when a save failed`() {
+        state = loaded.copy(hasDefaultsSaveFailed = true)
+        show()
+
+        compose.onNodeWithText("that change could not be saved; try again").assertIsDisplayed()
+    }
+
+    @Test
+    fun `every visibility has a label`() {
+        val labels = Visibility.entries.map { it.choiceLabel() }
+
+        assertEquals(Visibility.entries.size, labels.toSet().size)
     }
 
     @Test

@@ -90,4 +90,15 @@
     <string name="accounts_sign_out_title">sign out?</string>
     <string name="accounts_sign_out_body">%1$s will be signed out on this phone and on its server. You can sign in again at any time.</string>
     <string name="accounts_cancel">cancel sign-out</string>
+    <string name="accounts_defaults_title">posting defaults for %1$s</string>
+    <string name="accounts_defaults_visibility">who new posts reach</string>
+    <string name="accounts_visibility_public">public</string>
+    <string name="accounts_visibility_unlisted">unlisted</string>
+    <string name="accounts_visibility_followers">followers only</string>
+    <string name="accounts_visibility_direct">mentioned people only</string>
+    <string name="accounts_visibility_local">local only</string>
+    <string name="accounts_defaults_sensitive">mark media sensitive</string>
+    <string name="accounts_defaults_loading">loading…</string>
+    <string name="accounts_defaults_unknown">this server does not share its posting defaults</string>
+    <string name="accounts_defaults_failed">that change could not be saved; try again</string>
 </resources>

@@ -26,11 +26,13 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
-/** Where a new post starts: at the account's default visibility, unless something else was chosen. */
+/** Where a new post starts: at the account's posting defaults, unless something else was chosen. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class ComposeDefaultVisibilityTest {
+class ComposeAccountDefaultsTest {
     @get:Rule
     val diagnostics = FailureDiagnostics()
 
@@ -147,27 +149,68 @@ class ComposeDefaultVisibilityTest {
     @Test
     fun `a restored draft's visibility wins over the default`() =
         runTest(dispatcher) {
-            val draft =
-                StoredDraft(
-                    context = "new",
-                    text = "kept words",
-                    spoilerText = "",
-                    isSpoilerShown = false,
-                    visibility = Visibility.Direct,
-                    isSensitive = false,
-                    isMarkdown = true,
-                    media = emptyList(),
-                    poll = null,
-                    addressed = emptyList(),
-                    idempotencyKey = "kept-key",
-                    scheduledAt = null,
-                    language = null,
-                    savedAt = Instant.fromEpochMilliseconds(500),
-                )
-            store.kept.value = mapOf(key.storageKey to listOf(draft))
+            keepDraft()
             answerDefault(Visibility.Unlisted)
             val viewModel = newViewModel()
             advanceUntilIdle()
             assertEquals(Visibility.Direct, viewModel.state.value.visibility)
         }
+
+    @Test
+    fun `starts sensitive when the account says so`() =
+        runTest(dispatcher) {
+            answerSensitiveByDefault()
+            val viewModel = newViewModel()
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.isSensitive)
+            val breadcrumbs = diagnostics.log.entries.map { it.message }
+            assertTrue("defaults: Unlisted, sensitive true" in breadcrumbs, breadcrumbs.toString())
+        }
+
+    @Test
+    fun `a restored draft's flag wins`() =
+        runTest(dispatcher) {
+            keepDraft()
+            answerSensitiveByDefault()
+            val viewModel = newViewModel()
+            advanceUntilIdle()
+            assertFalse(viewModel.state.value.isSensitive)
+        }
+
+    /** Lets the server answer that the account's media starts marked sensitive. */
+    private fun answerSensitiveByDefault() {
+        session.profiles.editableProfile = {
+            Outcome.Success(
+                EditableProfile(
+                    displayName = "a",
+                    note = "",
+                    fields = emptyList(),
+                    defaultVisibility = Visibility.Unlisted,
+                    isSensitiveByDefault = true,
+                ),
+            )
+        }
+    }
+
+    /** Keeps a draft of a new post that is direct and not sensitive. */
+    private fun keepDraft() {
+        val draft =
+            StoredDraft(
+                context = "new",
+                text = "kept words",
+                spoilerText = "",
+                isSpoilerShown = false,
+                visibility = Visibility.Direct,
+                isSensitive = false,
+                isMarkdown = true,
+                media = emptyList(),
+                poll = null,
+                addressed = emptyList(),
+                idempotencyKey = "kept-key",
+                scheduledAt = null,
+                language = null,
+                savedAt = Instant.fromEpochMilliseconds(500),
+            )
+        store.kept.value = mapOf(key.storageKey to listOf(draft))
+    }
 }

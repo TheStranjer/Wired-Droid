@@ -13,6 +13,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import zone.thewired.droid.core.data.AccountRepository
+import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.signout.AccountSignOut
 import zone.thewired.droid.core.datastore.AppSettingsRepository
 import zone.thewired.droid.core.logging.LogBuffer
@@ -51,6 +52,9 @@ class SettingsInjectionTest {
     @Inject
     lateinit var signOuts: AccountSignOut
 
+    @Inject
+    lateinit var sessions: SessionProvider
+
     @Before
     fun setUp() {
         hilt.inject()
@@ -58,7 +62,13 @@ class SettingsInjectionTest {
 
     @Test
     fun `hilt provides what the accounts view model needs`() {
-        val viewModel = AccountsViewModel(accounts = accounts, signOuts = signOuts, log = LogSink { _, _, _ -> })
+        val viewModel =
+            AccountsViewModel(
+                accounts = accounts,
+                signOuts = signOuts,
+                sessions = sessions,
+                log = LogSink { _, _, _ -> },
+            )
         val _ = assertNotNull(viewModel)
     }
 

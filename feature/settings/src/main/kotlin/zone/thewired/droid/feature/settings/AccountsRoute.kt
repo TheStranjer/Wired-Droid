@@ -20,6 +20,8 @@ public fun AccountsRoute(
                 onSwitch = viewModel::switchTo,
                 onSignOut = viewModel::signOut,
                 onAdd = onAddAccount,
+                onSetVisibility = viewModel::setDefaultVisibility,
+                onSetSensitive = viewModel::setDefaultSensitive,
             )
         }
     AccountsScreen(state = state, actions = actions, modifier = modifier)

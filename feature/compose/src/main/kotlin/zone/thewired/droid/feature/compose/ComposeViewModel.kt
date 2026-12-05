@@ -51,7 +51,7 @@ private const val SPOILER_KEY = "spoiler"
  * poll is `ComposeViewModel.addMedia` and its siblings, in `ComposeMediaEditing.kt` and
  * `ComposePollEditing.kt`, which keeps this class small, as does `ComposeReplyRecovery.kt` for going on
  * without a reply target, `ComposeDraftSaving.kt` for keeping the draft on the device and
- * `ComposeDefaultVisibility.kt` for starting at the account's default visibility.
+ * `ComposeAccountDefaults.kt` for starting at the account's posting defaults.
  */
 @HiltViewModel(assistedFactory = ComposeViewModel.Factory::class)
 public class ComposeViewModel
@@ -256,7 +256,7 @@ public class ComposeViewModel
         }
 
         /**
-         * Applies the server's limits, the account's default visibility and what [start] asks for, puts back
+         * Applies the server's limits, the account's posting defaults and what [start] asks for, puts back
          * the kept draft and loads the posts being answered and quoted, when there are any.
          */
         private suspend fun prepare() {
@@ -273,7 +273,7 @@ public class ComposeViewModel
                     )
                 }
             }
-            applyDefaultVisibility(sessionLookup.await())
+            applyAccountDefaults(sessionLookup.await())
             applyStart(start)
             restoreDraft()
             if (start.replyToId != null) loadReply(start.replyToId)
