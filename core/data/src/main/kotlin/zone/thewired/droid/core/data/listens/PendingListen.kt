@@ -17,4 +17,6 @@ public data class PendingListen(
     val isConfirmed: Boolean,
     /** When it entered the queue. */
     val queuedAt: Instant,
+    /** The `storageKey`s of the accounts that send the app's name ([ScrobbleDraft.source]) with it. */
+    val namedFor: Set<String> = emptySet(),
 )

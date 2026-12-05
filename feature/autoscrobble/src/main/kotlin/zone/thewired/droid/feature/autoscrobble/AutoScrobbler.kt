@@ -37,6 +37,8 @@ internal class AutoScrobbler
         @param:ApplicationScope private val scope: CoroutineScope,
         /** Where the breadcrumbs go. */
         log: LogSink,
+        /** Names the apps. */
+        labels: PlayerLabels,
     ) : PlaySnapshotSink,
         PlayerContest {
         /** What waits to be handled; the sink is called on the main thread, which must not wait. */
@@ -50,7 +52,7 @@ internal class AutoScrobbler
             ListenEngine(
                 settings = settings,
                 accounts = accounts,
-                delivery = delivery,
+                output = ListenOutput(delivery = delivery, labels = labels),
                 scope = scope,
                 log = log,
                 board = board,

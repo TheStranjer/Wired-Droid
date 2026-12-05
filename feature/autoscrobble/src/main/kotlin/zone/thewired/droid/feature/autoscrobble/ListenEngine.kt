@@ -21,6 +21,14 @@ import zone.thewired.droid.core.nowplaying.PlayerCatalogue
 import zone.thewired.droid.core.nowplaying.PlayerMode
 import zone.thewired.droid.core.nowplaying.isIgnored
 
+/** Where counted listens go: [delivery] posts them, [labels] names their apps. */
+internal data class ListenOutput(
+    /** Queues and posts the listens. */
+    val delivery: ListenDelivery,
+    /** Names the apps. */
+    val labels: PlayerLabels,
+)
+
 /**
  * Acts on the auto-scrobbler's events. [handle] must be called for one event at a time, which is what keeps the
  * state here and in [board] safe without locks. Writes breadcrumbs to [log].
@@ -30,8 +38,8 @@ internal class ListenEngine(
     private val settings: AutoScrobbleRepository,
     /** Tells which accounts are signed in. */
     private val accounts: AccountRepository,
-    /** Queues and posts the listens. */
-    private val delivery: ListenDelivery,
+    /** Where the counted listens go. */
+    private val output: ListenOutput,
     /** Where posting and the timer run. */
     private val scope: CoroutineScope,
     /** Where the breadcrumbs go. */
@@ -61,7 +69,7 @@ internal class ListenEngine(
                 note("connected")
                 access.value = true
                 // Posts what was queued while offline.
-                scope.launch { delivery.flush() }
+                scope.launch { output.delivery.flush() }
             }
 
             is AutoScrobbleEvent.AccessLost -> {
@@ -142,7 +150,8 @@ internal class ListenEngine(
         current: AutoScrobbleSettings,
     ) {
         val targets = current.accountsFor(player = play.player, signedIn = signedIn())
-        val listen = play.toListen(settings = current, accounts = targets)
+        val label = output.labels.label(play.player)
+        val listen = play.toListen(settings = current, accounts = targets, label = label)
         when {
             targets.isEmpty() -> {
                 note("not posted ${play.player}: no signed-in account takes this app")
@@ -162,7 +171,7 @@ internal class ListenEngine(
                         "confirmed=${listen.isConfirmed}, ${targets.size} accounts",
                 )
                 // Posting goes over the network, so it must not hold up the events.
-                scope.launch { delivery.submit(listen) }
+                scope.launch { output.delivery.submit(listen) }
             }
         }
     }

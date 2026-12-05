@@ -47,6 +47,15 @@ class DataStoreListenQueueTest {
         }
 
     @Test
+    fun `keeps the source and who sends it`() =
+        runTest {
+            val queue = openQueue()
+            val kept = listen().copy(draft = draft.copy(source = "Spotify"), namedFor = setOf("a"))
+            queue.add(kept)
+            assertEquals(listOf(kept), queue.listens.first())
+        }
+
+    @Test
     fun `replaces a listen with the same id`() =
         runTest {
             val queue = openQueue()

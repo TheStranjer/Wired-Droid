@@ -7,9 +7,11 @@ import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.has
 import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.ScrobbleDraft
 import zone.thewired.droid.core.protocol.session.SessionError
 
 /** The name this class writes its log lines under. */
@@ -70,7 +72,8 @@ public class ListenDelivery(
         if (!session.capabilities.has(Capability.Scrobbles)) {
             return drop(listen = listen, account = account, reason = "Unsupported")
         }
-        return when (val outcome = session.scrobbles.scrobble(listen.draft)) {
+        val sent = listen.draftFor(account = account, capabilities = session.capabilities)
+        return when (val outcome = session.scrobbles.scrobble(sent)) {
             is Outcome.Success -> {
                 note("posted ${listen.id} to $account")
                 true
@@ -81,6 +84,13 @@ public class ListenDelivery(
             }
         }
     }
+
+    /** The draft as [account] gets it: with the app's name only when it asked for it and its server keeps it. */
+    private fun PendingListen.draftFor(
+        account: String,
+        capabilities: Capabilities,
+    ): ScrobbleDraft =
+        if (account in namedFor && capabilities.has(Capability.ScrobbleSource)) draft else draft.copy(source = "")
 
     /** Whether [account] is done with [listen] after posting it failed with [error]. */
     private fun settle(

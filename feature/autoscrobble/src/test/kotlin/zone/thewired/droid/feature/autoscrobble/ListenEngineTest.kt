@@ -45,7 +45,11 @@ class ListenEngineTest {
                 ListenEngine(
                     settings = AutoScrobbleTestDoubles.FakeAutoScrobbleRepository(settings),
                     accounts = AutoScrobbleTestDoubles.FakeAccountRepository(listOf(account)),
-                    delivery = AutoScrobbleTestDoubles.delivery(queue, diagnostics.log),
+                    output =
+                        ListenOutput(
+                            delivery = AutoScrobbleTestDoubles.delivery(queue, diagnostics.log),
+                            labels = PlayerLabels { "Label:$it" },
+                        ),
                     scope = backgroundScope,
                     log = diagnostics.log,
                     board = board,
