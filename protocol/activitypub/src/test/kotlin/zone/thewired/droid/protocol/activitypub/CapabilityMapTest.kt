@@ -42,6 +42,18 @@ class CapabilityMapTest {
         assertFalse(has(BackendFamily.Akkoma, Capability.HomeMarker))
     }
 
+    @Test
+    fun `wired and pleroma keep listens`() {
+        assertTrue(has(BackendFamily.Wired, Capability.Scrobbles))
+        assertTrue(has(BackendFamily.Pleroma, Capability.Scrobbles))
+    }
+
+    @Test
+    fun `akkoma and mastodon do not keep listens`() {
+        assertFalse(has(BackendFamily.Akkoma, Capability.Scrobbles))
+        assertFalse(has(BackendFamily.Mastodon, Capability.Scrobbles))
+    }
+
     private fun hasFilterGroups(family: BackendFamily): Boolean = has(family, Capability.FilterGroups)
 
     private fun has(
