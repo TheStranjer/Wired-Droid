@@ -53,7 +53,8 @@ private const val MAX_RETRY_WAIT_SECONDS = 30L
  *
  * Each call carries the account's token, answers with an [Outcome] instead of throwing,
  * and logs one line with the method, path, status and duration; never the query,
- * the headers, the body or the token.
+ * the headers, the body or the token. A failed call logs a second line with the kind of failure; for a
+ * [SessionError.Server] it adds the status and the server's capped error message.
  */
 internal class ApiClient(
     private val http: HttpClient,
@@ -197,8 +198,8 @@ internal class ApiClient(
             message = "${method.value} $path -> ${status ?: NO_ANSWER} in ${millis}ms",
         )
         if (outcome is Outcome.Failure) {
-            val kind = outcome.error::class.simpleName.orEmpty()
-            log.log(level = LogLevel.Warn, tag = LOG_TAG, message = "${method.value} $path failed: $kind")
+            val reason = outcome.error.logReason()
+            log.log(level = LogLevel.Warn, tag = LOG_TAG, message = "${method.value} $path failed: $reason")
         }
         return outcome
     }
@@ -231,6 +232,12 @@ internal suspend inline fun <reified T : Any> ApiClient.delete(
     execute(method = HttpMethod.Delete, path = path, decode = { decodeBody<T>(it) }) {
         query.forEach { (name, values) -> values.forEach { url.parameters.append(name = name, value = it) } }
     }
+
+/** What the log says of this failure: its kind, and for a server error also the status and the message. */
+private fun SessionError.logReason(): String {
+    val kind = this::class.simpleName.orEmpty()
+    return if (this is SessionError.Server) "$kind $status $message" else kind
+}
 
 /** The wait of a rate limit that is known and short enough to sit out, or null. */
 private fun Outcome<*>.shortRateLimit(): Long? =

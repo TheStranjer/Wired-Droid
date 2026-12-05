@@ -40,7 +40,6 @@ import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.ui.post.PostCard
 import zone.thewired.droid.core.ui.post.QuotedPostPreview
-import zone.thewired.droid.core.ui.post.label
 import java.time.ZoneId
 import kotlin.time.Instant
 
@@ -96,7 +95,7 @@ internal fun ComposeScreen(
         )
         state.sendFailure?.let { error ->
             ErrorBanner(
-                message = stringResource(R.string.compose_send_failed, error.label()),
+                message = stringResource(R.string.compose_send_failed, error.sendReason()),
                 modifier = Modifier.padding(horizontal = SCREEN_PADDING),
                 onRetry = actions.onSend,
                 onDismiss = actions.onDismissSendFailure,
