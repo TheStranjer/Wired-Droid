@@ -9,7 +9,7 @@ import androidx.compose.ui.res.stringResource
 import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.PromptHeader
 
-/** How to keep the system from stopping the app in the background: battery optimization and MIUI's autostart. */
+/** Keeping the system from stopping the app: battery optimization, MIUI's autostart and keep listening. */
 @Composable
 internal fun StayRunningSection(
     state: AutoScrobbleSettingsUiState,
@@ -38,5 +38,11 @@ internal fun StayRunningSection(
             )
             BracketButton(label = stringResource(R.string.autoscrobble_app_info), onClick = actions.onOpenAppInfo)
         }
+        SettingSwitch(
+            label = stringResource(R.string.autoscrobble_keep_switch),
+            isChecked = state.isKeptListening,
+            onCheckedChange = actions.onSetKeptListening,
+        )
+        BodyText(text = stringResource(R.string.autoscrobble_keep_body))
     }
 }

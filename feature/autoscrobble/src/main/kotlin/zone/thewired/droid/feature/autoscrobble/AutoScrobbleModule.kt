@@ -6,10 +6,16 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineScope
+import zone.thewired.droid.core.data.sync.ApplicationScope
+import zone.thewired.droid.core.datastore.AutoScrobbleRepository
+import zone.thewired.droid.core.logging.LogSink
+import javax.inject.Singleton
 
 /**
  * Says what the media listener reports to, who holds the contest between players, how listens to check are shown, how
- * the listener's access is read, how the listener is recovered, how staying alive is checked and how apps are named.
+ * the listener's access is read, how the listener is recovered, how staying alive is checked, how the app keeps
+ * listening and how apps are named.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -49,6 +55,16 @@ internal object AutoScrobbleModule {
     fun stayRunningChecks(
         @ApplicationContext context: Context,
     ): StayRunningChecks = SystemStayRunningChecks(context)
+
+    /** Starts and stops the keep-listening service. */
+    @Provides
+    @Singleton
+    fun keepListening(
+        @ApplicationContext context: Context,
+        settings: AutoScrobbleRepository,
+        @ApplicationScope scope: CoroutineScope,
+        log: LogSink,
+    ): KeepListening = DefaultKeepListening(context = context, settings = settings, scope = scope, log = log)
 
     /** Names apps as the package manager does. */
     @Provides

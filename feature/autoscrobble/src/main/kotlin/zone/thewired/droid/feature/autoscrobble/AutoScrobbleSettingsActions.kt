@@ -17,6 +17,8 @@ internal data class AutoScrobbleSettingsActions(
     val onOpenBatterySettings: () -> Unit,
     /** Opens MIUI's autostart page, or app info where it can't be opened. */
     val onOpenAutostart: () -> Unit,
+    /** Turns the keep-listening service on or off. */
+    val onSetKeptListening: (Boolean) -> Unit,
     /** Sets whether the reader picks between competing players. */
     val onSetBypassed: (Boolean) -> Unit,
     /** Sets who sees listens. */

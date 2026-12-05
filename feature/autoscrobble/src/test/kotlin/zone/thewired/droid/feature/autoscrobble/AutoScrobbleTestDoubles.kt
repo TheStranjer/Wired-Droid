@@ -114,6 +114,19 @@ internal object AutoScrobbleTestDoubles {
         override fun hasAutostartPage(): Boolean = hasPage
     }
 
+    /** A keep-listening switch that records the settings stored at each [sync]. */
+    class FakeKeepListening(
+        /** The settings read at each call. */
+        private val repository: FakeAutoScrobbleRepository,
+    ) : KeepListening {
+        /** The stored settings at each call, in order. */
+        val syncs: MutableList<AutoScrobbleSettings> = mutableListOf()
+
+        override fun sync() {
+            syncs += repository.settings.value
+        }
+    }
+
     /** A contest between players that records the picks. */
     class FakePlayerContest(
         initial: List<String> = emptyList(),

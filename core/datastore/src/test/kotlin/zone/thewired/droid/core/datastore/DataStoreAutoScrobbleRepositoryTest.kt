@@ -19,6 +19,7 @@ import zone.thewired.droid.core.nowplaying.PlayerMode
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 class DataStoreAutoScrobbleRepositoryTest {
     @get:Rule
@@ -34,6 +35,7 @@ class DataStoreAutoScrobbleRepositoryTest {
             isPriorityBypassed = true,
             priorityOrder = listOf("app.two", "app.one"),
             visibility = Visibility.Unlisted,
+            isKeptListening = true,
         )
 
     private fun TestScope.openDataStore(scope: CoroutineScope = backgroundScope): DataStore<Preferences> =
@@ -57,6 +59,12 @@ class DataStoreAutoScrobbleRepositoryTest {
             // DataStore allows one live instance per file, so the first must be finished before reopening.
             job.cancelAndJoin()
             assertEquals(everything, DataStoreAutoScrobbleRepository(openDataStore()).settings.first())
+        }
+
+    @Test
+    fun `does not keep listening by default`() =
+        runTest {
+            assertFalse(DataStoreAutoScrobbleRepository(openDataStore()).settings.first().isKeptListening)
         }
 
     @Test

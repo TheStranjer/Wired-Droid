@@ -74,6 +74,7 @@ class AutoScrobbleSettingsScreenTest {
                 onRecheck = { reports += "recheck" },
                 onOpenBatterySettings = { reports += "battery" },
                 onOpenAutostart = { reports += "autostart" },
+                onSetKeptListening = { reports += "kept $it" },
                 onSetBypassed = { reports += "bypassed $it" },
                 onSelectVisibility = { reports += "visibility $it" },
                 onSetPlayerMode = { player, mode -> reports += "mode $player $mode" },
@@ -179,6 +180,27 @@ class AutoScrobbleSettingsScreenTest {
         compose.onNodeWithText("[autostart settings]").performScrollTo().performClick()
         compose.onNodeWithText("[open app info]").performScrollTo().performClick()
         assertEquals(listOf("autostart", "app info"), reports)
+    }
+
+    @Test
+    fun `switches keep listening`() {
+        val label = "keep listening in the background"
+        show()
+
+        compose
+            .onNodeWithText("shows a lasting notification. Android is then much less likely to stop auto-scrobble.")
+            .performScrollTo()
+            .assertIsDisplayed()
+        compose
+            .onNodeWithText(label)
+            .performScrollTo()
+            .assertIsOff()
+            .performClick()
+
+        current = AutoScrobbleSettingsUiState(isKeptListening = true)
+
+        compose.onNodeWithText(label).assertIsOn()
+        assertEquals(listOf("kept true"), reports)
     }
 
     @Test

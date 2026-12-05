@@ -51,6 +51,7 @@ public fun AutoScrobbleSettingsRoute(
                     context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                 },
                 onOpenAutostart = { openAutostart(context) },
+                onSetKeptListening = viewModel::setKeptListening,
                 onSetBypassed = viewModel::setPriorityBypassed,
                 onSelectVisibility = viewModel::setVisibility,
                 onSetPlayerMode = viewModel::setPlayerMode,

@@ -18,6 +18,7 @@ import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.feature.autoscrobble.KeepListening
 import zone.thewired.droid.place.ReadingPlaceSync
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -46,6 +47,7 @@ class ResumeObserverTest {
                     markers = markers,
                     places = places(sessions, markers, clock),
                     listeners = AutoScrobbleTestDoubles.FakeListenerRecovery(),
+                    keeper = KeepListening {},
                 )
             val received = mutableListOf<RefreshSignal>()
             backgroundScope.launch(
@@ -74,6 +76,7 @@ class ResumeObserverTest {
                     markers = markers,
                     places = places(sessions, markers, Clock.System),
                     listeners = AutoScrobbleTestDoubles.FakeListenerRecovery(),
+                    keeper = KeepListening {},
                 )
             markers.save(key, "7")
             runCurrent()
@@ -97,6 +100,7 @@ class ResumeObserverTest {
                     markers = markers,
                     places = places(sessions, markers, Clock.System),
                     listeners = AutoScrobbleTestDoubles.FakeListenerRecovery(),
+                    keeper = KeepListening {},
                 )
 
             observer.onStart(ProcessLifecycleOwner.get())
@@ -117,6 +121,7 @@ class ResumeObserverTest {
                     markers = markers,
                     places = places(sessions, markers, Clock.System),
                     listeners = listeners,
+                    keeper = KeepListening {},
                 )
 
             observer.onStop(ProcessLifecycleOwner.get())
@@ -124,6 +129,28 @@ class ResumeObserverTest {
 
             observer.onStart(ProcessLifecycleOwner.get())
             assertEquals(1, listeners.soonRechecks)
+        }
+
+    @Test
+    fun `only coming to the front syncs the keep-listening service`() =
+        runTest {
+            val sessions = SessionProvider { null }
+            val markers = PlaceTestDoubles.markers(sessions, backgroundScope, log)
+            var syncs = 0
+            val observer =
+                ResumeObserver(
+                    watch = ResumeWatch(RefreshSignals(log), Clock.System, log),
+                    markers = markers,
+                    places = places(sessions, markers, Clock.System),
+                    listeners = AutoScrobbleTestDoubles.FakeListenerRecovery(),
+                    keeper = KeepListening { syncs++ },
+                )
+
+            observer.onStop(ProcessLifecycleOwner.get())
+            assertEquals(0, syncs)
+
+            observer.onStart(ProcessLifecycleOwner.get())
+            assertEquals(1, syncs)
         }
 
     /** A check for a place read elsewhere that runs on this test's virtual time. */

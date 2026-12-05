@@ -44,6 +44,7 @@ class AutoScrobbleSettingsRouteTest {
         AutoScrobbleTestDoubles.FakeListenerRecovery().apply { next = ListenerStatus.NotGranted }
 
     private val checks = AutoScrobbleTestDoubles.FakeStayRunningChecks()
+    private val keeper = AutoScrobbleTestDoubles.FakeKeepListening(repository)
 
     /** A view model on fakes, for one signed-in account. */
     private fun viewModel(): AutoScrobbleSettingsViewModel =
@@ -54,6 +55,7 @@ class AutoScrobbleSettingsRouteTest {
             log = compose.log,
             labels = { it },
             checks = checks,
+            keeper = keeper,
         )
 
     private fun show(viewModel: AutoScrobbleSettingsViewModel = viewModel()) {
@@ -190,6 +192,15 @@ class AutoScrobbleSettingsRouteTest {
         tap("auto-scrobble")
 
         compose.waitUntil { repository.settings.value.optIn == AutoScrobbleOptIn.On }
+    }
+
+    @Test
+    fun `stores keep listening`() {
+        show()
+
+        tap("keep listening in the background")
+
+        compose.waitUntil { keeper.syncs.any { it.isKeptListening } }
     }
 
     @Test

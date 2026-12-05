@@ -53,6 +53,10 @@ class WiredDroidApplication : Application() {
                     EntryPointAccessors
                         .fromApplication(this, AutoScrobbleEntryPoint::class.java)
                         .listenerRecovery(),
+                keeper =
+                    EntryPointAccessors
+                        .fromApplication(this, AutoScrobbleEntryPoint::class.java)
+                        .keepListening(),
             ),
         )
     }

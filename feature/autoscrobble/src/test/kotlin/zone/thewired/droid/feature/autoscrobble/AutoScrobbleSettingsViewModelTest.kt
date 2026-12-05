@@ -38,6 +38,7 @@ class AutoScrobbleSettingsViewModelTest {
         AutoScrobbleTestDoubles.FakeListenerRecovery().apply { next = ListenerStatus.NotGranted }
 
     private val checks = AutoScrobbleTestDoubles.FakeStayRunningChecks()
+    private val keeper = AutoScrobbleTestDoubles.FakeKeepListening(repository)
 
     /** The names the apps go by; an app not here goes by its package name. */
     private val names =
@@ -73,6 +74,7 @@ class AutoScrobbleSettingsViewModelTest {
                 log = diagnostics.log,
                 labels = { names[it] ?: it },
                 checks = checks,
+                keeper = keeper,
             )
         backgroundScope.launch { viewModel.state.collect {} }
         runCurrent()
@@ -166,6 +168,20 @@ class AutoScrobbleSettingsViewModelTest {
             runCurrent()
 
             assertEquals(AutoScrobbleOptIn.Off, repository.settings.value.optIn)
+            assertEquals(listOf(AutoScrobbleOptIn.Off), keeper.syncs.map { it.optIn })
+        }
+
+    @Test
+    fun `stores keep listening before syncing the service`() =
+        runTest(dispatcher) {
+            val viewModel = subscribed()
+
+            viewModel.setKeptListening(isKept = true)
+            runCurrent()
+
+            assertTrue(repository.settings.value.isKeptListening)
+            assertTrue(viewModel.state.value.isKeptListening)
+            assertEquals(listOf(true), keeper.syncs.map { it.isKeptListening })
         }
 
     @Test

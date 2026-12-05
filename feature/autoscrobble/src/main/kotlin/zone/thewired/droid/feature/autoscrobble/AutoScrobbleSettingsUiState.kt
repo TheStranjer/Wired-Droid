@@ -20,4 +20,6 @@ public data class AutoScrobbleSettingsUiState(
     val isBatteryExempt: Boolean = false,
     /** Whether the phone has MIUI's autostart page. */
     val hasAutostartPage: Boolean = false,
+    /** Whether the reader asked to keep listening in the background. */
+    val isKeptListening: Boolean = false,
 )

@@ -26,4 +26,7 @@ public interface AutoScrobbleEntryPoint {
 
     /** The status line the application starts. */
     public fun statusLog(): AutoScrobbleStatusLog
+
+    /** What the application asks to keep listening. */
+    public fun keepListening(): KeepListening
 }
