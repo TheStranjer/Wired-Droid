@@ -71,6 +71,7 @@ class AutoScrobbleSettingsScreenTest {
                 onSetEnabled = { reports += "enabled $it" },
                 onOpenAccess = { reports += "access" },
                 onOpenAppInfo = { reports += "app info" },
+                onRecheck = { reports += "recheck" },
                 onSetBypassed = { reports += "bypassed $it" },
                 onSelectVisibility = { reports += "visibility $it" },
                 onSetPlayerMode = { player, mode -> reports += "mode $player $mode" },
@@ -97,26 +98,47 @@ class AutoScrobbleSettingsScreenTest {
     @Test
     fun `draws the settings in the bnet theme`() = capture(ThemeName.Bnet)
 
-    @Test
-    fun `shows the access steps only without access`() {
-        show()
-        val steps =
-            listOf(
-                "Wired Droid reads what your music apps play through notification access. " +
+    /** Shows the screen at [listener] and checks that the access section holds what that status calls for. */
+    private fun assertAccessSection(listener: ListenerStatus?) {
+        show(AutoScrobbleSettingsUiState(listener = listener))
+        val texts =
+            mapOf(
+                ListenerStatus.Running to "notification access is on and the listener is running",
+                ListenerStatus.Stopped to
+                    "notification access is on, but the system has not started the listener, " +
+                    "so nothing is recorded. re-check asks it to start; if this stays, " +
+                    "switch access off and on again.",
+                ListenerStatus.NotGranted to
+                    "Wired Droid reads what your music apps play through notification access. " +
                     "it reads media sessions only, never your notifications.",
-                "[open notification access]",
+            )
+        val restricted =
+            listOf(
                 "if the switch there is greyed out as a restricted setting, open app info, tap ⋮, " +
                     "choose allow restricted settings, then try again.",
                 "[open app info]",
             )
-        steps.forEach { compose.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
-        compose.onNodeWithText("notification access is on").assertDoesNotExist()
+        val isNotGranted = listener == ListenerStatus.NotGranted
+        val shown =
+            listOfNotNull(texts[listener], "[open notification access]", "[re-check now]") +
+                if (isNotGranted) restricted else emptyList()
+        val hidden = (texts - listener).values + if (isNotGranted) emptyList() else restricted
 
-        current = AutoScrobbleSettingsUiState(hasAccess = true)
-
-        compose.onNodeWithText("notification access is on").performScrollTo().assertIsDisplayed()
-        steps.forEach { compose.onNodeWithText(it).assertDoesNotExist() }
+        shown.forEach { compose.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
+        hidden.forEach { compose.onNodeWithText(it).assertDoesNotExist() }
     }
+
+    @Test
+    fun `shows a running listener`() = assertAccessSection(ListenerStatus.Running)
+
+    @Test
+    fun `shows a stopped listener`() = assertAccessSection(ListenerStatus.Stopped)
+
+    @Test
+    fun `shows the access steps without access`() = assertAccessSection(ListenerStatus.NotGranted)
+
+    @Test
+    fun `shows only the buttons before the first check`() = assertAccessSection(null)
 
     @Test
     fun `shows the stored choices`() {
@@ -211,19 +233,20 @@ class AutoScrobbleSettingsScreenTest {
 
     @Test
     fun `reports each control`() {
-        show()
+        show(AutoScrobbleSettingsUiState(listener = ListenerStatus.NotGranted))
 
         compose.onNodeWithText("public").assertIsSelected()
         listOf(
             "auto-scrobble",
             "[open notification access]",
             "[open app info]",
+            "[re-check now]",
             "ask me which one counts",
             "unlisted",
         ).forEach { compose.onNodeWithText(it).performScrollTo().performClick() }
 
         assertEquals(
-            listOf("enabled true", "access", "app info", "bypassed true", "visibility Unlisted"),
+            listOf("enabled true", "access", "app info", "recheck", "bypassed true", "visibility Unlisted"),
             reports,
         )
     }

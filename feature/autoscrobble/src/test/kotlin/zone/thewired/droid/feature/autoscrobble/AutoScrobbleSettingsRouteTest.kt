@@ -73,14 +73,29 @@ class AutoScrobbleSettingsRouteTest {
     }
 
     @Test
-    fun `asks again for access when resumed`() {
+    fun `re-checks the listener when resumed`() {
         val viewModel = viewModel()
         // Granted after the view model was made, as when the reader comes back from system settings.
         recovery.next = ListenerStatus.Running
 
         show(viewModel)
 
-        compose.onNodeWithText("notification access is on").performScrollTo().assertIsDisplayed()
+        compose
+            .onNodeWithText("notification access is on and the listener is running")
+            .performScrollTo()
+            .assertIsDisplayed()
+        assertEquals(1, recovery.rechecks)
+    }
+
+    @Test
+    fun `re-checks the listener on the button`() {
+        show()
+        compose.waitForIdle()
+        val before = recovery.rechecks
+
+        tap("[re-check now]")
+
+        assertEquals(before + 1, recovery.rechecks)
     }
 
     @Test

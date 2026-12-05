@@ -20,7 +20,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** What the settings screen's view model shows and stores. */
@@ -90,13 +90,13 @@ class AutoScrobbleSettingsViewModelTest {
             val expected =
                 AutoScrobbleSettingsUiState(
                     isEnabled = true,
-                    hasAccess = true,
+                    listener = ListenerStatus.Running,
                     isPriorityBypassed = true,
                     visibility = Visibility.Unlisted,
                     accounts = listOf(offRow(first, "@user1@example.social")),
                 )
             val viewModel = subscribed()
-            viewModel.refreshAccess()
+            viewModel.recheck()
             runCurrent()
 
             assertEquals(expected, viewModel.state.value)
@@ -152,23 +152,32 @@ class AutoScrobbleSettingsViewModelTest {
         }
 
     @Test
-    fun `refreshes access`() =
+    fun `follows the listener's status`() =
+        runTest(dispatcher) {
+            val viewModel = subscribed()
+            assertNull(viewModel.state.value.listener)
+
+            ListenerStatus.entries.forEach { listener ->
+                recovery.status.value = listener
+                runCurrent()
+
+                assertEquals(listener, viewModel.state.value.listener)
+            }
+            assertEquals(0, recovery.rechecks)
+        }
+
+    @Test
+    fun `re-checks the listener`() =
         runTest(dispatcher) {
             val viewModel = subscribed()
             recovery.next = ListenerStatus.Stopped
 
-            viewModel.refreshAccess()
+            viewModel.recheck()
             runCurrent()
 
             assertEquals(1, recovery.rechecks)
-            assertTrue(viewModel.state.value.hasAccess)
-            assertTrue(diagnostics.log.entries.any { it.message == "listener=Stopped" })
-
-            recovery.next = ListenerStatus.NotGranted
-            viewModel.refreshAccess()
-            runCurrent()
-
-            assertFalse(viewModel.state.value.hasAccess)
+            assertEquals(ListenerStatus.Stopped, viewModel.state.value.listener)
+            assertTrue(diagnostics.log.entries.any { it.message == "re-check: Stopped" })
         }
 
     @Test

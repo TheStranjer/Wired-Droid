@@ -6,8 +6,8 @@ import zone.thewired.droid.core.model.Visibility
 public data class AutoScrobbleSettingsUiState(
     /** Whether auto-scrobble is on. */
     val isEnabled: Boolean = false,
-    /** Whether notification access is granted. */
-    val hasAccess: Boolean = false,
+    /** Where the media listener stands; null before the first check. */
+    val listener: ListenerStatus? = null,
     /** Whether the reader picks between competing players each time. */
     val isPriorityBypassed: Boolean = false,
     /** Who sees listens. */
