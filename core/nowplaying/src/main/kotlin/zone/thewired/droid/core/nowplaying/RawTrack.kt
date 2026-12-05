@@ -12,6 +12,8 @@ public data class RawTrack(
     val albumArtist: String = "",
     /** How long the track plays, in milliseconds, or null when the player gave no length. */
     val lengthMillis: Long? = null,
+    /** The composer field; blank when the player gave none. */
+    val composer: String = "",
 )
 
 /**
