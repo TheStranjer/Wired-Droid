@@ -48,14 +48,14 @@ private val OPEN_PADDING = 12.dp
  * row says what happened; what a tap does depends on the row: [onAction] gets the post an action was
  * taken on, [onOpenAccount] the account of a follow. At the end of the list it shows what is going on:
  * a progress bar while the first or the next page loads, a retry button when that failed, and for an
- * empty list a message or the error. While [newCount] is above zero a button pinned at the top says how
- * many new notifications wait and calls [onShowNew]. [now] is a parameter so the caller decides when
- * ages tick; [listState] lets it scroll the list. Above the notifications, a banner says when the last
- * refresh failed, with a retry button. Tapping the notifications tab again scrolls to the newest and
- * refreshes. Above the list, when there is a choice, a line of [filters] with [filter] lit;
- * [onSelectFilter] gets the one tapped. [followAnswers] holds the follow requests answered so far, by the id
- * of the account that asked; [onAnswerFollowRequest] gets the answer the reader taps. While [filter] is the
- * follows, the list starts, under its header, with a button that calls [onOpenFollowRequests].
+ * empty list a message or the error. [state] is what the screen shows besides the notifications. While its
+ * count of new ones is above zero a button pinned at the top says how many new notifications wait and calls
+ * [onShowNew]. [now] is a parameter so the caller decides when ages tick; [listState] lets it scroll the
+ * list. Above the notifications, a banner says when the last refresh failed, with a retry button. Tapping the
+ * notifications tab again scrolls to the newest and refreshes. Above the list, when there is a choice, a line
+ * of the state's filters with the chosen one lit; [onSelectFilter] gets the one tapped. A follow request
+ * answered in the state says so; [onAnswerFollowRequest] gets the answer the reader taps. While the chosen
+ * filter is the follows, the list starts, under its header, with a button that calls [onOpenFollowRequests].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,21 +65,22 @@ internal fun NotificationsScreen(
     onAction: (Post, PostAction) -> Unit,
     onOpenAccount: (Author) -> Unit,
     modifier: Modifier = Modifier,
-    newCount: Int = 0,
+    state: NotificationsUiState = NotificationsUiState(),
     onShowNew: () -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
-    filters: FilterChoices = FilterChoices(listOf(NotificationFilter.All)),
-    filter: NotificationFilter = NotificationFilter.All,
     onSelectFilter: (NotificationFilter) -> Unit = {},
-    followAnswers: FollowAnswers = FollowAnswers(),
     onAnswerFollowRequest: (Author, FollowAnswer) -> Unit = { _, _ -> },
     onOpenFollowRequests: () -> Unit = {},
 ) {
     RefreshBannerReveal(items = items, listState = listState)
     TabReselectEffect(listState = listState, onReselect = items::refresh)
     Column(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background)) {
-        if (filters.items.size > 1) {
-            NotificationFilterChips(filters = filters, selected = filter, onSelect = onSelectFilter)
+        if (state.filters.size > 1) {
+            NotificationFilterChips(
+                filters = FilterChoices(state.filters),
+                selected = state.filter,
+                onSelect = onSelectFilter,
+            )
         }
         PullToRefreshBox(
             isRefreshing = items.loadState.refresh is LoadState.Loading && items.itemCount > 0,
@@ -89,7 +90,7 @@ internal fun NotificationsScreen(
             NotificationList(
                 items = items,
                 listState = listState,
-                onOpenFollowRequests = onOpenFollowRequests.takeIf { filter == NotificationFilter.Follows },
+                onOpenFollowRequests = onOpenFollowRequests.takeIf { state.filter == NotificationFilter.Follows },
             ) { entry ->
                 NotificationRow(
                     notification = entry.notification,
@@ -97,13 +98,13 @@ internal fun NotificationsScreen(
                     onAction = onAction,
                     onOpenAccount = onOpenAccount,
                     count = entry.count,
-                    followAnswer = followAnswers.byAccount[entry.notification.account.id],
+                    followAnswer = state.followAnswers[entry.notification.account.id],
                     onAnswerFollowRequest = onAnswerFollowRequest,
                 )
             }
-            if (newCount > 0) {
+            if (state.newCount > 0) {
                 NewNotificationsButton(
-                    count = newCount,
+                    count = state.newCount,
                     onClick = onShowNew,
                     modifier = Modifier.align(Alignment.TopCenter),
                 )

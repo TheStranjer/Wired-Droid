@@ -85,10 +85,8 @@ class NotificationsScreenTest {
                         now = NotificationFixtures.now,
                         onAction = { post, action -> performed += post.id to action },
                         onOpenAccount = { opened += it },
-                        newCount = newCount,
+                        state = NotificationsUiState(newCount = newCount, filter = filter, filters = filters),
                         onShowNew = { shows++ },
-                        filters = FilterChoices(filters),
-                        filter = filter,
                         onSelectFilter = { selected += it },
                     )
                 }

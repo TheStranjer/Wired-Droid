@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.notifications
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -87,12 +88,16 @@ class NotificationsViewModelFollowRequestTest {
     @Test
     fun `accepting a follow request shows it at once and tells the server`() =
         runTest(dispatcher) {
-            session.notifications.authorizeFollowRequest = { Outcome.Success(Unit) }
+            val serverAnswer = CompletableDeferred<Outcome<Unit>>()
+            session.notifications.authorizeFollowRequest = { serverAnswer.await() }
             val viewModel = newViewModel()
             viewModel.answerFollowRequest(author, FollowAnswer.Accepted)
-            assertEquals(mapOf("9" to FollowAnswer.Accepted), viewModel.followAnswers.value)
             runCurrent()
-            assertEquals(mapOf("9" to FollowAnswer.Accepted), viewModel.followAnswers.value)
+            // The server has not answered yet, and the screen already shows the answer.
+            assertEquals(mapOf("9" to FollowAnswer.Accepted), viewModel.state.value.followAnswers)
+            serverAnswer.complete(Outcome.Success(Unit))
+            runCurrent()
+            assertEquals(mapOf("9" to FollowAnswer.Accepted), viewModel.state.value.followAnswers)
             assertEquals(listOf("authorizeFollowRequest 9"), answerCalls())
             assertEquals(1, lines.count { it == "follow request answer requested (Accepted)" })
             assertEquals(1, lines.count { it == "follow request answered (Accepted)" })
@@ -105,7 +110,7 @@ class NotificationsViewModelFollowRequestTest {
             val viewModel = newViewModel()
             viewModel.answerFollowRequest(author, FollowAnswer.Rejected)
             runCurrent()
-            assertEquals(mapOf("9" to FollowAnswer.Rejected), viewModel.followAnswers.value)
+            assertEquals(mapOf("9" to FollowAnswer.Rejected), viewModel.state.value.followAnswers)
             assertEquals(listOf("rejectFollowRequest 9"), answerCalls())
         }
 
@@ -117,7 +122,7 @@ class NotificationsViewModelFollowRequestTest {
             val events = collectEvents(viewModel)
             viewModel.answerFollowRequest(author, FollowAnswer.Accepted)
             runCurrent()
-            assertEquals(emptyMap(), viewModel.followAnswers.value)
+            assertEquals(emptyMap(), viewModel.state.value.followAnswers)
             assertEquals(listOf<PostNavigationEvent>(PostNavigationEvent.ShowError(SessionError.NotFound)), events)
             assertEquals(1, lines.count { it == "follow request answer failed: NotFound" })
         }
@@ -142,7 +147,7 @@ class NotificationsViewModelFollowRequestTest {
             runCurrent()
             viewModel.answerFollowRequest(author, FollowAnswer.Rejected)
             runCurrent()
-            assertEquals(mapOf("9" to FollowAnswer.Accepted), viewModel.followAnswers.value)
+            assertEquals(mapOf("9" to FollowAnswer.Accepted), viewModel.state.value.followAnswers)
             assertEquals(listOf("authorizeFollowRequest 9"), answerCalls())
         }
 }
