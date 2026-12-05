@@ -60,8 +60,7 @@ class ComposeQuoteTest {
     private fun newViewModel(quoteId: String? = "q1") =
         ComposeViewModel(
             account = key.storageKey,
-            replyToId = null,
-            quoteId = quoteId,
+            start = ComposeStart(quoteId = quoteId),
             dependencies =
                 ComposeTestDoubles.dependencies(
                     sessions = SessionProvider { session },

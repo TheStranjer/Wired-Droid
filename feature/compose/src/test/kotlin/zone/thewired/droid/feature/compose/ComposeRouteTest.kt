@@ -79,8 +79,7 @@ class ComposeRouteTest {
         val viewModel =
             ComposeViewModel(
                 account = key.storageKey,
-                replyToId = replyToId,
-                quoteId = null,
+                start = ComposeStart(replyToId = replyToId),
                 dependencies =
                     ComposeTestDoubles.dependencies(
                         sessions = SessionProvider { session },
@@ -97,7 +96,7 @@ class ComposeRouteTest {
                 CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
                     ComposeRoute(
                         account = key.storageKey,
-                        replyToId = replyToId,
+                        start = ComposeStart(replyToId = replyToId),
                         onFinish = { post -> went += "sent ${post.id}" },
                         onClose = { went += "close" },
                         onOpenDrafts = onOpenDrafts,

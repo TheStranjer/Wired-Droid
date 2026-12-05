@@ -52,8 +52,7 @@ class ComposeFieldsTest {
     private fun newViewModel(replyToId: String? = null) =
         ComposeViewModel(
             account = key.storageKey,
-            replyToId = replyToId,
-            quoteId = null,
+            start = ComposeStart(replyToId = replyToId),
             dependencies =
                 ComposeTestDoubles.dependencies(
                     sessions = SessionProvider { session },

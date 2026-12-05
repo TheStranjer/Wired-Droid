@@ -42,8 +42,7 @@ class ComposeInjectionTest {
         val viewModel =
             ComposeViewModel(
                 account = SampleData.accountKey().storageKey,
-                replyToId = null,
-                quoteId = null,
+                start = ComposeStart(),
                 dependencies = dependencies,
                 savedState = SavedStateHandle(),
             )

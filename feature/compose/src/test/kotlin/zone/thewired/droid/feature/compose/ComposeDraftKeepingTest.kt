@@ -81,8 +81,7 @@ class ComposeDraftKeepingTest {
         stored: StoredAccount = account(),
     ) = ComposeViewModel(
         account = key.storageKey,
-        replyToId = replyToId,
-        quoteId = quoteId,
+        start = ComposeStart(replyToId = replyToId, quoteId = quoteId),
         dependencies =
             ComposeTestDoubles.dependencies(
                 sessions = { session },

@@ -69,8 +69,7 @@ class ComposeViewModelTest {
         accountKey: String = key.storageKey,
     ) = ComposeViewModel(
         account = accountKey,
-        replyToId = replyToId,
-        quoteId = null,
+        start = ComposeStart(replyToId = replyToId),
         dependencies =
             ComposeTestDoubles.dependencies(
                 sessions = sessions,

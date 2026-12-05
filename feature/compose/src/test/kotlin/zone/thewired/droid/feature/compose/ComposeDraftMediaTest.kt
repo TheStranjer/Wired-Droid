@@ -95,8 +95,7 @@ class ComposeDraftMediaTest {
     private fun newViewModel() =
         ComposeViewModel(
             account = key.storageKey,
-            replyToId = null,
-            quoteId = null,
+            start = ComposeStart(),
             dependencies =
                 ComposeTestDoubles.dependencies(
                     sessions = { session },
