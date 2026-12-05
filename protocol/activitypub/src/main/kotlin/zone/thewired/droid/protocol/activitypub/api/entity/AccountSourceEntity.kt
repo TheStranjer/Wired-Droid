@@ -1,5 +1,6 @@
 package zone.thewired.droid.protocol.activitypub.api.entity
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** The plain-text source of the signed-in account's profile, as `verify_credentials` sends it. */
@@ -13,4 +14,6 @@ internal data class AccountSourceEntity(
     val privacy: String? = null,
     /** The user's default post language, an ISO 639 code; may be empty. */
     val language: String? = null,
+    /** Whether the user's media is marked sensitive by default. */
+    @SerialName("sensitive") val isSensitive: Boolean? = null,
 )

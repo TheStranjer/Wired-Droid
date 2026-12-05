@@ -5,7 +5,6 @@ import io.ktor.http.content.PartData
 import io.ktor.http.encodeURLPathPart
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Post
@@ -16,9 +15,11 @@ import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.EditableProfile
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
+import zone.thewired.droid.core.protocol.session.PostingDefaults
 import zone.thewired.droid.core.protocol.session.ProfileApi
 import zone.thewired.droid.core.protocol.session.ProfileEdit
 import zone.thewired.droid.core.protocol.session.ProfileFieldEdit
+import zone.thewired.droid.core.protocol.session.ReportApi
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.map
 import zone.thewired.droid.protocol.activitypub.api.ApiClient
@@ -36,6 +37,7 @@ import zone.thewired.droid.protocol.activitypub.mapping.toPost
 import zone.thewired.droid.protocol.activitypub.mapping.toProfile
 import zone.thewired.droid.protocol.activitypub.mapping.toRelationship
 import zone.thewired.droid.protocol.activitypub.mapping.toVisibility
+import zone.thewired.droid.protocol.activitypub.mapping.toWire
 
 /** The start of every path that concerns one account. */
 private const val ACCOUNTS_PATH = "/api/v1/accounts"
@@ -49,16 +51,14 @@ private const val UPDATE_PATH = "/api/v1/accounts/update_credentials"
 /** The status an unreadable update answer is reported with; updates answer 200. */
 private const val UPDATE_STATUS = 200
 
-/** The path that files a report with the server's moderators. */
-private const val REPORTS_PATH = "/api/v1/reports"
-
 /** Profiles, following, muting, blocking and reporting through the Mastodon client API. */
 internal class ActivityPubProfiles(
     /** The client every call goes through. */
     private val api: ApiClient,
     /** The account the calls are made for. */
     account: AccountKey,
-) : ProfileApi {
+) : ProfileApi,
+    ReportApi by ActivityPubReports(api) {
     /** The host of the account's own server, which decides how handles are written. */
     private val localHost: String = account.server.host
 
@@ -75,6 +75,9 @@ internal class ActivityPubProfiles(
             is Outcome.Failure -> answer
             is Outcome.Success -> answer.value.body.toUpdatedProfile(localHost)
         }
+
+    override suspend fun updatePostingDefaults(defaults: PostingDefaults): Outcome<Unit> =
+        api.patchMultipart(path = UPDATE_PATH, parts = defaults.toParts()).map { }
 
     override suspend fun posts(
         accountId: String,
@@ -141,22 +144,6 @@ internal class ActivityPubProfiles(
         accountId: String,
         block: Boolean,
     ): Outcome<Relationship> = api.relate(accountId = accountId, action = if (block) "block" else "unblock")
-
-    override suspend fun report(
-        accountId: String,
-        postIds: List<String>,
-        comment: String,
-        isForwarded: Boolean,
-    ): Outcome<Unit> {
-        val form =
-            mapOf(
-                "account_id" to listOf(accountId),
-                "status_ids[]" to postIds,
-                "comment" to listOf(comment),
-                "forward" to listOf(isForwarded.toString()),
-            )
-        return api.post<JsonObject>(path = REPORTS_PATH, form = form).map { }
-    }
 }
 
 /** Posts the relationship [action] (`follow`, `mute`, `unblock`, ...) to the account [accountId]. */
@@ -183,7 +170,15 @@ private fun AccountEntity.toEditableProfile(): EditableProfile =
         fields = source?.fields.orEmpty().map { ProfileFieldEdit(name = it.name, value = it.value) },
         defaultVisibility = source?.privacy?.takeIf { it.isNotBlank() }?.toVisibility(),
         defaultLanguage = source?.language?.takeIf { it.isNotBlank() },
+        isSensitiveByDefault = source?.isSensitive,
     )
+
+/** The form that saves these defaults in the account's source. */
+private fun PostingDefaults.toParts(): List<PartData> =
+    formData {
+        append(key = "source[privacy]", value = visibility.toWire())
+        append(key = "source[sensitive]", value = isSensitive.toString())
+    }
 
 /** The multipart form that saves this edit; the field slots count up from 0 and the images are sent only when given. */
 private fun ProfileEdit.toParts(): List<PartData> =

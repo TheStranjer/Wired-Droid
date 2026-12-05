@@ -9,15 +9,18 @@ import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.EditableProfile
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
+import zone.thewired.droid.core.protocol.session.PostingDefaults
 import zone.thewired.droid.core.protocol.session.ProfileApi
 import zone.thewired.droid.core.protocol.session.ProfileEdit
 import zone.thewired.droid.core.testing.session.FakeDefaults.UNSUPPORTED
 
-/** A [ProfileApi] whose answers a test sets and whose calls it can read back. */
-public class FakeProfileApi : ProfileApi {
-    /** Every call so far, e.g. `profile 7`. */
-    public val calls: MutableList<String> = mutableListOf()
-
+/**
+ * A [ProfileApi] whose answers a test sets and whose calls it can read back; [calls] and the answer to
+ * reports come from [FakeReportApi].
+ */
+public class FakeProfileApi :
+    FakeReportApi(),
+    ProfileApi {
     /** The answer to [profile]. */
     public var profile: suspend (String) -> Outcome<Profile> = { UNSUPPORTED }
 
@@ -47,14 +50,14 @@ public class FakeProfileApi : ProfileApi {
     /** The answer to [setBlocking]. */
     public var setBlocking: suspend (String, Boolean) -> Outcome<Relationship> = { _, _ -> UNSUPPORTED }
 
-    /** The answer to [report]. */
-    public var report: suspend (String, List<String>, String, Boolean) -> Outcome<Unit> = { _, _, _, _ -> UNSUPPORTED }
-
     /** The answer to [editableProfile]. */
     public var editableProfile: suspend () -> Outcome<EditableProfile> = { UNSUPPORTED }
 
     /** The answer to [updateProfile]. */
     public var updateProfile: suspend (ProfileEdit) -> Outcome<Profile> = { UNSUPPORTED }
+
+    /** The answer to [updatePostingDefaults]. */
+    public var updatePostingDefaults: suspend (PostingDefaults) -> Outcome<Unit> = { UNSUPPORTED }
 
     override suspend fun profile(accountId: String): Outcome<Profile> {
         calls += "profile $accountId"
@@ -69,6 +72,11 @@ public class FakeProfileApi : ProfileApi {
     override suspend fun updateProfile(edit: ProfileEdit): Outcome<Profile> {
         calls += "updateProfile ${edit.displayName}"
         return updateProfile.invoke(edit)
+    }
+
+    override suspend fun updatePostingDefaults(defaults: PostingDefaults): Outcome<Unit> {
+        calls += "posting defaults ${defaults.visibility} ${defaults.isSensitive}"
+        return updatePostingDefaults.invoke(defaults)
     }
 
     override suspend fun posts(
@@ -124,16 +132,5 @@ public class FakeProfileApi : ProfileApi {
     ): Outcome<Relationship> {
         calls += "setBlocking $accountId $block"
         return setBlocking.invoke(accountId, block)
-    }
-
-    override suspend fun report(
-        accountId: String,
-        postIds: List<String>,
-        comment: String,
-        isForwarded: Boolean,
-    ): Outcome<Unit> {
-        // The comment is the reader's text, so it stays out of the record.
-        calls += "report $accountId ${postIds.joinToString(separator = ",")} $isForwarded"
-        return report.invoke(accountId, postIds, comment, isForwarded)
     }
 }
