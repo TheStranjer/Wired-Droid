@@ -10,9 +10,9 @@ Android only, written in Kotlin with Jetpack Compose and Material 3 components, 
 
 ## 2. Modules, layers and pure Kotlin
 
-The build is split into Gradle modules (see the layout in `AGENTS.md`). Dependencies only flow downward: `app` → `feature/*` → `core/*`, and `app` → `protocol/*` → `core/protocol` → `core/model`. Modules that hold models and protocol logic (`core/model`, `core/protocol`, `core/testing`, `protocol/*`) are pure Kotlin/JVM with no Android dependency, so they test fast and could later be shared with other platforms. Library modules use Kotlin's explicit API mode.
+The build is split into Gradle modules (see the layout in `AGENTS.md`). Dependencies only flow downward: `app` → `feature/*` → `core/*`, and `app` → `protocol/*` → `core/protocol` → `core/model`. The pure modules (`core/logging`, `core/model`, `core/nowplaying`, `core/protocol`, `core/richtext`, `core/testing`, `core/trackinfo` and `protocol/*`) are pure Kotlin/JVM with no Android dependency, so they test fast and could later be shared with other platforms. Library modules use Kotlin's explicit API mode.
 
-All build configuration lives in convention plugins in `build-logic/` (`wired.android.application`, `wired.android.library`, `wired.kotlin.library`, `wired.compose`, `wired.hilt`, `wired.room`, `wired.serialization`). A module's build file only names its plugins, its namespace and its dependencies, so no module can opt out of a check.
+All build configuration lives in convention plugins in `build-logic/` (`wired.android.application`, `wired.android.library`, `wired.kotlin.library`, `wired.compose`, `wired.hilt`, `wired.room`, which runs Room's compiler through KSP, and `wired.serialization`). A module's build file only names its plugins, its namespace and its dependencies, so no module can opt out of a check.
 
 ## 3. Protocols are adapters
 
@@ -53,9 +53,9 @@ Each account carries one `Capabilities` value: the set of `Capability` features 
 
 Supported: Wired (1.0.0 and later), Pleroma (2.6+), Akkoma (3.10+) and Mastodon (4.2+, including Hometown and glitch-soc). Wired is first-class and will have features the others lack; the others are fully supported within their capabilities. Anything else (Misskey, GoToSocial, ...) is reported as unsupported at sign-in. Versions are read from the start of NodeInfo's `software.version` (`1.0.0 (compatible; Pleroma 2.10.2)` is 1.0.0, `5.0.0-rc.2` is 5.0.0); a version that cannot be read counts as current. The minimums live in `BackendFamily`.
 
-## 7. Accounts and sign-in (planned)
+## 7. Accounts and sign-in
 
-Multi-account and multi-server from the first release; the active account is always visible. Sign-in is OAuth 2 in a Custom Tab with a `zone.thewired.droid` redirect scheme; the app registers itself with each server once and caches the client credentials per origin. Tokens are encrypted with an Android Keystore key (Tink) and kept in DataStore, never in plain preferences or logs.
+Multi-account and multi-server from the first release; the active account is always visible. Sign-in (`feature/signin`, driven by `SignInCoordinator` in `core/data`) is OAuth 2 with PKCE in a Custom Tab, which returns through a redirect scheme equal to the application id, so debug and release builds never answer each other's redirects. The app registers itself with each server and reuses that registration for later sign-ins while the process lives; it is held in memory only (`OAuthSignInFlow` in `protocol/activitypub`), so it does not survive a restart. **(planned)** The registration is kept across restarts, so the app registers with each server only once. A sign-in waiting for the browser is kept encrypted in DataStore, so it survives the process being killed. Tokens, and the client credentials needed to revoke them at sign-out, are encrypted with Tink under an Android Keystore key and kept in DataStore (`EncryptedTokenStore` and `TinkTokenCipher` in `core/datastore`), never in plain preferences or logs.
 
 ## 8. Navigation
 
@@ -75,27 +75,27 @@ All user-facing text lives in `values/strings.xml` resources; English is the sou
 
 ## 11. Networking and data
 
-One Ktor `HttpClient` (OkHttp engine) per process, provided by Hilt; kotlinx.serialization for JSON, decoding leniently (`ignoreUnknownKeys`) because servers add fields. Network and parse failures come back as result values (`Detection.Unsupported`, sealed results), never as exceptions crossing a module boundary. `core/database` holds the Room tables of the timeline cache; it only caches what the server holds, so a schema change drops and refills it instead of migrating. `core/data` offers it to features as `TimelineCache`: a Paging 3 `RemoteMediator` writes the server's pages into the database and the pager reads the timeline back from it, so saved posts show at once and stay readable without a network. A saved timeline loaded from the top less than five minutes ago is shown as it is; a refresh that reaches the newest saved post adds only what is above it, and otherwise replaces the timeline. Removing an account removes its saved timelines. Beside each saved timeline, `TimelineAnchors` keeps the key of the post at the top of the screen, and the pager opens at that post, or at the newest one when that post is no longer saved. The timeline screen saves the home timeline's place once the reader has stopped scrolling for a second, and scrolls back to it when home opens. DataStore holds settings. **(planned)** Screens read their timelines through the cache, and the streaming API feeds live updates.
+One Ktor `HttpClient` (OkHttp engine) per process, provided by Hilt; kotlinx.serialization for JSON, decoding leniently (`ignoreUnknownKeys`) because servers add fields. Network and parse failures come back as result values (`Detection.Unsupported`, sealed results), never as exceptions crossing a module boundary. `core/database` holds the Room tables of the timeline cache; it only caches what the server holds, so a schema change drops and refills it instead of migrating. `core/data` offers it to features as `TimelineCache`: a Paging 3 `RemoteMediator` writes the server's pages into the database and the pager reads the timeline back from it, so saved posts show at once and stay readable without a network. A saved timeline loaded from the top less than five minutes ago is shown as it is; a refresh that reaches the newest saved post adds only what is above it, and otherwise replaces the timeline. Removing an account removes its saved timelines. Beside each saved timeline, `TimelineAnchors` keeps the key of the post at the top of the screen, and the pager opens at that post, or at the newest one when that post is no longer saved. The timeline screen saves the home timeline's place once the reader has stopped scrolling for a second, and scrolls back to it when home opens. Only the home timeline is read through the cache; other timelines page straight from the server. DataStore holds settings and tokens. The streaming API feeds live updates through one hub per process (`StreamHub` in `core/data`), which shares one connection per account among everything that listens and closes it five seconds after the last listener leaves.
 
 ## 12. Dependency injection
 
 Hilt, with KSP (never kapt). Pure modules stay free of Hilt: they expose plain constructors, and `:app` (or a feature module) provides them.
 
-## 13. Direct messages (planned)
+## 13. Direct messages
 
-Two capabilities, shown side by side where a server has both: Mastodon-style conversations (direct-visibility posts, everywhere) and Pleroma Chats (one-to-one messages, `ChatMessages`, on Wired, Pleroma and Akkoma).
+Two capabilities, shown side by side where a server has both: Mastodon-style conversations (direct-visibility posts, everywhere) and Pleroma Chats (one-to-one messages, `ChatMessages`, on Wired, Pleroma and Akkoma). Both live in `feature/dms`: one messages screen switches between the two lists (`MessagesSection`), starting on chats where the server has them, and an open chat is its own screen (`ChatViewModel`). A conversation opens as the thread of its post. Live updates reload the lists and the open chat.
 
-## 14. Push (planned)
+## 14. Push
 
-Push arrives through UnifiedPush: Wired's (and Mastodon's) Web Push subscription delivers straight to the UnifiedPush endpoint, with no relay server. The core app contains no Firebase; a Play Store flavour may later add an FCM distributor. OEM battery savers (MIUI especially) must be documented in the app's help.
+Push arrives through UnifiedPush: Wired's (and Mastodon's) Web Push subscription delivers straight to the UnifiedPush endpoint, with no relay server. While push is switched on in Settings, `PushRegistrar` (`core/push`, which reaches the distributor through `UnifiedPushGateway`) registers every account with a distributor app, and each new endpoint is subscribed with that account's server (`ActivityPubPush` in `protocol/activitypub`). A push message only says there is news: its content is not read; the app fetches the account's newest notifications and shows the new ones as system notifications (`SystemPushNotifier`). Turning push off or signing out ends the subscription. The core app contains no Firebase. **(planned)** A Play Store flavour may later add an FCM distributor. **(planned)** OEM battery savers (MIUI especially) must be documented in the app's help.
 
-## 15. Diagnostics (planned)
+## 15. Diagnostics
 
-No crash reporter or analytics. The app keeps an in-memory log buffer with tokens and secrets redacted, and Settings → Diagnostics shares it through the Android share sheet, headed by the app version, device, Android version and each account's server software and version.
+No crash reporter or analytics. The app keeps a bounded in-memory log buffer (`LogBuffer` in `core/logging`) that redacts tokens and secrets as entries are written; release builds drop its debug entries. Settings → Diagnostics shares it through the Android share sheet, headed by the app version, device, Android version and each account's handle and server capabilities. **(planned)** The header also names each account's server software and version.
 
-## 16. Settings sync (planned)
+## 16. Settings sync
 
-Like WiredFE (its decision 17), settings sync through the Pleroma settings store (`/api/v1/pleroma/settings/wired-droid`, capability `SettingsStore`) on a primary account. Shared preferences such as the theme are also read from WiredFE's own key, so a theme chosen on the web follows to the phone.
+Like WiredFE (its decision 17), settings sync through the Pleroma settings store (`/api/v1/pleroma/settings/wired-droid`, capability `SettingsStore`), using the active account when its server has one. `SettingsSync` (`core/data`) keeps the theme and whether avatars and media previews are shown in that document: it reads it when the app starts and when the active account changes, writes it three seconds after the last local change, and lets the newer change win. Failures are ignored; the next change tries again. **(planned)** Shared preferences such as the theme are also read from WiredFE's own key, so a theme chosen on the web follows to the phone.
 
 ## 17. Testing without devices
 
