@@ -146,7 +146,7 @@ class NotificationsViewModelFilterTest {
             val viewModel = newViewModel(plain)
             viewModel.selectFilter(NotificationFilter.Follows)
             viewModel.notifications.asSnapshot()
-            assertEquals(NotificationFilter.Follows, viewModel.filter.value)
+            assertEquals(NotificationFilter.Follows, viewModel.state.value.filter)
             assertEquals(listOf("notifications null types=Follow,FollowRequest"), plain.notifications.calls)
             assertEquals(1, lines.count { it == "filter chosen: Follows" })
         }
@@ -209,9 +209,9 @@ class NotificationsViewModelFilterTest {
             reacting.streaming.events = { MutableSharedFlow<StreamEvent>() }
             val offering = newViewModel(reacting)
             val lacking = newViewModel(plain)
-            assertEquals(listOf(NotificationFilter.All), offering.filters.value)
+            assertEquals(listOf(NotificationFilter.All), offering.state.value.filters)
             runCurrent()
-            assertEquals(NotificationFilter.entries.toList(), offering.filters.value)
-            assertEquals(NotificationFilter.entries - NotificationFilter.Reactions, lacking.filters.value)
+            assertEquals(NotificationFilter.entries.toList(), offering.state.value.filters)
+            assertEquals(NotificationFilter.entries - NotificationFilter.Reactions, lacking.state.value.filters)
         }
 }

@@ -46,8 +46,7 @@ class NotificationsFollowRequestsTest {
                         now = NotificationFixtures.now,
                         onAction = { _, _ -> },
                         onOpenAccount = {},
-                        filters = FilterChoices(NotificationFilter.entries),
-                        filter = filter,
+                        state = NotificationsUiState(filter = filter, filters = NotificationFilter.entries),
                         onOpenFollowRequests = { followRequestOpens++ },
                     )
                 }

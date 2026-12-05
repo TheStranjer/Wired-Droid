@@ -15,15 +15,14 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
@@ -85,8 +84,11 @@ public class NotificationsViewModel
             public fun create(account: String): NotificationsViewModel
         }
 
-        /** How many notifications arrived since the list was loaded. */
-        private val newCountState = MutableStateFlow(0)
+        /** What the screen shows besides the notifications; every change goes through [update]. */
+        private val stateFlow = MutableStateFlow(NotificationsUiState())
+
+        /** What the screen shows besides the notifications. */
+        public val state: StateFlow<NotificationsUiState> = stateFlow.asStateFlow()
 
         /** Where requests to load the list again wait until the screen collects them. */
         private val refreshChannel = Channel<Unit>(Channel.CONFLATED)
@@ -124,30 +126,6 @@ public class NotificationsViewModel
                 send = { eventChannel.trySend(it) },
             )
 
-        /** The follow requests answered on this screen, by the id of the account that asked. */
-        public val followAnswers: StateFlow<Map<String, FollowAnswer>> = answering.answers
-
-        /** The kinds of notifications the list shows. */
-        private val filterState = MutableStateFlow(NotificationFilter.All)
-
-        /** The kinds of notifications the list shows. */
-        public val filter: StateFlow<NotificationFilter> = filterState.asStateFlow()
-
-        /**
-         * The filters the reader can pick, given what the server can do; only [NotificationFilter.All] until it
-         * is known.
-         */
-        public val filters: StateFlow<List<NotificationFilter>> =
-            flow { emit(availableFilters(sessionLookup.await()?.capabilities ?: Capabilities.NONE)) }
-                .stateIn(
-                    scope = viewModelScope,
-                    started = SharingStarted.Eagerly,
-                    initialValue = listOf(NotificationFilter.All),
-                )
-
-        /** How many notifications arrived that the list does not show yet. */
-        public val newCount: StateFlow<Int> = newCountState.asStateFlow()
-
         /** Each item asks the screen to load the list again, as [showNew] does. */
         public val refreshRequests: Flow<Unit> = refreshChannel.receiveAsFlow()
 
@@ -160,6 +138,9 @@ public class NotificationsViewModel
         /** What the screen should do once, such as opening a thread; each event arrives once. */
         public val events: Flow<PostNavigationEvent> = eventChannel.receiveAsFlow()
 
+        /** The chosen filter, once for each change of it; the pages follow it. */
+        private val chosenFilter: Flow<NotificationFilter> = stateFlow.map { it.filter }.distinctUntilChanged()
+
         /**
          * The rows of the chosen kinds, with the local changes applied to the posts they carry; a new filter
          * starts over.
@@ -167,7 +148,7 @@ public class NotificationsViewModel
         @OptIn(ExperimentalCoroutinesApi::class)
         public val notifications: Flow<PagingData<NotificationEntry>> =
             combine(
-                filterState
+                chosenFilter
                     .flatMapLatest { filter -> sessionPager { cursor -> load(cursor, filter) }.flow }
                     .cachedIn(viewModelScope),
                 feed.overrides,
@@ -176,12 +157,20 @@ public class NotificationsViewModel
             }
 
         init {
+            viewModelScope.launch {
+                answering.answers.collect { answers -> stateFlow.update { it.copy(followAnswers = answers) } }
+            }
+            viewModelScope.launch {
+                val filters = availableFilters(sessionLookup.await()?.capabilities ?: Capabilities.NONE)
+                debug("filters: ${filters.joinToString { it.name }}")
+                stateFlow.update { it.copy(filters = filters) }
+            }
             accountKey?.let { key ->
                 viewModelScope.launch {
                     hub
                         .events(key)
                         .filterIsInstance<StreamEvent.NewNotification>()
-                        .collect { newCountState.update { count -> count + 1 } }
+                        .collect { _ -> stateFlow.update { it.copy(newCount = it.newCount + 1) } }
                 }
                 viewModelScope.launch { signals.signals.collect { onSignal(it, key) } }
             }
@@ -189,21 +178,21 @@ public class NotificationsViewModel
 
         /** Shows only the notifications [filter] stands for, from the newest. */
         public fun selectFilter(filter: NotificationFilter) {
-            if (filterState.value == filter) return
+            if (stateFlow.value.filter == filter) return
             debug("filter chosen: ${filter.name}")
-            filterState.value = filter
+            stateFlow.update { it.copy(filter = filter) }
         }
 
         /** Forgets the count of new notifications and asks the screen to load the list again. */
         public fun showNew() {
-            newCountState.value = 0
+            stateFlow.update { it.copy(newCount = 0) }
             refreshChannel.trySend(Unit)
         }
 
         /** The list started loading from the newest notification again, so nothing counted so far waits any more. */
         public fun onRefreshStarted() {
-            if (newCountState.value != 0) debug("refresh started, new count cleared")
-            newCountState.value = 0
+            if (stateFlow.value.newCount != 0) debug("refresh started, new count cleared")
+            stateFlow.update { it.copy(newCount = 0) }
         }
 
         /** Does what [action] asks on [post]. */

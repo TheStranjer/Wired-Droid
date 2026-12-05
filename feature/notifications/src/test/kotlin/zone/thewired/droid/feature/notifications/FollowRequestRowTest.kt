@@ -52,7 +52,7 @@ class FollowRequestRowTest {
                         now = NotificationFixtures.now,
                         onAction = { _, _ -> },
                         onOpenAccount = { opened += it },
-                        followAnswers = FollowAnswers(followAnswers),
+                        state = NotificationsUiState(followAnswers = followAnswers),
                         onAnswerFollowRequest = { author, answer -> answered += author to answer },
                     )
                 }
