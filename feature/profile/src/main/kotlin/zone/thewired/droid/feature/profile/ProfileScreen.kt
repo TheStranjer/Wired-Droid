@@ -2,6 +2,7 @@ package zone.thewired.droid.feature.profile
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHost
@@ -15,13 +16,14 @@ import androidx.paging.compose.LazyPagingItems
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.FilterContext
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.protocol.session.AccountPostsFilter
 import zone.thewired.droid.core.ui.post.PostList
 import kotlin.time.Instant
 
 /**
  * A profile: the account's header above its posts, with failures shown through [snackbar]. [now] is
  * a parameter so the caller decides when ages tick. Pulled down, it fetches the profile and the
- * posts again.
+ * posts again. Under a loaded header, tabs pick which posts show, with [filter] marked.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -32,6 +34,7 @@ internal fun ProfileScreen(
     actions: ProfileActions,
     snackbar: SnackbarHostState,
     modifier: Modifier = Modifier,
+    filter: AccountPostsFilter = AccountPostsFilter.Posts,
 ) {
     val isHeaderRefreshing = (header as? ProfileHeaderState.Loaded)?.isRefreshing == true
     val arePostsRefreshing = posts.loadState.refresh is LoadState.Loading && posts.itemCount > 0
@@ -45,7 +48,14 @@ internal fun ProfileScreen(
                 posts = posts,
                 now = now,
                 onAction = actions.onAction,
-                header = { ProfileHeader(state = header, actions = actions) },
+                header = {
+                    Column {
+                        ProfileHeader(state = header, actions = actions)
+                        if (header is ProfileHeaderState.Loaded) {
+                            ProfileTabs(selected = filter, onSelect = actions.onSelectFilter)
+                        }
+                    }
+                },
                 filterContext = FilterContext.Account,
             )
         }

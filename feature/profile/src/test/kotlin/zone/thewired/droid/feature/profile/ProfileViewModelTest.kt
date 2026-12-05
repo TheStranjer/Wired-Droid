@@ -244,7 +244,7 @@ class ProfileViewModelTest {
         runTest(dispatcher) {
             val viewModel = newViewModel()
             assertEquals(listOf(first, second), viewModel.posts.asSnapshot())
-            assertTrue("posts 7 null" in session.profiles.calls)
+            assertTrue("posts 7 null Posts" in session.profiles.calls)
         }
 
     /** The error the first load of [viewModel]'s posts ended with. */
@@ -282,7 +282,7 @@ class ProfileViewModelTest {
             newViewModel(log = sink).posts.asSnapshot()
             session.profiles.posts = { _, _ -> Outcome.Failure(SessionError.NotFound) }
             assertIs<SessionErrorException>(loadError(newViewModel(log = sink)))
-            assertTrue("page requested (first)" in lines)
+            assertTrue("page requested (posts, first)" in lines)
             assertTrue("page arrived: 2 items, next cursor absent" in lines)
             assertTrue(lines.any { it.startsWith("page failed:") })
         }

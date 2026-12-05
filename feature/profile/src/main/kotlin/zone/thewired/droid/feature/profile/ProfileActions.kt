@@ -1,6 +1,7 @@
 package zone.thewired.droid.feature.profile
 
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.protocol.session.AccountPostsFilter
 import zone.thewired.droid.core.ui.post.PostAction
 import zone.thewired.droid.core.ui.richtext.RichLink
 
@@ -24,6 +25,8 @@ internal data class ProfileActions(
     val onRetry: () -> Unit,
     /** Fetches the profile and its posts again. */
     val onRefresh: () -> Unit,
+    /** Shows the account's posts that the picked filter lets through. */
+    val onSelectFilter: (AccountPostsFilter) -> Unit,
     /** Follows a link of the bio or of a field. */
     val onLinkClick: (RichLink) -> Unit,
 )

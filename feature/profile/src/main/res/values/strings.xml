@@ -24,6 +24,10 @@
     </plurals>
     <string name="profile_open_following">show the accounts this account follows</string>
     <string name="profile_open_followers">show the accounts that follow this account</string>
+    <string name="profile_tab_posts">posts</string>
+    <string name="profile_tab_replies">replies</string>
+    <string name="profile_tab_media">media</string>
+    <string name="profile_tab_pinned">pinned</string>
     <string name="profile_follow">follow</string>
     <string name="profile_unfollow">unfollow</string>
     <string name="profile_requested">requested</string>

@@ -34,6 +34,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.ThemeName
@@ -54,6 +55,7 @@ import kotlin.test.assertEquals
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h900dp")
 class ProfileScreenTest {
     @get:Rule
     val compose = WiredComposeRule()
@@ -80,6 +82,7 @@ class ProfileScreenTest {
             onAction = { post, action -> performed += post.id to action },
             onRetry = { retries++ },
             onRefresh = { refreshes++ },
+            onSelectFilter = {},
             onLinkClick = { links += it },
         )
 

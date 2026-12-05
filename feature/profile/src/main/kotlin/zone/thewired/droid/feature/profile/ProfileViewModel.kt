@@ -11,6 +11,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -31,6 +33,7 @@ import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Relationship
+import zone.thewired.droid.core.protocol.session.AccountPostsFilter
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -138,10 +141,23 @@ public class ProfileViewModel
         /** What the screen should do once, such as opening a thread; each event arrives once. */
         public val events: Flow<PostNavigationEvent> = eventChannel.receiveAsFlow()
 
-        /** The posts of the account, with the local changes applied and the deleted ones left out. */
+        /** Which of the account's posts the list shows. */
+        private val filterState = MutableStateFlow(AccountPostsFilter.Posts)
+
+        /** Which of the account's posts the list shows; it starts at posts without replies. */
+        public val filter: StateFlow<AccountPostsFilter> = filterState.asStateFlow()
+
+        /**
+         * The posts of the account that [filter] lets through, with the local changes applied and the deleted
+         * ones left out.
+         */
+        @OptIn(ExperimentalCoroutinesApi::class)
         public val posts: Flow<PagingData<Post>> =
             combine(
-                flow = sessionPager { cursor -> loadPosts(cursor) }.flow.cachedIn(viewModelScope),
+                flow =
+                    filterState
+                        .flatMapLatest { filter -> sessionPager { cursor -> loadPosts(cursor, filter) }.flow }
+                        .cachedIn(viewModelScope),
                 flow2 = feed.overrides,
                 flow3 = feed.deleted,
             ) { data, _, deleted -> data.filter { it.id !in deleted }.map(feed::overlay) }
@@ -157,7 +173,7 @@ public class ProfileViewModel
             headerJob.cancelOlderFetch(log)
             headerJob =
                 viewModelScope.launch {
-                    val state = fetchHeader()
+                    val state = sessionLookup.fetchHeader(accountId, isSelf)
                     headerState.value = state.withPendingFollow()
                     if (state is ProfileHeaderState.Failed) {
                         log.debug("profile failed: ${state.error}")
@@ -225,6 +241,13 @@ public class ProfileViewModel
             isAwayForAnotherScreen = false
         }
 
+        /** Shows the account's posts that [filter] lets through, from the newest. */
+        public fun selectFilter(filter: AccountPostsFilter) {
+            if (filterState.value == filter) return
+            log.debug("filter picked (${filter.name.lowercase()})")
+            filterState.value = filter
+        }
+
         /** Does what [action] asks on [post]. */
         public fun onPostAction(
             post: Post,
@@ -247,7 +270,7 @@ public class ProfileViewModel
             headerJob.cancelOlderFetch(log)
             headerJob =
                 viewModelScope.launch {
-                    val state = fetchHeader()
+                    val state = sessionLookup.fetchHeader(accountId, isSelf)
                     if (state is ProfileHeaderState.Failed) {
                         // Only the flag changes, so a follow made while the refresh ran is not undone.
                         headerState.update { it.finishedRefresh() }
@@ -271,20 +294,21 @@ public class ProfileViewModel
             }
         }
 
-        /** The header as the server has it now; without a session the account counts as signed out. */
-        private suspend fun fetchHeader(): ProfileHeaderState =
-            sessionLookup.await()?.loadHeader(accountId, isSelf)
-                ?: ProfileHeaderState.Failed(SessionError.Unauthorized)
-
-        /** One page of the account's posts at [cursor]; without a session the account counts as signed out. */
-        private suspend fun loadPosts(cursor: Cursor?): Outcome<Page<Post>> {
-            log.debug("page requested (${if (cursor == null) "first" else "next"})")
+        /**
+         * One page of the account's posts that [filter] lets through, at [cursor]; without a session the
+         * account counts as signed out.
+         */
+        private suspend fun loadPosts(
+            cursor: Cursor?,
+            filter: AccountPostsFilter,
+        ): Outcome<Page<Post>> {
+            log.debug("page requested (${filter.name.lowercase()}, ${if (cursor == null) "first" else "next"})")
             val session = sessionLookup.await()
             if (session == null) {
                 log.debug("no session for the account")
                 return Outcome.Failure(SessionError.Unauthorized)
             }
-            val outcome = session.profiles.posts(accountId, cursor).also { log.debug(pageNote(it)) }
+            val outcome = session.profiles.posts(accountId, cursor, filter = filter).also { log.debug(pageNote(it)) }
             if (outcome is Outcome.Success) feed.reconcile(outcome.value.items)
             return outcome
         }

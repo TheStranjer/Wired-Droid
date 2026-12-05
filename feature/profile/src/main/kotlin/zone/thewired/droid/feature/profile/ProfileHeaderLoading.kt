@@ -1,15 +1,28 @@
 package zone.thewired.droid.feature.profile
 
+import kotlinx.coroutines.Deferred
 import zone.thewired.droid.core.model.Profile
 import zone.thewired.droid.core.model.Relationship
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.has
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.valueOrNull
 
 /** How many listens the profile shows. */
 private const val RECENT_LISTENS = 3
+
+/**
+ * The header of the profile of [accountId] as the server has it now, read through the session this looks
+ * up; without a session the account counts as signed out.
+ */
+internal suspend fun Deferred<AccountSession?>.fetchHeader(
+    accountId: String,
+    isSelf: Boolean,
+): ProfileHeaderState =
+    await()?.loadHeader(accountId, isSelf)
+        ?: ProfileHeaderState.Failed(SessionError.Unauthorized)
 
 /**
  * The header of the profile of [accountId], read through this session: the profile, how the account
