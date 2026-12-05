@@ -4,7 +4,10 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.session.Cursor
+import zone.thewired.droid.core.protocol.session.Marker
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.PostThread
@@ -34,12 +37,26 @@ class ActivityPubTimelinesTest {
     private val expectedPosts =
         ApiJson.decodeFromString<List<StatusEntity>>(home).map { it.toPost(SAMPLE_HOST) }
 
+    private fun over(mock: MockApi): ActivityPubTimelines =
+        ActivityPubTimelines(mock.client, mock.account, Capabilities(setOf(Capability.HomeMarker)))
+
+    @Test
+    fun `the home marker goes through the markers endpoint`() =
+        runTest {
+            val mock = MockApi(mapOf(MARKERS_PATH to MockAnswer(body = Fixtures.read("api/markers-home-wired.json"))))
+            val timelines = over(mock)
+            val read = timelines.homeMarker()
+            assertEquals(Outcome.Success(Marker(lastReadId = "113560000000000009", version = 4)), read)
+            assertEquals(Outcome.Success(Unit), timelines.saveHomeMarker("113560000000000010"))
+            assertEquals(listOf(HttpMethod.Get, HttpMethod.Post), mock.requests.map { it.method })
+        }
+
     private fun timelines(
         path: String,
         answer: MockAnswer = MockAnswer(body = home),
     ): Pair<MockApi, ActivityPubTimelines> {
         val mock = MockApi(mapOf(path to answer))
-        return mock to ActivityPubTimelines(api = mock.client, account = mock.account)
+        return mock to over(mock)
     }
 
     private suspend fun page(
@@ -196,7 +213,7 @@ class ActivityPubTimelinesTest {
                         "$focusPath/context" to MockAnswer(body = Fixtures.read("api/context.json")),
                     ),
                 )
-            val outcome = ActivityPubTimelines(api = mock.client, account = mock.account).thread("111222333444555666")
+            val outcome = over(mock).thread("111222333444555666")
             val focusEntity = ApiJson.decodeFromString<StatusEntity>(Fixtures.read("api/status-plain.json"))
             val contextEntity = ApiJson.decodeFromString<ContextEntity>(Fixtures.read("api/context.json"))
             val expected: PostThread = contextEntity.toThread(focusEntity.toPost(SAMPLE_HOST), SAMPLE_HOST)
@@ -210,7 +227,7 @@ class ActivityPubTimelinesTest {
     fun `thread fails with the focus failure and never asks for the context`() =
         runTest {
             val mock = MockApi(mapOf("/api/v1/statuses/1" to MockAnswer(body = "", status = HttpStatusCode.NotFound)))
-            val outcome = ActivityPubTimelines(api = mock.client, account = mock.account).thread("1")
+            val outcome = over(mock).thread("1")
             assertEquals(Outcome.Failure(SessionError.NotFound), outcome)
             assertEquals(1, mock.requests.size)
         }
@@ -226,7 +243,7 @@ class ActivityPubTimelinesTest {
                             MockAnswer(body = "", status = HttpStatusCode.InternalServerError),
                     ),
                 )
-            val outcome = ActivityPubTimelines(api = mock.client, account = mock.account).thread("1")
+            val outcome = over(mock).thread("1")
             assertEquals(Outcome.Failure(SessionError.Server(status = 500, message = "Internal Server Error")), outcome)
             assertEquals(2, mock.requests.size)
         }

@@ -13,6 +13,7 @@
     <string name="timeline_scrobble">scrobble</string>
     <string name="timeline_showing_saved">cannot reach the server: showing saved posts</string>
     <string name="timeline_edit_lists">edit lists</string>
+    <string name="timeline_place_too_far">Your place is further back than the last 200 posts.</string>
     <plurals name="timeline_new_posts">
         <item quantity="one">%1$d new</item>
         <item quantity="other">%1$d new</item>

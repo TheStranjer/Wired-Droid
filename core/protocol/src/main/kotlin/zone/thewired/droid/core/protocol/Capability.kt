@@ -52,4 +52,10 @@ public enum class Capability {
      * itself.
      */
     FilterGroups,
+
+    /**
+     * A marker of the newest home timeline entry the account has seen, kept on the server and shared by its
+     * clients.
+     */
+    HomeMarker,
 }

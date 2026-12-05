@@ -27,10 +27,16 @@ internal object CapabilityMap {
 
     /** Every supported Mastodon has these. */
     private val MASTODON_ALWAYS =
-        setOf(Capability.Editing, Capability.Polls, Capability.Streaming, Capability.FilterGroups)
+        setOf(
+            Capability.Editing,
+            Capability.Polls,
+            Capability.Streaming,
+            Capability.FilterGroups,
+            Capability.HomeMarker,
+        )
 
-    /** Wired has these on top of the Pleroma dialect. */
-    private val WIRED_ALWAYS = setOf(Capability.FilterGroups)
+    /** Wired has these on top of the Pleroma dialect, whose other servers mark only notifications. */
+    private val WIRED_ALWAYS = setOf(Capability.FilterGroups, Capability.HomeMarker)
 
     /** The first Mastodon with the grouped notifications API. */
     private val MASTODON_GROUPED_NOTIFICATIONS = SoftwareVersion(major = 4, minor = 3, patch = 0)

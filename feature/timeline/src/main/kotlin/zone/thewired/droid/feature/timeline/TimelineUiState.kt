@@ -15,4 +15,6 @@ public data class TimelineUiState(
     val lists: List<TimelineList> = emptyList(),
     /** The post to bring to the top of the screen once, when the home timeline opens; null when there is none. */
     val restoreKey: String? = null,
+    /** The version of the server's home marker the place was taken from; null when it came from the device. */
+    val markerVersion: Long? = null,
 )

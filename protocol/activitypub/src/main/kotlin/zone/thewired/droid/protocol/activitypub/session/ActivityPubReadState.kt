@@ -13,7 +13,7 @@ import zone.thewired.droid.protocol.activitypub.api.entity.UnreadCountEntity
 private const val UNREAD_COUNT_PATH = "/api/v1/notifications/unread_count"
 
 /** The path of the read markers. */
-private const val MARKERS_PATH = "/api/v1/markers"
+internal const val MARKERS_PATH: String = "/api/v1/markers"
 
 /** The most unread notifications counted by listing them. */
 private const val COUNT_LIMIT = "40"

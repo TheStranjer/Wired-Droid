@@ -7,4 +7,6 @@ import kotlinx.serialization.Serializable
 internal data class MarkersEntity(
     /** How far the notifications were read, or null when never set. */
     val notifications: MarkerEntity? = null,
+    /** How far the home timeline was read, or null when never set. */
+    val home: MarkerEntity? = null,
 )

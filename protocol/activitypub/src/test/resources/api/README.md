@@ -40,6 +40,7 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `markers-pleroma-live.json`: a Pleroma-dialect notifications marker as the server sends it, with `version` and `unread_count: 0`.
 - `markers-pleroma-never-read.json`: the same marker for an account that never marked anything read: `last_read_id` null, `unread_count: 4`.
 - `markers-wired.json`: the empty markers answer of a server that keeps none.
+- `markers-home-mastodon.json`, `markers-home-wired.json`: a set home timeline marker, as Mastodon and Wired answer `GET /api/v1/markers?timeline[]=home`. Pleroma and Akkoma keep no home marker, so they have no such file.
 - `notifications-seen.json`: two Pleroma-dialect notifications, a seen mention and an unseen follow.
 - `lists-mastodon.json`, `lists-pleroma.json`, `lists-wired.json`: the `GET /api/v1/lists` answers of the three server families, each with the lists `friends` and `music`: Mastodon with `replies_policy` and `exclusive`, Pleroma with only `id` and `title`, Wired in the Mastodon shape with UUID ids.
 - `list-mastodon.json`: the first Mastodon list alone, as creating and renaming answer it.

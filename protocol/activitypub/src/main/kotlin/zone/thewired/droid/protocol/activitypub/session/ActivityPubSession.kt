@@ -19,7 +19,7 @@ internal class ActivityPubSession(
     http: HttpClient,
     token: String,
 ) : AccountSession {
-    override val timelines = ActivityPubTimelines(api = api, account = account)
+    override val timelines = ActivityPubTimelines(api = api, account = account, capabilities = capabilities)
     override val profiles = ActivityPubProfiles(api = api, account = account)
     override val notifications = ActivityPubNotifications(api = api, account = account, capabilities = capabilities)
     override val search = ActivityPubSearch(api = api, account = account)

@@ -39,8 +39,9 @@ class WiredDroidApplication : Application() {
             .fromApplication(this, AutoScrobbleEntryPoint::class.java)
             .listenPrompts()
             .start()
+        val refresh = EntryPointAccessors.fromApplication(this, RefreshEntryPoint::class.java)
         ProcessLifecycleOwner.get().lifecycle.addObserver(
-            ResumeObserver(EntryPointAccessors.fromApplication(this, RefreshEntryPoint::class.java).resumeWatch()),
+            ResumeObserver(watch = refresh.resumeWatch(), markers = refresh.homeMarkerSync()),
         )
     }
 }

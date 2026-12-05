@@ -4,6 +4,7 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import zone.thewired.droid.core.data.refresh.ResumeWatch
+import zone.thewired.droid.core.data.timeline.HomeMarkerSync
 
 /** Gives the application and the activity the refresh plumbing, which they cannot have injected. */
 @EntryPoint
@@ -11,4 +12,7 @@ import zone.thewired.droid.core.data.refresh.ResumeWatch
 interface RefreshEntryPoint {
     /** The watch of the app going to the background and back. */
     fun resumeWatch(): ResumeWatch
+
+    /** What shares the reading place with the server, and writes it when the app leaves. */
+    fun homeMarkerSync(): HomeMarkerSync
 }

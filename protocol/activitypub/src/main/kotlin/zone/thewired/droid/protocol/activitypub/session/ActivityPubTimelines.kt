@@ -3,7 +3,9 @@ package zone.thewired.droid.protocol.activitypub.session
 import io.ktor.http.encodeURLPathPart
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.session.Cursor
+import zone.thewired.droid.core.protocol.session.Marker
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.PostThread
@@ -22,15 +24,24 @@ import zone.thewired.droid.protocol.activitypub.mapping.toThread
 /** The path of the public timeline, shared by the local and the federated one. */
 private const val PUBLIC_PATH = "/api/v1/timelines/public"
 
-/** Timelines and threads through the Mastodon client API. */
+/** Timelines, threads and the home marker through the Mastodon client API. */
 internal class ActivityPubTimelines(
     /** The client every call goes through. */
     private val api: ApiClient,
     /** The account the calls are made for. */
     account: AccountKey,
+    /** What the server can do; decides whether it keeps a home marker. */
+    capabilities: Capabilities,
 ) : TimelineApi {
     /** The host of the account's own server, which decides how handles are written. */
     private val localHost: String = account.server.host
+
+    /** Reads and moves how far the account has read its home timeline. */
+    private val marker = ActivityPubHomeMarker(api = api, capabilities = capabilities)
+
+    override suspend fun homeMarker(): Outcome<Marker?> = marker.read()
+
+    override suspend fun saveHomeMarker(entryId: String): Outcome<Unit> = marker.save(entryId)
 
     override suspend fun timeline(
         kind: TimelineKind,
