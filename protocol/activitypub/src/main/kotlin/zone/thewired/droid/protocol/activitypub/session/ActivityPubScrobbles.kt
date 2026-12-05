@@ -22,6 +22,7 @@ import zone.thewired.droid.protocol.activitypub.api.PAGE_SIZE
 import zone.thewired.droid.protocol.activitypub.api.entity.ScrobbleEntity
 import zone.thewired.droid.protocol.activitypub.api.withCursor
 import zone.thewired.droid.protocol.activitypub.mapping.toScrobble
+import zone.thewired.droid.protocol.activitypub.mapping.toWire
 
 /** The path a listen is posted to. */
 private const val SCROBBLE_PATH = "/api/v1/pleroma/scrobble"
@@ -84,11 +85,4 @@ private fun ScrobbleDraft.toJson(visibility: String): JsonObject =
     }
 
 /** The wire name of this visibility for a listen, or null for one a listen cannot have. */
-private fun Visibility.toScrobbleWire(): String? =
-    when (this) {
-        Visibility.Public -> "public"
-        Visibility.Unlisted -> "unlisted"
-        Visibility.FollowersOnly -> "private"
-        Visibility.Direct -> "direct"
-        Visibility.LocalOnly -> null
-    }
+private fun Visibility.toScrobbleWire(): String? = takeIf { it != Visibility.LocalOnly }?.toWire()

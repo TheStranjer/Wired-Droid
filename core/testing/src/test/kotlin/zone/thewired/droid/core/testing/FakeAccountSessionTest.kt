@@ -20,6 +20,7 @@ import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.PostDraft
 import zone.thewired.droid.core.protocol.session.PostEdit
+import zone.thewired.droid.core.protocol.session.PostingDefaults
 import zone.thewired.droid.core.protocol.session.ProfileEdit
 import zone.thewired.droid.core.protocol.session.PushNotice
 import zone.thewired.droid.core.protocol.session.PushSubscription
@@ -113,6 +114,16 @@ class FakeAccountSessionTest {
             assertEquals(unsupported, session.profiles.setBlocking("7", false))
 
             assertEquals(listOf("setMuting 7 true", "setBlocking 7 false"), session.profiles.calls)
+        }
+
+    @Test
+    fun `posting defaults are unsupported and recorded by default`() =
+        runTest {
+            val defaults = PostingDefaults(Visibility.Public, isSensitive = false)
+
+            assertEquals(unsupported, session.profiles.updatePostingDefaults(defaults))
+
+            assertEquals(listOf("posting defaults Public false"), session.profiles.calls)
         }
 
     @Test

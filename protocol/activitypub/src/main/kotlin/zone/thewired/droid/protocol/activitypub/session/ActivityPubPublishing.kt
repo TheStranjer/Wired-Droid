@@ -43,6 +43,7 @@ import zone.thewired.droid.protocol.activitypub.mapping.parseInstantOrNull
 import zone.thewired.droid.protocol.activitypub.mapping.toMedia
 import zone.thewired.droid.protocol.activitypub.mapping.toPoll
 import zone.thewired.droid.protocol.activitypub.mapping.toPost
+import zone.thewired.droid.protocol.activitypub.mapping.toWire
 import java.util.UUID
 import kotlin.time.Instant
 
@@ -262,16 +263,6 @@ private fun Handle.toNickname(localHost: String): String =
 /** This body with a `to` list of [recipients], or unchanged when there are none. */
 private fun JsonObject.withRecipients(recipients: List<String>): JsonObject =
     if (recipients.isEmpty()) this else JsonObject(this + ("to" to JsonArray(recipients.map { JsonPrimitive(it) })))
-
-/** The name the Mastodon client API gives this visibility. */
-private fun Visibility.toWire(): String =
-    when (this) {
-        Visibility.Public -> "public"
-        Visibility.Unlisted -> "unlisted"
-        Visibility.FollowersOnly -> "private"
-        Visibility.Direct -> "direct"
-        Visibility.LocalOnly -> "local"
-    }
 
 /** The multipart form that uploads this file: the `file` part and the `description` part. */
 private fun MediaUpload.toParts(): List<PartData> =

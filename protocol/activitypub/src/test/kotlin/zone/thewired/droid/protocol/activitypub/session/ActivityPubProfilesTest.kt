@@ -89,6 +89,7 @@ class ActivityPubProfilesTest {
                         ),
                     defaultVisibility = Visibility.Public,
                     defaultLanguage = "en",
+                    isSensitiveByDefault = false,
                 )
             assertEquals(Outcome.Success(expected), profiles.editableProfile())
             assertEquals(HttpMethod.Get, mock.requests.single().method)

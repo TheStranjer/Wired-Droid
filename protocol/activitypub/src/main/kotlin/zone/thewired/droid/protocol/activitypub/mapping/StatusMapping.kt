@@ -18,6 +18,16 @@ internal fun String.toVisibility(): Visibility =
         else -> Visibility.Public
     }
 
+/** The name the Mastodon client API gives this visibility. */
+internal fun Visibility.toWire(): String =
+    when (this) {
+        Visibility.Public -> "public"
+        Visibility.Unlisted -> "unlisted"
+        Visibility.FollowersOnly -> "private"
+        Visibility.Direct -> "direct"
+        Visibility.LocalOnly -> "local"
+    }
+
 /** Maps this emoji reaction to a [Reaction]. */
 internal fun EmojiReactionEntity.toReaction(): Reaction =
     Reaction(emoji = name, url = url, count = count, isMine = isMine)

@@ -16,4 +16,9 @@ public data class EditableProfile(
     val defaultVisibility: Visibility? = null,
     /** The owner's usual post language as an ISO 639 code, or null when the server does not say. */
     val defaultLanguage: String? = null,
+    /**
+     * Whether the owner's media is marked sensitive unless they choose otherwise, or null when the server does not
+     * say.
+     */
+    val isSensitiveByDefault: Boolean? = null,
 )
