@@ -223,6 +223,38 @@ class PlayTrackerTest {
     }
 
     @Test
+    fun `stop counts a song that reached its threshold unchecked`() {
+        feed(playing(song))
+        clock.advance(100_000)
+
+        assertEquals(listen(song, 100_000), tracker.stop())
+    }
+
+    @Test
+    fun `a new track counts the song that reached its threshold unchecked`() {
+        feed(playing(song))
+        clock.advance(100_000)
+
+        assertEquals(listen(song, 100_000), tracker.update(playing(long)))
+    }
+
+    @Test
+    fun `a held play carries on without the time away`() {
+        feed(playing(song))
+        clock.advance(60_000)
+        tracker.hold()
+        clock.advance(600_000)
+        assertNull(tracker.check())
+        assertNull(tracker.millisUntilDue())
+
+        feed(playing(song))
+        assertEquals(40_000L, tracker.millisUntilDue())
+        clock.advance(40_000)
+
+        assertEquals(listen(song, 100_000), tracker.check())
+    }
+
+    @Test
     fun `millisUntilDue is null before anything plays`() {
         assertNull(tracker.millisUntilDue())
         assertNull(tracker.update(playing(null)))

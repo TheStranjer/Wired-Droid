@@ -70,8 +70,16 @@ public class PlayTracker(
     }
 
     /**
-     * The player went away: answers the play that counts now that it ended (an unknown length that ran 30 s
-     * or more), if any.
+     * Keeps the current play while the player is away: its time played and whether it counted stay, and time
+     * does not count until the next [update].
+     */
+    public fun hold() {
+        closeStretch(clock.now())
+    }
+
+    /**
+     * Ends the play for good: answers the play that counts now that it ended, if it had not counted and either
+     * reached its threshold or is an unknown length that ran 30 s or more.
      */
     public fun stop(): CompletedPlay? {
         val now = clock.now()
@@ -104,11 +112,20 @@ public class PlayTracker(
         return isCounted && to < RESTART_MILLIS && from - to >= RESTART_MILLIS
     }
 
-    /** The listen the current play makes by ending at [now], if it had not counted and counts at its end. */
+    /**
+     * The listen the current play makes by ending at [now], if it had not counted and has reached its threshold
+     * or counts at its end.
+     */
     private fun endPlay(now: Instant): CompletedPlay? {
         val ending = track ?: return null
+        val threshold = ListenRule.thresholdMillis(ending.lengthMillis)
+        val hasReachedThreshold = threshold != null && playedMillis >= threshold
         val isDue =
-            !isCounted && ListenRule.countsAtEnd(lengthMillis = ending.lengthMillis, playedMillis = playedMillis)
+            !isCounted &&
+                (
+                    hasReachedThreshold ||
+                        ListenRule.countsAtEnd(lengthMillis = ending.lengthMillis, playedMillis = playedMillis)
+                )
         return if (isDue) completed(listened = ending, now = now) else null
     }
 

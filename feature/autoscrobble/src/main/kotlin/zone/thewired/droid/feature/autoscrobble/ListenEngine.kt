@@ -108,7 +108,7 @@ internal class ListenEngine(
             }
 
             is AutoScrobbleEvent.Gone -> {
-                board.remove(event.player)?.let { counted(play = it, current = current) }
+                board.leave(event.player)
                 rearbitrate(current)
             }
 
