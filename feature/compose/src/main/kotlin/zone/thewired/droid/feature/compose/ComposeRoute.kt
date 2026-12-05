@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -32,7 +33,8 @@ import kotlin.time.Instant
  * of fakes. Leaving with back or X keeps the draft; opening the composer again for the same post or a new post
  * restores it. When [onOpenDrafts] is given, the composer offers the list of kept drafts; the draft being
  * written is kept before it runs. An edit is never kept, so it offers no list, and a saved edit runs
- * [onClose].
+ * [onClose]. [onWorkChange] is told, now and after each change, whether the draft holds something unsent and
+ * whether it is being sent or a file of it uploaded; it keeps being told while the composer is hidden.
  */
 @Composable
 public fun ComposeRoute(
@@ -43,11 +45,16 @@ public fun ComposeRoute(
     modifier: Modifier = Modifier,
     onOpenDrafts: (() -> Unit)? = null,
     viewModelFactory: ViewModelProvider.Factory? = null,
+    onWorkChange: (hasUnsentText: Boolean, isSending: Boolean) -> Unit = { _, _ -> },
 ) {
     val create = { factory: ComposeViewModel.Factory -> factory.create(account, start) }
     val given = viewModelFactory?.let { viewModel<ComposeViewModel>(factory = it) }
     val viewModel = given ?: hiltViewModel(creationCallback = create)
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val currentOnWorkChange by rememberUpdatedState(onWorkChange)
+    SideEffect(key1 = viewModel) {
+        viewModel.reportWork { hasUnsentText, isSending -> currentOnWorkChange(hasUnsentText, isSending) }
+    }
     val snackbar = remember { SnackbarHostState() }
     ComposeEventEffect(events = viewModel.events, onFinish = onFinish, onClose = onClose, snackbar = snackbar)
     val pickMedia = rememberMediaPicker(slots = state.mediaSlots, onPick = viewModel::addMedia)

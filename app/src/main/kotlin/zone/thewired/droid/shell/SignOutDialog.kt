@@ -10,6 +10,7 @@ import zone.thewired.droid.R
 import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.PromptHeader
+import zone.thewired.droid.core.designsystem.overlay.OverlayPresence
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 
 /** Asks whether to sign [account] out; [onConfirm] signs it out, [onDismiss] keeps it. */
@@ -20,6 +21,7 @@ internal fun SignOutDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    OverlayPresence()
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { BracketButton(label = stringResource(R.string.account_sign_out), onClick = onConfirm) },

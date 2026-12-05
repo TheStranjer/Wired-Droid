@@ -10,13 +10,16 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -82,6 +85,9 @@ public class ScrobbleViewModel
         /** The stored account, which knows the server's capabilities, or null when it is gone. */
         private val accountLookup: Deferred<StoredAccount?> =
             viewModelScope.async { key?.let { wanted -> accounts.accounts.first().firstOrNull { it.key == wanted } } }
+
+        /** Tells the latest asker of [reportSending] about changes; null until one asks. */
+        private var sendingReport: Job? = null
 
         /** The link to what is playing; the screen's field edits it directly. */
         public val linkField: TextFieldState = TextFieldState()
@@ -175,6 +181,24 @@ public class ScrobbleViewModel
                     },
                 )
             }
+        }
+
+        /**
+         * Tells [onChange], now and after each change, whether the listen is being sent. It goes on while the
+         * form is hidden, until the view model is cleared; a new call replaces the one told before.
+         */
+        internal fun reportSending(onChange: (Boolean) -> Unit) {
+            sendingReport?.cancel()
+            sendingReport =
+                viewModelScope.launch {
+                    mutableState
+                        .map { it.isSending }
+                        .distinctUntilChanged()
+                        .collect { isSending ->
+                            debug("sending changed: $isSending")
+                            onChange(isSending)
+                        }
+                }
         }
 
         /** Writes [guess] into the fields and answers the lookup state that says so. */

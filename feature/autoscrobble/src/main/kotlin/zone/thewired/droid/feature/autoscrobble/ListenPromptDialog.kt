@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.PromptHeader
+import zone.thewired.droid.core.designsystem.overlay.OverlayPresence
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 
 /** The space between the pop-up's fields. */
@@ -27,6 +28,7 @@ internal fun ListenPromptDialog(
     actions: ListenPromptActions,
     modifier: Modifier = Modifier,
 ) {
+    OverlayPresence()
     AlertDialog(
         onDismissRequest = actions.onLater,
         confirmButton = {

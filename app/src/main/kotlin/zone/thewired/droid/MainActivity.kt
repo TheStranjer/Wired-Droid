@@ -62,6 +62,7 @@ class MainActivity : ComponentActivity() {
                     pushTarget = target,
                     onPushTargetOpen = pushTarget::opened,
                     onWritingChange = { isWriting = it },
+                    navigationTracker = viewModel.navigationTracker,
                 )
                 ListenPromptHost(isPaused = isWriting)
             }

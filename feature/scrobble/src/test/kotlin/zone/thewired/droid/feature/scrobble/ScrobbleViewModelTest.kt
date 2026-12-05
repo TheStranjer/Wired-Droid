@@ -252,6 +252,27 @@ class ScrobbleViewModelTest {
         }
 
     @Test
+    fun `tells the latest asker whether the listen is being sent`() =
+        runTest(dispatcher) {
+            val answer = CompletableDeferred<Outcome<Scrobble>>()
+            session.scrobbles.scrobble = { answer.await() }
+            val viewModel = newViewModel()
+            advanceUntilIdle()
+            val replaced = mutableListOf<Boolean>()
+            val reports = mutableListOf<Boolean>()
+            viewModel.reportSending { replaced += it }
+            runCurrent()
+            viewModel.reportSending { reports += it }
+            typeInto(viewModel.titleField, "Duvet")
+            viewModel.send()
+            advanceUntilIdle()
+            answer.complete(Outcome.Success(kept))
+            advanceUntilIdle()
+            assertEquals(listOf(false), replaced)
+            assertEquals(listOf(false, true, false), reports)
+        }
+
+    @Test
     fun `is sending until the server answers`() =
         runTest(dispatcher) {
             val answer = CompletableDeferred<Outcome<Scrobble>>()

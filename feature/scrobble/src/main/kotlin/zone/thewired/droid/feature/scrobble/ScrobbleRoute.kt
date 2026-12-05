@@ -3,6 +3,7 @@ package zone.thewired.droid.feature.scrobble
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -20,7 +21,8 @@ import kotlinx.coroutines.launch
  * null, wired to its view model. [onFinish] runs once the listen is posted and [onClose] when the reader
  * leaves without posting. [accountHandle] is the active account's handle, shown in the header. The view model
  * comes from Hilt, with [account] and [link] as its arguments, unless [viewModelFactory] is given; tests pass a
- * factory of fakes.
+ * factory of fakes. [onSendingChange] is told, now and after each change, whether the listen is being sent; it
+ * keeps being told while the form is hidden.
  */
 @Composable
 public fun ScrobbleRoute(
@@ -31,11 +33,14 @@ public fun ScrobbleRoute(
     accountHandle: String?,
     modifier: Modifier = Modifier,
     viewModelFactory: ViewModelProvider.Factory? = null,
+    onSendingChange: (isSending: Boolean) -> Unit = {},
 ) {
     val create = { factory: ScrobbleViewModel.Factory -> factory.create(account, link) }
     val given = viewModelFactory?.let { viewModel<ScrobbleViewModel>(factory = it) }
     val viewModel = given ?: hiltViewModel(creationCallback = create)
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val currentOnSendingChange by rememberUpdatedState(onSendingChange)
+    SideEffect(key1 = viewModel) { viewModel.reportSending { currentOnSendingChange(it) } }
     val snackbar = remember { SnackbarHostState() }
     ScrobbleEventEffect(events = viewModel.events, onFinish = onFinish, snackbar = snackbar)
     ScrobbleScreen(

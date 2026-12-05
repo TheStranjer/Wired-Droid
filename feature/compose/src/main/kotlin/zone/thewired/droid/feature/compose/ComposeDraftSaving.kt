@@ -47,7 +47,7 @@ private fun ComposeViewModel.putBack(stored: StoredDraft) {
 
 /** Keeps the draft on the device, or deletes the kept one when there is nothing to keep. */
 public suspend fun ComposeViewModel.saveDraft() {
-    if (isRestored) keeper.keep(mutableState.value, prefilled = prefilled, idempotencyKey = idempotencyKey)
+    if (isRestored) keeper.keep(mutableState.value, prefilled = prefill.value.text, idempotencyKey = idempotencyKey)
 }
 
 /** Deletes the kept draft for good; the composer is done with it. */

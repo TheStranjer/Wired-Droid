@@ -18,6 +18,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import zone.thewired.droid.core.designsystem.component.GlyphButton
 import zone.thewired.droid.core.designsystem.icon.Glyph
+import zone.thewired.droid.core.designsystem.overlay.OverlayPresence
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 
 /**
@@ -45,6 +46,7 @@ internal fun PostButton(
             onLongClick = openMenu.takeIf { isScrobbleAvailable },
             longClickLabel = menuLabel.takeIf { isScrobbleAvailable },
         )
+        if (isMenuOpen) OverlayPresence()
         DropdownMenu(expanded = isMenuOpen, onDismissRequest = { isMenuOpen = false }) {
             DropdownMenuItem(
                 text = {

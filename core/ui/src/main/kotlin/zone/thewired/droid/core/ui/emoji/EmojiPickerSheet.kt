@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import zone.thewired.droid.core.designsystem.component.PromptHeader
+import zone.thewired.droid.core.designsystem.overlay.OverlayPresence
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.ui.R
 import zone.thewired.droid.core.ui.account.LocalCustomEmojis
@@ -56,6 +57,7 @@ public fun EmojiPickerSheet(
     modifier: Modifier = Modifier,
     isCustomAllowed: Boolean = true,
 ) {
+    OverlayPresence()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = modifier,
