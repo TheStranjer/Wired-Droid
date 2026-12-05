@@ -20,8 +20,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.ListTestDoubles.listMembersViewModelFactory
 import zone.thewired.droid.ListTestDoubles.listsViewModelFactory
+import zone.thewired.droid.ProfileTestDoubles.profileViewModelFactory
 import zone.thewired.droid.TestDoubles.account
-import zone.thewired.droid.TestDoubles.profileViewModelFactory
 import zone.thewired.droid.TestDoubles.timelineViewModelFactory
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.WiredTheme

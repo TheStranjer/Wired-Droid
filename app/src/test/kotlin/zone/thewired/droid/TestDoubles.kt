@@ -6,9 +6,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.update
 import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.StoredAccount
@@ -19,8 +17,6 @@ import zone.thewired.droid.core.data.signin.BeginResult
 import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.datastore.AppSettingsRepository
-import zone.thewired.droid.core.datastore.DraftStore
-import zone.thewired.droid.core.datastore.StoredDraft
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.logging.LogBuffer
 import zone.thewired.droid.core.logging.LogSink
@@ -35,18 +31,14 @@ import zone.thewired.droid.core.model.MediaType
 import zone.thewired.droid.core.model.Notification
 import zone.thewired.droid.core.model.NotificationType
 import zone.thewired.droid.core.model.Post
-import zone.thewired.droid.core.model.Profile
 import zone.thewired.droid.core.model.ProtocolId
-import zone.thewired.droid.core.model.Relationship
 import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.ServerLimits
-import zone.thewired.droid.core.protocol.session.EditableProfile
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.PostThread
-import zone.thewired.droid.core.protocol.session.ScheduledPost
 import zone.thewired.droid.core.protocol.session.SearchResults
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.push.PushStatus
@@ -54,18 +46,10 @@ import zone.thewired.droid.core.push.PushSwitch
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.core.trackinfo.TrackLookupChain
-import zone.thewired.droid.feature.compose.ComposeDependencies
-import zone.thewired.droid.feature.compose.ComposeStart
-import zone.thewired.droid.feature.compose.ComposeViewModel
-import zone.thewired.droid.feature.compose.DraftsViewModel
-import zone.thewired.droid.feature.compose.MediaReader
 import zone.thewired.droid.feature.dms.ChatViewModel
 import zone.thewired.droid.feature.dms.MessagesViewModel
 import zone.thewired.droid.feature.media.MediaViewModel
 import zone.thewired.droid.feature.notifications.NotificationsViewModel
-import zone.thewired.droid.feature.profile.EditProfileViewModel
-import zone.thewired.droid.feature.profile.ImageReader
-import zone.thewired.droid.feature.profile.ProfileViewModel
 import zone.thewired.droid.feature.scrobble.ScrobbleViewModel
 import zone.thewired.droid.feature.search.SearchViewModel
 import zone.thewired.droid.feature.settings.DeviceInfo
@@ -173,7 +157,7 @@ internal object TestDoubles {
         StreamHub(sessions = SessionProvider { session }, scope = CoroutineScope(SupervisorJob()))
 
     /** A post store over [session] whose requests run on their own threads, as a screen's would. */
-    private fun storeOf(session: FakeAccountSession): PostStore =
+    fun storeOf(session: FakeAccountSession): PostStore =
         PostStore(
             sessions = SessionProvider { session },
             scope = CoroutineScope(SupervisorJob()),
@@ -338,80 +322,6 @@ internal object TestDoubles {
         return viewModelFactory { initializer { viewModel } }
     }
 
-    /**
-     * A factory of a composer view model of the first test account whose sends are answered with [sent],
-     * for tests that open the Compose destination; it quotes the post [quoteId], which its thread serves.
-     */
-    fun composeViewModelFactory(
-        sent: Outcome<Post> = Outcome.Success(timelinePost()),
-        quoteId: String? = null,
-    ): ViewModelProvider.Factory {
-        val owner = account("1")
-        val session = FakeAccountSession(account = owner.key)
-        session.publishing.publish = { sent }
-        session.publishing.schedule = { _, at -> Outcome.Success(ScheduledPost(id = "s1", at = at)) }
-        val quoted = threadPost(id = "q1", text = "Hello quoted")
-        session.timelines.thread = {
-            Outcome.Success(PostThread(ancestors = emptyList(), focus = quoted, descendants = emptyList()))
-        }
-        val viewModel =
-            ComposeViewModel(
-                account = owner.key.storageKey,
-                start = ComposeStart(quoteId = quoteId),
-                dependencies =
-                    ComposeDependencies(
-                        sessions = SessionProvider { session },
-                        accounts = FakeAccountRepository(listOf(owner)),
-                        reader = MediaReader { null },
-                        drafts = ListedDraftStore(),
-                        clock = Clock.System,
-                        log = LogSink { _, _, _ -> },
-                        posts = storeOf(session),
-                    ),
-                savedState = SavedStateHandle(),
-            )
-        return viewModelFactory { initializer { viewModel } }
-    }
-
-    /** A factory of a drafts view model of the first test account that lists [drafts]. */
-    fun draftsViewModelFactory(drafts: List<StoredDraft> = emptyList()): ViewModelProvider.Factory {
-        val owner = account("1")
-        val viewModel =
-            DraftsViewModel(
-                account = owner.key.storageKey,
-                drafts = ListedDraftStore(drafts),
-                accounts = FakeAccountRepository(listOf(owner)),
-                log = LogSink { _, _, _ -> },
-            )
-        return viewModelFactory { initializer { viewModel } }
-    }
-
-    /** A draft store that lists [initial] until each is deleted; it saves nothing and restores nothing. */
-    private class ListedDraftStore(
-        initial: List<StoredDraft> = emptyList(),
-    ) : DraftStore {
-        private val kept = MutableStateFlow(initial)
-
-        override fun drafts(account: String): Flow<List<StoredDraft>> = kept
-
-        override suspend fun draft(
-            account: String,
-            context: String,
-        ): StoredDraft? = null
-
-        override suspend fun save(
-            account: String,
-            draft: StoredDraft,
-        ) = Unit
-
-        override suspend fun delete(
-            account: String,
-            context: String,
-        ) {
-            kept.update { list -> list.filterNot { it.context == context } }
-        }
-    }
-
     /** A factory of a scrobble view model of the first test account, whose server keeps listens. */
     fun scrobbleViewModelFactory(): ViewModelProvider.Factory {
         val owner = account("1").copy(capabilities = Capabilities(setOf(Capability.Scrobbles)))
@@ -426,73 +336,6 @@ internal object TestDoubles {
                 log = LogSink { _, _, _ -> },
             )
         return viewModelFactory { initializer { viewModel } }
-    }
-
-    /** The profile of the account [accountId]: a bio that says "About me", no header image, avatar or fields. */
-    fun profile(accountId: String): Profile =
-        Profile(
-            author =
-                Author(
-                    id = accountId,
-                    handle = Handle("user$accountId", "example.social"),
-                    displayName = "Profile $accountId",
-                    avatarUrl = null,
-                    emojis = emptyList(),
-                    isBot = false,
-                    isLocked = false,
-                ),
-            note = "<p>About me</p>",
-            headerUrl = null,
-            url = null,
-            fields = emptyList(),
-            followersCount = 3,
-            followingCount = 2,
-            postsCount = 1,
-            createdAt = null,
-        )
-
-    /**
-     * A factory of a profile view model of the first test account looking at the account [accountId];
-     * the profile has one post, "Hello profile". It also builds the profile editor's view model.
-     */
-    fun profileViewModelFactory(accountId: String = "1"): ViewModelProvider.Factory {
-        val owner = account("1").key
-        val session = FakeAccountSession(account = owner)
-        val post = timelinePost().copy(content = "<p>Hello profile</p>")
-        session.profiles.profile = { id -> Outcome.Success(profile(id)) }
-        session.profiles.relationship = { id ->
-            Outcome.Success(
-                Relationship(
-                    accountId = id,
-                    isFollowing = false,
-                    isFollowedBy = false,
-                    isRequested = false,
-                    isBlocking = false,
-                    isMuting = false,
-                ),
-            )
-        }
-        session.profiles.posts = { _, _ -> Outcome.Success(Page(items = listOf(post), next = null, previous = null)) }
-        val viewModel =
-            ProfileViewModel(
-                account = owner.storageKey,
-                accountId = accountId,
-                sessions = SessionProvider { session },
-                store = storeOf(session),
-                log = LogSink { _, _, _ -> },
-            )
-        session.profiles.editableProfile = { Outcome.Success(EditableProfile("Lain", "About me", emptyList())) }
-        val editViewModel =
-            EditProfileViewModel(
-                account = owner.storageKey,
-                sessions = SessionProvider { session },
-                reader = ImageReader { null },
-                log = LogSink { _, _, _ -> },
-            )
-        return viewModelFactory {
-            initializer { viewModel }
-            initializer { editViewModel }
-        }
     }
 
     /** A follow notification: "Lain followed you", from an account without an avatar. */

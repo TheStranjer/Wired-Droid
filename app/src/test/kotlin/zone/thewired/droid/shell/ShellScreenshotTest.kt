@@ -22,9 +22,9 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import zone.thewired.droid.ProfileTestDoubles.profileViewModelFactory
 import zone.thewired.droid.TestDoubles.account
 import zone.thewired.droid.TestDoubles.notificationsViewModelFactory
-import zone.thewired.droid.TestDoubles.profileViewModelFactory
 import zone.thewired.droid.TestDoubles.settingsViewModelFactory
 import zone.thewired.droid.TestDoubles.shellState
 import zone.thewired.droid.TestDoubles.signInViewModelFactory

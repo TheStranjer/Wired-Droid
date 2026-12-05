@@ -9,10 +9,10 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.AutoScrobbleTestDoubles.autoScrobbleOfferViewModelFactory
+import zone.thewired.droid.ProfileTestDoubles.profileViewModelFactory
 import zone.thewired.droid.TestDoubles.account
 import zone.thewired.droid.TestDoubles.messagesViewModelFactory
 import zone.thewired.droid.TestDoubles.notificationsViewModelFactory
-import zone.thewired.droid.TestDoubles.profileViewModelFactory
 import zone.thewired.droid.TestDoubles.scrobbleViewModelFactory
 import zone.thewired.droid.TestDoubles.searchViewModelFactory
 import zone.thewired.droid.TestDoubles.shellState

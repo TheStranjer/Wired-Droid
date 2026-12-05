@@ -29,15 +29,15 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.AutoScrobbleTestDoubles.autoScrobbleOfferViewModelFactory
 import zone.thewired.droid.AutoScrobbleTestDoubles.autoScrobbleSettingsViewModelFactory
+import zone.thewired.droid.ComposeTestDoubles.composeViewModelFactory
 import zone.thewired.droid.ListenTestDoubles.listenHistoryViewModelFactory
+import zone.thewired.droid.ProfileTestDoubles.profileViewModelFactory
 import zone.thewired.droid.TestDoubles.account
 import zone.thewired.droid.TestDoubles.chatViewModelFactory
-import zone.thewired.droid.TestDoubles.composeViewModelFactory
 import zone.thewired.droid.TestDoubles.engagementViewModelFactory
 import zone.thewired.droid.TestDoubles.mediaViewModelFactory
 import zone.thewired.droid.TestDoubles.messagesViewModelFactory
 import zone.thewired.droid.TestDoubles.notificationsViewModelFactory
-import zone.thewired.droid.TestDoubles.profileViewModelFactory
 import zone.thewired.droid.TestDoubles.scrobbleViewModelFactory
 import zone.thewired.droid.TestDoubles.searchViewModelFactory
 import zone.thewired.droid.TestDoubles.settingsViewModelFactory
