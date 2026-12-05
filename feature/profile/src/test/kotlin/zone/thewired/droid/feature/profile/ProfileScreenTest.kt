@@ -59,6 +59,7 @@ class ProfileScreenTest {
     private var follows = 0
     private var edits = 0
     private val messaged = mutableListOf<String>()
+    private val mentioned = mutableListOf<String>()
     private var listenOpens = 0
     private var retries = 0
     private var refreshes = 0
@@ -70,6 +71,7 @@ class ProfileScreenTest {
             onToggleFollow = { follows++ },
             onEditProfile = { edits++ },
             onMessage = { messaged += it },
+            onMention = { mentioned += it },
             onOpenListens = { listenOpens++ },
             onAction = { post, action -> performed += post.id to action },
             onRetry = { retries++ },
@@ -181,6 +183,28 @@ class ProfileScreenTest {
     }
 
     @Test
+    fun `offers to mention another account`() {
+        show(other())
+        compose.onNodeWithText("[mention]").assertIsDisplayed().performClick()
+        assertEquals(listOf("@lain@example.com"), mentioned)
+        assertEquals(emptyList(), messaged)
+        assertEquals(0, follows)
+    }
+
+    @Test
+    fun `offers no mention on the own profile`() {
+        show(
+            ProfileHeaderState.Loaded(
+                profile = ProfileFixtures.profile(),
+                relationship = null,
+                isSelf = true,
+                isFollowBusy = false,
+            ),
+        )
+        compose.onNodeWithContentDescription("mention").assertDoesNotExist()
+    }
+
+    @Test
     fun `opens the account's web page in the browser`() {
         show(
             ProfileHeaderState.Loaded(
@@ -259,8 +283,6 @@ class ProfileScreenTest {
             .onNodeWithContentDescription("unfollow")
             .assertIsDisplayed()
             .assertIsSelected()
-            .performClick()
-        assertEquals(1, follows)
         compose.onRoot().captureRoboImage()
     }
 

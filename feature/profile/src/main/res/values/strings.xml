@@ -27,6 +27,10 @@
     <string name="profile_requested">requested</string>
     <string name="profile_follows_you">follows you</string>
     <string name="profile_message">message</string>
+    <string name="profile_mention">mention</string>
+    <string name="profile_unfollow_title">unfollow %1$s?</string>
+    <string name="profile_unfollow_body">their posts stop showing on your home timeline.</string>
+    <string name="profile_cancel">cancel unfollow</string>
     <string name="profile_followers_title">followers</string>
     <string name="profile_following_title">following</string>
     <string name="profile_follow_list_empty">nobody here yet</string>

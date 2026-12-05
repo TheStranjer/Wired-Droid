@@ -30,6 +30,12 @@ class ProfileNavigationsTest {
     }
 
     @Test
+    fun `a mention opens the composer with the handle`() {
+        navigation.onMention("@lain@wired.test")
+        assertEquals(listOf(home, Compose(account = "account", mention = "@lain@wired.test")), backStack)
+    }
+
+    @Test
     fun `opens the listens of a profile as the account`() {
         navigation.onOpenListens("9")
         assertEquals(listOf(home, ListenHistory(account = "account", accountId = "9")), backStack)

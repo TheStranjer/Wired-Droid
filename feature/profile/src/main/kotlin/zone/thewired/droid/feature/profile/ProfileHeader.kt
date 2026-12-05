@@ -2,6 +2,7 @@ package zone.thewired.droid.feature.profile
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -10,7 +11,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -57,7 +57,8 @@ internal fun rememberRichContent(
 
 /**
  * The top of the profile screen for [state]: a note while it loads, the failure with a retry button,
- * or the header image, the names, the bio, the fields, the counts and the follow and message buttons.
+ * or the header image, the names, the bio, the fields, the counts and the follow, message and mention
+ * buttons.
  */
 @Composable
 internal fun ProfileHeader(
@@ -148,7 +149,10 @@ private fun ProfileLoaded(
     }
 }
 
-/** What the reader can do with another account: follow it, as [followable] stands, or write to it directly. */
+/**
+ * What the reader can do with another account: follow it, as [followable] stands, write to it directly
+ * or mention it in a post. Where the screen is too narrow for all of them, the row wraps.
+ */
 @Composable
 private fun ProfileContactRow(
     followable: Relationship,
@@ -159,15 +163,20 @@ private fun ProfileContactRow(
     val handle =
         state.profile.author.handle
             .toString()
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(HEADER_GAP),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ProfileFollow(relationship = followable, isBusy = state.isFollowBusy, onToggle = actions.onToggleFollow)
+    FlowRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(HEADER_GAP)) {
+        ProfileFollow(
+            relationship = followable,
+            handle = handle,
+            isBusy = state.isFollowBusy,
+            onToggle = actions.onToggleFollow,
+        )
         BracketButton(
             label = stringResource(R.string.profile_message),
             onClick = { actions.onMessage(handle) },
+        )
+        BracketButton(
+            label = stringResource(R.string.profile_mention),
+            onClick = { actions.onMention(handle) },
         )
     }
 }

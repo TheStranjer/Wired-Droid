@@ -8,7 +8,7 @@ import zone.thewired.droid.navigation.Navigator
 
 /**
  * Where a profile read as [account] sends the reader: the shared post destinations, the profile editor, the
- * composer for a direct message and the listen history.
+ * composer for a direct message or a mention and the listen history.
  */
 internal fun profileNavigation(
     navigator: Navigator,
@@ -18,5 +18,6 @@ internal fun profileNavigation(
         post = postNavigation(navigator, account),
         onEditProfile = { navigator.open(EditProfile(account = account)) },
         onMessage = { handle -> navigator.open(Compose(account = account, isDirect = true, mention = handle)) },
+        onMention = { handle -> navigator.open(Compose(account = account, mention = handle)) },
         onOpenListens = { accountId -> navigator.open(ListenHistory(account = account, accountId = accountId)) },
     )
