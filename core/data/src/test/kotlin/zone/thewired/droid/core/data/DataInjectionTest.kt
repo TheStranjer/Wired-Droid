@@ -25,7 +25,9 @@ import zone.thewired.droid.core.data.notifications.UnreadNotifications
 import zone.thewired.droid.core.data.signin.CompleteResult
 import zone.thewired.droid.core.data.signin.RedirectUri
 import zone.thewired.droid.core.data.signin.SignInCoordinator
+import zone.thewired.droid.core.data.timeline.RoomTimelineAnchors
 import zone.thewired.droid.core.data.timeline.RoomTimelineCache
+import zone.thewired.droid.core.data.timeline.TimelineAnchors
 import zone.thewired.droid.core.data.timeline.TimelineCache
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.ProtocolRegistry
@@ -71,9 +73,17 @@ class DataInjectionTest {
     @Inject
     lateinit var cache: TimelineCache
 
+    @Inject
+    lateinit var anchors: TimelineAnchors
+
     @Before
     fun setUp() {
         hilt.inject()
+    }
+
+    @Test
+    fun `hilt provides the room timeline anchors`() {
+        assertTrue(anchors is RoomTimelineAnchors)
     }
 
     @Test
