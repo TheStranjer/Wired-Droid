@@ -3,6 +3,7 @@ package zone.thewired.droid.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -16,11 +17,14 @@ import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.datastore.AppSettingsRepository
 import zone.thewired.droid.core.datastore.ListenAgeUnit
 import zone.thewired.droid.core.logging.LogBuffer
+import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.push.PushStatus
 import zone.thewired.droid.core.push.PushSwitch
+import java.io.OutputStream
 import javax.inject.Inject
+import kotlin.time.Clock
 
-/** Holds the app settings the settings screen edits and builds the diagnostics text it shares. */
+/** Holds the app settings the settings screen edits and builds the diagnostics text it saves or shares. */
 @HiltViewModel
 public class SettingsViewModel
     @Inject
@@ -30,8 +34,10 @@ public class SettingsViewModel
         private val accounts: AccountRepository,
         private val deviceInfo: DeviceInfo,
         private val push: PushSwitch,
+        /** Tells the time, for the log file's name. */
+        private val clock: Clock,
     ) : ViewModel() {
-        /** Where [shareLogs] queues its event until the screen collects it. */
+        /** Where [shareLogs] and [saveLogs] queue their events until the screen collects them. */
         private val eventChannel = Channel<SettingsEvent>(Channel.BUFFERED)
 
         /** The settings as stored; the defaults until the first read. */
@@ -50,22 +56,22 @@ public class SettingsViewModel
 
         /** Applies the theme whose lowercase name is [id]. */
         public fun selectTheme(id: String) {
-            update { it.copy(themeId = id) }
+            viewModelScope.update(repository = repository) { it.copy(themeId = id) }
         }
 
         /** Shows or hides avatars. */
         public fun setAvatarsShown(isShown: Boolean) {
-            update { it.copy(areAvatarsShown = isShown) }
+            viewModelScope.update(repository = repository) { it.copy(areAvatarsShown = isShown) }
         }
 
         /** Shows or hides media previews. */
         public fun setMediaShown(isShown: Boolean) {
-            update { it.copy(isMediaShown = isShown) }
+            viewModelScope.update(repository = repository) { it.copy(isMediaShown = isShown) }
         }
 
         /** Shows or hides post authors' latest listens on their posts. */
         public fun setListensShown(isShown: Boolean) {
-            update { it.copy(areListensShown = isShown) }
+            viewModelScope.update(repository = repository) { it.copy(areListensShown = isShown) }
         }
 
         /** Hides listens older than [amount] [unit]s; the amount is kept between 1 and 99. */
@@ -74,7 +80,9 @@ public class SettingsViewModel
             unit: ListenAgeUnit,
         ) {
             val kept = amount.coerceIn(minimumValue = MIN_LISTEN_MAX_AGE, maximumValue = MAX_LISTEN_MAX_AGE)
-            update { it.copy(listenMaxAgeAmount = kept, listenMaxAgeUnit = unit) }
+            viewModelScope.update(repository = repository) {
+                it.copy(listenMaxAgeAmount = kept, listenMaxAgeUnit = unit)
+            }
         }
 
         /** Turns push on or off. */
@@ -87,9 +95,26 @@ public class SettingsViewModel
             if (isGranted) setPushEnabled(true)
         }
 
-        /** Builds the diagnostics text and asks the screen to share it. */
+        /** Builds the diagnostics text and asks the screen to share it as a file. */
         public fun shareLogs() {
-            viewModelScope.launch { eventChannel.send(SettingsEvent.Share(text = diagnosticsText())) }
+            viewModelScope.launch {
+                val event = SettingsEvent.ShareLogs(text = diagnosticsText(), fileName = logFileName(clock.now()))
+                eventChannel.send(event)
+            }
+        }
+
+        /** Asks the screen where to save the diagnostics. */
+        public fun saveLogs() {
+            viewModelScope.launch {
+                eventChannel.send(SettingsEvent.PickLogFile(fileName = logFileName(clock.now())))
+            }
+        }
+
+        /** Writes the diagnostics text to [out] as UTF-8 and closes it. */
+        public suspend fun writeLogs(out: OutputStream) {
+            val text = diagnosticsText()
+            out.bufferedWriter(Charsets.UTF_8).use { it.write(text) }
+            logBuffer.log(level = LogLevel.Info, tag = "settings", message = "logs saved")
         }
 
         /**
@@ -99,13 +124,16 @@ public class SettingsViewModel
         public suspend fun diagnosticsText(): String =
             logBuffer.export(header = diagnosticsHeader(device = deviceInfo, accounts = accounts.accounts.first()))
 
-        /** Applies [transform] to the stored settings. */
-        private fun update(transform: (AppSettings) -> AppSettings) {
-            viewModelScope.launch { repository.update(transform) }
-        }
-
         private companion object {
             /** How long the settings stay hot after the last collector leaves, so a rotation does not reload them. */
             const val STOP_TIMEOUT_MILLIS = 5_000L
         }
     }
+
+/** Applies [transform] to the settings stored in [repository], in this scope. */
+internal fun CoroutineScope.update(
+    repository: AppSettingsRepository,
+    transform: (AppSettings) -> AppSettings,
+) {
+    launch { repository.update(transform) }
+}

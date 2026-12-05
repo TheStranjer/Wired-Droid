@@ -50,6 +50,9 @@ class SettingsInjectionTest {
     lateinit var push: PushSwitch
 
     @Inject
+    lateinit var clock: Clock
+
+    @Inject
     lateinit var signOuts: AccountSignOut
 
     @Inject
@@ -81,6 +84,7 @@ class SettingsInjectionTest {
                 accounts = accounts,
                 deviceInfo = deviceInfo,
                 push = push,
+                clock = clock,
             )
         assertEquals(device, deviceInfo)
         assertEquals(emptyList(), logBuffer.entries)

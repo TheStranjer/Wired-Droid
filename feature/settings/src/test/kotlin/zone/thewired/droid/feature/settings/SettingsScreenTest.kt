@@ -45,6 +45,7 @@ class SettingsScreenTest {
     private val pushChoices = mutableListOf<Boolean>()
     private val listenChoices = mutableListOf<Boolean>()
     private val listenAges = mutableListOf<Pair<Int, ListenAgeUnit>>()
+    private var saveCount = 0
     private var shareCount = 0
     private var autoScrobbleOpens = 0
     private var accountsOpens = 0
@@ -70,6 +71,7 @@ class SettingsScreenTest {
             onSetPush = { pushChoices += it },
             onSetListensShown = { listenChoices += it },
             onSetListenMaxAge = { amount, unit -> listenAges += amount to unit },
+            onSaveLogs = { saveCount++ },
             onShareLogs = { shareCount++ },
             onOpenAutoScrobble = { autoScrobbleOpens++ },
             onBack = { backs++ },
@@ -136,7 +138,8 @@ class SettingsScreenTest {
         }
         val explanation = "share the app’s recent log when reporting a problem; tokens and passwords are removed"
         val lower = listOf("> notifications", "> listening", "[auto-scrobble]", "> diagnostics", explanation)
-        (lower + "[share logs]").forEach { compose.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
+        val buttons = listOf("[save logs to a file]", "[share logs]")
+        (lower + buttons).forEach { compose.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
     }
 
     @Test
@@ -188,6 +191,13 @@ class SettingsScreenTest {
         compose.onNodeWithText("show media previews").performClick()
         assertEquals(listOf(true), avatarChoices)
         assertEquals(listOf(false), mediaChoices)
+    }
+
+    @Test
+    fun `reports saving the logs`() {
+        show()
+        compose.onNodeWithText("[save logs to a file]").performScrollTo().performClick()
+        assertEquals(1, saveCount)
     }
 
     @Test

@@ -101,6 +101,7 @@ internal object TestDoubles {
                 accounts = repository,
                 deviceInfo = DeviceInfo(appVersion = "0.1.0", androidVersion = "15", device = "Test Phone"),
                 push = FakePushSwitch(),
+                clock = Clock.System,
             )
         return viewModelFactory {
             initializer { viewModel }

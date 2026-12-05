@@ -34,6 +34,7 @@
     <string name="settings_autoscrobble">auto-scrobble</string>
     <string name="settings_diagnostics">diagnostics</string>
     <string name="settings_diagnostics_body">share the app’s recent log when reporting a problem; tokens and passwords are removed</string>
+    <string name="settings_save_logs">save logs to a file</string>
     <string name="settings_share_logs">share logs</string>
     <string name="filters_title">filters</string>
     <string name="filters_empty">&gt; no filters yet</string>
