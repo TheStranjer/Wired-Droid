@@ -9,7 +9,7 @@ import dagger.hilt.components.SingletonComponent
 
 /**
  * Says what the media listener reports to, who holds the contest between players, how listens to check are shown, how
- * the listener's access is read, how the listener is recovered and how apps are named.
+ * the listener's access is read, how the listener is recovered, how staying alive is checked and how apps are named.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -43,6 +43,12 @@ internal object AutoScrobbleModule {
     /** Checks the media listener and recovers it. */
     @Provides
     fun listenerRecovery(recovery: DefaultListenerRecovery): ListenerRecovery = recovery
+
+    /** Reads from the system whether the app may stay alive. */
+    @Provides
+    fun stayRunningChecks(
+        @ApplicationContext context: Context,
+    ): StayRunningChecks = SystemStayRunningChecks(context)
 
     /** Names apps as the package manager does. */
     @Provides

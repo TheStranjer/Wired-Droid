@@ -37,6 +37,8 @@ class AutoScrobbleSettingsViewModelTest {
     private val recovery =
         AutoScrobbleTestDoubles.FakeListenerRecovery().apply { next = ListenerStatus.NotGranted }
 
+    private val checks = AutoScrobbleTestDoubles.FakeStayRunningChecks()
+
     /** The names the apps go by; an app not here goes by its package name. */
     private val names =
         mapOf(
@@ -70,6 +72,7 @@ class AutoScrobbleSettingsViewModelTest {
                 recovery = recovery,
                 log = diagnostics.log,
                 labels = { names[it] ?: it },
+                checks = checks,
             )
         backgroundScope.launch { viewModel.state.collect {} }
         runCurrent()
@@ -100,6 +103,20 @@ class AutoScrobbleSettingsViewModelTest {
             runCurrent()
 
             assertEquals(expected, viewModel.state.value)
+        }
+
+    @Test
+    fun `re-check reads whether the app may stay alive`() =
+        runTest(dispatcher) {
+            val viewModel = subscribed()
+            checks.isExempt = true
+            checks.hasPage = true
+
+            viewModel.recheck()
+            runCurrent()
+
+            assertTrue(viewModel.state.value.isBatteryExempt)
+            assertTrue(viewModel.state.value.hasAutostartPage)
         }
 
     @Test

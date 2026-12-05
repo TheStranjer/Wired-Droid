@@ -14,6 +14,7 @@ import zone.thewired.droid.feature.autoscrobble.AutoScrobbleSettingsViewModel
 import zone.thewired.droid.feature.autoscrobble.ListenerRecovery
 import zone.thewired.droid.feature.autoscrobble.ListenerStatus
 import zone.thewired.droid.feature.autoscrobble.PlayerLabels
+import zone.thewired.droid.feature.autoscrobble.StayRunningChecks
 import zone.thewired.droid.core.datastore.AutoScrobbleSettings as StoredAutoScrobbleSettings
 
 /** Fakes for the tests that open the auto-scrobble settings or the scrobble form's offer. */
@@ -27,6 +28,7 @@ internal object AutoScrobbleTestDoubles {
                 recovery = FakeListenerRecovery(ListenerStatus.NotGranted),
                 log = LogSink { _, _, _ -> },
                 labels = PlayerLabels { it },
+                checks = FakeStayRunningChecks(),
             )
         return viewModelFactory { initializer { viewModel } }
     }
@@ -60,6 +62,13 @@ internal object AutoScrobbleTestDoubles {
         override fun recheckSoon() {
             soonRechecks++
         }
+    }
+
+    /** Checks of a phone that optimizes the app's battery use and has no autostart page. */
+    private class FakeStayRunningChecks : StayRunningChecks {
+        override fun isBatteryExempt(): Boolean = false
+
+        override fun hasAutostartPage(): Boolean = false
     }
 
     /** An auto-scrobble repository held in memory, holding [initial] at first. */

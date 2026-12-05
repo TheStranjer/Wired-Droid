@@ -20,7 +20,7 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Visibility
 
 /** The space between the screen's parts. */
-private val PART_GAP = 8.dp
+internal val PART_GAP = 8.dp
 
 /** Who a listen can be shown to; servers refuse local-only listens. */
 private val OFFERED_VISIBILITIES =
@@ -28,7 +28,8 @@ private val OFFERED_VISIBILITIES =
 
 /**
  * The auto-scrobble settings: the on/off switch, which apps each account takes listens from while on,
- * notification access and the media listener, each app's mode, what happens when two apps play and who sees listens.
+ * notification access and the media listener, how to stay running, each app's mode, what happens when two apps play
+ * and who sees listens.
  * It only shows [state] and reports to [actions]; [AutoScrobbleSettingsRoute] connects it to the view model.
  */
 @Composable
@@ -57,6 +58,7 @@ internal fun AutoScrobbleSettingsScreen(
             AccountsSection(state = state, actions = actions)
         }
         AccessSection(listener = state.listener, actions = actions)
+        StayRunningSection(state = state, actions = actions)
         PlayersSection(state = state, actions = actions)
         PromptHeader(title = stringResource(R.string.autoscrobble_priority_header))
         SettingSwitch(

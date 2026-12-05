@@ -16,4 +16,8 @@ public data class AutoScrobbleSettingsUiState(
     val players: List<PlayerRow> = emptyList(),
     /** Every signed-in account, in the account list's order. */
     val accounts: List<AccountRow> = emptyList(),
+    /** Whether battery optimization is off for the app. */
+    val isBatteryExempt: Boolean = false,
+    /** Whether the phone has MIUI's autostart page. */
+    val hasAutostartPage: Boolean = false,
 )
