@@ -34,6 +34,7 @@ import zone.thewired.droid.navigation.entries.editProfileEntry
 import zone.thewired.droid.navigation.entries.engagementEntry
 import zone.thewired.droid.navigation.entries.filterEditorEntry
 import zone.thewired.droid.navigation.entries.filtersEntry
+import zone.thewired.droid.navigation.entries.followListEntry
 import zone.thewired.droid.navigation.entries.followRequestsEntry
 import zone.thewired.droid.navigation.entries.hashtagEntry
 import zone.thewired.droid.navigation.entries.homeEntry
@@ -294,6 +295,7 @@ private fun EntryProviderScope<NavKey>.shellEntries(
     profileEntry(navigator, dependencies.profileViewModelFactory)
     listenHistoryEntry(navigator, dependencies.listenHistoryViewModelFactory)
     editProfileEntry(navigator, dependencies.profileViewModelFactory, accountHandle)
+    followListEntry(navigator, dependencies.profileViewModelFactory)
     threadEntry(navigator, dependencies.threadViewModelFactory)
     engagementEntry(navigator, dependencies.engagementViewModelFactory)
     composeEntry(

@@ -16,11 +16,14 @@ import zone.thewired.droid.core.protocol.session.EditableProfile
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.testing.FakeAccountSession
+import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.feature.profile.EditProfileViewModel
+import zone.thewired.droid.feature.profile.FollowListKind
+import zone.thewired.droid.feature.profile.FollowListViewModel
 import zone.thewired.droid.feature.profile.ImageReader
 import zone.thewired.droid.feature.profile.ProfileViewModel
 
-/** Shared fakes of the tests that open a profile or the profile editor. */
+/** Shared fakes of the tests that open a profile, the profile editor or a follow list. */
 internal object ProfileTestDoubles {
     /** The profile of the account [accountId]: a bio that says "About me", no header image, avatar or fields. */
     private fun profile(accountId: String): Profile =
@@ -58,7 +61,8 @@ internal object ProfileTestDoubles {
 
     /**
      * A factory of a profile view model of the first test account looking at the account [accountId];
-     * the profile has one post, "Hello profile". It also builds the profile editor's view model.
+     * the profile has one post, "Hello profile". It also builds the profile editor's and the follow
+     * list's view models.
      */
     fun profileViewModelFactory(accountId: String = "1"): ViewModelProvider.Factory {
         val owner = account("1").key
@@ -86,6 +90,28 @@ internal object ProfileTestDoubles {
         return viewModelFactory {
             initializer { viewModel }
             initializer { editViewModel }
+            initializer { followListViewModel(session, accountId) }
         }
+    }
+
+    /**
+     * A view model of the followers of [accountId], read through [session], whose one follower is the
+     * account `2`, shown as "Friend".
+     */
+    private fun followListViewModel(
+        session: FakeAccountSession,
+        accountId: String,
+    ): FollowListViewModel {
+        val friend = SampleData.author("2").copy(displayName = "Friend", avatarUrl = null, emojis = emptyList())
+        session.profiles.followers = { _, _ ->
+            Outcome.Success(Page(items = listOf(friend), next = null, previous = null))
+        }
+        return FollowListViewModel(
+            account = session.account.storageKey,
+            accountId = accountId,
+            kind = FollowListKind.Followers,
+            sessions = SessionProvider { session },
+            log = LogSink { _, _, _ -> },
+        )
     }
 }

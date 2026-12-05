@@ -1,6 +1,7 @@
 package zone.thewired.droid.navigation
 
 import androidx.navigation3.runtime.NavKey
+import zone.thewired.droid.feature.profile.FollowListKind
 import zone.thewired.droid.navigation.entries.profileNavigation
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,6 +34,13 @@ class ProfileNavigationsTest {
     fun `a mention opens the composer with the handle`() {
         navigation.onMention("@lain@wired.test")
         assertEquals(listOf(home, Compose(account = "account", mention = "@lain@wired.test")), backStack)
+    }
+
+    @Test
+    fun `a count opens the follow list`() {
+        navigation.onOpenFollowList("7", FollowListKind.Followers)
+        val list = FollowList(account = "account", accountId = "7", kind = FollowListKind.Followers)
+        assertEquals(listOf(home, list), backStack)
     }
 
     @Test

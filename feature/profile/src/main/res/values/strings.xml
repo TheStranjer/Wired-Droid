@@ -22,6 +22,8 @@
         <item quantity="one">%1$d follower</item>
         <item quantity="other">%1$d followers</item>
     </plurals>
+    <string name="profile_open_following">show the accounts this account follows</string>
+    <string name="profile_open_followers">show the accounts that follow this account</string>
     <string name="profile_follow">follow</string>
     <string name="profile_unfollow">unfollow</string>
     <string name="profile_requested">requested</string>

@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.profile
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -9,11 +10,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -124,7 +128,7 @@ private fun ProfileLoaded(
                 )
             }
             ProfileFields(profile = profile, onLinkClick = actions.onLinkClick)
-            ProfileCounts(profile = profile)
+            ProfileCounts(profile = profile, onOpenFollowList = actions.onOpenFollowList)
             if (state.listens.isNotEmpty()) {
                 ProfileListens(
                     listens = RecentListens(state.listens),
@@ -223,32 +227,63 @@ private fun Marker(
     )
 }
 
-/** How many posts the account wrote and how many accounts it follows and is followed by. */
+/**
+ * How many posts the account wrote and how many accounts it follows and is followed by; the last two
+ * open their lists through [onOpenFollowList].
+ */
 @Composable
 private fun ProfileCounts(
     profile: Profile,
+    onOpenFollowList: (FollowListKind) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(COUNT_GAP)) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(COUNT_GAP),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Count(plural = R.plurals.profile_posts, count = profile.postsCount)
         CountSeparator()
-        Count(plural = R.plurals.profile_following, count = profile.followingCount)
+        Count(
+            plural = R.plurals.profile_following,
+            count = profile.followingCount,
+            onClick = { onOpenFollowList(FollowListKind.Following) },
+            clickLabel = stringResource(R.string.profile_open_following),
+        )
         CountSeparator()
-        Count(plural = R.plurals.profile_followers, count = profile.followersCount)
+        Count(
+            plural = R.plurals.profile_followers,
+            count = profile.followersCount,
+            onClick = { onOpenFollowList(FollowListKind.Followers) },
+            clickLabel = stringResource(R.string.profile_open_followers),
+        )
     }
 }
 
-/** One count, worded by the plural resource [plural] for [count]. */
+/**
+ * One count, worded by the plural resource [plural] for [count]. With [onClick] it is a button in the
+ * accent colour, whose action screen readers call [clickLabel].
+ */
 @Composable
 private fun Count(
     plural: Int,
     count: Int,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    clickLabel: String? = null,
 ) {
+    val tap =
+        if (onClick == null) {
+            Modifier
+        } else {
+            Modifier
+                .clickable(onClickLabel = clickLabel, role = Role.Button, onClick = onClick)
+                .minimumInteractiveComponentSize()
+        }
     Text(
         text = pluralStringResource(id = plural, count = count, count),
-        modifier = modifier,
-        color = WiredTheme.colors.dim,
+        modifier = modifier.then(tap),
+        color = if (onClick == null) WiredTheme.colors.dim else WiredTheme.colors.accent,
         style = MaterialTheme.typography.labelMedium,
     )
 }

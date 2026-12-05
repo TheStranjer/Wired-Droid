@@ -3,6 +3,7 @@ package zone.thewired.droid.navigation
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 import zone.thewired.droid.core.model.EngagementKind
+import zone.thewired.droid.feature.profile.FollowListKind
 
 /** The sign-in flow: the first screen when no account exists, and the way to add another. */
 @Serializable
@@ -79,6 +80,17 @@ data class ListenHistory(
     val account: String,
     /** The server's id for the profile's owner. */
     val accountId: String,
+) : NavKey
+
+/** The followers or the follows of one account, seen by the account whose `storageKey` is [account]. */
+@Serializable
+data class FollowList(
+    /** The `storageKey` of the account that looks at the list. */
+    val account: String,
+    /** The server's id for the account whose list it is. */
+    val accountId: String,
+    /** Which list it is. */
+    val kind: FollowListKind,
 ) : NavKey
 
 /** The composer, for a new post, a reply or a quote. */

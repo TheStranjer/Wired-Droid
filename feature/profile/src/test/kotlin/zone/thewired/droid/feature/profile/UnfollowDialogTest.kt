@@ -36,6 +36,7 @@ class UnfollowDialogTest {
             onMessage = {},
             onMention = {},
             onOpenListens = {},
+            onOpenFollowList = {},
             onAction = { _, _ -> },
             onRetry = {},
             onRefresh = {},
