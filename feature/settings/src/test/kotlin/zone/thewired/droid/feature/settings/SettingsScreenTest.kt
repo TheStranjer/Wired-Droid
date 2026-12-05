@@ -45,6 +45,7 @@ class SettingsScreenTest {
     private val pushChoices = mutableListOf<Boolean>()
     private val listenChoices = mutableListOf<Boolean>()
     private val listenAges = mutableListOf<Pair<Int, ListenAgeUnit>>()
+    private val sourceChoices = mutableListOf<Boolean>()
     private var saveCount = 0
     private var shareCount = 0
     private var autoScrobbleOpens = 0
@@ -71,6 +72,7 @@ class SettingsScreenTest {
             onSetPush = { pushChoices += it },
             onSetListensShown = { listenChoices += it },
             onSetListenMaxAge = { amount, unit -> listenAges += amount to unit },
+            onSetListenSourceShown = { sourceChoices += it },
             onSaveLogs = { saveCount++ },
             onShareLogs = { shareCount++ },
             onOpenAutoScrobble = { autoScrobbleOpens++ },
@@ -239,6 +241,23 @@ class SettingsScreenTest {
             .assertIsOn()
             .performClick()
         assertEquals(listOf(false), listenChoices)
+    }
+
+    @Test
+    fun `shows the listen source switch as stored and reports it`() {
+        show()
+        compose
+            .onNodeWithText("show which app a listen was played in")
+            .performScrollTo()
+            .assertIsOn()
+            .performClick()
+        assertEquals(listOf(false), sourceChoices)
+    }
+
+    @Test
+    fun `keeps the listen source switch while listens are hidden`() {
+        show(AppSettings(areListensShown = false, isListenSourceShown = false))
+        compose.onNodeWithText("show which app a listen was played in").performScrollTo().assertIsOff()
     }
 
     @Test

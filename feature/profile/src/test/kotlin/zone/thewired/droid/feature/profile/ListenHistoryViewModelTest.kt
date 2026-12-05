@@ -6,8 +6,10 @@ import androidx.paging.testing.LoadErrorHandler
 import androidx.paging.testing.asSnapshot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Rule
@@ -26,6 +28,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -40,6 +43,7 @@ class ListenHistoryViewModelTest {
     private val first = SampleData.scrobble(id = "a")
     private val second = SampleData.scrobble(id = "b")
     private val third = SampleData.scrobble(id = "c")
+    private val appSettings = FakeAppSettingsRepository()
 
     @BeforeTest
     fun setUp() {
@@ -61,7 +65,13 @@ class ListenHistoryViewModelTest {
     private fun newViewModel(
         sessions: SessionProvider = SessionProvider { session },
         log: LogSink = diagnostics.log,
-    ) = ListenHistoryViewModel(account = key.storageKey, accountId = "7", sessions = sessions, log = log)
+    ) = ListenHistoryViewModel(
+        account = key.storageKey,
+        accountId = "7",
+        sessions = sessions,
+        log = log,
+        appSettings = appSettings,
+    )
 
     /** The error the first load of [viewModel]'s listens ended with. */
     private suspend fun loadError(viewModel: ListenHistoryViewModel): Throwable? {
@@ -82,6 +92,18 @@ class ListenHistoryViewModelTest {
             assertEquals(listOf(first, second, third), shown)
             assertTrue("scrobbles 7 null" in session.scrobbles.calls)
             assertTrue("scrobbles 7 c2" in session.scrobbles.calls)
+        }
+
+    @Test
+    fun `follows the setting that names each listen's app`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            backgroundScope.launch { viewModel.sourceShown.collect {} }
+            runCurrent()
+            assertTrue(viewModel.sourceShown.value)
+            appSettings.update { it.copy(isListenSourceShown = false) }
+            runCurrent()
+            assertFalse(viewModel.sourceShown.value)
         }
 
     @Test

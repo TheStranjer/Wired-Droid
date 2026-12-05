@@ -28,6 +28,7 @@ class DataStoreAppSettingsRepositoryTest {
             val settings = openRepository().settings.first()
             assertEquals(AppSettings(), settings)
             assertEquals(true, settings.areListensShown)
+            assertEquals(true, settings.isListenSourceShown)
             assertEquals(2, settings.listenMaxAgeAmount)
             assertEquals(ListenAgeUnit.Days, settings.listenMaxAgeUnit)
         }
@@ -47,6 +48,14 @@ class DataStoreAppSettingsRepositoryTest {
                 ),
                 repository.settings.first(),
             )
+        }
+
+    @Test
+    fun `hiding the listen source is updated and read back`() =
+        runTest {
+            val repository = openRepository()
+            repository.update { it.copy(isListenSourceShown = false) }
+            assertEquals(AppSettings(isListenSourceShown = false), repository.settings.first())
         }
 
     @Test

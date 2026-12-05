@@ -18,8 +18,8 @@ import kotlin.time.Instant
 /**
  * Every listen of one account, newest first, page by page, under a `> listens` header with a back button
  * ([onBack]). Each row shows the title, the artist and album when known, the length and the age against
- * [now]; a row with a link opens it through [onOpenLink]. The list's footer tells about loading, emptiness and
- * failures.
+ * [now], and the app it was played in while [isSourceShown]; a row with a link opens it through [onOpenLink].
+ * The list's footer tells about loading, emptiness and failures.
  */
 @Composable
 public fun ListenHistoryScreen(
@@ -27,13 +27,16 @@ public fun ListenHistoryScreen(
     now: Instant,
     onOpenLink: (String) -> Unit,
     onBack: () -> Unit,
+    isSourceShown: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background)) {
         ScreenHeader(title = stringResource(R.string.listen_history_title), onBack = onBack)
         LazyColumn(modifier = Modifier.weight(1f)) {
             items(count = listens.itemCount, key = listens.itemKey { it.id }) { index ->
-                listens[index]?.let { ListenHistoryRow(listen = it, now = now, onOpenLink = onOpenLink) }
+                listens[index]?.let {
+                    ListenHistoryRow(listen = it, now = now, onOpenLink = onOpenLink, isSourceShown = isSourceShown)
+                }
             }
             pagedListFooter(listens)
         }

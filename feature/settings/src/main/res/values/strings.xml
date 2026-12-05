@@ -25,6 +25,7 @@
     <string name="settings_push_failed">push failed: %1$s</string>
     <string name="settings_listening">listening</string>
     <string name="settings_listens_shown">show listens on posts</string>
+    <string name="settings_listen_source_shown">show which app a listen was played in</string>
     <string name="settings_listen_age">hide listens older than</string>
     <string name="settings_listen_age_less">less</string>
     <string name="settings_listen_age_more">more</string>

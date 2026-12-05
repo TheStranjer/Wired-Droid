@@ -41,12 +41,16 @@ private val ROW_HORIZONTAL_PADDING = 16.dp
 /** The room above and below a row. */
 private val ROW_VERTICAL_PADDING = 8.dp
 
-/** One listen: `♪ title`, then `artist · from album · 3:34 · via app`, the age at the end; tappable with a link. */
+/**
+ * One listen: `♪ title`, then `artist · from album · 3:34 · via app`, the age at the end; tappable with a link.
+ * The app is named only while [isSourceShown].
+ */
 @Composable
 internal fun ListenHistoryRow(
     listen: Scrobble,
     now: Instant,
     onOpenLink: (String) -> Unit,
+    isSourceShown: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val link = listen.externalLink
@@ -67,15 +71,16 @@ internal fun ListenHistoryRow(
                 .then(click)
                 .padding(horizontal = ROW_HORIZONTAL_PADDING, vertical = ROW_VERTICAL_PADDING),
     ) {
-        ListenDescription(listen = listen, modifier = Modifier.weight(1f))
+        ListenDescription(listen = listen, isSourceShown = isSourceShown, modifier = Modifier.weight(1f))
         RelativeTime(then = listen.createdAt, now = now)
     }
 }
 
-/** What played: the title above the artist, the album, the length and the app, as far as they are known. */
+/** What played: the title above the artist, album, length and, if [isSourceShown], the app, as far as known. */
 @Composable
 private fun ListenDescription(
     listen: Scrobble,
+    isSourceShown: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val details =
@@ -83,7 +88,7 @@ private fun ListenDescription(
             listen.artist,
             listen.album?.let { stringResource(R.string.listen_history_album, it) },
             listen.lengthMillis?.let(::formatLength),
-            listen.source?.let { stringResource(R.string.listen_history_source, it) },
+            listen.source?.takeIf { isSourceShown }?.let { stringResource(R.string.listen_history_source, it) },
         ).joinToString(separator = " · ")
     Column(modifier = modifier) {
         Text(

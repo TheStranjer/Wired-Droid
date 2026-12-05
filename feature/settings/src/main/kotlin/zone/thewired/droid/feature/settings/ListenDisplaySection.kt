@@ -23,15 +23,17 @@ internal const val MIN_LISTEN_MAX_AGE = 1
 internal const val MAX_LISTEN_MAX_AGE = 99
 
 /**
- * Whether listens show on posts ([AppSettings.areListensShown]) and, while they do, how old they may be:
- * `[less] 2 [more]` and one bracket button per unit, the chosen one marked. Changes go to [onShowChange] and
- * [onSetMaxAge].
+ * Whether listens show on posts ([AppSettings.areListensShown]), whether listen history names the app each
+ * was played in ([AppSettings.isListenSourceShown]) and, while listens show, how old they may be:
+ * `[less] 2 [more]` and one bracket button per unit, the chosen one marked. Changes go to [onShowChange],
+ * [onSourceShownChange] and [onSetMaxAge].
  */
 @Composable
 internal fun ListenDisplaySection(
     settings: AppSettings,
     onShowChange: (Boolean) -> Unit,
     onSetMaxAge: (Int, ListenAgeUnit) -> Unit,
+    onSourceShownChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -39,6 +41,11 @@ internal fun ListenDisplaySection(
             label = stringResource(R.string.settings_listens_shown),
             isChecked = settings.areListensShown,
             onCheckedChange = onShowChange,
+        )
+        SwitchRow(
+            label = stringResource(R.string.settings_listen_source_shown),
+            isChecked = settings.isListenSourceShown,
+            onCheckedChange = onSourceShownChange,
         )
         if (settings.areListensShown) {
             Text(

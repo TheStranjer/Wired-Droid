@@ -46,6 +46,7 @@ class ListenHistoryRouteTest {
                         accountId = "7",
                         sessions = SessionProvider { session },
                         log = compose.log,
+                        appSettings = FakeAppSettingsRepository(),
                     )
                 }
             }

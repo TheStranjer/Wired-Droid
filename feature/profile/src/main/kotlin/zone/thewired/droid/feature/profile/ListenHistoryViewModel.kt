@@ -11,9 +11,14 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.paging.sessionPager
 import zone.thewired.droid.core.data.sessionFor
+import zone.thewired.droid.core.datastore.AppSettingsRepository
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.Scrobble
@@ -26,9 +31,13 @@ import zone.thewired.droid.core.protocol.session.SessionError
 /** The name this view model writes its log lines under. */
 private const val LOG_TAG = "ListenHistoryViewModel"
 
+/** How long the setting stays hot after the last collector leaves, so a rotation does not reload it. */
+private const val STOP_TIMEOUT_MILLIS = 5_000L
+
 /**
  * Holds every listen of the account [accountId], newest first, page by page, read as the account whose
- * `storageKey` is [account]. Paging starts when the screen collects [listens].
+ * `storageKey` is [account]. Paging starts when the screen collects [listens]; [sourceShown] follows the
+ * reader's settings.
  */
 @HiltViewModel(assistedFactory = ListenHistoryViewModel.Factory::class)
 public class ListenHistoryViewModel
@@ -42,6 +51,8 @@ public class ListenHistoryViewModel
         sessions: SessionProvider,
         /** Receives the breadcrumbs. */
         private val log: LogSink,
+        /** The reader's settings. */
+        appSettings: AppSettingsRepository,
     ) : ViewModel() {
         /** Builds a view model for an account and a profile; Hilt implements it. */
         @AssistedFactory
@@ -55,6 +66,16 @@ public class ListenHistoryViewModel
 
         /** The session of the account, or null when it is gone. */
         private val sessionLookup: Deferred<AccountSession?> = viewModelScope.async { sessions.sessionFor(account) }
+
+        /** Whether rows name the app each listen was played in. */
+        public val sourceShown: StateFlow<Boolean> =
+            appSettings.settings
+                .map { it.isListenSourceShown }
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.WhileSubscribed(stopTimeoutMillis = STOP_TIMEOUT_MILLIS),
+                    initialValue = true,
+                )
 
         /** The listens, newest first, page by page; a failed page arrives as a load error. */
         public val listens: Flow<PagingData<Scrobble>> =
