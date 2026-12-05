@@ -8,6 +8,8 @@ public data class ProfileNavigation(
     val post: PostNavigation,
     /** Opens the editor of the signed-in account's own profile. */
     val onEditProfile: () -> Unit,
+    /** Opens the composer for a direct message to the account with this handle. */
+    val onMessage: (handle: String) -> Unit,
     /** Opens every listen of the account with this id. */
     val onOpenListens: (accountId: String) -> Unit,
 )

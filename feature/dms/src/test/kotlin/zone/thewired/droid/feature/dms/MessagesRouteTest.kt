@@ -48,6 +48,7 @@ class MessagesRouteTest {
         MessagesNavigation(
             onOpenThread = { went += "thread $it" },
             onOpenChat = { went += "chat $it" },
+            onNewMessage = { went += "new message" },
         )
 
     @After
@@ -133,6 +134,13 @@ class MessagesRouteTest {
         compose.onNodeWithContentDescription("chats").assertIsSelected()
         compose.onNodeWithText("Hello chat").performClick()
         assertEquals(listOf("chat c1"), went)
+    }
+
+    @Test
+    fun `the new message button goes where the navigation says`() {
+        show(hasChats = false)
+        compose.onNodeWithContentDescription("new message").performClick()
+        assertEquals(listOf("new message"), went)
     }
 
     @Test

@@ -24,6 +24,12 @@ class MessagesNavigationsTest {
     }
 
     @Test
+    fun `a new message opens the composer as a direct message`() {
+        navigation.onNewMessage()
+        assertEquals(listOf(messages, Compose(account = "account", isDirect = true)), backStack)
+    }
+
+    @Test
     fun `opens a profile from a chat as the account`() {
         chatNavigation(Navigator(backStack), account = "account").onOpenProfile("9")
         assertEquals(listOf(messages, Profile(account = "account", accountId = "9")), backStack)

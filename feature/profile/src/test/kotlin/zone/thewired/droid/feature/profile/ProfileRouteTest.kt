@@ -65,6 +65,7 @@ class ProfileRouteTest {
                     onOpenHashtag = { went += "hashtag $it" },
                 ),
             onEditProfile = { went += "edit" },
+            onMessage = { went += "message $it" },
             onOpenListens = { went += "listens $it" },
         )
 
@@ -239,6 +240,15 @@ class ProfileRouteTest {
         compose.onNodeWithContentDescription("edit profile").performClick()
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
         assertEquals(listOf("edit"), went)
+    }
+
+    @Test
+    fun `the message button goes where the navigation says, with the handle`() {
+        show()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("message"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithContentDescription("message").performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
+        assertEquals(listOf("message @lain@example.com"), went)
     }
 
     @Test

@@ -36,6 +36,7 @@ public fun MessagesRoute(
                 onSelectSection = viewModel::selectSection,
                 onOpenThread = navigation.onOpenThread,
                 onOpenChat = navigation.onOpenChat,
+                onNewMessage = navigation.onNewMessage,
             ),
         modifier = modifier,
     )

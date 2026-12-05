@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -20,6 +21,7 @@ import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Profile
+import zone.thewired.droid.core.model.Relationship
 import zone.thewired.droid.core.richtext.RichTextParser
 import zone.thewired.droid.core.ui.post.label
 import zone.thewired.droid.core.ui.richtext.RichContent
@@ -55,7 +57,7 @@ internal fun rememberRichContent(
 
 /**
  * The top of the profile screen for [state]: a note while it loads, the failure with a retry button,
- * or the header image, the names, the bio, the fields, the counts and the follow button.
+ * or the header image, the names, the bio, the fields, the counts and the follow and message buttons.
  */
 @Composable
 internal fun ProfileHeader(
@@ -130,11 +132,7 @@ private fun ProfileLoaded(
                 )
             }
             if (followable != null) {
-                ProfileFollow(
-                    relationship = followable,
-                    isBusy = state.isFollowBusy,
-                    onToggle = actions.onToggleFollow,
-                )
+                ProfileContactRow(followable = followable, state = state, actions = actions)
             }
             if (state.isSelf) {
                 BracketButton(label = stringResource(R.string.profile_edit), onClick = actions.onEditProfile)
@@ -147,6 +145,30 @@ private fun ProfileLoaded(
             }
         }
         HorizontalDivider(color = WiredTheme.colors.borderIdle)
+    }
+}
+
+/** What the reader can do with another account: follow it, as [followable] stands, or write to it directly. */
+@Composable
+private fun ProfileContactRow(
+    followable: Relationship,
+    state: ProfileHeaderState.Loaded,
+    actions: ProfileActions,
+    modifier: Modifier = Modifier,
+) {
+    val handle =
+        state.profile.author.handle
+            .toString()
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(HEADER_GAP),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ProfileFollow(relationship = followable, isBusy = state.isFollowBusy, onToggle = actions.onToggleFollow)
+        BracketButton(
+            label = stringResource(R.string.profile_message),
+            onClick = { actions.onMessage(handle) },
+        )
     }
 }
 

@@ -3,6 +3,7 @@ package zone.thewired.droid.navigation.entries
 import zone.thewired.droid.feature.dms.ChatNavigation
 import zone.thewired.droid.feature.dms.MessagesNavigation
 import zone.thewired.droid.navigation.Chat
+import zone.thewired.droid.navigation.Compose
 import zone.thewired.droid.navigation.Hashtag
 import zone.thewired.droid.navigation.Navigator
 import zone.thewired.droid.navigation.Profile
@@ -16,6 +17,7 @@ internal fun messagesNavigation(
     MessagesNavigation(
         onOpenThread = { postId -> navigator.open(Thread(account = account, postId = postId)) },
         onOpenChat = { chatId -> navigator.open(Chat(account = account, chatId = chatId)) },
+        onNewMessage = { navigator.open(Compose(account = account, isDirect = true)) },
     )
 
 /** Where a chat read as [account] sends the reader: each callback opens a destination through [navigator]. */

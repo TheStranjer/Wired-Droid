@@ -16,4 +16,6 @@ internal data class MessagesActions(
     val onOpenThread: (postId: String) -> Unit,
     /** Opens the chat with this id. */
     val onOpenChat: (chatId: String) -> Unit,
+    /** Opens the composer for a new direct message. */
+    val onNewMessage: () -> Unit,
 )

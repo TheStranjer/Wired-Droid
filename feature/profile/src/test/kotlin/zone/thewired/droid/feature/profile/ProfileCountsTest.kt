@@ -33,6 +33,7 @@ class ProfileCountsTest {
             ProfileActions(
                 onToggleFollow = {},
                 onEditProfile = {},
+                onMessage = {},
                 onOpenListens = {},
                 onAction = { _, _ -> },
                 onRetry = {},
