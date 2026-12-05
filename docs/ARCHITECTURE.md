@@ -93,7 +93,7 @@ Push arrives through UnifiedPush: Wired's (and Mastodon's) Web Push subscription
 
 ## 15. Diagnostics
 
-No crash reporter or analytics. The app keeps a bounded in-memory log buffer (`LogBuffer` in `core/logging`) that redacts tokens and secrets as entries are written; release builds drop its debug entries. Settings → Diagnostics shares it through the Android share sheet, headed by the app version, device, Android version and each account's handle and server capabilities. **(planned)** The header also names each account's server software and version.
+No crash reporter or analytics. The app keeps a bounded in-memory log buffer (`LogBuffer` in `core/logging`) that redacts tokens and secrets as entries are written; release builds drop its debug entries. Settings → Diagnostics saves it as a `.txt` file in a folder the person picks, or shares that file through the Android share sheet, headed by the app version, device, Android version and each account's handle and server capabilities. **(planned)** The header also names each account's server software and version.
 
 ## 16. Settings sync
 

@@ -16,7 +16,9 @@ public data class SettingsActions(
     val onSetListensShown: (Boolean) -> Unit,
     /** Hides listens older than this amount of this unit. */
     val onSetListenMaxAge: (Int, ListenAgeUnit) -> Unit,
-    /** Shares the diagnostics. */
+    /** Saves the diagnostics to a file the person picks. */
+    val onSaveLogs: () -> Unit,
+    /** Shares the diagnostics as a file. */
     val onShareLogs: () -> Unit,
     /** Opens the auto-scrobble settings. */
     val onOpenAutoScrobble: () -> Unit,

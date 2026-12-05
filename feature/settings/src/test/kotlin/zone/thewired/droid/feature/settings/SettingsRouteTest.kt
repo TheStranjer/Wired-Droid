@@ -1,10 +1,16 @@
 package zone.thewired.droid.feature.settings
 
+import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -15,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -33,10 +40,12 @@ import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakePushSwitch
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakeSettingsRepository
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.account
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.device
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 
 @RunWith(AndroidJUnit4::class)
@@ -56,16 +65,24 @@ class SettingsRouteTest {
             accounts = FakeAccountRepository(listOf(account("1", setOf(Capability.Polls)))),
             deviceInfo = device,
             push = push,
+            clock = SettingsViewModelTest.FixedClock,
         )
     private val started = mutableListOf<Intent>()
     private var autoScrobbleOpens = 0
     private var accountsOpens = 0
 
-    private fun show(onOpenFilters: (() -> Unit)? = null) {
+    private fun show(
+        onOpenFilters: (() -> Unit)? = null,
+        picker: ActivityResultRegistryOwner? = null,
+    ) {
         compose.setContent {
             val base = LocalContext.current
             val recording = remember { RecordingContext(base, started) }
-            CompositionLocalProvider(LocalContext provides recording) {
+            val results = picker ?: checkNotNull(LocalActivityResultRegistryOwner.current)
+            CompositionLocalProvider(
+                LocalContext provides recording,
+                LocalActivityResultRegistryOwner provides results,
+            ) {
                 WiredTheme {
                     SettingsRoute(
                         viewModel = viewModel,
@@ -171,7 +188,7 @@ class SettingsRouteTest {
     }
 
     @Test
-    fun `opens the share sheet with the diagnostics`() {
+    fun `opens the share sheet with the diagnostics as a file`() {
         logBuffer.log(LogLevel.Info, "net", "refresh with access_token=secret")
         show()
         compose.onNodeWithText("[share logs]").performScrollTo().performClick()
@@ -181,10 +198,62 @@ class SettingsRouteTest {
         val send = assertNotNull(chooser.wrappedIntent())
         assertEquals(Intent.ACTION_SEND, send.action)
         assertEquals("text/plain", send.type)
-        val text = assertNotNull(send.getStringExtra(Intent.EXTRA_TEXT))
+        val uri = assertNotNull(send.streamExtra())
+        val name = assertNotNull(uri.lastPathSegment)
+        assertEquals("wired-droid-log-20231114-221320.txt", name)
+        val application = ApplicationProvider.getApplicationContext<Application>()
+        val text = File(application.cacheDir, "logs/$name").readText()
         assertEquals("Wired Droid 0.1.0 · Android 15 · Google Pixel 9", text.lines()[0])
         assertEquals("@user1@example.social · capabilities: Polls", text.lines()[1])
         assertFalse("secret" in text)
+    }
+
+    @Test
+    fun `saves the diagnostics to the file the person picks`() {
+        logBuffer.log(LogLevel.Info, "net", "hello")
+        val application = ApplicationProvider.getApplicationContext<Application>()
+        val file = File(application.cacheDir, "picked.txt")
+        val picker = FakePicker(Uri.fromFile(file))
+        show(picker = picker)
+        compose
+            .onNodeWithText("[save logs to a file]")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        compose.waitUntil { logBuffer.entries.any { it.message == "logs saved" } }
+        assertEquals(listOf<Any?>("wired-droid-log-20231114-221320.txt"), picker.inputs)
+        assertTrue("net: hello" in file.readText())
+    }
+
+    @Test
+    fun `saves nothing when the person picks no file`() {
+        val picker = FakePicker(picked = null)
+        show(picker = picker)
+        compose.onNodeWithText("[save logs to a file]").performScrollTo().performClick()
+        compose.waitUntil { picker.inputs.isNotEmpty() }
+        compose.waitForIdle()
+        assertFalse(logBuffer.entries.any { it.message == "logs saved" })
+    }
+
+    /** A file picker that records what it was asked and answers at once with [picked], or as dismissed. */
+    internal class FakePicker(
+        private val picked: Uri?,
+    ) : ActivityResultRegistry(),
+        ActivityResultRegistryOwner {
+        /** What each launch was given, in order. */
+        val inputs = mutableListOf<Any?>()
+        override val activityResultRegistry: ActivityResultRegistry get() = this
+
+        override fun <I, O> onLaunch(
+            requestCode: Int,
+            contract: ActivityResultContract<I, O>,
+            input: I,
+            options: ActivityOptionsCompat?,
+        ) {
+            inputs += input
+            val code = if (picked == null) Activity.RESULT_CANCELED else Activity.RESULT_OK
+            assertTrue(dispatchResult(requestCode, code, Intent().setData(picked)))
+        }
     }
 
     /** A context that records the activities it is asked to start instead of starting them. */
@@ -202,6 +271,14 @@ class SettingsRouteTest {
 internal fun Intent.wrappedIntent(): Intent? =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+    } else {
+        null
+    }
+
+/** The stream a send intent attaches, or null where the platform cannot say. */
+internal fun Intent.streamExtra(): Uri? =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
     } else {
         null
     }

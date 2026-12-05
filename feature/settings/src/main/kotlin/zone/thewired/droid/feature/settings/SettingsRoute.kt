@@ -1,20 +1,24 @@
 package zone.thewired.droid.feature.settings
 
 import android.Manifest
-import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
+import java.io.OutputStream
 
 /**
  * The settings screen wired to [viewModel]: it shows the stored settings, saves what the person
- * changes and opens the system share sheet when the view model asks to share the diagnostics.
+ * changes, and opens the system file picker or share sheet when the view model asks to save or share the
+ * diagnostics.
  * [onOpenAutoScrobble] is called when the person asks for the auto-scrobble settings, [onOpenAccounts]
  * when they ask to manage the accounts, and [onBack] leaves the settings. [onOpenFilters] opens the active
  * account's content filters; null hides the button.
@@ -31,13 +35,7 @@ public fun SettingsRoute(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val pushStatus by viewModel.pushStatus.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    LaunchedEffect(viewModel, context) {
-        viewModel.events.collect { event ->
-            when (event) {
-                is SettingsEvent.Share -> context.startActivity(shareIntent(event.text))
-            }
-        }
-    }
+    SettingsEventEffect(onWriteLogs = viewModel::writeLogs, events = viewModel.events)
     val permission =
         rememberLauncherForActivityResult(
             contract = ActivityResultContracts.RequestPermission(),
@@ -58,6 +56,7 @@ public fun SettingsRoute(
                 },
                 onSetListensShown = viewModel::setListensShown,
                 onSetListenMaxAge = viewModel::setListenMaxAge,
+                onSaveLogs = viewModel::saveLogs,
                 onShareLogs = viewModel::shareLogs,
                 onOpenAutoScrobble = onOpenAutoScrobble,
                 onBack = onBack,
@@ -73,9 +72,33 @@ public fun SettingsRoute(
     )
 }
 
-/** The system share sheet offering [text] as plain text. */
-private fun shareIntent(text: String): Intent =
-    Intent.createChooser(
-        Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text),
-        null,
-    )
+/**
+ * Does what [events] ask: shares the log as a file, or asks where to save it and then has [onWriteLogs]
+ * write it to the file the person picked.
+ */
+@Composable
+private fun SettingsEventEffect(
+    onWriteLogs: suspend (OutputStream) -> Unit,
+    events: Flow<SettingsEvent>,
+) {
+    val context = LocalContext.current
+    val logFiles = remember(context) { LogFiles(context) }
+    val scope = rememberCoroutineScope()
+    val save =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+            if (uri != null) scope.launch { context.contentResolver.openOutputStream(uri)?.use { onWriteLogs(it) } }
+        }
+    LaunchedEffect(events, context) {
+        events.collect { event ->
+            when (event) {
+                is SettingsEvent.ShareLogs -> {
+                    context.startActivity(logFiles.shareIntent(text = event.text, fileName = event.fileName))
+                }
+
+                is SettingsEvent.PickLogFile -> {
+                    save.launch(event.fileName)
+                }
+            }
+        }
+    }
+}

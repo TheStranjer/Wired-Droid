@@ -23,6 +23,7 @@ import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakePushSwitch
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakeSettingsRepository
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.account
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.device
+import java.io.ByteArrayOutputStream
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -60,6 +61,7 @@ class SettingsViewModelTest {
             accounts = accounts,
             deviceInfo = device,
             push = push,
+            clock = FixedClock,
         )
 
     /** Starts collecting the view model's settings, as a screen would, and lets the first value arrive. */
@@ -233,15 +235,43 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun `sharing the logs sends one share event with the diagnostics`() =
+    fun `sharing the logs sends one share event with the diagnostics and a file name`() =
         runTest(dispatcher) {
             logBuffer.log(LogLevel.Info, "net", "hello")
             val viewModel = viewModel()
             val event = async { viewModel.events.first() }
             viewModel.shareLogs()
             runCurrent()
-            assertEquals(SettingsEvent.Share(text = viewModel.diagnosticsText()), event.await())
+            val expected = SettingsEvent.ShareLogs(text = viewModel.diagnosticsText(), fileName = LOG_FILE_NAME)
+            assertEquals(expected, event.await())
         }
+
+    @Test
+    fun `saving the logs asks where to put a file named after the time`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            val event = async { viewModel.events.first() }
+            viewModel.saveLogs()
+            runCurrent()
+            assertEquals(SettingsEvent.PickLogFile(fileName = LOG_FILE_NAME), event.await())
+        }
+
+    @Test
+    fun `writes exactly the diagnostics and logs that they were saved`() =
+        runTest(dispatcher) {
+            logBuffer.log(LogLevel.Info, "net", "hello · world")
+            val viewModel = viewModel()
+            val expected = viewModel.diagnosticsText()
+            val out = ByteArrayOutputStream()
+            viewModel.writeLogs(out)
+            assertEquals(expected, out.toString("UTF-8"))
+            assertEquals("logs saved", logBuffer.entries.last().message)
+        }
+
+    private companion object {
+        /** The log file's name at [FixedClock]'s time. */
+        const val LOG_FILE_NAME = "wired-droid-log-20231114-221320.txt"
+    }
 
     /** A clock that always reads 2023-11-14T22:13:20Z. */
     internal object FixedClock : Clock {
