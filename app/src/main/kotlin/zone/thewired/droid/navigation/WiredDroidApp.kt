@@ -32,7 +32,9 @@ import zone.thewired.droid.navigation.entries.filterEditorEntry
 import zone.thewired.droid.navigation.entries.filtersEntry
 import zone.thewired.droid.navigation.entries.hashtagEntry
 import zone.thewired.droid.navigation.entries.homeEntry
+import zone.thewired.droid.navigation.entries.listMembersEntry
 import zone.thewired.droid.navigation.entries.listenHistoryEntry
+import zone.thewired.droid.navigation.entries.listsEntry
 import zone.thewired.droid.navigation.entries.mediaEntry
 import zone.thewired.droid.navigation.entries.notificationsEntry
 import zone.thewired.droid.navigation.entries.profileEntry
@@ -57,8 +59,9 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * [signInViewModelFactory], [timelineViewModelFactory], [searchViewModelFactory],
  * [messagesViewModelFactory], [chatViewModelFactory], [mediaViewModelFactory],
  * [threadViewModelFactory], [notificationsViewModelFactory], [profileViewModelFactory],
- * [engagementViewModelFactory], [scrobbleViewModelFactory], [autoScrobbleOfferViewModelFactory] and
- * [listenHistoryViewModelFactory] build those screens' view models when they are not null; Hilt does otherwise.
+ * [engagementViewModelFactory], [scrobbleViewModelFactory], [autoScrobbleOfferViewModelFactory],
+ * [listenHistoryViewModelFactory], [listsViewModelFactory] and [listMembersViewModelFactory] build those screens'
+ * view models when they are not null; Hilt does otherwise.
  * [settingsViewModelFactory] builds both the settings' view model and the accounts screen's.
  * The sign-in page opens through [browserLauncher].
  * [sharedLink] is a link another app shared, opened in the scrobble form once an account is active;
@@ -102,6 +105,8 @@ fun WiredDroidApp(
     engagementViewModelFactory: ViewModelProvider.Factory? = null,
     autoScrobbleOfferViewModelFactory: ViewModelProvider.Factory? = null,
     listenHistoryViewModelFactory: ViewModelProvider.Factory? = null,
+    listsViewModelFactory: ViewModelProvider.Factory? = null,
+    listMembersViewModelFactory: ViewModelProvider.Factory? = null,
 ) {
     if (state.isLoading) {
         Box(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background))
@@ -137,6 +142,8 @@ fun WiredDroidApp(
                     engagementViewModelFactory = engagementViewModelFactory,
                     onPostPublished = onPostPublish,
                     listenHistoryViewModelFactory = listenHistoryViewModelFactory,
+                    listsViewModelFactory = listsViewModelFactory,
+                    listMembersViewModelFactory = listMembersViewModelFactory,
                 ),
             modifier = modifier,
             sharedLink = sharedLink,
@@ -248,6 +255,8 @@ private fun EntryProviderScope<NavKey>.shellEntries(
     signInEntry(dependencies.browserLauncher, dependencies.signInViewModelFactory)
     homeEntry(navigator, dependencies.timelineViewModelFactory)
     hashtagEntry(navigator, dependencies.timelineViewModelFactory)
+    listsEntry(navigator, dependencies.listsViewModelFactory, handle = accountHandle)
+    listMembersEntry(navigator, dependencies.listMembersViewModelFactory)
     bookmarksEntry(navigator, dependencies.timelineViewModelFactory)
     notificationsEntry(navigator, dependencies.notificationsViewModelFactory)
     searchEntry(navigator, dependencies.searchViewModelFactory)

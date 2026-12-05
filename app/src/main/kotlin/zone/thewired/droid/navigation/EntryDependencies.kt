@@ -51,4 +51,8 @@ internal data class EntryDependencies(
     val onPostPublished: (account: String, post: Post) -> Unit,
     /** Builds the view model of a profile's listens, or null to let Hilt do it. */
     val listenHistoryViewModelFactory: ViewModelProvider.Factory?,
+    /** Builds the view model of the lists, or null to let Hilt do it. */
+    val listsViewModelFactory: ViewModelProvider.Factory?,
+    /** Builds the view model of a list's members, or null to let Hilt do it. */
+    val listMembersViewModelFactory: ViewModelProvider.Factory?,
 )

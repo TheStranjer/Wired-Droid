@@ -49,6 +49,7 @@ dependencies {
     implementation(projects.feature.autoscrobble)
     implementation(projects.feature.compose)
     implementation(projects.feature.dms)
+    implementation(projects.feature.lists)
     implementation(projects.feature.media)
     implementation(projects.feature.notifications)
     implementation(projects.feature.profile)

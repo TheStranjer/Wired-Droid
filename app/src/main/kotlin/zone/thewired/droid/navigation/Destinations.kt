@@ -167,6 +167,24 @@ data class Hashtag(
     val name: String,
 ) : NavKey
 
+/** The reader's lists of an account, to create, rename and delete them. */
+@Serializable
+data class Lists(
+    /** The `storageKey` of the account. */
+    val account: String,
+) : NavKey
+
+/** The members of one list of an account. */
+@Serializable
+data class ListMembers(
+    /** The `storageKey` of the account. */
+    val account: String,
+    /** The server's id for the list. */
+    val listId: String,
+    /** The list's title, for the header. */
+    val title: String,
+) : NavKey
+
 /** The posts that the account whose `storageKey` is [account] bookmarked, newest bookmark first. */
 @Serializable
 data class Bookmarks(

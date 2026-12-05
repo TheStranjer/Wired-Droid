@@ -18,4 +18,6 @@ internal data class TimelineActions(
     val onShowNew: () -> Unit,
     /** Opens the scrobble form. */
     val onScrobble: () -> Unit,
+    /** Opens the management of the reader's lists, or null where none is offered. */
+    val onOpenLists: (() -> Unit)? = null,
 )

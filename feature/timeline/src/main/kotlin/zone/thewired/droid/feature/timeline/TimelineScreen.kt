@@ -25,7 +25,6 @@ import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.ErrorBanner
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
-import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.ui.post.PostList
 import kotlin.time.Instant
 
@@ -72,7 +71,7 @@ internal fun TimelineScreen(
                 posts = posts,
                 now = now,
                 onAction = actions.onAction,
-                header = { TimelineTop(state = state, posts = posts, onSelectKind = actions.onSelectKind) },
+                header = { TimelineTop(state = state, posts = posts, actions = actions) },
                 listState = listState,
                 contentPadding = PaddingValues(bottom = FLOATING_CLEARANCE),
                 filterContext = state.kind.filterContext(),
@@ -101,11 +100,16 @@ internal fun TimelineScreen(
 private fun TimelineTop(
     state: TimelineUiState,
     posts: LazyPagingItems<Post>,
-    onSelectKind: (TimelineKind) -> Unit,
+    actions: TimelineActions,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        TimelineHeader(kind = state.kind, onSelectKind = onSelectKind, lists = SwitcherLists(state.lists))
+        TimelineHeader(
+            kind = state.kind,
+            onSelectKind = actions.onSelectKind,
+            lists = SwitcherLists(state.lists),
+            onOpenLists = actions.onOpenLists,
+        )
         if (posts.isShowingSaved) {
             ErrorBanner(message = stringResource(R.string.timeline_showing_saved), onRetry = { posts.retry() })
         }
