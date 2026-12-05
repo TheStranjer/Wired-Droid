@@ -20,4 +20,6 @@ public data class Scrobble(
     val externalLink: String?,
     /** When the listen was posted. */
     val createdAt: Instant,
+    /** The name of the app it was played in, or null when none was given. */
+    val source: String? = null,
 )

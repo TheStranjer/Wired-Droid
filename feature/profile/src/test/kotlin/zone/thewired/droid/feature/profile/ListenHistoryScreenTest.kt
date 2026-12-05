@@ -124,6 +124,13 @@ class ListenHistoryScreenTest {
         compose.onNodeWithText("bôa · from Twilight · 3:25").assertIsDisplayed()
         compose.onNodeWithText("5m").assertIsDisplayed()
         compose.onNodeWithText("Eiko · 3:34").assertIsDisplayed()
+        compose.onNodeWithText("via", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `shows the app a listen was played in last`() {
+        show(listens = listOf(timed.copy(source = "Spotify")))
+        compose.onNodeWithText("Eiko · 3:34 · via Spotify").assertIsDisplayed()
     }
 
     @Test

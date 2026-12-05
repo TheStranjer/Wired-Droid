@@ -24,4 +24,6 @@ internal data class ScrobbleEntity(
     @SerialName("externalLink") val externalLinkCamel: String? = null,
     /** When it was posted, as an ISO 8601 time. */
     @SerialName("created_at") val createdAt: String = "",
+    /** The app it was played in, or null; only Wired sends it. */
+    val source: String? = null,
 )

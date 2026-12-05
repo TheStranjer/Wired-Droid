@@ -72,4 +72,5 @@
     <string name="profile_edit_saving">saving…</string>
     <string name="listen_history_title">listens</string>
     <string name="listen_history_album">from %1$s</string>
+    <string name="listen_history_source">via %1$s</string>
 </resources>
