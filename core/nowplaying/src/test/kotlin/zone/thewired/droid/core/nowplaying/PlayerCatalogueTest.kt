@@ -42,6 +42,73 @@ class PlayerCatalogueTest {
     }
 
     @Test
+    fun `knows the added music apps`() {
+        val expected =
+            profiles(
+                kind = PlayerKind.Music,
+                mode = PlayerMode.Always,
+                names =
+                    listOf(
+                        "org.akanework.gramophone",
+                        "com.kabouzeid.gramophone",
+                        "com.poupa.vinylmusicplayer",
+                        "com.msob7y.namida",
+                        "dev.brahmkshatriya.echo",
+                        "dev.brahmkshatriya.echo.nightly",
+                        "com.android.mediacenter",
+                        "com.sonos.acr",
+                        "com.sonos.acr2",
+                        "deezer.android.tv",
+                    ),
+            ) +
+                profiles(
+                    kind = PlayerKind.Music,
+                    mode = PlayerMode.Ask,
+                    names = listOf("com.yamaha.av.musiccastcontroller"),
+                )
+
+        assertEquals(expected, expected.map { PlayerCatalogue.profile(it.packageName) })
+    }
+
+    @Test
+    fun `knows the added YouTube Music clients as uploader-artist apps`() {
+        val expected =
+            profiles(
+                kind = PlayerKind.Music,
+                mode = PlayerMode.Ask,
+                names =
+                    listOf(
+                        "com.malopieds.innertune",
+                        "it.vfsfitvnm.vimusic",
+                        "com.anandnet.harmonymusic",
+                        "com.maxrave.simpmusic",
+                    ),
+                quirks = setOf(PlayerQuirk.ArtistIsUploader),
+            )
+
+        assertEquals(expected, expected.map { PlayerCatalogue.profile(it.packageName) })
+    }
+
+    @Test
+    fun `knows the added video and radio apps`() {
+        val expected =
+            profiles(
+                kind = PlayerKind.Video,
+                mode = PlayerMode.Ask,
+                names =
+                    listOf(
+                        "app.smarttube",
+                        "org.smarttube.beta",
+                        "org.smarttube.stable",
+                        "app.smarttube.fdroid",
+                        "com.google.android.youtube.tvkids",
+                    ),
+            ) + profiles(kind = PlayerKind.Radio, mode = PlayerMode.Ask, names = listOf("com.bbc.sounds"))
+
+        assertEquals(expected, expected.map { PlayerCatalogue.profile(it.packageName) })
+    }
+
+    @Test
     fun `ignores voice notes`() {
         assertTrue(PlayerCatalogue.profile("org.telegram.messenger").isIgnored)
         assertFalse(PlayerCatalogue.profile("com.spotify.music").isIgnored)
@@ -60,4 +127,12 @@ class PlayerCatalogueTest {
 
         assertEquals(names.distinct(), names)
     }
+
+    private fun profiles(
+        kind: PlayerKind,
+        mode: PlayerMode,
+        names: List<String>,
+        quirks: Set<PlayerQuirk> = emptySet(),
+    ): List<PlayerProfile> =
+        names.map { PlayerProfile(packageName = it, kind = kind, defaultMode = mode, quirks = quirks) }
 }
