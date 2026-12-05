@@ -36,7 +36,10 @@ private val LIST_SPACING = 12.dp
 /** The space between the parts of one account. */
 private val ENTRY_SPACING = 8.dp
 
-/** Every account in [state], each with switch and sign-out buttons, then a button to add one. */
+/**
+ * Every account in [state], each with switch and sign-out buttons, then the active account's posting
+ * defaults and a button to add an account.
+ */
 @Composable
 public fun AccountsScreen(
     state: AccountsUiState,
@@ -68,6 +71,7 @@ public fun AccountsScreen(
                 onSignOutRequest = { confirming = account.key.storageKey },
             )
         }
+        item(key = "wired:accounts:defaults") { PostingDefaultsSection(state = state, actions = actions) }
         item { BracketButton(label = stringResource(R.string.accounts_add), onClick = actions.onAdd) }
     }
     state.accounts.firstOrNull { it.key.storageKey == confirming }?.let { account ->

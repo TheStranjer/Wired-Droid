@@ -26,7 +26,12 @@ internal object AccountsTestDoubles {
                 scope = CoroutineScope(SupervisorJob()),
                 log = log,
             )
-        return AccountsViewModel(accounts = accounts, signOuts = signOuts, log = log)
+        return AccountsViewModel(
+            accounts = accounts,
+            signOuts = signOuts,
+            sessions = SessionProvider { null },
+            log = log,
+        )
     }
 
     /** A token store held in memory. */

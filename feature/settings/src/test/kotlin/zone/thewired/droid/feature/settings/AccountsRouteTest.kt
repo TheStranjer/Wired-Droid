@@ -15,7 +15,12 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
+import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.Visibility
+import zone.thewired.droid.core.protocol.session.EditableProfile
+import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakeAccountRepository
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.account
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.signOuts
@@ -34,6 +39,21 @@ class AccountsRouteTest {
     private val second = account("2")
     private val accounts = FakeAccountRepository(listOf(first, second))
     private var adds = 0
+    private val session =
+        FakeAccountSession(account = first.key).apply {
+            profiles.editableProfile = {
+                Outcome.Success(
+                    EditableProfile(
+                        displayName = "a",
+                        note = "",
+                        fields = emptyList(),
+                        defaultVisibility = Visibility.Public,
+                        isSensitiveByDefault = false,
+                    ),
+                )
+            }
+            profiles.updatePostingDefaults = { Outcome.Success(Unit) }
+        }
 
     // Lazy: the view model starts collecting as it is built, which must wait until the rule has set up.
     private val viewModel by lazy {
@@ -42,6 +62,7 @@ class AccountsRouteTest {
         AccountsViewModel(
             accounts = accounts,
             signOuts = signOuts(accounts = accounts, scope = scope, log = compose.log),
+            sessions = SessionProvider { session },
             log = compose.log,
         )
     }
@@ -70,6 +91,24 @@ class AccountsRouteTest {
 
         compose.waitUntil { accounts.accounts.value == listOf(first) }
         compose.onNodeWithText("User 2").assertDoesNotExist()
+    }
+
+    @Test
+    fun `saves a chosen default visibility`() {
+        show()
+
+        compose.onNodeWithText("unlisted").performClick()
+
+        compose.waitUntil { "posting defaults Unlisted false" in session.profiles.calls }
+    }
+
+    @Test
+    fun `saves the sensitive default`() {
+        show()
+
+        compose.onNodeWithText("mark media sensitive").performClick()
+
+        compose.waitUntil { "posting defaults Public true" in session.profiles.calls }
     }
 
     @Test
