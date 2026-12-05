@@ -77,6 +77,42 @@ class ComposeSendScreenTest {
         compose.onRoot().captureRoboImage()
     }
 
+    private fun assertSendFailureReads(
+        error: SessionError,
+        reason: String,
+    ) {
+        show(ComposeUiState(text = "hi", sendFailure = error))
+        compose.onNodeWithText("couldn’t send: $reason").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows the server's reason for a refused send, trimmed`() {
+        assertSendFailureReads(
+            error = SessionError.Server(422, "  The status is over the character limit\n"),
+            reason = "The status is over the character limit",
+        )
+    }
+
+    @Test
+    fun `keeps the short word for a server fault`() {
+        assertSendFailureReads(error = SessionError.Server(500, "Internal Server Error"), reason = "server")
+    }
+
+    @Test
+    fun `keeps the short word for a refusal with a blank reason`() {
+        assertSendFailureReads(error = SessionError.Server(422, "  "), reason = "server")
+    }
+
+    @Test
+    fun `keeps the short word for an unreadable success answer`() {
+        assertSendFailureReads(error = SessionError.Server(200, "unreadable answer"), reason = "server")
+    }
+
+    @Test
+    fun `keeps the short word for a network failure`() {
+        assertSendFailureReads(error = SessionError.Network("x"), reason = "network")
+    }
+
     @Test
     fun `shows the hourglass while sending`() {
         show(ComposeUiState(text = "hi", isSending = true))
