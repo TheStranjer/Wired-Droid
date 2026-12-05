@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -36,6 +37,12 @@ import kotlin.time.Instant
 /** The key and content type of the header item. */
 private const val HEADER_KEY = "wired:notifications:header"
 
+/** The list key of the button that opens the follow requests; no notification key looks like it. */
+private const val FOLLOW_REQUESTS_KEY = "follow_requests"
+
+/** The space between the button that opens the follow requests and the screen's sides. */
+private val OPEN_PADDING = 12.dp
+
 /**
  * The notifications, newest first, under a header that scrolls with them, pulled down to refresh. Each
  * row says what happened; what a tap does depends on the row: [onAction] gets the post an action was
@@ -47,7 +54,8 @@ private const val HEADER_KEY = "wired:notifications:header"
  * refresh failed, with a retry button. Tapping the notifications tab again scrolls to the newest and
  * refreshes. Above the list, when there is a choice, a line of [filters] with [filter] lit;
  * [onSelectFilter] gets the one tapped. [followAnswers] holds the follow requests answered so far, by the id
- * of the account that asked; [onAnswerFollowRequest] gets the answer the reader taps.
+ * of the account that asked; [onAnswerFollowRequest] gets the answer the reader taps. While [filter] is the
+ * follows, the list starts, under its header, with a button that calls [onOpenFollowRequests].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,6 +73,7 @@ internal fun NotificationsScreen(
     onSelectFilter: (NotificationFilter) -> Unit = {},
     followAnswers: FollowAnswers = FollowAnswers(),
     onAnswerFollowRequest: (Author, FollowAnswer) -> Unit = { _, _ -> },
+    onOpenFollowRequests: () -> Unit = {},
 ) {
     RefreshBannerReveal(items = items, listState = listState)
     TabReselectEffect(listState = listState, onReselect = items::refresh)
@@ -77,7 +86,11 @@ internal fun NotificationsScreen(
             onRefresh = { items.refresh() },
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
-            NotificationList(items = items, listState = listState) { entry ->
+            NotificationList(
+                items = items,
+                listState = listState,
+                onOpenFollowRequests = onOpenFollowRequests.takeIf { filter == NotificationFilter.Follows },
+            ) { entry ->
                 NotificationRow(
                     notification = entry.notification,
                     now = now,
@@ -99,23 +112,39 @@ internal fun NotificationsScreen(
     }
 }
 
-/** The header and a [row] for each of [items], with what is going on shown above and below them. */
+/**
+ * The header and a [row] for each of [items], with what is going on shown above and below them. Under the
+ * header, when [onOpenFollowRequests] is given, a button that calls it.
+ */
 @Composable
 private fun NotificationList(
     items: LazyPagingItems<NotificationEntry>,
     listState: LazyListState,
     modifier: Modifier = Modifier,
+    onOpenFollowRequests: (() -> Unit)? = null,
     row: @Composable (NotificationEntry) -> Unit,
 ) {
     LazyColumn(modifier = modifier.fillMaxSize(), state = listState) {
         item(key = HEADER_KEY, contentType = HEADER_KEY) {
             ScreenHeader(title = stringResource(R.string.notifications_header))
         }
+        onOpenFollowRequests?.let { followRequestsItem(it) }
         pagedListRefreshBanner(items)
         items(count = items.itemCount, key = items.itemKey { it.key }) { index ->
             items[index]?.let { entry -> row(entry) }
         }
         pagedListFooter(items)
+    }
+}
+
+/** The list item with the button that calls [onOpen] to show the waiting follow requests. */
+private fun LazyListScope.followRequestsItem(onOpen: () -> Unit) {
+    item(key = FOLLOW_REQUESTS_KEY) {
+        BracketButton(
+            label = stringResource(R.string.follow_requests_open),
+            onClick = onOpen,
+            modifier = Modifier.padding(horizontal = OPEN_PADDING),
+        )
     }
 }
 

@@ -9,13 +9,14 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import zone.thewired.droid.R
 import zone.thewired.droid.feature.notifications.NotificationsRoute
+import zone.thewired.droid.navigation.FollowRequests
 import zone.thewired.droid.navigation.Navigator
 import zone.thewired.droid.navigation.Notifications
 
 /**
  * Registers the Notifications destination: the account's notifications of `feature/notifications`,
- * which open threads, profiles, media, the composer and hashtags through [navigator]. Its view model
- * comes from Hilt unless a [factory] is given; tests pass a factory of fakes.
+ * which open threads, profiles, media, the composer, hashtags and the waiting follow requests through
+ * [navigator]. Its view model comes from Hilt unless a [factory] is given; tests pass a factory of fakes.
  */
 internal fun EntryProviderScope<NavKey>.notificationsEntry(
     navigator: Navigator,
@@ -28,6 +29,7 @@ internal fun EntryProviderScope<NavKey>.notificationsEntry(
             navigation = postNavigation(navigator, key.account),
             modifier = Modifier.semantics { paneTitle = title },
             viewModelFactory = factory,
+            onOpenFollowRequests = { navigator.open(FollowRequests(account = key.account)) },
         )
     }
 }
