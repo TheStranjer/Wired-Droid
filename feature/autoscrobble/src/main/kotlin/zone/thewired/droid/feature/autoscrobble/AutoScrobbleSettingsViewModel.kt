@@ -43,7 +43,7 @@ public class AutoScrobbleSettingsViewModel
         /** Receives the breadcrumbs. */
         private val log: LogSink,
         /** Names the apps. */
-        private val labels: PlayerLabels,
+        labels: PlayerLabels,
         /** Reads whether the app may stay alive. */
         private val checks: StayRunningChecks,
         /** Starts or stops the keep-listening service. */
@@ -61,7 +61,7 @@ public class AutoScrobbleSettingsViewModel
                 flow4 = stayRunning,
             ) { settings, signedIn, listener, stay ->
                 uiState(settings = settings, listener = listener).copy(
-                    players = playerRows(settings),
+                    players = playerRows(settings = settings, labels = labels),
                     accounts = accountRows(settings = settings, signedIn = signedIn),
                     isBatteryExempt = stay.isBatteryExempt,
                     hasAutostartPage = stay.hasAutostartPage,
@@ -145,14 +145,15 @@ public class AutoScrobbleSettingsViewModel
             update { it.withAccountPlayer(account = account, player = player, isAllowed = isAllowed) }
         }
 
-        /** Every app seen playing, except ignored ones, named and sorted by name. */
-        private fun playerRows(settings: AutoScrobbleSettings): List<PlayerRow> =
-            settings.seenPlayers
-                .asSequence()
-                .filterNot { PlayerCatalogue.profile(it).isIgnored }
-                .map { PlayerRow(packageName = it, label = labels.label(it), mode = settings.modeOf(it)) }
-                .sortedBy { it.label.lowercase() }
-                .toList()
+        /** Sets whether the name of the app [player] goes with [account]'s listens. */
+        public fun setAccountPlayerNamed(
+            account: String,
+            player: String,
+            isNamed: Boolean,
+        ) {
+            debug("account player $player named=$isNamed")
+            update { it.withAccountPlayerNamed(account = account, player = player, isNamed = isNamed) }
+        }
 
         /** Applies [transform] to the stored settings. */
         private fun update(transform: (AutoScrobbleSettings) -> AutoScrobbleSettings) {
@@ -186,6 +187,18 @@ internal fun uiState(
         isKeptListening = settings.isKeptListening,
     )
 
+/** Every app seen playing, except ignored ones, named by [labels] and sorted by name. */
+internal fun playerRows(
+    settings: AutoScrobbleSettings,
+    labels: PlayerLabels,
+): List<PlayerRow> =
+    settings.seenPlayers
+        .asSequence()
+        .filterNot { PlayerCatalogue.profile(it).isIgnored }
+        .map { PlayerRow(packageName = it, label = labels.label(it), mode = settings.modeOf(it)) }
+        .sortedBy { it.label.lowercase() }
+        .toList()
+
 /** One row for each of the [signedIn] accounts, in their order. */
 internal fun accountRows(
     settings: AutoScrobbleSettings,
@@ -198,5 +211,6 @@ internal fun accountRows(
             handle = account.handle.toString(),
             isOn = key in settings.accountPlayers,
             players = settings.accountPlayers[key].orEmpty(),
+            namedPlayers = settings.accountNamedPlayers[key].orEmpty(),
         )
     }

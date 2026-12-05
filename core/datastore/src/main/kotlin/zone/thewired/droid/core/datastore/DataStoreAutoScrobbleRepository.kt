@@ -34,6 +34,7 @@ internal class DataStoreAutoScrobbleRepository(
             optIn = enumNamed<AutoScrobbleOptIn>(this[OPT_IN]) ?: defaults.optIn,
             playerModes = readPlayerModes(),
             accountPlayers = readAccountPlayers(),
+            accountNamedPlayers = readAccountNamedPlayers(),
             seenPlayers = this[SEEN_PLAYERS] ?: defaults.seenPlayers,
             isPriorityBypassed = this[PRIORITY_BYPASSED] ?: defaults.isPriorityBypassed,
             priorityOrder = readPriorityOrder(),
@@ -70,6 +71,12 @@ internal class DataStoreAutoScrobbleRepository(
             this[stringSetPreferencesKey(PLAYERS_PREFIX + account)].orEmpty()
         }
 
+    /** The stored packages whose app name is sent, per account `storageKey`. */
+    private fun Preferences.readAccountNamedPlayers(): Map<String, Set<String>> =
+        suffixesOf(NAMES_PREFIX).associateWith { account ->
+            this[stringSetPreferencesKey(NAMES_PREFIX + account)].orEmpty()
+        }
+
     /** The stored priority order; empty when absent or blank. */
     private fun Preferences.readPriorityOrder(): List<String> =
         this[PRIORITY_ORDER]
@@ -82,13 +89,16 @@ internal class DataStoreAutoScrobbleRepository(
         // The per-app and per-account keys go first, or the ones [settings] no longer holds would survive.
         asMap()
             .keys
-            .filter { key -> key.name.startsWith(MODE_PREFIX) || key.name.startsWith(PLAYERS_PREFIX) }
+            .filter { key -> REWRITTEN_PREFIXES.any { prefix -> key.name.startsWith(prefix) } }
             .forEach { key -> remove(key) }
         settings.playerModes.forEach { (packageName, mode) ->
             this[stringPreferencesKey(MODE_PREFIX + packageName)] = mode.name
         }
         settings.accountPlayers.forEach { (account, packages) ->
             this[stringSetPreferencesKey(PLAYERS_PREFIX + account)] = packages
+        }
+        settings.accountNamedPlayers.forEach { (account, packages) ->
+            this[stringSetPreferencesKey(NAMES_PREFIX + account)] = packages
         }
         this[OPT_IN] = settings.optIn.name
         this[SEEN_PLAYERS] = settings.seenPlayers
@@ -131,6 +141,12 @@ internal class DataStoreAutoScrobbleRepository(
 
         /** Starts the name of each [AutoScrobbleSettings.accountPlayers] key; the account's `storageKey` follows. */
         const val PLAYERS_PREFIX = "players:"
+
+        /** Starts the name of each [AutoScrobbleSettings.accountNamedPlayers] key; the `storageKey` follows. */
+        const val NAMES_PREFIX = "names:"
+
+        /** The prefixes of the keys that each write removes before storing the current ones. */
+        val REWRITTEN_PREFIXES = listOf(MODE_PREFIX, PLAYERS_PREFIX, NAMES_PREFIX)
 
         /** What separates the packages of [AutoScrobbleSettings.priorityOrder]; no package name holds it. */
         const val ORDER_SEPARATOR = "\n"

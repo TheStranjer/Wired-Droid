@@ -51,6 +51,8 @@
     <string name="autoscrobble_mode_never">off</string>
     <string name="autoscrobble_player_mode">%1$s: %2$s</string>
     <string name="autoscrobble_accounts_header">accounts</string>
+    <string name="autoscrobble_send_app_name">send “%1$s” as where it was played</string>
+    <string name="autoscrobble_send_app_name_body">listens can say which app played them. it is sent only for the apps you tick here, and only to servers that keep it.</string>
     <string name="autoscrobble_offer_title">auto-scrobble?</string>
     <string name="autoscrobble_offer_body">Wired Droid can also post what your music apps play as listens. you check each listen unless you set its app to always. you can change this in settings at any time.</string>
     <string name="autoscrobble_offer_yes">yes</string>

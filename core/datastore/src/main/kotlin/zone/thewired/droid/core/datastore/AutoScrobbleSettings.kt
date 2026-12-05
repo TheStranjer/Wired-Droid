@@ -11,6 +11,8 @@ public data class AutoScrobbleSettings(
     val playerModes: Map<String, PlayerMode> = emptyMap(),
     /** Per account `storageKey`, the packages whose listens it takes; an account not here takes none. */
     val accountPlayers: Map<String, Set<String>> = emptyMap(),
+    /** Per account `storageKey`, the packages whose app name goes with its listens; none unless ticked. */
+    val accountNamedPlayers: Map<String, Set<String>> = emptyMap(),
     /** The packages of every app seen playing, so the settings can list them. */
     val seenPlayers: Set<String> = emptySet(),
     /** Whether the reader picks the player each time two play at once, rather than the priority order. */

@@ -44,9 +44,17 @@ internal fun AutoScrobbleSettings.withPlayerMode(
 internal fun AutoScrobbleSettings.withAccountOn(
     account: String,
     isOn: Boolean,
-): AutoScrobbleSettings = if (isOn) enabledFor(listOf(account)) else copy(accountPlayers = accountPlayers - account)
+): AutoScrobbleSettings =
+    if (isOn) {
+        enabledFor(listOf(account))
+    } else {
+        copy(accountPlayers = accountPlayers - account, accountNamedPlayers = accountNamedPlayers - account)
+    }
 
-/** These settings with [player] allowed or not for [account]; unchanged when the account is off. */
+/**
+ * These settings with [player] allowed or not for [account]; unchanged when the account is off. A player no longer
+ * allowed also stops having its name sent.
+ */
 internal fun AutoScrobbleSettings.withAccountPlayer(
     account: String,
     player: String,
@@ -54,5 +62,24 @@ internal fun AutoScrobbleSettings.withAccountPlayer(
 ): AutoScrobbleSettings {
     val players = accountPlayers[account] ?: return this
     val changed = if (isAllowed) players + player else players - player
-    return copy(accountPlayers = accountPlayers + (account to changed))
+    val updated = copy(accountPlayers = accountPlayers + (account to changed))
+    return if (isAllowed) {
+        updated
+    } else {
+        updated.withAccountPlayerNamed(account = account, player = player, isNamed = false)
+    }
+}
+
+/** These settings with [player]'s name sent or not with [account]'s listens; unchanged when the account is off. */
+internal fun AutoScrobbleSettings.withAccountPlayerNamed(
+    account: String,
+    player: String,
+    isNamed: Boolean,
+): AutoScrobbleSettings {
+    if (account !in accountPlayers) return this
+    val named = accountNamedPlayers[account].orEmpty()
+    val changed = if (isNamed) named + player else named - player
+    val lists =
+        if (changed.isEmpty()) accountNamedPlayers - account else accountNamedPlayers + (account to changed)
+    return copy(accountNamedPlayers = lists)
 }
