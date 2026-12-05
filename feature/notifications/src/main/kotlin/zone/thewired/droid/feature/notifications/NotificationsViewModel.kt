@@ -115,13 +115,13 @@ public class NotificationsViewModel
                 send = { eventChannel.trySend(it) },
             )
 
-        /** Answers the follow requests and remembers how. */
+        /** The follow requests answered on this screen. */
         private val answering =
-            FollowRequestAnswering(
-                session = { sessionLookup.await() },
+            FollowRequestAnswers(
                 scope = viewModelScope,
-                report = { eventChannel.trySend(it) },
-                note = ::debug,
+                session = { sessionLookup.await() },
+                log = log,
+                send = { eventChannel.trySend(it) },
             )
 
         /** The follow requests answered on this screen, by the id of the account that asked. */
@@ -219,10 +219,7 @@ public class NotificationsViewModel
             eventChannel.trySend(PostNavigationEvent.OpenProfile(accountId = author.id))
         }
 
-        /**
-         * Answers the follow request of [author] with [answer], showing it at once; if the server refuses, the request
-         * waits again and the failure is shown. A request already answered here is left alone.
-         */
+        /** Answers the follow request of [author] with [answer]; see [FollowRequestAnswers]. */
         public fun answerFollowRequest(
             author: Author,
             answer: FollowAnswer,

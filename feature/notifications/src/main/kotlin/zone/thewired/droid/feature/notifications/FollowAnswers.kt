@@ -4,7 +4,8 @@ import androidx.compose.runtime.Immutable
 
 /**
  * The follow requests answered so far, as one stable value: Compose cannot tell that a plain [Map] never
- * changes, so [NotificationsScreen] takes this wrapper to skip redrawing when they are the same.
+ * changes, so [NotificationsScreen] and [FollowRequestsScreen] take this wrapper to skip redrawing when they are
+ * the same.
  */
 @Immutable
 internal data class FollowAnswers(
