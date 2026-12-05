@@ -1,6 +1,9 @@
 package zone.thewired.droid.feature.autoscrobble
 
 import android.app.Application
+import android.content.ActivityNotFoundException
+import android.content.ContextWrapper
+import android.content.Intent
 import android.provider.Settings
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
@@ -40,6 +43,8 @@ class AutoScrobbleSettingsRouteTest {
     private val recovery =
         AutoScrobbleTestDoubles.FakeListenerRecovery().apply { next = ListenerStatus.NotGranted }
 
+    private val checks = AutoScrobbleTestDoubles.FakeStayRunningChecks()
+
     /** A view model on fakes, for one signed-in account. */
     private fun viewModel(): AutoScrobbleSettingsViewModel =
         AutoScrobbleSettingsViewModel(
@@ -48,6 +53,7 @@ class AutoScrobbleSettingsRouteTest {
             recovery = recovery,
             log = compose.log,
             labels = { it },
+            checks = checks,
         )
 
     private fun show(viewModel: AutoScrobbleSettingsViewModel = viewModel()) {
@@ -113,6 +119,52 @@ class AutoScrobbleSettingsRouteTest {
         show()
 
         tap("[open app info]")
+
+        val started = assertNotNull(shadowOf(application).nextStartedActivity)
+        assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, started.action)
+        assertEquals("package:${application.packageName}", started.dataString)
+    }
+
+    @Test
+    fun `opens the battery optimization settings`() {
+        show()
+
+        tap("[battery optimization settings]")
+
+        val started = assertNotNull(shadowOf(application).nextStartedActivity)
+        assertEquals(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS, started.action)
+    }
+
+    @Test
+    fun `opens MIUI's autostart page`() {
+        checks.hasPage = true
+        show()
+
+        tap("[autostart settings]")
+
+        val started = assertNotNull(shadowOf(application).nextStartedActivity)
+        assertEquals(autostartIntent().component, started.component)
+    }
+
+    @Test
+    fun `opens app info where the autostart page is missing`() =
+        assertAutostartFallback(ActivityNotFoundException("no such page"))
+
+    @Test
+    fun `opens app info where the autostart page is closed to the app`() =
+        assertAutostartFallback(SecurityException("not exported"))
+
+    /** Checks that app info opens when starting the autostart page throws [refusal]. */
+    private fun assertAutostartFallback(refusal: RuntimeException) {
+        val refusing =
+            object : ContextWrapper(application) {
+                override fun startActivity(intent: Intent) {
+                    if (intent.component != null) throw refusal
+                    super.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }
+
+        openAutostart(refusing)
 
         val started = assertNotNull(shadowOf(application).nextStartedActivity)
         assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, started.action)

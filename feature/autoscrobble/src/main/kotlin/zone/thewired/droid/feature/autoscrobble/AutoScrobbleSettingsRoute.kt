@@ -1,6 +1,8 @@
 package zone.thewired.droid.feature.autoscrobble
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -45,6 +47,10 @@ public fun AutoScrobbleSettingsRoute(
                 onOpenAccess = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
                 onOpenAppInfo = { context.startActivity(appInfoIntent(context.packageName)) },
                 onRecheck = viewModel::recheck,
+                onOpenBatterySettings = {
+                    context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                },
+                onOpenAutostart = { openAutostart(context) },
                 onSetBypassed = viewModel::setPriorityBypassed,
                 onSelectVisibility = viewModel::setVisibility,
                 onSetPlayerMode = viewModel::setPlayerMode,
@@ -53,6 +59,17 @@ public fun AutoScrobbleSettingsRoute(
             )
         }
     AutoScrobbleSettingsScreen(state = state, actions = actions, modifier = modifier)
+}
+
+/** Opens MIUI's autostart page from [context], or the app's info page where it can't be opened. */
+internal fun openAutostart(context: Context) {
+    try {
+        context.startActivity(autostartIntent())
+    } catch (ignored: ActivityNotFoundException) {
+        context.startActivity(appInfoIntent(context.packageName))
+    } catch (ignored: SecurityException) {
+        context.startActivity(appInfoIntent(context.packageName))
+    }
 }
 
 /** The system's info page of the app [packageName], where restricted settings are allowed. */

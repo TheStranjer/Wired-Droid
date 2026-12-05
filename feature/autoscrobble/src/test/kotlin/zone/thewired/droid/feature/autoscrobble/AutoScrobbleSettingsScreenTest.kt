@@ -72,6 +72,8 @@ class AutoScrobbleSettingsScreenTest {
                 onOpenAccess = { reports += "access" },
                 onOpenAppInfo = { reports += "app info" },
                 onRecheck = { reports += "recheck" },
+                onOpenBatterySettings = { reports += "battery" },
+                onOpenAutostart = { reports += "autostart" },
                 onSetBypassed = { reports += "bypassed $it" },
                 onSelectVisibility = { reports += "visibility $it" },
                 onSetPlayerMode = { player, mode -> reports += "mode $player $mode" },
@@ -139,6 +141,45 @@ class AutoScrobbleSettingsScreenTest {
 
     @Test
     fun `shows only the buttons before the first check`() = assertAccessSection(null)
+
+    @Test
+    fun `says whether battery optimization is off`() {
+        val exempt = "battery optimization is off for Wired Droid."
+        val optimized =
+            "battery optimization is on for Wired Droid, so the system may stop it. " +
+                "choose all apps in the list, find Wired Droid and pick don’t optimize."
+        show()
+
+        compose.onNodeWithText(optimized).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(exempt).assertDoesNotExist()
+        compose.onNodeWithText("[battery optimization settings]").performScrollTo().performClick()
+
+        current = AutoScrobbleSettingsUiState(isBatteryExempt = true)
+
+        compose.onNodeWithText(exempt).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(optimized).assertDoesNotExist()
+        compose.onNodeWithText("[battery optimization settings]").performScrollTo().performClick()
+        assertEquals(listOf("battery", "battery"), reports)
+    }
+
+    @Test
+    fun `shows the autostart steps only with an autostart page`() {
+        val body =
+            "on Xiaomi phones, also allow autostart for Wired Droid, " +
+                "and in app info set battery saver to no restrictions."
+        show()
+
+        listOf(body, "[autostart settings]", "[open app info]").forEach {
+            compose.onNodeWithText(it).assertDoesNotExist()
+        }
+
+        current = AutoScrobbleSettingsUiState(hasAutostartPage = true)
+
+        compose.onNodeWithText(body).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("[autostart settings]").performScrollTo().performClick()
+        compose.onNodeWithText("[open app info]").performScrollTo().performClick()
+        assertEquals(listOf("autostart", "app info"), reports)
+    }
 
     @Test
     fun `shows the stored choices`() {

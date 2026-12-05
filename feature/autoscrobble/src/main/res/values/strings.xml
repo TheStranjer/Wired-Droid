@@ -25,6 +25,13 @@
     <string name="autoscrobble_access_restricted">if the switch there is greyed out as a restricted setting, open app info, tap ⋮, choose allow restricted settings, then try again.</string>
     <string name="autoscrobble_app_info">open app info</string>
     <string name="autoscrobble_recheck">re-check now</string>
+    <string name="autoscrobble_stay_header">stay running</string>
+    <string name="autoscrobble_stay_body">Android and some phone makers stop apps in the background, which stops auto-scrobble until you open Wired Droid again.</string>
+    <string name="autoscrobble_battery_exempt">battery optimization is off for Wired Droid.</string>
+    <string name="autoscrobble_battery_optimized">battery optimization is on for Wired Droid, so the system may stop it. choose all apps in the list, find Wired Droid and pick don’t optimize.</string>
+    <string name="autoscrobble_battery_open">battery optimization settings</string>
+    <string name="autoscrobble_autostart_body">on Xiaomi phones, also allow autostart for Wired Droid, and in app info set battery saver to no restrictions.</string>
+    <string name="autoscrobble_autostart_open">autostart settings</string>
     <string name="autoscrobble_priority_header">when two apps play</string>
     <string name="autoscrobble_priority_switch">ask me which one counts</string>
     <string name="autoscrobble_visibility_header">who sees listens</string>

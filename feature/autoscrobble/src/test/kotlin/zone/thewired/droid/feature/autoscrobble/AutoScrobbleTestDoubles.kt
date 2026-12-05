@@ -101,6 +101,19 @@ internal object AutoScrobbleTestDoubles {
         }
     }
 
+    /** Checks of staying alive that answer what they are set to. */
+    class FakeStayRunningChecks : StayRunningChecks {
+        /** What [isBatteryExempt] answers. */
+        var isExempt = false
+
+        /** What [hasAutostartPage] answers. */
+        var hasPage = false
+
+        override fun isBatteryExempt(): Boolean = isExempt
+
+        override fun hasAutostartPage(): Boolean = hasPage
+    }
+
     /** A contest between players that records the picks. */
     class FakePlayerContest(
         initial: List<String> = emptyList(),

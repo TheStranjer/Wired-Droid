@@ -13,6 +13,10 @@ internal data class AutoScrobbleSettingsActions(
     val onOpenAppInfo: () -> Unit,
     /** Checks the media listener again, and asks the system to start it when it is down. */
     val onRecheck: () -> Unit,
+    /** Opens the system's battery optimization list. */
+    val onOpenBatterySettings: () -> Unit,
+    /** Opens MIUI's autostart page, or app info where it can't be opened. */
+    val onOpenAutostart: () -> Unit,
     /** Sets whether the reader picks between competing players. */
     val onSetBypassed: (Boolean) -> Unit,
     /** Sets who sees listens. */

@@ -8,6 +8,8 @@
         <intent>
             <action android:name="android.media.browse.MediaBrowserService" />
         </intent>
+        <!-- Lets the app find MIUI's autostart page. -->
+        <package android:name="com.miui.securitycenter" />
     </queries>
 
     <application>

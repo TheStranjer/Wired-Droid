@@ -3,6 +3,7 @@ package zone.thewired.droid.feature.autoscrobble
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -43,13 +44,25 @@ public class AutoScrobbleSettingsViewModel
         private val log: LogSink,
         /** Names the apps. */
         private val labels: PlayerLabels,
+        /** Reads whether the app may stay alive. */
+        private val checks: StayRunningChecks,
     ) : ViewModel() {
+        /** What the last check said about staying alive. */
+        private val stayRunning = MutableStateFlow(StayRunning())
+
         /** What the screen shows; the defaults until the first read. */
         public val state: StateFlow<AutoScrobbleSettingsUiState> =
-            combine(repository.settings, accounts.accounts, recovery.status) { settings, signedIn, listener ->
+            combine(
+                flow = repository.settings,
+                flow2 = accounts.accounts,
+                flow3 = recovery.status,
+                flow4 = stayRunning,
+            ) { settings, signedIn, listener, stay ->
                 uiState(settings = settings, listener = listener).copy(
                     players = playerRows(settings),
                     accounts = accountRows(settings = settings, signedIn = signedIn),
+                    isBatteryExempt = stay.isBatteryExempt,
+                    hasAutostartPage = stay.hasAutostartPage,
                 )
             }.stateIn(
                 scope = viewModelScope,
@@ -57,10 +70,12 @@ public class AutoScrobbleSettingsViewModel
                 initialValue = AutoScrobbleSettingsUiState(),
             )
 
-        /** Checks the media listener, and asks the system to start it when it is down. */
+        /** Checks the media listener, asking the system to start it when down, and whether the app may stay alive. */
         public fun recheck() {
             val found = recovery.recheck()
             debug("re-check: $found")
+            stayRunning.value =
+                StayRunning(isBatteryExempt = checks.isBatteryExempt(), hasAutostartPage = checks.hasAutostartPage())
         }
 
         /**
@@ -138,6 +153,14 @@ public class AutoScrobbleSettingsViewModel
             log.log(level = LogLevel.Debug, tag = LOG_TAG, message = message)
         }
     }
+
+/** What the system last said about the app being kept alive. */
+internal data class StayRunning(
+    /** Whether battery optimization is off for the app. */
+    val isBatteryExempt: Boolean = false,
+    /** Whether the phone has MIUI's autostart page. */
+    val hasAutostartPage: Boolean = false,
+)
 
 /** What the screen shows for [settings] when the media listener stands at [listener]. */
 internal fun uiState(
