@@ -8,6 +8,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -133,6 +135,32 @@ class ProfileRouteTest {
         compose.onNodeWithContentDescription("follow").performClick()
         compose.waitUntilAtLeastOneExists(hasContentDescription("unfollow"), timeoutMillis = WAIT_MILLIS)
         assertEquals("setFollowing 7 true", session.profiles.calls.last { it.startsWith("setFollowing") })
+    }
+
+    @Test
+    fun `the menu's mute reaches the view model`() {
+        session.profiles.setMuting = { id, _ ->
+            Outcome.Success(ProfileFixtures.relationship(accountId = id).copy(isMuting = true))
+        }
+        show()
+        // The profile's menu comes before the one of each post.
+        compose.onAllNodesWithContentDescription("more").onFirst().performClick()
+        compose.onNodeWithText("mute").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("muted"), timeoutMillis = WAIT_MILLIS)
+        assertTrue("setMuting 7 true" in session.profiles.calls)
+    }
+
+    @Test
+    fun `the menu's block reaches the view model`() {
+        session.profiles.setBlocking = { id, _ ->
+            Outcome.Success(ProfileFixtures.relationship(accountId = id).copy(isBlocking = true))
+        }
+        show()
+        compose.onAllNodesWithContentDescription("more").onFirst().performClick()
+        compose.onNodeWithText("block").performClick()
+        compose.onNodeWithText("[block]").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("blocked"), timeoutMillis = WAIT_MILLIS)
+        assertTrue("setBlocking 7 true" in session.profiles.calls)
     }
 
     @Test

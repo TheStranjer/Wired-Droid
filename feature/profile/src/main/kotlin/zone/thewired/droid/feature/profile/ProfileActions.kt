@@ -9,6 +9,10 @@ import zone.thewired.droid.core.ui.richtext.RichLink
 internal data class ProfileActions(
     /** Follows the account, or unfollows it. */
     val onToggleFollow: () -> Unit,
+    /** Mutes the account, or unmutes it. */
+    val onToggleMute: () -> Unit,
+    /** Blocks the account, or unblocks it. */
+    val onToggleBlock: () -> Unit,
     /** Opens the editor of the account's own profile. */
     val onEditProfile: () -> Unit,
     /** Opens the composer for a direct message to the account with this handle. */

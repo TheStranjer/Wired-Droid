@@ -61,8 +61,8 @@ internal fun rememberRichContent(
 
 /**
  * The top of the profile screen for [state]: a note while it loads, the failure with a retry button,
- * or the header image, the names, the bio, the fields, the counts and the follow, message and mention
- * buttons.
+ * or the header image, the names, the bio, the fields, the counts and the follow, message, mention and
+ * more buttons.
  */
 @Composable
 internal fun ProfileHeader(
@@ -154,8 +154,9 @@ private fun ProfileLoaded(
 }
 
 /**
- * What the reader can do with another account: follow it, as [followable] stands, write to it directly
- * or mention it in a post. Where the screen is too narrow for all of them, the row wraps.
+ * What the reader can do with another account: follow it, as [followable] stands, write to it directly,
+ * mention it in a post, or mute or block it from a menu. Where the screen is too narrow for all of them,
+ * the row wraps.
  */
 @Composable
 private fun ProfileContactRow(
@@ -182,6 +183,7 @@ private fun ProfileContactRow(
             label = stringResource(R.string.profile_mention),
             onClick = { actions.onMention(handle) },
         )
+        ProfileMenu(relationship = followable, handle = handle, isBusy = state.isFollowBusy, actions = actions)
     }
 }
 

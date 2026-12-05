@@ -37,6 +37,8 @@ class ProfileScreenTabsTest {
     private val actions =
         ProfileActions(
             onToggleFollow = {},
+            onToggleMute = {},
+            onToggleBlock = {},
             onEditProfile = {},
             onMessage = {},
             onMention = {},

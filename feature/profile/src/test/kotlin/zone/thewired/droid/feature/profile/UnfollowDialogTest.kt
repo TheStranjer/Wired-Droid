@@ -32,6 +32,8 @@ class UnfollowDialogTest {
     private val actions =
         ProfileActions(
             onToggleFollow = { follows++ },
+            onToggleMute = {},
+            onToggleBlock = {},
             onEditProfile = {},
             onMessage = {},
             onMention = {},

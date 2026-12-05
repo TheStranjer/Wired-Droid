@@ -32,6 +32,8 @@ class ProfileCountsTest {
         val actions =
             ProfileActions(
                 onToggleFollow = {},
+                onToggleMute = {},
+                onToggleBlock = {},
                 onEditProfile = {},
                 onMessage = {},
                 onMention = {},

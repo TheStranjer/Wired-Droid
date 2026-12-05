@@ -18,7 +18,7 @@ public sealed interface ProfileHeaderState {
         val relationship: Relationship?,
         /** Whether this is the signed-in account's own profile. */
         val isSelf: Boolean,
-        /** Whether a follow or unfollow request is waiting for the server. */
+        /** Whether a change to the relationship (follow, mute, block) is waiting for the server. */
         val isFollowBusy: Boolean,
         /** The account's latest listens, newest first; empty when there are none or the server keeps none. */
         val listens: List<Scrobble> = emptyList(),
