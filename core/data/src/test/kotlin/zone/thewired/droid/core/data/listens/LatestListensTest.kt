@@ -161,7 +161,31 @@ class LatestListensTest {
             advanceTimeBy(2.seconds)
             ask(latest, authorId = "7")
             assertEquals(calls("7", "8", "7"), session.scrobbles.calls)
-            assertTrue(breadcrumbs().any { it.startsWith("listen failed (7): ") })
+            assertTrue("listens fetched: 0 found, 0 none, 1 failed" in breadcrumbs())
+        }
+
+    @Test
+    fun `sums up the requests in one line`() =
+        runTest {
+            session.scrobbles.scrobbles = { authorId, _ ->
+                when (authorId) {
+                    "1" -> page(listen)
+                    "2" -> page()
+                    else -> Outcome.Failure(SessionError.Network("down"))
+                }
+            }
+            val latest = latestListens()
+            listOf("1", "2", "3").forEach { latest.request(account = key, authorId = it) }
+            runCurrent()
+            assertEquals(listOf("listens fetched: 1 found, 1 none, 1 failed"), breadcrumbs())
+        }
+
+    @Test
+    fun `sums up nothing when nothing came back`() =
+        runTest {
+            val latest = latestListens { null }
+            ask(latest)
+            assertEquals(listOf("no session for the account"), breadcrumbs())
         }
 
     @Test

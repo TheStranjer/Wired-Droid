@@ -8,12 +8,14 @@ import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.nowplaying.Arbitration
 import zone.thewired.droid.core.nowplaying.CompletedPlay
+import zone.thewired.droid.core.nowplaying.ListenRule
 import zone.thewired.droid.core.nowplaying.PlaySnapshot
 import zone.thewired.droid.core.nowplaying.PlayTracker
 import zone.thewired.droid.core.nowplaying.PlayerMode
 import zone.thewired.droid.core.nowplaying.PlayerPriority
 import zone.thewired.droid.core.nowplaying.PlayingPlayer
 import zone.thewired.droid.core.nowplaying.SessionArbiter
+import zone.thewired.droid.core.nowplaying.isSamePlayAs
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -50,6 +52,7 @@ internal class PlayerBoard(
 
     /** Takes in what a player reports now; [arbitrate] then acts on it. */
     fun see(snapshot: PlaySnapshot) {
+        noteTooShort(snapshot)
         snapshots[snapshot.player] = snapshot
         if (snapshot.isPlaying && !snapshot.isRemote && snapshot.track != null) {
             // Only the first report of a stretch of playing sets when it began.
@@ -57,6 +60,20 @@ internal class PlayerBoard(
         } else {
             startedAt.remove(snapshot.player)
         }
+    }
+
+    /** Logs, once per track, that the track of [snapshot] is too short to count. Call before storing it. */
+    private fun noteTooShort(snapshot: PlaySnapshot) {
+        val track = snapshot.track ?: return
+        // An unknown length never makes a track too short.
+        val length = track.lengthMillis ?: return
+        val isSameTrack = snapshots[snapshot.player]?.track?.isSamePlayAs(track) == true
+        if (isSameTrack || ListenRule.thresholdMillis(length) != null) return
+        log.log(
+            level = LogLevel.Info,
+            tag = NOW_PLAYING_TAG,
+            message = "${snapshot.player}: too short to count ($length ms)",
+        )
     }
 
     /** Forgets [player]; answers the play that counts because it ended, if one does. */
@@ -130,6 +147,6 @@ internal class PlayerBoard(
                 is Arbitration.Winner -> "winner ${decision.player}"
                 is Arbitration.Contested -> "contested: ${decision.players.joinToString()}"
             }
-        log.log(level = LogLevel.Debug, tag = NOW_PLAYING_TAG, message = message)
+        log.log(level = LogLevel.Info, tag = NOW_PLAYING_TAG, message = message)
     }
 }

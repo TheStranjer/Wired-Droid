@@ -14,8 +14,8 @@ import zone.thewired.droid.feature.autoscrobble.AutoScrobbleEntryPoint
 
 /**
  * The application: the root of the Hilt object graph, where the settings sync, the server
- * refresh, push and the auto-scrobble prompts are started, and where the return-to-front watch is
- * attached.
+ * refresh, push, the auto-scrobble prompts and its status log are started, and where the
+ * return-to-front watch is attached.
  */
 @HiltAndroidApp
 class WiredDroidApplication : Application() {
@@ -38,6 +38,10 @@ class WiredDroidApplication : Application() {
         EntryPointAccessors
             .fromApplication(this, AutoScrobbleEntryPoint::class.java)
             .listenPrompts()
+            .start()
+        EntryPointAccessors
+            .fromApplication(this, AutoScrobbleEntryPoint::class.java)
+            .statusLog()
             .start()
         val refresh = EntryPointAccessors.fromApplication(this, RefreshEntryPoint::class.java)
         ProcessLifecycleOwner.get().lifecycle.addObserver(

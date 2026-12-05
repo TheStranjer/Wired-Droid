@@ -45,7 +45,10 @@ public class ListenDelivery(
         mutex.withLock {
             val listens = queue.listens.first()
             val confirmed = listens.filter { it.isConfirmed }
-            debug("flush: ${listens.size} listens, ${confirmed.size} confirmed")
+            note(
+                message = "flush: ${listens.size} listens, ${confirmed.size} confirmed",
+                level = LogLevel.Debug,
+            )
             confirmed.forEach { deliver(it) }
         }
     }
@@ -69,7 +72,7 @@ public class ListenDelivery(
         }
         return when (val outcome = session.scrobbles.scrobble(listen.draft)) {
             is Outcome.Success -> {
-                debug("posted ${listen.id} to $account")
+                note("posted ${listen.id} to $account")
                 true
             }
 
@@ -87,7 +90,7 @@ public class ListenDelivery(
     ): Boolean {
         val reason = error::class.simpleName.orEmpty()
         if (!error.isWorthRetrying()) return drop(listen = listen, account = account, reason = reason)
-        debug("kept ${listen.id} for $account: $reason")
+        note("kept ${listen.id} for $account: $reason")
         return false
     }
 
@@ -97,13 +100,16 @@ public class ListenDelivery(
         account: String,
         reason: String,
     ): Boolean {
-        debug("dropped ${listen.id} for $account: $reason")
+        note(message = "dropped ${listen.id} for $account: $reason", level = LogLevel.Warn)
         return true
     }
 
-    /** Writes one step to the log. */
-    private fun debug(message: String) {
-        log.log(level = LogLevel.Debug, tag = LOG_TAG, message = message)
+    /** Writes one step to the log, at [level]. */
+    private fun note(
+        message: String,
+        level: LogLevel = LogLevel.Info,
+    ) {
+        log.log(level = level, tag = LOG_TAG, message = message)
     }
 
     /** Whether a later try may succeed where this one failed. */

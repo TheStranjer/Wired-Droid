@@ -23,4 +23,7 @@ public interface AutoScrobbleEntryPoint {
 
     /** What the application asks to check the media listener. */
     public fun listenerRecovery(): ListenerRecovery
+
+    /** The status line the application starts. */
+    public fun statusLog(): AutoScrobbleStatusLog
 }

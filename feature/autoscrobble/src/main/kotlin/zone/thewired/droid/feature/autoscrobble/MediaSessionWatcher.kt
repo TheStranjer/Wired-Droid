@@ -7,6 +7,9 @@ import android.media.session.PlaybackState
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 
+/** What the platform's metadata keys begin with, left out of the log. */
+private const val METADATA_KEY_PREFIX = "android.media.metadata."
+
 /**
  * Follows every session in [sessions] and reports, for each app, what it plays to [sink]. Runs on the main
  * thread; writes breadcrumbs to [log].
@@ -22,6 +25,9 @@ internal class MediaSessionWatcher(
     /** The sessions followed now, by token. */
     private val watched = mutableMapOf<MediaSession.Token, Watched>()
 
+    /** The metadata key names last logged for each app. */
+    private val keysSeen = mutableMapOf<String, List<String>>()
+
     /** Starts following; reports access lost when it is missing. */
     fun start() {
         sink.onConnected()
@@ -29,7 +35,7 @@ internal class MediaSessionWatcher(
             sessions.listen(::update)
             update(sessions.current())
         } catch (e: SecurityException) {
-            note("access missing: ${e::class.simpleName.orEmpty()}")
+            note(message = "access missing: ${e::class.simpleName.orEmpty()}", level = LogLevel.Warn)
             sink.onAccessLost()
         }
     }
@@ -40,6 +46,7 @@ internal class MediaSessionWatcher(
         val players = watched.values.map { it.controller.packageName }.distinct()
         watched.values.forEach { it.controller.unregisterCallback(it.callback) }
         watched.clear()
+        keysSeen.clear()
         players.forEach(sink::onPlayerGone)
     }
 
@@ -59,6 +66,7 @@ internal class MediaSessionWatcher(
         val callback =
             object : MediaController.Callback() {
                 override fun onMetadataChanged(metadata: MediaMetadata?) {
+                    noteKeys(controller)
                     report(controller.packageName)
                 }
 
@@ -73,6 +81,26 @@ internal class MediaSessionWatcher(
             }
         controller.registerCallback(callback)
         watched[token] = Watched(controller = controller, callback = callback)
+        noteKeys(controller)
+    }
+
+    /**
+     * Logs the names, never the values, of the metadata keys of [controller] when they differ from the last ones
+     * of its app. Internal, not private, because the session callback calls it.
+     */
+    internal fun noteKeys(controller: MediaController) {
+        val player = controller.packageName
+        val keys =
+            controller.metadata
+                ?.keySet()
+                .orEmpty()
+                .asSequence()
+                .map { it.removePrefix(METADATA_KEY_PREFIX) }
+                .sorted()
+                .toList()
+        if (keys == keysSeen[player]) return
+        keysSeen[player] = keys
+        note(message = "keys $player: ${keys.joinToString()}", level = LogLevel.Info)
     }
 
     /**
@@ -101,9 +129,12 @@ internal class MediaSessionWatcher(
         if (best == null) sink.onPlayerGone(player) else sink.onSnapshot(best)
     }
 
-    /** Writes [message] as a debug breadcrumb. */
-    private fun note(message: String) {
-        log.log(level = LogLevel.Debug, tag = NOW_PLAYING_TAG, message = message)
+    /** Writes [message] as a breadcrumb of [level]. */
+    private fun note(
+        message: String,
+        level: LogLevel = LogLevel.Debug,
+    ) {
+        log.log(level = level, tag = NOW_PLAYING_TAG, message = message)
     }
 
     /** One followed session. */
