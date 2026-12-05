@@ -17,7 +17,7 @@ import zone.thewired.droid.navigation.Navigator
 
 /** What the composer opened by this key starts from. */
 internal fun Compose.toStart(): ComposeStart =
-    ComposeStart(replyToId = replyToId, quoteId = quoteId, isDirect = isDirect, mention = mention)
+    ComposeStart(replyToId = replyToId, quoteId = quoteId, isDirect = isDirect, mention = mention, editId = editId)
 
 /**
  * Registers the Compose destination: the composer of `feature/compose`, for a new post, a reply or a quote.

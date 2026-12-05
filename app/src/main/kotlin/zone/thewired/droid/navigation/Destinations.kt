@@ -94,6 +94,8 @@ data class Compose(
     val isDirect: Boolean = false,
     /** A handle the text starts with, such as `@lain@wired.test`, or null. */
     val mention: String? = null,
+    /** The id of the reader's own post to edit, or null. */
+    val editId: String? = null,
 ) : NavKey
 
 /** The kept drafts of an account, to resume or delete. */

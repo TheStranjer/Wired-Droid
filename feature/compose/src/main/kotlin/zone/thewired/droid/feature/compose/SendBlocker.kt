@@ -22,10 +22,27 @@ internal enum class SendBlocker {
 
     /** A poll option is empty. */
     IncompletePoll,
+
+    /** The post being edited is still loading. */
+    LoadingEdit,
+
+    /** The post to edit could not be loaded, so what is written would go out as a new post. */
+    EditFailed,
 }
 
 /** What stops this draft from being sent, ignoring a send under way, or null when nothing does. */
-internal fun ComposeUiState.sendBlocker(): SendBlocker? =
+internal fun ComposeUiState.sendBlocker(): SendBlocker? = draftBlocker() ?: editBlocker()
+
+/** What about the edited post stops the send, or null for a new post or an edit that has loaded. */
+private fun ComposeUiState.editBlocker(): SendBlocker? =
+    when {
+        isLoadingEdit -> SendBlocker.LoadingEdit
+        isEditFailed -> SendBlocker.EditFailed
+        else -> null
+    }
+
+/** What about the draft itself, and the posts it answers or quotes, stops the send, or null. */
+private fun ComposeUiState.draftBlocker(): SendBlocker? =
     when {
         !hasContent() -> SendBlocker.Empty
         remaining < 0 -> SendBlocker.TooLong
@@ -46,4 +63,6 @@ internal fun SendBlocker.reason(): Int? =
         SendBlocker.FailedFile -> R.string.compose_blocked_failed_file
         SendBlocker.Uploading -> R.string.compose_blocked_uploading
         SendBlocker.IncompletePoll -> R.string.compose_blocked_poll
+        SendBlocker.LoadingEdit -> R.string.compose_blocked_loading_edit
+        SendBlocker.EditFailed -> R.string.compose_blocked_edit_failed
     }

@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.StoredAccount
+import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
@@ -50,8 +51,9 @@ private const val SPOILER_KEY = "spoiler"
  * `storageKey` and the [ComposeStart] it begins from. Editing the media and the
  * poll is `ComposeViewModel.addMedia` and its siblings, in `ComposeMediaEditing.kt` and
  * `ComposePollEditing.kt`, which keeps this class small, as does `ComposeReplyRecovery.kt` for going on
- * without a reply target, `ComposeDraftSaving.kt` for keeping the draft on the device and
- * `ComposeDefaultVisibility.kt` for starting at the account's default visibility.
+ * without a reply target, `ComposeDraftSaving.kt` for keeping the draft on the device,
+ * `ComposeDefaultVisibility.kt` for starting at the account's default visibility and `ComposeEditing.kt` for
+ * editing a published post, whose draft is never kept on the device.
  */
 @HiltViewModel(assistedFactory = ComposeViewModel.Factory::class)
 public class ComposeViewModel
@@ -64,6 +66,9 @@ public class ComposeViewModel
     ) : ViewModel() {
         /** Where breadcrumbs go. */
         private val log: LogSink = dependencies.log
+
+        /** Where an edited post goes so every list shows it. */
+        internal val posts: PostStore = dependencies.posts
 
         /** Builds a view model for an account and what its composer starts from; Hilt implements it. */
         @AssistedFactory
@@ -86,6 +91,7 @@ public class ComposeViewModel
                     isLoadingReply = start.replyToId != null,
                     isReply = start.replyToId != null,
                     isLoadingQuote = start.quoteId != null,
+                    isLoadingEdit = start.editId != null,
                 ),
             )
 
@@ -131,10 +137,10 @@ public class ComposeViewModel
         internal val hasSavedSpoiler: Boolean = savedState.get<String>(SPOILER_KEY) != null
 
         /** The key of the account that writes, or null when [account] is malformed. */
-        private val key: AccountKey? = AccountKey.parse(account)
+        internal val key: AccountKey? = AccountKey.parse(account)
 
         /** The session of the account, or null when it is gone. */
-        private val sessionLookup: Deferred<AccountSession?> =
+        internal val sessionLookup: Deferred<AccountSession?> =
             viewModelScope.async { key?.let { dependencies.sessions.session(it) } }
 
         /** The stored account, which knows the server's limits and capabilities, or null when it is gone. */
@@ -198,7 +204,7 @@ public class ComposeViewModel
         /**
          * Publishes the draft once the server has its files ready and their descriptions; a success closes the
          * composer, a failure, of the post, of a file waited for or of a description, keeps the draft and offers
-         * a retry.
+         * a retry. An edit is saved the same way, its descriptions travelling with it.
          */
         public fun send() {
             val draft = mutableState.value
@@ -207,21 +213,30 @@ public class ComposeViewModel
             debug("send requested (${draft.attachments.size} files, poll ${draft.poll != null})")
             if (draft.isProcessingMedia) debug("send waits for processing")
             viewModelScope.launch {
-                val blocker = readyToPublish()
-                if (blocker != null) {
-                    failSend(blocker)
-                } else {
-                    val outcome = publish(mutableState.value)
-                    debug("send finished: ${outcome::class.simpleName.orEmpty()}")
-                    when (outcome) {
-                        is Outcome.Success -> {
-                            mutableState.update { it.copy(isSending = false) }
-                            finishDraft()
-                            queue(ComposeEvent.Sent(outcome.value))
-                        }
+                val editing = draft.editing
+                val blocker = readyToPublish(isDescribing = editing == null)
+                when {
+                    blocker != null -> {
+                        failSend(blocker)
+                    }
 
-                        is Outcome.Failure -> {
-                            failSend(outcome.error)
+                    editing != null -> {
+                        saveEdit(draft = mutableState.value, editing = editing)
+                    }
+
+                    else -> {
+                        val outcome = publish(mutableState.value)
+                        debug("send finished: ${outcome::class.simpleName.orEmpty()}")
+                        when (outcome) {
+                            is Outcome.Success -> {
+                                mutableState.update { it.copy(isSending = false) }
+                                finishDraft()
+                                queue(ComposeEvent.Sent(outcome.value))
+                            }
+
+                            is Outcome.Failure -> {
+                                failSend(outcome.error)
+                            }
                         }
                     }
                 }
@@ -229,7 +244,7 @@ public class ComposeViewModel
         }
 
         /** Shows [error] with a retry; after a failure the server answered, the next send gets a new key. */
-        private fun failSend(error: SessionError) {
+        internal fun failSend(error: SessionError) {
             if (error is SessionError.Network) {
                 debug("send failed without an answer: idempotency key kept")
             } else {
@@ -256,8 +271,8 @@ public class ComposeViewModel
         }
 
         /**
-         * Applies the server's limits, the account's default visibility and what [start] asks for, puts back
-         * the kept draft and loads the posts being answered and quoted, when there are any.
+         * Applies the server's limits, then loads the post being edited. A new post instead gets the account's
+         * default visibility and what [start] asks for, its kept draft, and the posts answered and quoted.
          */
         private suspend fun prepare() {
             val stored = accountLookup.await()
@@ -273,11 +288,15 @@ public class ComposeViewModel
                     )
                 }
             }
-            applyDefaultVisibility(sessionLookup.await())
-            applyStart(start)
-            restoreDraft()
-            if (start.replyToId != null) loadReply(start.replyToId)
-            if (start.quoteId != null) loadQuote(start.quoteId)
+            if (start.editId != null) {
+                loadEdit(start.editId)
+            } else {
+                applyDefaultVisibility(sessionLookup.await())
+                applyStart(start)
+                restoreDraft()
+                if (start.replyToId != null) loadReply(start.replyToId)
+                if (start.quoteId != null) loadQuote(start.quoteId)
+            }
         }
 
         /**
@@ -324,7 +343,7 @@ public class ComposeViewModel
         }
 
         /** The post [postId], as the focus of its thread; without a session the account counts as signed out. */
-        private suspend fun fetchPost(postId: String): Outcome<Post> =
+        internal suspend fun fetchPost(postId: String): Outcome<Post> =
             when (val outcome = sessionLookup.await()?.run { timelines.thread(postId) }) {
                 null -> Outcome.Failure(SessionError.Unauthorized)
                 is Outcome.Success -> Outcome.Success(outcome.value.focus)

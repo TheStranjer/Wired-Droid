@@ -1,6 +1,8 @@
 package zone.thewired.droid.feature.compose
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -8,6 +10,7 @@ import kotlinx.coroutines.flow.update
 import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.StoredAccount
+import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.datastore.DraftStore
 import zone.thewired.droid.core.datastore.StoredDraft
 import zone.thewired.droid.core.logging.LogSink
@@ -202,6 +205,7 @@ internal object ComposeTestDoubles {
         reader: MediaReader = FakeMediaReader(),
         drafts: DraftStore = FakeDraftStore(),
         now: Instant = Instant.fromEpochMilliseconds(1_000),
+        posts: PostStore = testPostStore(sessions),
     ): ComposeDependencies =
         ComposeDependencies(
             sessions = sessions,
@@ -213,6 +217,15 @@ internal object ComposeTestDoubles {
                     override fun now(): Instant = now
                 },
             log = log,
+            posts = posts,
+        )
+
+    /** A post store over [sessions] whose requests run on their own threads, as a screen's would. */
+    fun testPostStore(sessions: SessionProvider): PostStore =
+        PostStore(
+            sessions = sessions,
+            scope = CoroutineScope(SupervisorJob()),
+            log = LogSink { _, _, _ -> },
         )
 
     /** An account repository held in memory. */

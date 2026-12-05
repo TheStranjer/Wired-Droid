@@ -20,6 +20,7 @@
     <string name="compose_recipients_title">recipients</string>
     <string name="compose_recipients_done">done</string>
     <string name="compose_quote_header">quote</string>
+    <string name="compose_edit_header">edit post</string>
     <string name="compose_close">close</string>
     <string name="compose_drafts">drafts</string>
     <string name="compose_spoiler_hint">content warning</string>
@@ -44,6 +45,8 @@
     <string name="compose_blocked_failed_file">a file failed: retry or remove it</string>
     <string name="compose_blocked_uploading">waiting for files to upload</string>
     <string name="compose_blocked_poll">fill in every poll option</string>
+    <string name="compose_blocked_loading_edit">waiting for the post being edited</string>
+    <string name="compose_blocked_edit_failed">the post to edit could not be loaded</string>
     <string name="compose_add_media">media</string>
     <string name="compose_add_poll">poll</string>
     <string name="compose_emoji">emoji</string>

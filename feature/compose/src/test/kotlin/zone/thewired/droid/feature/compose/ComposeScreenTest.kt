@@ -7,8 +7,10 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
@@ -242,6 +244,55 @@ class ComposeScreenTest {
     fun `says quote while the quoted post loads`() {
         show(ComposeUiState(isLoadingQuote = true))
         compose.onNodeWithText("> quote").assertIsDisplayed()
+        compose.onNodeWithContentDescription("send").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `the edit heading`() {
+        var theme by mutableStateOf(ThemeName.Wired)
+        val state =
+            ComposeUiState(
+                text = "Hello world",
+                editing = target(),
+                visibility = Visibility.Unlisted,
+                availableVisibilities = listOf(Visibility.Unlisted),
+                attachments =
+                    listOf(
+                        AttachmentState(
+                            localId = "attached:m1",
+                            uri = "",
+                            mimeType = "image/*",
+                            description = "a cat",
+                            status = AttachmentStatus.Uploaded("m1"),
+                            sentDescription = "a cat",
+                        ),
+                    ),
+            )
+        actions.fields.text.setTextAndPlaceCursorAtEnd(state.text)
+        compose.setContent {
+            val snackbar = remember { SnackbarHostState() }
+            WiredTheme(theme) {
+                Box(Modifier.background(WiredTheme.colors.background)) {
+                    ComposeScreen(state = state, now = now, actions = actions, snackbar = snackbar)
+                }
+            }
+        }
+        compose.onNodeWithText("> edit post").assertIsDisplayed()
+        compose.onNodeWithContentDescription("poll").assertIsNotEnabled()
+        ThemeName.entries.forEach { next ->
+            theme = next
+            compose.waitForIdle()
+            compose.onRoot().captureRoboImage("build/outputs/roborazzi/ComposeScreen_edit_${next.name}.png")
+        }
+    }
+
+    @Test
+    fun `says edit while the edited post loads or after it failed`() {
+        show(ComposeUiState(isLoadingEdit = true))
+        compose.onNodeWithText("> edit post").assertIsDisplayed()
+        shown.value = ComposeUiState(text = "x", isEditFailed = true)
+        compose.waitForIdle()
+        compose.onNodeWithText("> edit post").assertIsDisplayed()
         compose.onNodeWithContentDescription("send").assertIsNotEnabled()
     }
 
