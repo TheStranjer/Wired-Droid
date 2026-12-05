@@ -20,6 +20,12 @@ class AutoScrobbleChoicesTest {
             seenPlayers = setOf("com.example.asked", "com.example.unset"),
         )
 
+    /** Account `a`, on, taking two apps. */
+    private val on = settings.copy(accountPlayers = mapOf("a" to setOf("app.one", "app.two")))
+
+    /** [on] with both apps named. */
+    private val named = on.copy(accountNamedPlayers = mapOf("a" to setOf("app.one", "app.two")))
+
     @Test
     fun `defaults to every app that is neither off nor ignored`() {
         val players = settings.defaultPlayers()
@@ -40,5 +46,44 @@ class AutoScrobbleChoicesTest {
 
         assertEquals(AutoScrobbleOptIn.On, enabled.optIn)
         assertEquals(existing + ("b" to settings.defaultPlayers()), enabled.accountPlayers)
+    }
+
+    @Test
+    fun `adds and removes a named app`() {
+        val added = on.withAccountPlayerNamed(account = "a", player = "app.one", isNamed = true)
+        val removed = named.withAccountPlayerNamed(account = "a", player = "app.one", isNamed = false)
+
+        assertEquals(mapOf("a" to setOf("app.one")), added.accountNamedPlayers)
+        assertEquals(mapOf("a" to setOf("app.two")), removed.accountNamedPlayers)
+    }
+
+    @Test
+    fun `names nothing for an account that is off`() {
+        val unchanged = on.withAccountPlayerNamed(account = "b", player = "app.one", isNamed = true)
+
+        assertEquals(on, unchanged)
+    }
+
+    @Test
+    fun `drops an account's empty set of names`() {
+        val one = on.copy(accountNamedPlayers = mapOf("a" to setOf("app.one")))
+
+        val emptied = one.withAccountPlayerNamed(account = "a", player = "app.one", isNamed = false)
+
+        assertEquals(on, emptied)
+    }
+
+    @Test
+    fun `forgets the names of an account switched off`() {
+        val off = named.withAccountOn(account = "a", isOn = false)
+
+        assertEquals(emptyMap(), off.accountNamedPlayers)
+    }
+
+    @Test
+    fun `forgets the name of an app no longer taken`() {
+        val unticked = named.withAccountPlayer(account = "a", player = "app.one", isAllowed = false)
+
+        assertEquals(mapOf("a" to setOf("app.two")), unticked.accountNamedPlayers)
     }
 }

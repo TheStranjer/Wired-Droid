@@ -80,6 +80,7 @@ class AutoScrobbleSettingsScreenTest {
                 onSetPlayerMode = { player, mode -> reports += "mode $player $mode" },
                 onSetAccountOn = { account, isOn -> reports += "account $account $isOn" },
                 onSetAccountPlayer = { account, player, isAllowed -> reports += "allow $account $player $isAllowed" },
+                onSetAccountPlayerNamed = { account, player, isNamed -> reports += "name $account $player $isNamed" },
             )
         current = state
         compose.setContent {
@@ -268,6 +269,40 @@ class AutoScrobbleSettingsScreenTest {
             .performClick()
 
         assertEquals(listOf("allow one org.schabi.newpipe true"), reports)
+    }
+
+    @Test
+    fun `offers to send the name of ticked apps only`() {
+        show(filled)
+        val label = "send “Spotify” as where it was played"
+
+        compose.onNodeWithText("send “NewPipe” as where it was played").assertDoesNotExist()
+        compose
+            .onNodeWithText(label)
+            .performScrollTo()
+            .assertIsOff()
+            .performClick()
+
+        current =
+            filled.copy(accounts = filled.accounts.map { it.copy(namedPlayers = setOf(spotify.packageName)) })
+
+        // Only the first account is on, so the second offers nothing.
+        compose.onNodeWithText(label).assertIsOn()
+        assertEquals(listOf("name one com.spotify.music true"), reports)
+    }
+
+    @Test
+    fun `explains sending app names while an account is on`() {
+        val body =
+            "listens can say which app played them. it is sent only for the apps you tick here, " +
+                "and only to servers that keep it."
+        show(filled.copy(accounts = filled.accounts.map { it.copy(isOn = false) }))
+
+        compose.onNodeWithText(body).assertDoesNotExist()
+
+        current = filled
+
+        compose.onNodeWithText(body).performScrollTo().assertIsDisplayed()
     }
 
     @Test

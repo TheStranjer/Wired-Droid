@@ -29,4 +29,6 @@ internal data class AutoScrobbleSettingsActions(
     val onSetAccountOn: (String, Boolean) -> Unit,
     /** Sets whether an account (storage key) takes listens from an app (package name). */
     val onSetAccountPlayer: (String, String, Boolean) -> Unit,
+    /** Sends the name of an app with an account's listens, or stops. */
+    val onSetAccountPlayerNamed: (String, String, Boolean) -> Unit,
 )

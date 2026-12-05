@@ -57,6 +57,7 @@ public fun AutoScrobbleSettingsRoute(
                 onSetPlayerMode = viewModel::setPlayerMode,
                 onSetAccountOn = viewModel::setAccountOn,
                 onSetAccountPlayer = viewModel::setAccountPlayer,
+                onSetAccountPlayerNamed = viewModel::setAccountPlayerNamed,
             )
         }
     AutoScrobbleSettingsScreen(state = state, actions = actions, modifier = modifier)

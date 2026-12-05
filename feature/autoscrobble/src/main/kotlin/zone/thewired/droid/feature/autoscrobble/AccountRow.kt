@@ -10,4 +10,6 @@ public data class AccountRow(
     val isOn: Boolean,
     /** The packages it takes listens from. */
     val players: Set<String>,
+    /** The packages whose app name goes with its listens. */
+    val namedPlayers: Set<String> = emptySet(),
 )

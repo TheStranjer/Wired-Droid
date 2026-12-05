@@ -31,6 +31,8 @@ class DataStoreAutoScrobbleRepositoryTest {
             playerModes = mapOf("app.one" to PlayerMode.Ask, "app.two" to PlayerMode.Never),
             accountPlayers =
                 mapOf("proto a.example 1" to setOf("app.one", "app.two"), "proto b.example 2" to emptySet()),
+            accountNamedPlayers =
+                mapOf("proto a.example 1" to setOf("app.one"), "proto b.example 2" to setOf("app.two")),
             seenPlayers = setOf("app.one", "app.two", "app.three"),
             isPriorityBypassed = true,
             priorityOrder = listOf("app.two", "app.one"),
@@ -65,6 +67,32 @@ class DataStoreAutoScrobbleRepositoryTest {
     fun `does not keep listening by default`() =
         runTest {
             assertFalse(DataStoreAutoScrobbleRepository(openDataStore()).settings.first().isKeptListening)
+        }
+
+    @Test
+    fun `names no app by default`() =
+        runTest {
+            val repository = DataStoreAutoScrobbleRepository(openDataStore())
+            assertEquals(emptyMap(), repository.settings.first().accountNamedPlayers)
+        }
+
+    @Test
+    fun `removes the names of an account a transform drops`() =
+        runTest {
+            val dataStore = openDataStore()
+            val repository = DataStoreAutoScrobbleRepository(dataStore)
+            repository.update { everything }
+
+            repository.update { it.copy(accountNamedPlayers = it.accountNamedPlayers - "proto a.example 1") }
+
+            val names =
+                dataStore.data
+                    .first()
+                    .asMap()
+                    .keys
+                    .map { key -> key.name }
+                    .filter { it.startsWith("names:") }
+            assertEquals(listOf("names:proto b.example 2"), names)
         }
 
     @Test

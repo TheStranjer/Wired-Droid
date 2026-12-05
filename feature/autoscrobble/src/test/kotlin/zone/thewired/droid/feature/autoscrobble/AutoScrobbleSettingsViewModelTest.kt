@@ -248,11 +248,15 @@ class AutoScrobbleSettingsViewModelTest {
             accounts.accounts.value = listOf(first, second)
             val players = setOf("com.spotify.music")
             repository.settings.value =
-                AutoScrobbleSettings(accountPlayers = mapOf(first.key.storageKey to players))
+                AutoScrobbleSettings(
+                    accountPlayers = mapOf(first.key.storageKey to players),
+                    accountNamedPlayers = mapOf(first.key.storageKey to players),
+                )
 
             val expected =
                 listOf(
-                    offRow(first, "@user1@example.social").copy(isOn = true, players = players),
+                    offRow(first, "@user1@example.social")
+                        .copy(isOn = true, players = players, namedPlayers = players),
                     offRow(second, "@user2@example.social"),
                 )
             assertEquals(expected, subscribed().state.value.accounts)
@@ -339,6 +343,23 @@ class AutoScrobbleSettingsViewModelTest {
             assertEquals(mapOf(key to emptySet<String>()), repository.settings.value.accountPlayers)
             assertTrue(
                 diagnostics.log.entries.any { it.message == "account player com.spotify.music allowed=false" },
+            )
+        }
+
+    @Test
+    fun `stores whether an app's name is sent`() =
+        runTest(dispatcher) {
+            val key = first.key.storageKey
+            repository.settings.value =
+                AutoScrobbleSettings(accountPlayers = mapOf(key to setOf("com.spotify.music")))
+            val viewModel = subscribed()
+
+            viewModel.setAccountPlayerNamed(key, "com.spotify.music", isNamed = true)
+            runCurrent()
+
+            assertEquals(mapOf(key to setOf("com.spotify.music")), repository.settings.value.accountNamedPlayers)
+            assertTrue(
+                diagnostics.log.entries.any { it.message == "account player com.spotify.music named=true" },
             )
         }
 
