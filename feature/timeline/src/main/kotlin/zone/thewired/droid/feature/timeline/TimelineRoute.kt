@@ -14,7 +14,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.LoadState
@@ -31,9 +33,9 @@ import zone.thewired.droid.core.ui.time.rememberNow
  * shows the pages, refreshes them, sends the reader where [navigation] says and names what went wrong.
  * It refreshes on its own when the view model asks and the reader is at the top, and forgets the count
  * of new posts whenever the list refreshes. The timeline shown (home, local, federated or a list) is kept
- * in saved state and survives the process being killed; switching starts the new one at the top. The view
- * model comes from Hilt, with [account] and the shown kind as its arguments, unless [viewModelFactory]
- * is given; tests pass a factory of fakes.
+ * in saved state and survives the process being killed; switching starts the new one at the top. The reader's
+ * lists load again whenever the screen comes back. The view model comes from Hilt, with [account] and the shown
+ * kind as its arguments, unless [viewModelFactory] is given; tests pass a factory of fakes.
  */
 @Composable
 public fun TimelineRoute(
@@ -53,6 +55,7 @@ public fun TimelineRoute(
     val listState = rememberLazyListState()
     PostEventEffect(events = viewModel.events, navigation = navigation.post, snackbar = snackbar)
     viewModel.RefreshEffects(posts = posts, listState = listState)
+    viewModel.ListsRefreshEffect()
     LaunchedEffect(state.kind) {
         if (state.kind != savedKind) {
             listState.scrollToItem(0)
@@ -73,6 +76,7 @@ public fun TimelineRoute(
                 onCompose = navigation.onCompose,
                 onShowNew = viewModel::showNew,
                 onScrobble = navigation.onScrobble,
+                onOpenLists = navigation.onOpenLists,
             ),
         snackbar = snackbar,
         modifier = modifier,
@@ -102,6 +106,23 @@ private fun TimelineViewModel.RefreshEffects(
         snapshotFlow { posts.loadState.refresh is LoadState.Loading }
             .distinctUntilChanged()
             .collect { isLoading -> if (isLoading) onRefreshStarted() }
+    }
+}
+
+/**
+ * Loads the reader's lists again on every resume after the first, so lists created or renamed elsewhere show in
+ * the switcher when the reader comes back. The view model loads them as it is created.
+ */
+@Composable
+private fun TimelineViewModel.ListsRefreshEffect() {
+    // Saved, not just remembered: the timeline leaves the composition while another screen covers it.
+    var isFirstResume by rememberSaveable { mutableStateOf(true) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (isFirstResume) {
+            isFirstResume = false
+        } else {
+            refreshLists()
+        }
     }
 }
 

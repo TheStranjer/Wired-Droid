@@ -23,6 +23,12 @@ class TimelineNavigationsTest {
     }
 
     @Test
+    fun `opens list management`() {
+        navigation.onOpenLists?.invoke()
+        assertEquals(listOf(home, Lists(account = "account")), backStack)
+    }
+
+    @Test
     fun `sends posts where the shared post navigation does`() {
         navigation.post.onOpenThread("7")
         assertEquals(listOf(home, Thread(account = "account", postId = "7")), backStack)

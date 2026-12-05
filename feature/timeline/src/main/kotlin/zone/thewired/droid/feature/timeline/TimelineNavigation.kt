@@ -10,4 +10,6 @@ public data class TimelineNavigation(
     val onCompose: () -> Unit,
     /** Opens the scrobble form, to post what is playing. */
     val onScrobble: () -> Unit,
+    /** Opens the management of the reader's lists, or null where the timeline offers none. */
+    val onOpenLists: (() -> Unit)? = null,
 )

@@ -12,6 +12,7 @@
     <string name="timeline_more_ways">more ways to post</string>
     <string name="timeline_scrobble">scrobble</string>
     <string name="timeline_showing_saved">cannot reach the server: showing saved posts</string>
+    <string name="timeline_edit_lists">edit lists</string>
     <plurals name="timeline_new_posts">
         <item quantity="one">%1$d new</item>
         <item quantity="other">%1$d new</item>
