@@ -11,6 +11,8 @@ internal data class AutoScrobbleSettingsActions(
     val onOpenAccess: () -> Unit,
     /** Opens the app's info page. */
     val onOpenAppInfo: () -> Unit,
+    /** Checks the media listener again, and asks the system to start it when it is down. */
+    val onRecheck: () -> Unit,
     /** Sets whether the reader picks between competing players. */
     val onSetBypassed: (Boolean) -> Unit,
     /** Sets who sees listens. */

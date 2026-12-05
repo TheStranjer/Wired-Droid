@@ -28,7 +28,7 @@ private val OFFERED_VISIBILITIES =
 
 /**
  * The auto-scrobble settings: the on/off switch, which apps each account takes listens from while on,
- * notification access and how to grant it, each app's mode, what happens when two apps play and who sees listens.
+ * notification access and the media listener, each app's mode, what happens when two apps play and who sees listens.
  * It only shows [state] and reports to [actions]; [AutoScrobbleSettingsRoute] connects it to the view model.
  */
 @Composable
@@ -56,7 +56,7 @@ internal fun AutoScrobbleSettingsScreen(
         if (state.isEnabled) {
             AccountsSection(state = state, actions = actions)
         }
-        AccessSection(hasAccess = state.hasAccess, actions = actions)
+        AccessSection(listener = state.listener, actions = actions)
         PlayersSection(state = state, actions = actions)
         PromptHeader(title = stringResource(R.string.autoscrobble_priority_header))
         SettingSwitch(
@@ -68,23 +68,33 @@ internal fun AutoScrobbleSettingsScreen(
     }
 }
 
-/** Whether notification access is on and, while it is off, how to grant it. */
+/** Where the media listener stands, the way to switch access on or off, how to grant it and a re-check. */
 @Composable
 private fun AccessSection(
-    hasAccess: Boolean,
+    listener: ListenerStatus?,
     actions: AutoScrobbleSettingsActions,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(PART_GAP)) {
         PromptHeader(title = stringResource(R.string.autoscrobble_access_header))
-        if (hasAccess) {
-            BodyText(text = stringResource(R.string.autoscrobble_access_on))
-        } else {
-            BodyText(text = stringResource(R.string.autoscrobble_access_off))
-            BracketButton(label = stringResource(R.string.autoscrobble_access_open), onClick = actions.onOpenAccess)
+        // Picks an id, not a composable: Compose gives a composing `when` an unreachable line no test can run.
+        val explanation =
+            when (listener) {
+                ListenerStatus.Running -> R.string.autoscrobble_access_on
+                ListenerStatus.Stopped -> R.string.autoscrobble_access_stopped
+                ListenerStatus.NotGranted -> R.string.autoscrobble_access_off
+                null -> null
+            }
+        if (explanation != null) {
+            BodyText(text = stringResource(explanation))
+        }
+        // Always shown, so access can also be switched off again.
+        BracketButton(label = stringResource(R.string.autoscrobble_access_open), onClick = actions.onOpenAccess)
+        if (listener == ListenerStatus.NotGranted) {
             BodyText(text = stringResource(R.string.autoscrobble_access_restricted))
             BracketButton(label = stringResource(R.string.autoscrobble_app_info), onClick = actions.onOpenAppInfo)
         }
+        BracketButton(label = stringResource(R.string.autoscrobble_recheck), onClick = actions.onRecheck)
     }
 }
 

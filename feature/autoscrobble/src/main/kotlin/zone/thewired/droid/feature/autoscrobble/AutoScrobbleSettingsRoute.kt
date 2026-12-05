@@ -23,7 +23,7 @@ public fun AutoScrobbleSettingsRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     // The reader comes back here from system settings, where access may have changed.
     LifecycleResumeEffect(viewModel) {
-        viewModel.refreshAccess()
+        viewModel.recheck()
         onPauseOrDispose {}
     }
     val context = LocalContext.current
@@ -44,6 +44,7 @@ public fun AutoScrobbleSettingsRoute(
                 },
                 onOpenAccess = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
                 onOpenAppInfo = { context.startActivity(appInfoIntent(context.packageName)) },
+                onRecheck = viewModel::recheck,
                 onSetBypassed = viewModel::setPriorityBypassed,
                 onSelectVisibility = viewModel::setVisibility,
                 onSetPlayerMode = viewModel::setPlayerMode,

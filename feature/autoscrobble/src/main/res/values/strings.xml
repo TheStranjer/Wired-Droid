@@ -18,11 +18,13 @@
     <string name="autoscrobble_settings_header">auto-scrobble</string>
     <string name="autoscrobble_settings_body">post what your music apps play as listens. you check each one, unless its app is set to always and its artist is certain.</string>
     <string name="autoscrobble_access_header">notification access</string>
-    <string name="autoscrobble_access_on">notification access is on</string>
+    <string name="autoscrobble_access_on">notification access is on and the listener is running</string>
+    <string name="autoscrobble_access_stopped">notification access is on, but the system has not started the listener, so nothing is recorded. re-check asks it to start; if this stays, switch access off and on again.</string>
     <string name="autoscrobble_access_off">Wired Droid reads what your music apps play through notification access. it reads media sessions only, never your notifications.</string>
     <string name="autoscrobble_access_open">open notification access</string>
     <string name="autoscrobble_access_restricted">if the switch there is greyed out as a restricted setting, open app info, tap ⋮, choose allow restricted settings, then try again.</string>
     <string name="autoscrobble_app_info">open app info</string>
+    <string name="autoscrobble_recheck">re-check now</string>
     <string name="autoscrobble_priority_header">when two apps play</string>
     <string name="autoscrobble_priority_switch">ask me which one counts</string>
     <string name="autoscrobble_visibility_header">who sees listens</string>

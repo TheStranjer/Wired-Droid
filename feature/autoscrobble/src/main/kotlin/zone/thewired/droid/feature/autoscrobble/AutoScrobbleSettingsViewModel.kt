@@ -3,7 +3,6 @@ package zone.thewired.droid.feature.autoscrobble
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -29,7 +28,7 @@ private const val LOG_TAG = "AutoScrobbleSettings"
 /** How long the state stays hot after the last collector leaves, so a rotation does not reload it. */
 private const val STOP_TIMEOUT_MILLIS = 5_000L
 
-/** Holds the auto-scrobble settings the settings screen edits, and whether notification access is on. */
+/** Holds the auto-scrobble settings the settings screen edits, and where the media listener stands. */
 @HiltViewModel
 public class AutoScrobbleSettingsViewModel
     @Inject
@@ -45,13 +44,10 @@ public class AutoScrobbleSettingsViewModel
         /** Names the apps. */
         private val labels: PlayerLabels,
     ) : ViewModel() {
-        /** Whether notification access was on when last asked. */
-        private val accessFlow = MutableStateFlow(false)
-
         /** What the screen shows; the defaults until the first read. */
         public val state: StateFlow<AutoScrobbleSettingsUiState> =
-            combine(repository.settings, accounts.accounts, accessFlow) { settings, signedIn, hasAccess ->
-                uiState(settings = settings, hasAccess = hasAccess).copy(
+            combine(repository.settings, accounts.accounts, recovery.status) { settings, signedIn, listener ->
+                uiState(settings = settings, listener = listener).copy(
                     players = playerRows(settings),
                     accounts = accountRows(settings = settings, signedIn = signedIn),
                 )
@@ -61,11 +57,10 @@ public class AutoScrobbleSettingsViewModel
                 initialValue = AutoScrobbleSettingsUiState(),
             )
 
-        /** Checks the listener and its access again: the reader may be back from system settings. */
-        public fun refreshAccess() {
+        /** Checks the media listener, and asks the system to start it when it is down. */
+        public fun recheck() {
             val found = recovery.recheck()
-            debug("listener=$found")
-            accessFlow.value = found != ListenerStatus.NotGranted
+            debug("re-check: $found")
         }
 
         /**
@@ -144,14 +139,14 @@ public class AutoScrobbleSettingsViewModel
         }
     }
 
-/** What the screen shows for [settings] when notification access is on or not ([hasAccess]). */
+/** What the screen shows for [settings] when the media listener stands at [listener]. */
 internal fun uiState(
     settings: AutoScrobbleSettings,
-    hasAccess: Boolean,
+    listener: ListenerStatus?,
 ): AutoScrobbleSettingsUiState =
     AutoScrobbleSettingsUiState(
         isEnabled = settings.optIn == AutoScrobbleOptIn.On,
-        hasAccess = hasAccess,
+        listener = listener,
         isPriorityBypassed = settings.isPriorityBypassed,
         visibility = settings.visibility,
     )
