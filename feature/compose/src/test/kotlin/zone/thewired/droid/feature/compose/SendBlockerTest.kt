@@ -38,6 +38,16 @@ class SendBlockerTest {
     }
 
     @Test
+    fun `an edited post that loads blocks the send`() {
+        assertEquals(SendBlocker.LoadingEdit, ComposeUiState(text = "look", isLoadingEdit = true).sendBlocker())
+    }
+
+    @Test
+    fun `an edited post that could not be loaded blocks the send`() {
+        assertEquals(SendBlocker.EditFailed, ComposeUiState(text = "look", isEditFailed = true).sendBlocker())
+    }
+
+    @Test
     fun `a reply target that could not be loaded blocks the send`() {
         val state = ComposeUiState(text = "look", replyFailure = SessionError.NotFound)
         assertEquals(SendBlocker.ReplyFailed, state.sendBlocker())

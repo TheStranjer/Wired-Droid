@@ -359,6 +359,7 @@ internal object TestDoubles {
                         drafts = ListedDraftStore(),
                         clock = Clock.System,
                         log = LogSink { _, _, _ -> },
+                        posts = storeOf(session),
                     ),
                 savedState = SavedStateHandle(),
             )

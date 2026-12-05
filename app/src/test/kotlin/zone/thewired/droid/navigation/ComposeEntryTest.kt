@@ -15,6 +15,11 @@ class ComposeEntryTest {
     }
 
     @Test
+    fun `the edit key becomes an edit start`() {
+        assertEquals(ComposeStart(editId = "9"), Compose("a", editId = "9").toStart())
+    }
+
+    @Test
     fun `a bare key starts a new post`() {
         assertEquals(ComposeStart(), Compose("a").toStart())
     }

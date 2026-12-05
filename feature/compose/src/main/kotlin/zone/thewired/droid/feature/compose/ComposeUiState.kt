@@ -62,6 +62,12 @@ public data class ComposeUiState(
     val isPollAvailable: Boolean = true,
     /** Whether the text is Markdown; on by default, and sent as such only where [isMarkdownAvailable]. */
     val isMarkdown: Boolean = true,
+    /** The post being edited, or null for a new post or while it loads. */
+    val editing: Post? = null,
+    /** Whether the post being edited is still loading. */
+    val isLoadingEdit: Boolean = false,
+    /** Whether the post to edit could not be loaded; nothing can be sent, as it would go out as a new post. */
+    val isEditFailed: Boolean = false,
 )
 
 /** How many more characters the post may hold: the limit minus the text and the shown warning, in code points. */
