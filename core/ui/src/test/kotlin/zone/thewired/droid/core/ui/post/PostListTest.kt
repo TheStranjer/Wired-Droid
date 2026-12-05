@@ -211,6 +211,20 @@ class PostListTest {
     }
 
     @Test
+    fun `leaves the refresh banner out when the caller says so itself`() {
+        val error = LoadState.Error(SessionErrorException(SessionError.NotFound))
+        val data = PagingData.from(listOf(first), states(refresh = error))
+        compose.setContent {
+            val posts = flowOf(data).collectAsLazyPagingItems()
+            WiredTheme {
+                PostList(posts = posts, now = PostFixtures.now, onAction = { _, _ -> }, isRefreshBannerShown = false)
+            }
+        }
+        compose.onNodeWithText("First body").assertIsDisplayed()
+        compose.onNodeWithText("couldn’t refresh: not found").assertDoesNotExist()
+    }
+
+    @Test
     fun `shows no refresh banner without posts`() {
         val error = LoadState.Error(SessionErrorException(SessionError.NotFound))
         show(PagingData.from(emptyList(), states(refresh = error)))

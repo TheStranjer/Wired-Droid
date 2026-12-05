@@ -72,6 +72,7 @@ import zone.thewired.droid.feature.signin.SignInStarter
 import zone.thewired.droid.feature.signin.SignInViewModel
 import zone.thewired.droid.feature.thread.EngagementViewModel
 import zone.thewired.droid.feature.thread.ThreadViewModel
+import zone.thewired.droid.feature.timeline.TimelineSources
 import zone.thewired.droid.feature.timeline.TimelineViewModel
 import zone.thewired.droid.shell.ShellUiState
 import kotlin.time.Clock
@@ -152,7 +153,7 @@ internal object TestDoubles {
                 account = owner.storageKey,
                 initialKind = kind,
                 sessions = SessionProvider { session },
-                hub = hubOf(session),
+                sources = TimelineSources(hubOf(session), TimelineTestDoubles.PassThroughTimelineCache()),
                 store = storeOf(session),
                 signals = RefreshSignals(LogSink { _, _, _ -> }),
                 log = LogSink { _, _, _ -> },

@@ -107,7 +107,11 @@ class TimelineRouteTest {
                 account = key.storageKey,
                 initialKind = kind,
                 sessions = SessionProvider { session },
-                hub = StreamHub(sessions = SessionProvider { session }, scope = hubScope),
+                sources =
+                    TimelineSources(
+                        hub = StreamHub(sessions = SessionProvider { session }, scope = hubScope),
+                        cache = TimelineFixtures.RecordingTimelineCache(),
+                    ),
                 store = PostStore(sessions = SessionProvider { session }, scope = hubScope, log = compose.log),
                 signals = signals,
                 log = compose.log,

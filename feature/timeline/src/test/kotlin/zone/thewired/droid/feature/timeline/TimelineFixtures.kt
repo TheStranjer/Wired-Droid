@@ -1,6 +1,14 @@
 package zone.thewired.droid.feature.timeline
 
+import androidx.paging.PagingData
+import kotlinx.coroutines.flow.Flow
+import zone.thewired.droid.core.data.paging.sessionPager
+import zone.thewired.droid.core.data.timeline.TimelineCache
+import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.protocol.session.Cursor
+import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.testing.SampleData
 import kotlin.time.Instant
 
@@ -25,5 +33,31 @@ internal object TimelineFixtures {
             poll = null,
             reactions = emptyList(),
         )
+    }
+
+    /** A timeline cache that saves nothing: it pages straight from the server and records what it was told. */
+    class RecordingTimelineCache : TimelineCache {
+        /** What the cache was asked, in order. */
+        val calls: MutableList<String> = mutableListOf()
+
+        override fun pages(
+            account: AccountKey,
+            timeline: String,
+            fetch: suspend (Cursor?) -> Outcome<Page<Post>>,
+        ): Flow<PagingData<Post>> {
+            calls += "pages ${account.storageKey} $timeline"
+            return sessionPager(load = fetch).flow
+        }
+
+        override suspend fun forget(
+            account: AccountKey,
+            postKey: String,
+        ) {
+            calls += "forget ${account.storageKey} $postKey"
+        }
+
+        override suspend fun forgetAccount(account: AccountKey) {
+            calls += "forgetAccount ${account.storageKey}"
+        }
     }
 }

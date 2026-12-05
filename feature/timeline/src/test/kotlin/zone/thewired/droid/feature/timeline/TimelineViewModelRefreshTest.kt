@@ -64,7 +64,11 @@ class TimelineViewModelRefreshTest {
             account = key.storageKey,
             initialKind = TimelineKind.Home,
             sessions = sessions,
-            hub = StreamHub(sessions = sessions, scope = hubScope),
+            sources =
+                TimelineSources(
+                    hub = StreamHub(sessions = sessions, scope = hubScope),
+                    cache = TimelineFixtures.RecordingTimelineCache(),
+                ),
             store = PostStore(sessions = sessions, scope = hubScope, log = log),
             signals = signals,
             log = log,

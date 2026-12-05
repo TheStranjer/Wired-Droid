@@ -37,12 +37,14 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
+import zone.thewired.droid.core.data.paging.SessionErrorException
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.FilterAction
 import zone.thewired.droid.core.model.FilterContext
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.PostFilter
+import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.protocol.session.TimelineList
 import zone.thewired.droid.core.ui.post.PostAction
@@ -66,6 +68,9 @@ class TimelineScreenTest {
     private var scrobbles = 0
     private val twoLists = listOf(TimelineList("7", "friends"), TimelineList("8", "music"))
 
+    /** A load the server could not be reached for. */
+    private val offline = LoadState.Error(SessionErrorException(SessionError.Network(detail = "offline")))
+
     private val actions =
         TimelineActions(
             onSelectKind = { selected += it },
@@ -84,15 +89,12 @@ class TimelineScreenTest {
         newCount: Int = 0,
         isScrobbleAvailable: Boolean = false,
         lists: List<TimelineList> = emptyList(),
+        mediatorRefresh: LoadState? = null,
     ) {
-        val states =
-            LoadStates(
-                refresh = refresh,
-                prepend = LoadState.NotLoading(endOfPaginationReached = true),
-                append = LoadState.NotLoading(endOfPaginationReached = true),
-            )
+        val states = loadStates(refresh)
+        val data = PagingData.from(posts, states, mediatorLoadStates = mediatorRefresh?.let { loadStates(it) })
         compose.setContent {
-            val items = flowOf(PagingData.from(posts, states)).collectAsLazyPagingItems()
+            val items = flowOf(data).collectAsLazyPagingItems()
             val snackbar = remember { SnackbarHostState() }
             message?.let { LaunchedEffect(it) { snackbar.showSnackbar(it) } }
             WiredTheme(ThemeName.Wired) {
@@ -113,6 +115,37 @@ class TimelineScreenTest {
                 }
             }
         }
+    }
+
+    /** Load states whose refresh is [refresh], with nothing more to load at either end. */
+    private fun loadStates(refresh: LoadState): LoadStates =
+        LoadStates(
+            refresh = refresh,
+            prepend = LoadState.NotLoading(endOfPaginationReached = true),
+            append = LoadState.NotLoading(endOfPaginationReached = true),
+        )
+
+    @Test
+    fun `says the posts are the saved ones when the server cannot be reached`() {
+        show(mediatorRefresh = offline)
+        compose.onNodeWithText("cannot reach the server: showing saved posts").assertIsDisplayed()
+        compose.onNodeWithText("Hello timeline 1").assertIsDisplayed()
+        compose.onNodeWithText("Hello timeline 2").assertIsDisplayed()
+        compose.onRoot().captureRoboImage()
+        compose.onNodeWithContentDescription("retry").performClick()
+    }
+
+    @Test
+    fun `says nothing about saved posts when the server answered`() {
+        show(mediatorRefresh = LoadState.NotLoading(endOfPaginationReached = false))
+        compose.onNodeWithText("cannot reach the server: showing saved posts").assertDoesNotExist()
+    }
+
+    @Test
+    fun `an empty list keeps the footer's error`() {
+        show(posts = emptyList(), mediatorRefresh = offline)
+        compose.onNodeWithText("cannot reach the server: showing saved posts").assertDoesNotExist()
+        compose.onNodeWithContentDescription("retry").assertIsDisplayed()
     }
 
     @Test
