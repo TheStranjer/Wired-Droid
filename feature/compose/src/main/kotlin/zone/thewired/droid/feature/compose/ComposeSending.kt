@@ -5,11 +5,12 @@ import kotlinx.coroutines.flow.update
 import zone.thewired.droid.core.protocol.session.SessionError
 
 /**
- * Waits for the files and sends their changed descriptions, again while there is more to do, since the reader
- * may add a file or type while a description is on its way. Returns the first blocker (a failed file, then a
- * failed description), or null when the draft is ready to publish.
+ * Waits for the files and, when [isDescribing], sends their changed descriptions, again while there is more to
+ * do, since the reader may add a file or type while a description is on its way. An edit is not describing: its
+ * descriptions travel with it. Returns the first blocker (a failed file, then a failed description), or null
+ * when the draft is ready to publish.
  */
-internal suspend fun ComposeViewModel.readyToPublish(): SessionError? {
+internal suspend fun ComposeViewModel.readyToPublish(isDescribing: Boolean): SessionError? {
     var blocker: SessionError?
     do {
         val settled = mutableState.first { !it.isAwaitingMedia }
@@ -18,10 +19,12 @@ internal suspend fun ComposeViewModel.readyToPublish(): SessionError? {
             if (failed != null) {
                 debug("send stopped: a file failed")
                 failed.error
-            } else {
+            } else if (isDescribing) {
                 uploads.sendDescriptions()?.also { debug("send stopped: a description failed") }
+            } else {
+                null
             }
-    } while (blocker == null && mutableState.value.isMediaUnfinished)
+    } while (blocker == null && isDescribing && mutableState.value.isMediaUnfinished)
     return blocker
 }
 
