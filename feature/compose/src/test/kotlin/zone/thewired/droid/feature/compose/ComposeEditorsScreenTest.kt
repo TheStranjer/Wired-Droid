@@ -54,6 +54,7 @@ class ComposeEditorsScreenTest {
             onToggleSpoiler = {},
             onToggleMarkdown = {},
             onSelectVisibility = {},
+            onSelectLanguage = {},
             onToggleRecipient = {},
             onSend = {},
             onDismissSendFailure = {},

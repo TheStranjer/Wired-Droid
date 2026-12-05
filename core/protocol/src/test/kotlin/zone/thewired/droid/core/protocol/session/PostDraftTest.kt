@@ -19,6 +19,7 @@ class PostDraftTest {
         assertNull(draft.poll)
         assertNull(draft.replyToId)
         assertNull(draft.idempotencyKey)
+        assertNull(draft.language)
     }
 
     @Test

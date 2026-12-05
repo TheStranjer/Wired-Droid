@@ -13,6 +13,8 @@ internal data class ComposeActions(
     val onToggleMarkdown: () -> Unit,
     /** Picks who may see the post. */
     val onSelectVisibility: (Visibility) -> Unit,
+    /** Sets the post's language, or automatic for null. */
+    val onSelectLanguage: (String?) -> Unit,
     /** Drops an account from the reply's recipients, or adds it back. */
     val onToggleRecipient: (Handle) -> Unit,
     /** Publishes the post. */
@@ -47,6 +49,7 @@ internal fun ComposeViewModel.toActions(
         onToggleSpoiler = this::toggleSpoiler,
         onToggleMarkdown = this::toggleMarkdown,
         onSelectVisibility = this::selectVisibility,
+        onSelectLanguage = this::selectLanguage,
         onToggleRecipient = this::toggleRecipient,
         onSend = this::send,
         onDismissSendFailure = this::dismissSendFailure,

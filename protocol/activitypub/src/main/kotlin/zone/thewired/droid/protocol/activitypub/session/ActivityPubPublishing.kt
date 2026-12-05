@@ -24,6 +24,7 @@ import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.has
 import zone.thewired.droid.core.protocol.session.MediaUpload
 import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.PollDraft
 import zone.thewired.droid.core.protocol.session.PostDraft
 import zone.thewired.droid.core.protocol.session.PostEdit
 import zone.thewired.droid.core.protocol.session.PostSource
@@ -220,17 +221,16 @@ private fun PostDraft.toJson(isMarkdownSent: Boolean): JsonObject =
             put(key = "quoted_status_id", value = id)
             put(key = "quote_id", value = id)
         }
-        poll?.let { draft ->
-            put(
-                key = "poll",
-                element =
-                    buildJsonObject {
-                        putJsonArray(key = "options") { draft.options.forEach { add(JsonPrimitive(it)) } }
-                        put(key = "expires_in", value = draft.expiresInSeconds)
-                        put(key = "multiple", value = draft.isMultipleChoice)
-                    },
-            )
-        }
+        language?.let { put(key = "language", value = it) }
+        poll?.let { put(key = "poll", element = it.toJson()) }
+    }
+
+/** The JSON object that attaches this poll to a new post. */
+private fun PollDraft.toJson(): JsonObject =
+    buildJsonObject {
+        putJsonArray(key = "options") { options.forEach { add(JsonPrimitive(it)) } }
+        put(key = "expires_in", value = expiresInSeconds)
+        put(key = "multiple", value = isMultipleChoice)
     }
 
 /**

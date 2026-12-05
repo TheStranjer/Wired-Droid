@@ -46,6 +46,7 @@ class ComposeReplyFailureScreenTest {
             onToggleSpoiler = {},
             onToggleMarkdown = {},
             onSelectVisibility = {},
+            onSelectLanguage = {},
             onToggleRecipient = {},
             onSend = {},
             onDismissSendFailure = {},
