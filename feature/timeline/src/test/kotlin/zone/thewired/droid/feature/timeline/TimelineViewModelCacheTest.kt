@@ -19,7 +19,6 @@ import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.data.streaming.StreamHub
-import zone.thewired.droid.core.data.timeline.HomeMarkerSync
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.StreamEvent
@@ -84,7 +83,7 @@ class TimelineViewModelCacheTest {
                     hub = StreamHub(sessions = sessions, scope = hubScope),
                     cache = cache,
                     anchors = TimelineFixtures.RecordingTimelineAnchors(),
-                    markers = HomeMarkerSync(sessions, hubScope, diagnostics.log),
+                    markers = TimelineFixtures.markerSync(sessions, hubScope, diagnostics.log),
                 ),
             store = store,
             signals = RefreshSignals(diagnostics.log),

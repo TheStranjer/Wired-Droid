@@ -61,7 +61,8 @@ class ActivityPubHomeMarkerTest {
     fun `writes the entry id as a form`() =
         runTest {
             val mock = server(fixture("markers-home-mastodon"))
-            assertEquals(Outcome.Success(Unit), marker(mock).save("42"))
+            val written = Marker(lastReadId = "113560000000000001", version = 7)
+            assertEquals(Outcome.Success(written), marker(mock).save("42"))
             val request = mock.requests.single()
             assertEquals(HttpMethod.Post, request.method)
             assertEquals(listOf("42"), (request.body as FormDataContent).formData.getAll("home[last_read_id]"))
@@ -92,7 +93,7 @@ class ActivityPubHomeMarkerTest {
         runTest {
             val requests = mutableListOf<HttpRequestData>()
             val marker = answering(requests, HttpStatusCode.Conflict, HttpStatusCode.OK)
-            assertEquals(Outcome.Success(Unit), marker.save("42"))
+            assertEquals(Outcome.Success(null), marker.save("42"))
             assertEquals(2, requests.size)
         }
 

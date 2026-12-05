@@ -41,7 +41,7 @@ internal class ActivityPubTimelines(
 
     override suspend fun homeMarker(): Outcome<Marker?> = marker.read()
 
-    override suspend fun saveHomeMarker(entryId: String): Outcome<Unit> = marker.save(entryId)
+    override suspend fun saveHomeMarker(entryId: String): Outcome<Marker?> = marker.save(entryId)
 
     override suspend fun timeline(
         kind: TimelineKind,

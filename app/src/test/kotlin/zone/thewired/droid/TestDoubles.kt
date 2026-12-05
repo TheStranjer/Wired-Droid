@@ -122,12 +122,13 @@ internal object TestDoubles {
 
     /**
      * A factory of a timeline view model of the first test account that serves [posts] as the timeline [kind]
-     * and calls [onLoad] each time a page of it is asked for.
+     * and calls [onLoad] each time a page of it is asked for. The reading place is shared through [markers].
      */
     fun timelineViewModelFactory(
         kind: TimelineKind = TimelineKind.Home,
         posts: List<Post> = listOf(timelinePost()),
         onLoad: () -> Unit = {},
+        markers: HomeMarkerSync? = null,
     ): ViewModelProvider.Factory {
         val owner = account("1").key
         val session = FakeAccountSession(account = owner)
@@ -146,10 +147,11 @@ internal object TestDoubles {
                         cache = TimelineTestDoubles.PassThroughTimelineCache(),
                         anchors = TimelineTestDoubles.RecordingTimelineAnchors(),
                         markers =
-                            HomeMarkerSync(
+                            markers ?: HomeMarkerSync(
                                 sessions = SessionProvider { session },
                                 scope = CoroutineScope(SupervisorJob()),
                                 log = LogSink { _, _, _ -> },
+                                handled = TimelineTestDoubles.MemoryHandledMarkers(),
                             ),
                     ),
                 store = storeOf(session),

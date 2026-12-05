@@ -1,10 +1,15 @@
 package zone.thewired.droid.feature.timeline
 
 import androidx.paging.PagingData
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.paging.sessionPager
+import zone.thewired.droid.core.data.timeline.HandledMarkers
+import zone.thewired.droid.core.data.timeline.HomeMarkerSync
 import zone.thewired.droid.core.data.timeline.TimelineAnchors
 import zone.thewired.droid.core.data.timeline.TimelineCache
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.Cursor
@@ -15,8 +20,31 @@ import kotlin.time.Instant
 
 /** Posts and times for the timeline tests. */
 internal object TimelineFixtures {
+    /** The marker versions dealt with, kept in memory. */
+    class MemoryHandledMarkers : HandledMarkers {
+        /** The version noted for each account. */
+        val versions: MutableMap<AccountKey, Long> = mutableMapOf()
+
+        override suspend fun version(account: AccountKey): Long? = versions[account]
+
+        override suspend fun save(
+            account: AccountKey,
+            version: Long,
+        ) {
+            versions[account] = version
+        }
+    }
+
     /** The moment the screens are drawn at, a day after the sample posts were written. */
     val now: Instant = Instant.fromEpochSeconds(1_700_086_400L)
+
+    /** A [HomeMarkerSync] over [sessions] that notes the versions dealt with in [handled]. */
+    fun markerSync(
+        sessions: SessionProvider,
+        scope: CoroutineScope,
+        log: LogSink,
+        handled: HandledMarkers = MemoryHandledMarkers(),
+    ): HomeMarkerSync = HomeMarkerSync(sessions = sessions, scope = scope, log = log, handled = handled)
 
     /** A plain post with the server id [id] and [content], by an author without an avatar, without media or poll. */
     fun post(

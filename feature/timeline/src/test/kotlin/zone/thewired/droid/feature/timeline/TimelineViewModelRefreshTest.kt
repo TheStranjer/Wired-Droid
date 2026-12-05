@@ -20,7 +20,6 @@ import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.refresh.RefreshSignal
 import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.data.streaming.StreamHub
-import zone.thewired.droid.core.data.timeline.HomeMarkerSync
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.core.protocol.session.TimelineKind
@@ -70,7 +69,7 @@ class TimelineViewModelRefreshTest {
                     hub = StreamHub(sessions = sessions, scope = hubScope),
                     cache = TimelineFixtures.RecordingTimelineCache(),
                     anchors = TimelineFixtures.RecordingTimelineAnchors(),
-                    markers = HomeMarkerSync(sessions, hubScope, log),
+                    markers = TimelineFixtures.markerSync(sessions, hubScope, log),
                 ),
             store = PostStore(sessions = sessions, scope = hubScope, log = log),
             signals = signals,

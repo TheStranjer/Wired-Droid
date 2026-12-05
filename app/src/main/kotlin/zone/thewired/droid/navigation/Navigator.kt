@@ -82,6 +82,12 @@ class Navigator(
         }
     }
 
+    /** Shows Home's first screen, closing what was opened above it; the other tabs keep their screens. */
+    fun showHomeRoot() {
+        stacks[Tab.Home]?.let(::popToRoot)
+        selected.value = Tab.Home
+    }
+
     /** Removes every screen of [stack] above its first one. */
     private fun popToRoot(stack: MutableList<NavKey>) {
         while (stack.size > 1) stack.removeAt(stack.lastIndex)

@@ -13,8 +13,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.flow.MutableStateFlow
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.di.RefreshEntryPoint
 import zone.thewired.droid.feature.autoscrobble.ListenPromptHost
 import zone.thewired.droid.navigation.WiredDroidApp
 import zone.thewired.droid.push.PendingPushTarget
@@ -31,6 +33,11 @@ class MainActivity : ComponentActivity() {
 
     /** A tapped push notification that has not been opened yet. */
     private val pushTarget = PendingPushTarget()
+
+    /** Asks about a home place read on another device; the application's one, which checks for it. */
+    private val placeSync by lazy {
+        EntryPointAccessors.fromApplication(this, RefreshEntryPoint::class.java).readingPlaceSync()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
@@ -63,6 +70,7 @@ class MainActivity : ComponentActivity() {
                     onPushTargetOpen = pushTarget::opened,
                     onWritingChange = { isWriting = it },
                     navigationTracker = viewModel.navigationTracker,
+                    placeSync = placeSync,
                 )
                 ListenPromptHost(isPaused = isWriting)
             }

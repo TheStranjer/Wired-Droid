@@ -47,7 +47,7 @@ import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.refresh.RefreshSignal
 import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.data.streaming.StreamHub
-import zone.thewired.droid.core.data.timeline.HomeMarkerSync
+import zone.thewired.droid.core.data.timeline.PlaceJump
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.Capabilities
@@ -62,6 +62,7 @@ import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.core.ui.post.PostNavigation
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.minutes
 
 @RunWith(AndroidJUnit4::class)
@@ -80,6 +81,9 @@ class TimelineRouteTest {
 
     /** The view model of the timeline that [show] put on screen. */
     private lateinit var shown: TimelineViewModel
+
+    /** What shares the reading place, and carries the jumps to it. */
+    private val markers by lazy { TimelineFixtures.markerSync(SessionProvider { session }, hubScope, compose.log) }
 
     private val navigation =
         TimelineNavigation(
@@ -123,7 +127,7 @@ class TimelineRouteTest {
                         hub = StreamHub(sessions = SessionProvider { session }, scope = hubScope),
                         cache = TimelineFixtures.RecordingTimelineCache(),
                         anchors = anchors,
-                        markers = HomeMarkerSync(SessionProvider { session }, hubScope, compose.log),
+                        markers = markers,
                     ),
                 store = PostStore(sessions = SessionProvider { session }, scope = hubScope, log = compose.log),
                 signals = signals,
@@ -414,6 +418,32 @@ class TimelineRouteTest {
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) {
             compose.onAllNodesWithContentDescription("1 new").fetchSemanticsNodes().isEmpty()
         }
+    }
+
+    /** Asks the shown screen to go to the post [SAVED_POST], and waits until it is there. */
+    private fun jumpToSavedPost() {
+        compose.runOnIdle {
+            markers.jumps.request(PlaceJump(account = key, entryId = "$SAVED_POST", version = 2))
+        }
+        // Waits on the screen, not the state: only looking at nodes lets the screen take in a new list's pages.
+        compose.waitUntilAtLeastOneExists(hasText("Hello timeline $SAVED_POST"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("Hello timeline $SAVED_POST").assertIsDisplayed()
+        compose.runOnIdle { assertNull(shown.state.value.restoreKey) }
+    }
+
+    @Test
+    fun `goes to a place read elsewhere while it is shown`() {
+        show(posts = (1..MANY_POSTS).map { TimelineFixtures.post("$it") })
+        jumpToSavedPost()
+    }
+
+    @Test
+    fun `shows home and goes to the place when another timeline was shown`() {
+        show(posts = (1..MANY_POSTS).map { TimelineFixtures.post("$it") })
+        compose.onNodeWithContentDescription("local").performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { "timeline Local null" in session.timelines.calls }
+        jumpToSavedPost()
+        assertEquals(TimelineKind.Home, shown.state.value.kind)
     }
 
     /** A resumed lifecycle a test can move. */

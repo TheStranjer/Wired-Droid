@@ -41,7 +41,11 @@ class WiredDroidApplication : Application() {
             .start()
         val refresh = EntryPointAccessors.fromApplication(this, RefreshEntryPoint::class.java)
         ProcessLifecycleOwner.get().lifecycle.addObserver(
-            ResumeObserver(watch = refresh.resumeWatch(), markers = refresh.homeMarkerSync()),
+            ResumeObserver(
+                watch = refresh.resumeWatch(),
+                markers = refresh.homeMarkerSync(),
+                places = refresh.readingPlaceSync(),
+            ),
         )
     }
 }

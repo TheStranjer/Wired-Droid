@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.TestDoubles.MemoryHandledMarkers
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.session.Marker
@@ -44,16 +45,38 @@ class HomeMarkerSyncTest {
         session.timelines.saveHomeMarker = { entryId ->
             written += entryId
             onServer = entryId
-            Outcome.Success(Unit)
+            Outcome.Success(Marker(lastReadId = entryId, version = 4))
         }
     }
+
+    private val handled = MemoryHandledMarkers()
 
     private fun TestScope.newSync(): HomeMarkerSync =
         HomeMarkerSync(
             sessions = SessionProvider { current },
             scope = backgroundScope,
             log = diagnostics.log,
+            handled = handled,
         )
+
+    @Test
+    fun `records the version each write made`() =
+        runTest {
+            val sync = newSync()
+            sync.save(key, "1")
+            pass(30.seconds)
+            assertEquals(mapOf(key to 4L), handled.versions)
+        }
+
+    @Test
+    fun `records no version when the write's answer names no marker`() =
+        runTest {
+            session.timelines.saveHomeMarker = { Outcome.Success(null) }
+            val sync = newSync()
+            sync.save(key, "1")
+            pass(30.seconds)
+            assertEquals(emptyMap(), handled.versions)
+        }
 
     /** Lets [time] pass, and runs what is due by then. */
     private fun TestScope.pass(time: Duration) {

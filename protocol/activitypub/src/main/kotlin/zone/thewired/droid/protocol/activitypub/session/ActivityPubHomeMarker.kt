@@ -43,17 +43,20 @@ internal class ActivityPubHomeMarker(
                 .map { it.body.home?.toMarker() }
         }
 
-    /** Moves the home marker to [entryId]; a write that crossed another client's is sent once more. */
-    suspend fun save(entryId: String): Outcome<Unit> =
+    /**
+     * Moves the home marker to [entryId] and answers with the marker as it now is; a write that crossed another
+     * client's is sent once more.
+     */
+    suspend fun save(entryId: String): Outcome<Marker?> =
         guarded {
             val first = write(entryId)
             if (first.isConflict()) write(entryId) else first
         }
 
     /** One write of the home marker. */
-    private suspend fun write(entryId: String): Outcome<Unit> {
+    private suspend fun write(entryId: String): Outcome<Marker?> {
         val form = mapOf("home[last_read_id]" to listOf(entryId))
-        return api.post<Unit>(path = MARKERS_PATH, form = form).map { }
+        return api.post<MarkersEntity>(path = MARKERS_PATH, form = form).map { it.body.home?.toMarker() }
     }
 
     /** What [call] gives, unless the server keeps no home marker, whether known before or found out by it. */

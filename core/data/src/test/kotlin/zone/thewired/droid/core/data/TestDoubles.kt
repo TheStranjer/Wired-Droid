@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import zone.thewired.droid.core.data.paging.sessionPager
+import zone.thewired.droid.core.data.timeline.HandledMarkers
 import zone.thewired.droid.core.data.timeline.TimelineCache
 import zone.thewired.droid.core.datastore.DisplayedNotificationStore
 import zone.thewired.droid.core.datastore.TokenStore
@@ -34,6 +35,21 @@ import kotlin.time.Instant
 
 /** Shared fakes and sample values of this module's tests. */
 internal object TestDoubles {
+    /** The marker versions dealt with, kept in memory. */
+    class MemoryHandledMarkers : HandledMarkers {
+        /** The version noted for each account. */
+        val versions: MutableMap<AccountKey, Long> = mutableMapOf()
+
+        override suspend fun version(account: AccountKey): Long? = versions[account]
+
+        override suspend fun save(
+            account: AccountKey,
+            version: Long,
+        ) {
+            versions[account] = version
+        }
+    }
+
     /** An account on `example.social` with the server id [id] and distinctive capabilities and limits. */
     fun account(
         id: String = "1",

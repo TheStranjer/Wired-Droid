@@ -47,7 +47,7 @@ class ActivityPubTimelinesTest {
             val timelines = over(mock)
             val read = timelines.homeMarker()
             assertEquals(Outcome.Success(Marker(lastReadId = "113560000000000009", version = 4)), read)
-            assertEquals(Outcome.Success(Unit), timelines.saveHomeMarker("113560000000000010"))
+            assertEquals(read, timelines.saveHomeMarker("113560000000000010"))
             assertEquals(listOf(HttpMethod.Get, HttpMethod.Post), mock.requests.map { it.method })
         }
 
