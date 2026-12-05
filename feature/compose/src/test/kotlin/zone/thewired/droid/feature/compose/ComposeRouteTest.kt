@@ -37,6 +37,7 @@ import zone.thewired.droid.core.protocol.ServerLimits
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.PollDraft
 import zone.thewired.droid.core.protocol.session.PostDraft
+import zone.thewired.droid.core.protocol.session.PostSource
 import zone.thewired.droid.core.protocol.session.PostThread
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.testing.FakeAccountSession
@@ -70,7 +71,9 @@ class ComposeRouteTest {
         limits: ServerLimits = ServerLimits.DEFAULT,
         pickedUris: List<String>? = null,
         onOpenDrafts: (() -> Unit)? = null,
+        editId: String? = null,
     ) {
+        val start = ComposeStart(replyToId = replyToId, editId = editId)
         session.publishing.publish = { draft ->
             drafts += draft.copy(idempotencyKey = null)
             Outcome.Success(SampleData.post("99"))
@@ -79,7 +82,7 @@ class ComposeRouteTest {
         val viewModel =
             ComposeViewModel(
                 account = key.storageKey,
-                start = ComposeStart(replyToId = replyToId),
+                start = start,
                 dependencies =
                     ComposeTestDoubles.dependencies(
                         sessions = SessionProvider { session },
@@ -96,7 +99,7 @@ class ComposeRouteTest {
                 CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
                     ComposeRoute(
                         account = key.storageKey,
-                        start = ComposeStart(replyToId = replyToId),
+                        start = start,
                         onFinish = { post -> went += "sent ${post.id}" },
                         onClose = { went += "close" },
                         onOpenDrafts = onOpenDrafts,
@@ -138,6 +141,20 @@ class ComposeRouteTest {
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
         assertEquals(listOf("sent 99"), went)
         assertEquals(listOf(PostDraft(text = "Hello world", visibility = Visibility.Public)), drafts)
+    }
+
+    @Test
+    fun `a saved edit closes the composer`() {
+        val thread = PostThread(ancestors = emptyList(), focus = target(), descendants = emptyList())
+        session.timelines.thread = { Outcome.Success(thread) }
+        session.publishing.source = { Outcome.Success(PostSource(text = "typed before", spoilerText = "")) }
+        session.publishing.edit = { _, _ -> Outcome.Success(target()) }
+        show(editId = "7", onOpenDrafts = { went += "drafts" })
+        compose.waitUntilAtLeastOneExists(hasText("typed before"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithContentDescription("drafts").assertDoesNotExist()
+        compose.onNodeWithContentDescription("send").assertIsEnabled().performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
+        assertEquals(listOf("close"), went)
     }
 
     @Test

@@ -20,6 +20,7 @@
     <string name="compose_recipients_title">recipients</string>
     <string name="compose_recipients_done">done</string>
     <string name="compose_quote_header">quote</string>
+    <string name="compose_edit_header">edit post</string>
     <string name="compose_close">close</string>
     <string name="compose_drafts">drafts</string>
     <string name="compose_spoiler_hint">content warning</string>

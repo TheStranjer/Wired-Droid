@@ -106,6 +106,10 @@ internal fun ComposeScreen(
     if (state.isReplyVisibilityAsked) ReplyVisibilityDialog(actions = actions.reply)
 }
 
+/** Whether a post the draft builds on is still loading: the one answered, quoted or edited. */
+private val ComposeUiState.isLoadingPost: Boolean
+    get() = isLoadingReply || isLoadingQuote || isLoadingEdit
+
 /**
  * The scrolling part of the composer: what concerns the post being answered, the fields, the quoted post,
  * the media and the poll. [focus] is given to the text field.
@@ -124,7 +128,7 @@ private fun ComposeBody(
     ) {
         state.replyFailure?.let { ReplyFailureBanner(error = it, actions = actions.reply) }
         if (state.isReplyUnchecked) ReplyUncheckedNote()
-        if (state.isLoadingReply || state.isLoadingQuote) {
+        if (state.isLoadingPost) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
         state.replyTo?.let { target ->
@@ -194,12 +198,13 @@ private fun SpoilerField(
     )
 }
 
-/** The heading that says whether this draft is a quote, a reply or a new post. */
+/** The heading that says whether this draft is an edit, a quote, a reply or a new post. */
 @Composable
 @ReadOnlyComposable
 private fun ComposeUiState.heading(): String =
     stringResource(
         when {
+            isEdit -> R.string.compose_edit_header
             quoteOf != null || isLoadingQuote -> R.string.compose_quote_header
             isReply || replyTo != null || isLoadingReply -> R.string.compose_reply_header
             else -> R.string.compose_header

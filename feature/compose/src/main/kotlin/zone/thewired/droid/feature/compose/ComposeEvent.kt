@@ -11,6 +11,12 @@ public sealed interface ComposeEvent {
         val post: Post,
     ) : ComposeEvent
 
+    /** The edit was saved; the composer closes. */
+    public data class Edited(
+        /** The post as the server has it now. */
+        val post: Post,
+    ) : ComposeEvent
+
     /** Tell the reader that something failed. */
     public data class ShowError(
         /** Why it failed. */

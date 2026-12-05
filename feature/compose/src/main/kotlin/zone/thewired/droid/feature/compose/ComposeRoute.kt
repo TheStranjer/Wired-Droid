@@ -25,7 +25,8 @@ import zone.thewired.droid.core.ui.time.rememberNow
  * leaves without sending. The view model comes from Hilt, with [account] and [start] as its arguments, unless
  * [viewModelFactory] is given; tests pass a factory of fakes. Leaving with back or X keeps the draft; opening
  * the composer again for the same post or a new post restores it. When [onOpenDrafts] is given, the composer
- * offers the list of kept drafts; the draft being written is kept before it runs.
+ * offers the list of kept drafts; the draft being written is kept before it runs. An edit is never kept, so it
+ * offers no list, and a saved edit runs [onClose].
  */
 @Composable
 public fun ComposeRoute(
@@ -53,7 +54,7 @@ public fun ComposeRoute(
     }
     BackHandler(onBack = close)
     val openDrafts: (() -> Unit)? =
-        onOpenDrafts?.let { open ->
+        onOpenDrafts?.takeIf { start.editId == null }?.let { open ->
             {
                 scope.launch {
                     viewModel.saveDraft()
@@ -71,8 +72,8 @@ public fun ComposeRoute(
 }
 
 /**
- * Carries out the view model's [events]: [onFinish] with the published post after a send, [onClose] after the
- * draft is discarded, a message on [snackbar] for a failure.
+ * Carries out the view model's [events]: [onFinish] with the published post after a send, [onClose] after an
+ * edit is saved or the draft is discarded, a message on [snackbar] for a failure.
  */
 @Composable
 private fun ComposeEventEffect(
@@ -88,6 +89,7 @@ private fun ComposeEventEffect(
         events.collect { event ->
             when (event) {
                 is ComposeEvent.Sent -> currentOnFinish(event.post)
+                is ComposeEvent.Edited -> currentOnClose()
                 is ComposeEvent.ShowError -> launch { snackbar.showSnackbar(failureMessage) }
                 is ComposeEvent.Discarded -> currentOnClose()
             }

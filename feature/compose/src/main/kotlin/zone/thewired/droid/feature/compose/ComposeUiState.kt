@@ -60,6 +60,12 @@ public data class ComposeUiState(
     val isMarkdownAvailable: Boolean = false,
     /** Whether the text is Markdown; on by default, and sent as such only where [isMarkdownAvailable]. */
     val isMarkdown: Boolean = true,
+    /** The post being edited, or null for a new post or while it loads. */
+    val editing: Post? = null,
+    /** Whether the post being edited is still loading. */
+    val isLoadingEdit: Boolean = false,
+    /** Whether the post to edit could not be loaded; nothing can be sent, as it would go out as a new post. */
+    val isEditFailed: Boolean = false,
 )
 
 /** How many more characters the post may hold: the limit minus the text and the shown warning, in code points. */
@@ -68,18 +74,20 @@ public val ComposeUiState.remaining: Int
 
 /**
  * Whether the post may be sent now: it has text (or media), fits the limit, is not already being sent,
- * the post being answered and the quoted post are known, every file is uploaded or being processed by the
- * server (the send waits for it) and every poll option has text.
+ * the post being answered, the quoted post and the edited post are known, every file is uploaded or being
+ * processed by the server (the send waits for it) and every poll option has text.
  */
 public fun ComposeUiState.canSend(): Boolean =
     hasContent() &&
         remaining >= 0 &&
         !isSending &&
-        !isLoadingReply &&
-        replyFailure == null &&
-        !isLoadingQuote &&
+        areTargetsKnown() &&
         attachments.all { it.status.isOnServer } &&
         poll?.isComplete() != false
+
+/** Whether every post this draft builds on is here: the one answered, the one quoted and the one edited. */
+private fun ComposeUiState.areTargetsKnown(): Boolean =
+    !isLoadingReply && replyFailure == null && !isLoadingQuote && !isLoadingEdit && !isEditFailed
 
 /** Whether there is something to say: text, or at least one file, which needs no text. */
 private fun ComposeUiState.hasContent(): Boolean = text.isNotBlank() || attachments.isNotEmpty()
