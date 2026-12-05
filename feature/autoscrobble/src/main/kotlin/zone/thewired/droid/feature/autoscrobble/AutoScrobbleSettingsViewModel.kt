@@ -38,15 +38,15 @@ public class AutoScrobbleSettingsViewModel
         private val repository: AutoScrobbleRepository,
         /** The signed-in accounts. */
         private val accounts: AccountRepository,
-        /** Tells whether notification access is on. */
-        private val access: ListenerAccess,
+        /** Checks the media listener. */
+        private val recovery: ListenerRecovery,
         /** Receives the breadcrumbs. */
         private val log: LogSink,
         /** Names the apps. */
         private val labels: PlayerLabels,
     ) : ViewModel() {
         /** Whether notification access was on when last asked. */
-        private val accessFlow = MutableStateFlow(access.isGranted())
+        private val accessFlow = MutableStateFlow(false)
 
         /** What the screen shows; the defaults until the first read. */
         public val state: StateFlow<AutoScrobbleSettingsUiState> =
@@ -61,11 +61,11 @@ public class AutoScrobbleSettingsViewModel
                 initialValue = AutoScrobbleSettingsUiState(),
             )
 
-        /** Asks again whether notification access is on: the reader may be back from system settings. */
+        /** Checks the listener and its access again: the reader may be back from system settings. */
         public fun refreshAccess() {
-            val isGranted = access.isGranted()
-            debug("access=$isGranted")
-            accessFlow.value = isGranted
+            val found = recovery.recheck()
+            debug("listener=$found")
+            accessFlow.value = found != ListenerStatus.NotGranted
         }
 
         /**

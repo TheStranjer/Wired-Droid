@@ -37,14 +37,15 @@ class AutoScrobbleSettingsRouteTest {
 
     private val application = ApplicationProvider.getApplicationContext<Application>()
     private val repository = AutoScrobbleTestDoubles.FakeAutoScrobbleRepository(AutoScrobbleSettings())
-    private var isAccessGranted = false
+    private val recovery =
+        AutoScrobbleTestDoubles.FakeListenerRecovery().apply { next = ListenerStatus.NotGranted }
 
     /** A view model on fakes, for one signed-in account. */
     private fun viewModel(): AutoScrobbleSettingsViewModel =
         AutoScrobbleSettingsViewModel(
             repository = repository,
             accounts = AutoScrobbleTestDoubles.FakeAccountRepository(listOf(AutoScrobbleTestDoubles.account("1"))),
-            access = { isAccessGranted },
+            recovery = recovery,
             log = compose.log,
             labels = { it },
         )
@@ -74,8 +75,8 @@ class AutoScrobbleSettingsRouteTest {
     @Test
     fun `asks again for access when resumed`() {
         val viewModel = viewModel()
-        // Granted after the view model first asked, as when the reader comes back from system settings.
-        isAccessGranted = true
+        // Granted after the view model was made, as when the reader comes back from system settings.
+        recovery.next = ListenerStatus.Running
 
         show(viewModel)
 

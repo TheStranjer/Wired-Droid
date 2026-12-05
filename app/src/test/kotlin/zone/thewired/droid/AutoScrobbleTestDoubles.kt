@@ -11,7 +11,8 @@ import zone.thewired.droid.core.datastore.AutoScrobbleRepository
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.feature.autoscrobble.AutoScrobbleOfferViewModel
 import zone.thewired.droid.feature.autoscrobble.AutoScrobbleSettingsViewModel
-import zone.thewired.droid.feature.autoscrobble.ListenerAccess
+import zone.thewired.droid.feature.autoscrobble.ListenerRecovery
+import zone.thewired.droid.feature.autoscrobble.ListenerStatus
 import zone.thewired.droid.feature.autoscrobble.PlayerLabels
 import zone.thewired.droid.core.datastore.AutoScrobbleSettings as StoredAutoScrobbleSettings
 
@@ -23,7 +24,7 @@ internal object AutoScrobbleTestDoubles {
             AutoScrobbleSettingsViewModel(
                 repository = FakeAutoScrobbleRepository(),
                 accounts = FakeAccountRepository(),
-                access = ListenerAccess { false },
+                recovery = FakeListenerRecovery(ListenerStatus.NotGranted),
                 log = LogSink { _, _, _ -> },
                 labels = PlayerLabels { it },
             )
@@ -42,6 +43,23 @@ internal object AutoScrobbleTestDoubles {
                 log = LogSink { _, _, _ -> },
             )
         return viewModelFactory { initializer { viewModel } }
+    }
+
+    /** A listener recovery that always finds [found] and counts the delayed checks asked of it. */
+    class FakeListenerRecovery(
+        /** What every check finds. */
+        private val found: ListenerStatus = ListenerStatus.Running,
+    ) : ListenerRecovery {
+        override val status = MutableStateFlow<ListenerStatus?>(null)
+
+        /** How many times [recheckSoon] was called. */
+        var soonRechecks = 0
+
+        override fun recheck(): ListenerStatus = found
+
+        override fun recheckSoon() {
+            soonRechecks++
+        }
     }
 
     /** An auto-scrobble repository held in memory, holding [initial] at first. */
