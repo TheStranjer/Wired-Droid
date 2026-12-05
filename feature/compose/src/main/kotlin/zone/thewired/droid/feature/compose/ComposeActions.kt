@@ -25,6 +25,8 @@ internal data class ComposeActions(
     val media: MediaActions,
     /** Changes the poll of the post. */
     val poll: PollActions,
+    /** Changes when the post goes out. */
+    val schedule: ScheduleActions,
     /** Recovers from a reply target that could not be loaded. */
     val reply: ReplyRecoveryActions,
     /** Opens the list of kept drafts, or null when there is nowhere to show it. */
@@ -68,6 +70,7 @@ internal fun ComposeViewModel.toActions(
                 onDurationChange = this::setDuration,
                 onToggleMultiple = this::toggleMultiple,
             ),
+        schedule = ScheduleActions(onPick = this::schedule, onClear = this::clearSchedule),
         reply =
             ReplyRecoveryActions(
                 onRetry = this::retryReply,

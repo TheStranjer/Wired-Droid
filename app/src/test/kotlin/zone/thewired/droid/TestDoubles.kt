@@ -46,6 +46,7 @@ import zone.thewired.droid.core.protocol.session.EditableProfile
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.PostThread
+import zone.thewired.droid.core.protocol.session.ScheduledPost
 import zone.thewired.droid.core.protocol.session.SearchResults
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.push.PushStatus
@@ -343,6 +344,7 @@ internal object TestDoubles {
         val owner = account("1")
         val session = FakeAccountSession(account = owner.key)
         session.publishing.publish = { sent }
+        session.publishing.schedule = { _, at -> Outcome.Success(ScheduledPost(id = "s1", at = at)) }
         val quoted = threadPost(id = "q1", text = "Hello quoted")
         session.timelines.thread = {
             Outcome.Success(PostThread(ancestors = emptyList(), focus = quoted, descendants = emptyList()))

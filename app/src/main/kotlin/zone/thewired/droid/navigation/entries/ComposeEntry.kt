@@ -23,6 +23,7 @@ internal fun Compose.toStart(): ComposeStart =
  * Registers the Compose destination: the composer of `feature/compose`, for a new post, a reply or a quote.
  * It goes back through [navigator] once the post was sent or the reader closes it; a sent post is handed
  * to [onPublished] with the account's `storageKey` first, and the words that confirm it to [onNotice] after.
+ * A scheduled post is not published yet, so only its words are handed on.
  * Its view model comes from Hilt unless a [factory] is given; tests pass a factory of fakes.
  */
 internal fun EntryProviderScope<NavKey>.composeEntry(
@@ -37,7 +38,7 @@ internal fun EntryProviderScope<NavKey>.composeEntry(
             account = key.account,
             start = key.toStart(),
             onFinish = { post, confirmation ->
-                onPublished(key.account, post)
+                post?.let { onPublished(key.account, it) }
                 navigator.back()
                 onNotice(confirmation)
             },

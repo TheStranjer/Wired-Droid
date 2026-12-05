@@ -35,6 +35,7 @@ import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
 import java.util.UUID
+import kotlin.time.Clock
 
 /** The name this view model writes its log lines under. */
 private const val LOG_TAG = "ComposeViewModel"
@@ -52,6 +53,7 @@ private const val SPOILER_KEY = "spoiler"
  * poll is `ComposeViewModel.addMedia` and its siblings, in `ComposeMediaEditing.kt` and
  * `ComposePollEditing.kt`, which keeps this class small, as does `ComposeReplyRecovery.kt` for going on
  * without a reply target, `ComposeDraftSaving.kt` for keeping the draft on the device,
+ * `ComposeSending.kt` for publishing it, `ComposeScheduling.kt` for sending later,
  * `ComposeAccountDefaults.kt` for starting at the account's posting defaults and `ComposeEditing.kt` for
  * editing a published post, whose draft is never kept on the device.
  */
@@ -69,6 +71,9 @@ public class ComposeViewModel
 
         /** Where an edited post goes so every list shows it. */
         internal val posts: PostStore = dependencies.posts
+
+        /** What the time is, for schedules. */
+        internal val clock: Clock = dependencies.clock
 
         /** Builds a view model for an account and what its composer starts from; Hilt implements it. */
         @AssistedFactory
@@ -210,35 +215,17 @@ public class ComposeViewModel
             val draft = mutableState.value
             if (!draft.canSend()) return
             mutableState.update { it.copy(isSending = true, sendFailure = null) }
-            debug("send requested (${draft.attachments.size} files, poll ${draft.poll != null})")
+            val hasPoll = draft.poll != null
+            val isScheduled = draft.scheduledAt != null
+            debug("send requested (${draft.attachments.size} files, poll $hasPoll, scheduled $isScheduled)")
             if (draft.isProcessingMedia) debug("send waits for processing")
             viewModelScope.launch {
                 val editing = draft.editing
                 val blocker = readyToPublish(isDescribing = editing == null)
                 when {
-                    blocker != null -> {
-                        failSend(blocker)
-                    }
-
-                    editing != null -> {
-                        saveEdit(draft = mutableState.value, editing = editing)
-                    }
-
-                    else -> {
-                        val outcome = publish(mutableState.value)
-                        debug("send finished: ${outcome::class.simpleName.orEmpty()}")
-                        when (outcome) {
-                            is Outcome.Success -> {
-                                mutableState.update { it.copy(isSending = false) }
-                                finishDraft()
-                                queue(ComposeEvent.Sent(outcome.value))
-                            }
-
-                            is Outcome.Failure -> {
-                                failSend(outcome.error)
-                            }
-                        }
-                    }
+                    blocker != null -> failSend(blocker)
+                    editing != null -> saveEdit(draft = mutableState.value, editing = editing)
+                    else -> deliver(replyToId = start.replyToId)
                 }
             }
         }
@@ -349,12 +336,6 @@ public class ComposeViewModel
                 is Outcome.Success -> Outcome.Success(outcome.value.focus)
                 is Outcome.Failure -> outcome
             }
-
-        /** Publishes [draft]; without a session the account counts as signed out. */
-        private suspend fun publish(draft: ComposeUiState): Outcome<Post> =
-            sessionLookup.await()?.run {
-                publishing.publish(draft.toPostDraft(replyToId = start.replyToId, idempotencyKey = idempotencyKey))
-            } ?: Outcome.Failure(SessionError.Unauthorized)
 
         /** Queues [event] for the screen. */
         internal fun queue(event: ComposeEvent) {

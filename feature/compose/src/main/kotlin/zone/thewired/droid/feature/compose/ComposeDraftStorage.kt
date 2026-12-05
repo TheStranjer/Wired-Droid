@@ -59,7 +59,7 @@ internal fun ComposeUiState.toStoredDraft(
             },
         addressed = addressed.map { it.toString() },
         idempotencyKey = idempotencyKey,
-        scheduledAt = null,
+        scheduledAt = scheduledAt,
         language = null,
         savedAt = savedAt,
     )
@@ -76,8 +76,8 @@ private fun AttachmentState.toStoredMedia(): StoredDraftMedia =
 
 /**
  * This state with the choices of [stored] put back: the visibility when the server offers it, the warning
- * switch, the sensitive flag, Markdown when the server offers it, and the poll. Text, files and recipients
- * are put back elsewhere.
+ * switch, the sensitive flag, Markdown when the server offers it, the poll and the schedule. Text, files and
+ * recipients are put back elsewhere.
  */
 internal fun ComposeUiState.restoring(stored: StoredDraft): ComposeUiState =
     copy(
@@ -93,6 +93,7 @@ internal fun ComposeUiState.restoring(stored: StoredDraft): ComposeUiState =
                     isMultipleChoice = kept.isMultipleChoice,
                 )
             },
+        scheduledAt = stored.scheduledAt,
     )
 
 /** This reply addressed again to those of [handles] that are still among its recipients. */

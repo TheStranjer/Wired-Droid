@@ -60,6 +60,7 @@ class ComposeEditorsScreenTest {
             onClose = {},
             media = ComposeTestDoubles.mediaActions(calls),
             poll = ComposeTestDoubles.pollActions(calls),
+            schedule = ScheduleActions(onPick = {}, onClear = {}),
             reply = ComposeTestDoubles.replyActions(),
         )
 

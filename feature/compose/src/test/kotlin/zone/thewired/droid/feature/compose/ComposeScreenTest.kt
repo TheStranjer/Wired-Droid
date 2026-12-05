@@ -86,6 +86,7 @@ class ComposeScreenTest {
             onClose = { closes++ },
             media = ComposeTestDoubles.mediaActions(),
             poll = ComposeTestDoubles.pollActions(),
+            schedule = ScheduleActions(onPick = {}, onClear = {}),
             reply = ComposeTestDoubles.replyActions(),
         )
 

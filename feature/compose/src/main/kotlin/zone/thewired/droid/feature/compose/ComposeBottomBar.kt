@@ -29,6 +29,8 @@ import zone.thewired.droid.core.designsystem.component.GlyphButton
 import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.ui.emoji.EmojiPickerSheet
+import java.time.ZoneId
+import kotlin.time.Instant
 
 /** The space between the bar's controls. */
 private val BAR_GAP = 4.dp
@@ -41,18 +43,21 @@ private const val LOW_REMAINING = 20
 
 /**
  * The composer's bottom bar: on one row the content warning switch, the Markdown switch where the server
- * formats Markdown, the visibility picker, the media button and, where the server takes polls, the poll
- * button, on the next how many characters are left and the send button, and below it, while a draft with
- * something in it cannot be sent, a line that says why, all driven by [state] and [actions].
+ * formats Markdown, the visibility picker, the media button, where the server takes polls, the poll
+ * button, and except on an edit the schedule button, on the next how many characters are left and the send
+ * button, and below it, while a draft with something in it cannot be sent, a line that says why, all driven
+ * by [state] and [actions]. The schedule pickers start from [now] and work in [zone].
  */
 @Composable
 internal fun ComposeBottomBar(
     state: ComposeUiState,
     actions: ComposeActions,
+    now: Instant,
+    zone: ZoneId,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = BAR_PADDING)) {
-        ToolRow(state = state, actions = actions)
+        ToolRow(state = state, actions = actions, now = now, zone = zone)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(BAR_GAP),
@@ -101,9 +106,15 @@ private fun SendButton(
     onSend: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val label =
+        when {
+            state.isSending -> R.string.compose_sending
+            state.scheduledAt != null -> R.string.compose_send_later
+            else -> R.string.compose_send
+        }
     GlyphButton(
         glyph = if (state.isSending || state.isProcessingMedia) Glyph.Hourglass else Glyph.Send,
-        label = stringResource(if (state.isSending) R.string.compose_sending else R.string.compose_send),
+        label = stringResource(label),
         onClick = onSend,
         modifier = modifier,
         enabled = state.canSend(),
@@ -112,12 +123,15 @@ private fun SendButton(
 
 /**
  * The buttons that shape the post, driven by [state] and [actions]; on a screen too narrow for all of
- * them they wrap, so each keeps its full touch target.
+ * them they wrap, so each keeps its full touch target. The schedule pickers start from [now] and work in
+ * [zone].
  */
 @Composable
 private fun ToolRow(
     state: ComposeUiState,
     actions: ComposeActions,
+    now: Instant,
+    zone: ZoneId,
     modifier: Modifier = Modifier,
 ) {
     FlowRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(BAR_GAP)) {
@@ -148,6 +162,14 @@ private fun ToolRow(
                 label = stringResource(R.string.compose_add_poll),
                 onClick = actions.poll.onAdd,
                 enabled = state.isPollAllowed,
+            )
+        }
+        if (!state.isEdit) {
+            ScheduleTool(
+                isScheduled = state.scheduledAt != null,
+                now = now,
+                zone = zone,
+                onPick = actions.schedule.onPick,
             )
         }
         EmojiTool(text = actions.fields.text)
