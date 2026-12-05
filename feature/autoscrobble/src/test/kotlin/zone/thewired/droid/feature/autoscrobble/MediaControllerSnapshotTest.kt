@@ -38,7 +38,7 @@ class MediaControllerSnapshotTest {
 
         val expected =
             RawTrack(title = "Duvet", artist = "bôa", album = "Twilight", albumArtist = "Boa", lengthMillis = 205_000L)
-        assertEquals(expected, metadata.toRawTrack())
+        assertEquals(expected, metadata.toRawTrack(player = "p"))
     }
 
     @Test
@@ -46,13 +46,13 @@ class MediaControllerSnapshotTest {
         val metadata =
             MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, "Shown").build()
 
-        assertEquals(RawTrack("Shown"), metadata.toRawTrack())
+        assertEquals(RawTrack("Shown"), metadata.toRawTrack(player = "p"))
     }
 
     @Test
     fun `has no track without a title`() {
-        assertNull(MediaMetadata.Builder().build().toRawTrack())
-        assertNull(AutoScrobbleFixtures.metadata("  ").toRawTrack())
+        assertNull(MediaMetadata.Builder().build().toRawTrack(player = "p"))
+        assertNull(AutoScrobbleFixtures.metadata("  ").toRawTrack(player = "p"))
     }
 
     @Test
@@ -64,7 +64,62 @@ class MediaControllerSnapshotTest {
                 .putLong(MediaMetadata.METADATA_KEY_DURATION, 0L)
                 .build()
 
-        assertEquals(RawTrack("Duvet"), metadata.toRawTrack())
+        assertEquals(RawTrack("Duvet"), metadata.toRawTrack(player = "p"))
+    }
+
+    @Test
+    fun `has no track during an ad`() {
+        val metadata =
+            MediaMetadata
+                .Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE, "Buy now")
+                .putLong("android.media.metadata.ADVERTISEMENT", 1L)
+                .build()
+
+        assertNull(metadata.toRawTrack(player = "p"))
+    }
+
+    @Test
+    fun `reads the composer`() {
+        val metadata =
+            MediaMetadata
+                .Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE, "Gymnopédie")
+                .putString(MediaMetadata.METADATA_KEY_COMPOSER, "Satie")
+                .build()
+
+        assertEquals(RawTrack(title = "Gymnopédie", composer = "Satie"), metadata.toRawTrack(player = "p"))
+    }
+
+    @Test
+    fun `applies the player's fixes`() {
+        val metadata =
+            MediaMetadata
+                .Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE, "Duvet")
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, "Ofln - bôa")
+                .build()
+
+        val expected = RawTrack(title = "Duvet", artist = "bôa")
+        assertEquals(expected, metadata.toRawTrack(player = "com.pandora.android"))
+    }
+
+    @Test
+    fun `ignores a MusicCast session without controls`() {
+        val controller = AutoScrobbleFixtures.controller(context, "com.yamaha.av.musiccastcontroller")
+        assertNull(controller.toSnapshot().track)
+
+        val controllable =
+            PlaybackState
+                .Builder()
+                .setState(PlaybackState.STATE_PLAYING, 1_000L, 1f)
+                .setActions(PlaybackState.ACTION_PAUSE)
+                .build()
+        shadowOf(controller).setPlaybackState(controllable)
+        assertEquals(RawTrack("Duvet"), controller.toSnapshot().track)
+
+        shadowOf(controller).setPlaybackState(null)
+        assertNull(controller.toSnapshot().track)
     }
 
     @Test
