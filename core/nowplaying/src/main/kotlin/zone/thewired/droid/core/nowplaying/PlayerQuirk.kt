@@ -7,4 +7,7 @@ public enum class PlayerQuirk {
 
     /** A music app where uploads put the uploader in the artist field, so the artist is only a guess. */
     ArtistIsUploader,
+
+    /** Exposes the playing item's ID only on its active queue item. */
+    IdInQueue,
 }

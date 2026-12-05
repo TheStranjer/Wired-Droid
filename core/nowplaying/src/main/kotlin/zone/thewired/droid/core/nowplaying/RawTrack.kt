@@ -14,6 +14,14 @@ public data class RawTrack(
     val lengthMillis: Long? = null,
     /** The composer field; blank when the player gave none. */
     val composer: String = "",
+    /** The session's media ID; blank when the player gave none. */
+    val mediaId: String = "",
+    /** The player's own `videoId` text key; blank when the player gave none. */
+    val videoId: String = "",
+    /** The media ID of the active queue item; blank unless it was read and the player gave one. */
+    val queueMediaId: String = "",
+    /** The artwork address; blank when the player gave none. */
+    val artUri: String = "",
 )
 
 /**

@@ -1,6 +1,7 @@
 package zone.thewired.droid.feature.autoscrobble
 
 import android.app.Application
+import android.media.MediaDescription
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSession
@@ -10,6 +11,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadow.api.Shadow
 import zone.thewired.droid.core.nowplaying.PlaySnapshot
 import zone.thewired.droid.core.nowplaying.RawTrack
 import kotlin.test.Test
@@ -20,6 +23,7 @@ import kotlin.test.assertTrue
 
 /** How a media session reads as a [PlaySnapshot]. */
 @RunWith(AndroidJUnit4::class)
+@Config(shadows = [ShadowQueueMediaController::class])
 class MediaControllerSnapshotTest {
     /** The context sessions are made with. */
     private val context: Application = ApplicationProvider.getApplicationContext()
@@ -105,6 +109,97 @@ class MediaControllerSnapshotTest {
     }
 
     @Test
+    fun `reads the media ID, video ID and artwork address`() {
+        val metadata =
+            MediaMetadata
+                .Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE, "Duvet")
+                .putString(MediaMetadata.METADATA_KEY_MEDIA_ID, "6rqhFgbbKwnb9MLmUQDhG6")
+                .putString("videoId", "dQw4w9WgXcQ")
+                .putString(MediaMetadata.METADATA_KEY_ART_URI, "content://art")
+                .build()
+
+        val expected =
+            RawTrack(
+                title = "Duvet",
+                mediaId = "6rqhFgbbKwnb9MLmUQDhG6",
+                videoId = "dQw4w9WgXcQ",
+                artUri = "content://art",
+            )
+        assertEquals(expected, metadata.toRawTrack(player = "p"))
+    }
+
+    @Test
+    fun `falls back through the artwork keys`() {
+        val keys =
+            listOf(
+                MediaMetadata.METADATA_KEY_ART_URI,
+                MediaMetadata.METADATA_KEY_ALBUM_ART_URI,
+                MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI,
+            )
+
+        keys.indices.forEach { first ->
+            val builder = MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, "Duvet")
+            keys.take(first).forEach { builder.putString(it, " ") }
+            keys.drop(first).forEach { builder.putString(it, "content://$it") }
+
+            assertEquals("content://${keys[first]}", builder.build().toRawTrack(player = "p")?.artUri)
+        }
+    }
+
+    @Test
+    fun `never reads the media URI`() {
+        val metadata =
+            MediaMetadata
+                .Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE, "Duvet")
+                .putString(MediaMetadata.METADATA_KEY_MEDIA_URI, "https://host/stream?p=secret")
+                .build()
+
+        assertEquals(RawTrack("Duvet"), metadata.toRawTrack(player = "p"))
+    }
+
+    @Test
+    fun `reads ViMusic's ID from the active queue item`() {
+        val controller = queued(AutoScrobbleFixtures.controller(context, "it.vfsfitvnm.vimusic"))
+
+        assertEquals("dQw4w9WgXcQ", controller.toSnapshot().track?.queueMediaId)
+    }
+
+    @Test
+    fun `leaves another app's queue alone`() {
+        val controller = queued(AutoScrobbleFixtures.controller(context, "p"))
+
+        assertEquals("", controller.toSnapshot().track?.queueMediaId)
+    }
+
+    @Test
+    fun `asks for the queue ID only when the player needs it`() {
+        val track = RawTrack("Duvet")
+
+        val read = track.withQueueId(player = "it.vfsfitvnm.vimusic", queueId = { "id" })
+        val skipped = track.withQueueId(player = "p", queueId = { error("the queue was read") })
+
+        assertEquals(track.copy(queueMediaId = "id"), read)
+        assertEquals(track, skipped)
+    }
+
+    @Test
+    fun `has no queue ID without a state, a queue or the active item`() {
+        val controller = queued(AutoScrobbleFixtures.controller(context, "p"))
+        assertEquals("dQw4w9WgXcQ", controller.activeQueueMediaId())
+
+        shadowOf(controller).setPlaybackState(queueState(activeId = 8L))
+        assertEquals("", controller.activeQueueMediaId())
+
+        Shadow.extract<ShadowQueueMediaController>(controller).items = null
+        assertEquals("", controller.activeQueueMediaId())
+
+        shadowOf(controller).setPlaybackState(null)
+        assertEquals("", controller.activeQueueMediaId())
+    }
+
+    @Test
     fun `ignores a MusicCast session without controls`() {
         val controller = AutoScrobbleFixtures.controller(context, "com.yamaha.av.musiccastcontroller")
         assertNull(controller.toSnapshot().track)
@@ -160,6 +255,31 @@ class MediaControllerSnapshotTest {
         shadowOf(controller).setPlaybackState(spotifyState(isLocal = true))
         assertFalse(controller.isRemote())
     }
+
+    /** [controller] with a two-item queue whose second item is playing. */
+    private fun queued(controller: MediaController): MediaController {
+        Shadow.extract<ShadowQueueMediaController>(controller).items =
+            listOf(queueItem(mediaId = "other", queueId = 6L), queueItem(mediaId = "dQw4w9WgXcQ", queueId = 7L))
+        shadowOf(controller).setPlaybackState(queueState(activeId = 7L))
+        return controller
+    }
+
+    /** A queue item of [mediaId] numbered [queueId]. */
+    private fun queueItem(
+        mediaId: String,
+        queueId: Long,
+    ): MediaSession.QueueItem {
+        val description = MediaDescription.Builder().setMediaId(mediaId).build()
+        return MediaSession.QueueItem(description, queueId)
+    }
+
+    /** A playing state whose active queue item is [activeId]. */
+    private fun queueState(activeId: Long): PlaybackState =
+        PlaybackState
+            .Builder()
+            .setState(PlaybackState.STATE_PLAYING, 0L, 1f)
+            .setActiveQueueItemId(activeId)
+            .build()
 
     /** A playing state carrying Spotify's extra that says whether it plays on this phone. */
     private fun spotifyState(isLocal: Boolean): PlaybackState {

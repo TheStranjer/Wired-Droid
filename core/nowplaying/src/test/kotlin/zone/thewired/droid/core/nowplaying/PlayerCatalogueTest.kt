@@ -79,7 +79,6 @@ class PlayerCatalogueTest {
                 names =
                     listOf(
                         "com.malopieds.innertune",
-                        "it.vfsfitvnm.vimusic",
                         "com.anandnet.harmonymusic",
                         "com.maxrave.simpmusic",
                     ),
@@ -87,6 +86,20 @@ class PlayerCatalogueTest {
             )
 
         assertEquals(expected, expected.map { PlayerCatalogue.profile(it.packageName) })
+    }
+
+    @Test
+    fun `knows ViMusic keeps its ID on the queue`() {
+        val name = "it.vfsfitvnm.vimusic"
+        val expected =
+            PlayerProfile(
+                packageName = name,
+                kind = PlayerKind.Music,
+                defaultMode = PlayerMode.Ask,
+                quirks = setOf(PlayerQuirk.ArtistIsUploader, PlayerQuirk.IdInQueue),
+            )
+
+        assertEquals(expected, PlayerCatalogue.profile(name))
     }
 
     @Test
