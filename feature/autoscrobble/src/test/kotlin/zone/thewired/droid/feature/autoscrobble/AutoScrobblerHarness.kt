@@ -44,6 +44,7 @@ internal object AutoScrobblerHarness {
                     },
                 scope = test.backgroundScope,
                 log = log,
+                labels = PlayerLabels { "Label:$it" },
             )
 
         /** Connects the listener. */

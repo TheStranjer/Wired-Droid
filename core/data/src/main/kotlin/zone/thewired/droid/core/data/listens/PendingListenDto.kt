@@ -30,6 +30,10 @@ internal data class PendingListenDto(
     val isConfirmed: Boolean = false,
     /** When it entered the queue, in epoch milliseconds. */
     val queuedAt: Long = 0,
+    /** The draft's source app name; blank when none is sent. */
+    val source: String = "",
+    /** The storage keys of the accounts that send the app's name with it. */
+    val namedFor: Set<String> = emptySet(),
 )
 
 /** This listen in its stored form. */
@@ -46,6 +50,8 @@ internal fun PendingListen.toDto(): PendingListenDto =
         accounts = accounts,
         isConfirmed = isConfirmed,
         queuedAt = queuedAt.toEpochMilliseconds(),
+        source = draft.source,
+        namedFor = namedFor,
     )
 
 /** The listen this stored form describes; a visibility this version does not know reads as public. */
@@ -60,9 +66,11 @@ internal fun PendingListenDto.toListen(): PendingListen =
                 album = album,
                 lengthMillis = lengthMillis,
                 externalLink = externalLink,
+                source = source,
                 visibility = Visibility.entries.firstOrNull { it.name == visibility } ?: Visibility.Public,
             ),
         accounts = accounts,
         isConfirmed = isConfirmed,
         queuedAt = Instant.fromEpochMilliseconds(queuedAt),
+        namedFor = namedFor,
     )

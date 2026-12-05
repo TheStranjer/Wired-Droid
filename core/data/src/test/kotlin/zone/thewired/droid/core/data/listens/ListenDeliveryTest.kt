@@ -167,6 +167,44 @@ class ListenDeliveryTest {
             assertEquals(draft, got)
         }
 
+    /** The source posted for [a], whose server also has [extra], when the accounts [namedFor] send the name. */
+    private suspend fun postedSource(
+        queue: ListenQueue,
+        namedFor: Set<String>,
+        extra: Set<Capability> = emptySet(),
+    ): String? {
+        var got: ScrobbleDraft? = null
+        val session = FakeAccountSession(a, Capabilities(extra + Capability.Scrobbles))
+        session.scrobbles.scrobble = { sent ->
+            got = sent
+            answer(null)
+        }
+        sessions[a] = session
+        val named = listen(isConfirmed = true).copy(draft = draft.copy(source = "Spotify"), namedFor = namedFor)
+        delivery(queue).submit(named)
+        return got?.source
+    }
+
+    @Test
+    fun `posts the source for an account that sends it to a server that keeps it`() =
+        runTest {
+            val keeps = setOf(Capability.ScrobbleSource)
+            assertEquals("Spotify", postedSource(queue = openQueue(), namedFor = setOf(a.storageKey), extra = keeps))
+        }
+
+    @Test
+    fun `leaves the source out for a server that does not keep it`() =
+        runTest {
+            assertEquals("", postedSource(queue = openQueue(), namedFor = setOf(a.storageKey)))
+        }
+
+    @Test
+    fun `leaves the source out for an account that does not send it`() =
+        runTest {
+            val keeps = setOf(Capability.ScrobbleSource)
+            assertEquals("", postedSource(queue = openQueue(), namedFor = setOf(b.storageKey), extra = keeps))
+        }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `two flushes at once post a listen once`() =

@@ -17,13 +17,16 @@ internal fun AutoScrobbleSettings.accountsFor(
 
 /**
  * The listen this play makes for [accounts], or null when its fields can't be read (voice notes, no title). It is
- * confirmed at once only for an app in [PlayerMode.Always] whose artist was not guessed.
+ * confirmed at once only for an app in [PlayerMode.Always] whose artist was not guessed. It carries the app's name,
+ * [label], only when one of [accounts] sends it.
  */
 internal fun CompletedPlay.toListen(
     settings: AutoScrobbleSettings,
     accounts: Set<String>,
+    label: String,
 ): PendingListen? {
     val read = TrackReader.read(track = track, profile = PlayerCatalogue.profile(player)) ?: return null
+    val namedFor = accounts.filter { player in settings.accountNamedPlayers[it].orEmpty() }.toSet()
     val draft =
         ScrobbleDraft(
             title = read.title,
@@ -32,6 +35,7 @@ internal fun CompletedPlay.toListen(
             lengthMillis = read.lengthMillis,
             visibility = settings.visibility,
             externalLink = ListenLinks.linkFor(track = track, player = player).orEmpty(),
+            source = if (namedFor.isEmpty()) "" else label,
         )
     return PendingListen(
         id = "${countedAt.toEpochMilliseconds()}-$player",
@@ -40,5 +44,6 @@ internal fun CompletedPlay.toListen(
         accounts = accounts,
         isConfirmed = settings.modeOf(player) == PlayerMode.Always && !read.isArtistGuessed,
         queuedAt = countedAt,
+        namedFor = namedFor,
     )
 }

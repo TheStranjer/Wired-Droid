@@ -145,6 +145,19 @@ class AutoScrobblerTest {
         }
 
     @Test
+    fun `names the app for the accounts that send its name`() =
+        runTest {
+            val rig = rig(on.copy(accountNamedPlayers = mapOf(a to setOf(SPOTIFY))))
+
+            rig.play(SPOTIFY)
+            rig.pass(HALF_SONG)
+
+            val listen = rig.queue.added.single()
+            assertEquals("Label:$SPOTIFY", listen.draft.source)
+            assertEquals(setOf(a), listen.namedFor)
+        }
+
+    @Test
     fun `goes to every account that allows the app`() =
         runTest {
             val allowed =
