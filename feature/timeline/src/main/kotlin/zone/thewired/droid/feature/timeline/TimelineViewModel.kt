@@ -30,7 +30,6 @@ import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.paging.sessionPager
 import zone.thewired.droid.core.data.refresh.RefreshSignal
 import zone.thewired.droid.core.data.refresh.RefreshSignals
-import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
@@ -51,11 +50,15 @@ import zone.thewired.droid.core.ui.post.PostNavigationEvent
 /** The name this view model writes its log lines under. */
 private const val LOG_TAG = "TimelineViewModel"
 
+/** The key the home timeline is saved under. */
+private const val HOME_CACHE_KEY = "home"
+
 /**
  * Holds one timeline of one account: which kind is shown, its pages, and the local changes laid over
  * them (optimistic favourites, boosts, bookmarks and reactions, and voted polls), which every screen of
- * the account shares. It is built with the account's `storageKey` and the kind to start with; later
- * screens copy this assisted-injection pattern.
+ * the account shares. The home timeline is read through its saved copy, so it shows without a network.
+ * It is built with the account's `storageKey` and the kind to start with; later screens copy this
+ * assisted-injection pattern.
  */
 @HiltViewModel(assistedFactory = TimelineViewModel.Factory::class)
 public class TimelineViewModel
@@ -64,7 +67,8 @@ public class TimelineViewModel
         @Assisted account: String,
         @Assisted initialKind: TimelineKind,
         sessions: SessionProvider,
-        hub: StreamHub,
+        /** Live updates and the saved home timeline. */
+        private val sources: TimelineSources,
         store: PostStore,
         signals: RefreshSignals,
         /** Where the steps of loading and voting are noted for failure reports. */
@@ -133,16 +137,15 @@ public class TimelineViewModel
         @OptIn(ExperimentalCoroutinesApi::class)
         public val posts: Flow<PagingData<Post>> =
             combine(
-                flow =
-                    shownKind
-                        .flatMapLatest { shown -> sessionPager { cursor -> load(shown, cursor) }.flow }
-                        .cachedIn(viewModelScope),
+                flow = shownKind.flatMapLatest { shown -> pages(shown) }.cachedIn(viewModelScope),
                 flow2 = feed.overrides,
                 flow3 = feed.deleted,
             ) { data, _, deleted -> data.filter { it.id !in deleted }.map(feed::overlay) }
 
         init {
-            viewModelScope.launch { shownKind.liveEvents(accountKey, hub).collect { onLiveEvent(it) } }
+            viewModelScope.launch {
+                shownKind.liveEvents(accountKey, sources.hub).collect { stateFlow.countNewPost(it) }
+            }
             viewModelScope.launch {
                 val isAvailable = sessionLookup.await()?.run { capabilities.has(Capability.Scrobbles) } == true
                 stateFlow.update { it.copy(isScrobbleAvailable = isAvailable) }
@@ -150,6 +153,7 @@ public class TimelineViewModel
             }
             accountKey?.let { key ->
                 viewModelScope.launch { signals.signals.collect { onSignal(it, key) } }
+                forgetSaved(key)
             }
             if (initialKind.isSwitchable()) viewModelScope.launch { loadLists() }
         }
@@ -206,10 +210,38 @@ public class TimelineViewModel
             }
         }
 
-        /** Counts a new home post; other updates are not for this screen (deletions come through the feed). */
-        private fun onLiveEvent(event: StreamEvent) {
-            if (event is StreamEvent.NewPost && event.timeline == TimelineKind.Home) {
-                stateFlow.update { it.copy(newCount = it.newCount + 1) }
+        /**
+         * The pages of [shown]: the home timeline through its saved copy, every other one straight from the
+         * server.
+         */
+        private fun pages(shown: TimelineKind): Flow<PagingData<Post>> {
+            val key = accountKey
+            return if (shown == TimelineKind.Home && key != null) {
+                debug("home timeline read through the cache")
+                sources.cache.pages(
+                    account = key,
+                    timeline = HOME_CACHE_KEY,
+                    fetch = { cursor -> load(shown, cursor) },
+                )
+            } else {
+                sessionPager { cursor -> load(shown, cursor) }.flow
+            }
+        }
+
+        /**
+         * Forgets in the saved timelines of the account [key] each post deleted while this view model lives,
+         * whether the live updates or a screen of the account said so (both arrive through the feed).
+         */
+        private fun forgetSaved(key: AccountKey) {
+            var forgotten = emptySet<String>()
+            viewModelScope.launch {
+                feed.deleted.collect { deleted ->
+                    (deleted - forgotten).forEach { postId ->
+                        debug("forgetting a deleted post in the saved timelines ($postId)")
+                        sources.cache.forget(account = key, postKey = postId)
+                    }
+                    forgotten = deleted
+                }
             }
         }
 
@@ -236,23 +268,34 @@ public class TimelineViewModel
                 debug("no session for the account")
                 return Outcome.Failure(SessionError.Unauthorized)
             }
-            val outcome = session.timelines.timeline(shown, cursor).also(::notePage)
+            val outcome = session.timelines.timeline(shown, cursor).also { debug(it.describe()) }
             if (outcome is Outcome.Success) feed.reconcile(outcome.value.items)
             return outcome
-        }
-
-        /** Notes in the log what a page request gave. */
-        private fun notePage(outcome: Outcome<Page<*>>) {
-            val next = if (outcome is Outcome.Success && outcome.value.next != null) "present" else "absent"
-            when (outcome) {
-                is Outcome.Success -> debug("page arrived: ${outcome.value.items.size} posts, next cursor $next")
-                is Outcome.Failure -> debug("page failed: ${outcome.error}")
-            }
         }
 
         /** Writes one step to the log. */
         private fun debug(message: String) {
             log.log(level = LogLevel.Debug, tag = LOG_TAG, message = message)
+        }
+    }
+
+/** Counts [event] when it is a new home post; other updates are not for this screen. */
+internal fun MutableStateFlow<TimelineUiState>.countNewPost(event: StreamEvent) {
+    if (event is StreamEvent.NewPost && event.timeline == TimelineKind.Home) {
+        update { it.copy(newCount = it.newCount + 1) }
+    }
+}
+
+/** What the log says a page request gave. */
+internal fun Outcome<Page<*>>.describe(): String =
+    when (this) {
+        is Outcome.Success -> {
+            val next = if (value.next == null) "absent" else "present"
+            "page arrived: ${value.items.size} posts, next cursor $next"
+        }
+
+        is Outcome.Failure -> {
+            "page failed: $error"
         }
     }
 

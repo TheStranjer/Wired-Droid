@@ -29,7 +29,8 @@ private const val CLOSING_KEY = "wired:list:closing"
  * [listState] lets the caller scroll the list. [contentPadding] is the space around the posts, e.g.
  * room for a floating button. Above the posts, a banner says when the last refresh failed, with a
  * retry button. Tapping its bottom-bar tab again scrolls it to the top and refreshes it.
- * [filterContext] is passed to every card.
+ * [filterContext] is passed to every card. A caller that reports a failed refresh itself turns
+ * [isRefreshBannerShown] off, so the reader is not told twice.
  */
 @Composable
 public fun PostList(
@@ -44,6 +45,7 @@ public fun PostList(
     footer: (@Composable () -> Unit)? = null,
     listState: LazyListState = rememberLazyListState(),
     contentPadding: PaddingValues = PaddingValues(),
+    isRefreshBannerShown: Boolean = true,
 ) {
     RefreshBannerReveal(items = posts, listState = listState)
     TabReselectEffect(listState = listState, onReselect = posts::refresh)
@@ -51,7 +53,7 @@ public fun PostList(
         if (header != null) {
             item(key = HEADER_KEY, contentType = HEADER_KEY) { header() }
         }
-        pagedListRefreshBanner(posts)
+        if (isRefreshBannerShown) pagedListRefreshBanner(posts)
         items(count = posts.itemCount, key = posts.itemKey { it.timelineKey }) { index ->
             posts[index]?.let { post ->
                 PostCard(

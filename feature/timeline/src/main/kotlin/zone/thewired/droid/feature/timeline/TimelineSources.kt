@@ -1,0 +1,15 @@
+package zone.thewired.droid.feature.timeline
+
+import zone.thewired.droid.core.data.streaming.StreamHub
+import zone.thewired.droid.core.data.timeline.TimelineCache
+import javax.inject.Inject
+
+/** Where a timeline's posts come from besides the server's pages: live updates and the saved home timeline. */
+public data class TimelineSources
+    @Inject
+    constructor(
+        /** The live updates of every signed-in account. */
+        public val hub: StreamHub,
+        /** The saved timelines, shown before the server answers and when it cannot be reached. */
+        public val cache: TimelineCache,
+    )

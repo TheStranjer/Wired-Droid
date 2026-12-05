@@ -62,7 +62,11 @@ class TimelineViewModelListsTest {
         account = key.storageKey,
         initialKind = kind,
         sessions = sessions,
-        hub = StreamHub(sessions = sessions, scope = hubScope),
+        sources =
+            TimelineSources(
+                hub = StreamHub(sessions = sessions, scope = hubScope),
+                cache = TimelineFixtures.RecordingTimelineCache(),
+            ),
         store = PostStore(sessions = sessions, scope = hubScope, log = diagnostics.log),
         signals = RefreshSignals(diagnostics.log),
         log = diagnostics.log,
