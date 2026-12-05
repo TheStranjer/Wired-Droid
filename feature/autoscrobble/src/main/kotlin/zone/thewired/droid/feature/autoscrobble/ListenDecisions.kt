@@ -3,6 +3,7 @@ package zone.thewired.droid.feature.autoscrobble
 import zone.thewired.droid.core.data.listens.PendingListen
 import zone.thewired.droid.core.datastore.AutoScrobbleSettings
 import zone.thewired.droid.core.nowplaying.CompletedPlay
+import zone.thewired.droid.core.nowplaying.ListenLinks
 import zone.thewired.droid.core.nowplaying.PlayerCatalogue
 import zone.thewired.droid.core.nowplaying.PlayerMode
 import zone.thewired.droid.core.nowplaying.TrackReader
@@ -30,6 +31,7 @@ internal fun CompletedPlay.toListen(
             album = read.album.orEmpty(),
             lengthMillis = read.lengthMillis,
             visibility = settings.visibility,
+            externalLink = ListenLinks.linkFor(track = track, player = player).orEmpty(),
         )
     return PendingListen(
         id = "${countedAt.toEpochMilliseconds()}-$player",
