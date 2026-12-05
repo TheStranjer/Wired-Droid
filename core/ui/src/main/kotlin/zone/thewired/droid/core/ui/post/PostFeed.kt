@@ -126,7 +126,7 @@ public class PostFeed(
             }
 
             PostAction.OpenThread, is PostAction.OpenQuoted, is PostAction.OpenAuthor, PostAction.Reply,
-            PostAction.Quote, is PostAction.OpenEngagement, is PostAction.OpenMedia,
+            PostAction.Quote, is PostAction.OpenEngagement, is PostAction.OpenMedia, PostAction.Edit,
             -> {
                 action.toNavigationEvent(post)?.let(send)
             }

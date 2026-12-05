@@ -46,6 +46,11 @@ class PostActionEventsTest {
     }
 
     @Test
+    fun `edit becomes an edit event`() {
+        assertEquals(PostNavigationEvent.Edit(post.id), PostAction.Edit.toNavigationEvent(post))
+    }
+
+    @Test
     fun `navigation actions become their events`() {
         val expected =
             listOf(

@@ -36,6 +36,12 @@ class PostNavigationsTest {
     }
 
     @Test
+    fun `edit opens the composer in edit mode`() {
+        navigation.onEdit("7")
+        assertEquals(listOf(home, Compose(account = "account", editId = "7")), backStack)
+    }
+
+    @Test
     fun `opens a hashtag as the account`() {
         navigation.onOpenHashtag("wired")
         assertEquals(listOf(home, Hashtag(account = "account", name = "wired")), backStack)

@@ -155,6 +155,13 @@ class PostFeedTest {
         }
 
     @Test
+    fun `edit is sent as navigation`() =
+        runTest {
+            tap(newFeed(), PostAction.Edit)
+            assertEquals(listOf<PostNavigationEvent>(PostNavigationEvent.Edit(post.id)), sent)
+        }
+
+    @Test
     fun `resolves a link through the account's search`() =
         runTest {
             session.search.resolveAccount = { Outcome.Success(SampleData.author("9")) }

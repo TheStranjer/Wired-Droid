@@ -24,4 +24,5 @@ internal fun postNavigation(
             navigator.open(Engagement(account = account, postId = postId, kind = kind))
         },
         onOpenHashtag = { name -> navigator.open(Hashtag(account = account, name = name)) },
+        onEdit = { postId -> navigator.open(Compose(account = account, editId = postId)) },
     )

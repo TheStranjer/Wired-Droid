@@ -65,6 +65,7 @@ class SearchRouteTest {
             onQuote = { went += "quote $it" },
             onOpenEngagement = { postId, kind -> went += "engagement $postId $kind" },
             onOpenHashtag = { went += "hashtag $it" },
+            onEdit = { went += "edit $it" },
         )
 
     private fun show(isUriOpenable: Boolean = true) {

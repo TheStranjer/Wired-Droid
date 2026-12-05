@@ -27,6 +27,9 @@ public sealed interface PostAction {
     /** Start a post that quotes this one. */
     public data object Quote : PostAction
 
+    /** Opens the composer to edit the reader's own post. */
+    public data object Edit : PostAction
+
     /** Boost the post, or take the boost back. */
     public data object ToggleBoost : PostAction
 

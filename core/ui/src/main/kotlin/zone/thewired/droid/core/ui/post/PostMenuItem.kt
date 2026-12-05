@@ -19,6 +19,9 @@ internal enum class PostMenuItem(
     /** Opens the post's address in the browser. */
     OpenInBrowser(R.string.post_open_in_browser),
 
+    /** Opens the composer to edit the post. */
+    Edit(R.string.post_edit),
+
     /** Pins the post to the reader's profile. */
     Pin(R.string.post_pin),
 
@@ -40,11 +43,13 @@ internal enum class PostMenuItem(
 
 /**
  * The overflow entries that apply to [post], in menu order: those for its address, if it has one, then those
- * that depend on [isOwn], which says whether the active account wrote it.
+ * that depend on [isOwn], which says whether the active account wrote it. [canEdit] says whether the account's
+ * server edits posts.
  */
 internal fun postMenuItems(
     post: Post,
     isOwn: Boolean,
+    canEdit: Boolean,
 ): List<PostMenuItem> =
     buildList {
         if (post.url != null) {
@@ -53,7 +58,7 @@ internal fun postMenuItems(
             add(PostMenuItem.OpenInBrowser)
         }
         if (isOwn) {
-            addAll(ownItems(post))
+            addAll(ownItems(post = post, canEdit = canEdit))
         } else {
             add(PostMenuItem.MuteAuthor)
             add(PostMenuItem.BlockAuthor)
@@ -61,9 +66,18 @@ internal fun postMenuItems(
         }
     }
 
-/** The entries for the reader's own [post]: pinning or unpinning it, unless it is a direct message, then deleting. */
-private fun ownItems(post: Post): List<PostMenuItem> =
+/**
+ * The entries for the reader's own [post]: editing it, when [canEdit] and it has no poll (an edit would drop the
+ * poll), pinning or unpinning it, unless it is a direct message, then deleting.
+ */
+private fun ownItems(
+    post: Post,
+    canEdit: Boolean,
+): List<PostMenuItem> =
     buildList {
+        if (canEdit && post.poll == null) {
+            add(PostMenuItem.Edit)
+        }
         if (post.visibility != Visibility.Direct) {
             add(if (post.isPinned) PostMenuItem.Unpin else PostMenuItem.Pin)
         }
