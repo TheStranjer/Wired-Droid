@@ -32,6 +32,18 @@ public object PlayerCatalogue {
                 "com.Project100Pi.themusicplayer",
                 "com.metrolist.music",
                 "com.dd3boh.outertune",
+                // Local and self-hosted library players: Gramophone, Phonograph, Vinyl, Namida and Echo.
+                "org.akanework.gramophone",
+                "com.kabouzeid.gramophone",
+                "com.poupa.vinylmusicplayer",
+                "com.msob7y.namida",
+                "dev.brahmkshatriya.echo",
+                "dev.brahmkshatriya.echo.nightly",
+                // Huawei Music, Sonos and Deezer for Android TV.
+                "com.android.mediacenter",
+                "com.sonos.acr",
+                "com.sonos.acr2",
+                "deezer.android.tv",
             ) +
             music(
                 "com.google.android.apps.youtube.music",
@@ -39,8 +51,18 @@ public object PlayerCatalogue {
                 "com.vanced.android.apps.youtube.music",
                 "app.morphe.android.apps.youtube.music",
                 "com.soundcloud.android",
+                // Other YouTube Music clients: InnerTune, ViMusic, Harmony Music and SimpMusic.
+                "com.malopieds.innertune",
+                "it.vfsfitvnm.vimusic",
+                "com.anandnet.harmonymusic",
+                "com.maxrave.simpmusic",
                 mode = PlayerMode.Ask,
                 quirks = setOf(PlayerQuirk.ArtistIsUploader),
+            ) +
+            music(
+                // Yamaha MusicCast shows what networked speakers play, even from another device, so it asks.
+                "com.yamaha.av.musiccastcontroller",
+                mode = PlayerMode.Ask,
             ) +
             video(
                 "com.google.android.youtube",
@@ -58,6 +80,13 @@ public object PlayerCatalogue {
                 "com.kapp.youtube.final",
                 // Plays films as often as music, and its titles are file names, so it asks.
                 "org.videolan.vlc",
+                // SmartTube's current packages; the com.liskovsoft ones above are on older installs.
+                "app.smarttube",
+                "org.smarttube.beta",
+                "org.smarttube.stable",
+                "app.smarttube.fdroid",
+                // YouTube Kids for Android TV.
+                "com.google.android.youtube.tvkids",
             ) +
             podcast(
                 "de.danoeh.antennapod",
@@ -69,6 +98,8 @@ public object PlayerCatalogue {
                 "net.programmierecke.radiodroid2",
                 "tunein.player",
                 "com.audioaddict.di",
+                // BBC Sounds gives the whole programme's length, which radio drops.
+                "com.bbc.sounds",
             ) +
             voiceNotes(
                 "org.telegram.messenger",
