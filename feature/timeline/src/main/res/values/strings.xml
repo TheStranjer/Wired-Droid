@@ -14,6 +14,11 @@
     <string name="timeline_showing_saved">cannot reach the server: showing saved posts</string>
     <string name="timeline_edit_lists">edit lists</string>
     <string name="timeline_place_too_far">Your place is further back than the last 200 posts.</string>
+    <string name="timeline_place_question_title">You read further on another device</string>
+    <string name="timeline_place_question_post">Go to %1$s’s post from %2$s in Home?</string>
+    <string name="timeline_place_question_unknown">Go to a newer post in Home?</string>
+    <string name="timeline_place_question_go">Go there</string>
+    <string name="timeline_place_question_stay">Stay here</string>
     <plurals name="timeline_new_posts">
         <item quantity="one">%1$d new</item>
         <item quantity="other">%1$d new</item>

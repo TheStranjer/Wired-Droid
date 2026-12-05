@@ -50,8 +50,8 @@ import zone.thewired.droid.core.ui.post.PostNavigationEvent
 /** The name this view model writes its log lines under. */
 private const val LOG_TAG = "TimelineViewModel"
 
-/** The key the home timeline is saved under. */
-internal const val HOME_CACHE_KEY = "home"
+/** The key the home timeline, and the reader's place in it, is saved under. */
+public const val HOME_CACHE_KEY: String = "home"
 
 /**
  * Holds one timeline of one account: which kind is shown, its pages, and the local changes laid over

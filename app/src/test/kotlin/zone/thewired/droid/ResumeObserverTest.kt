@@ -3,6 +3,7 @@ package zone.thewired.droid
 import androidx.lifecycle.ProcessLifecycleOwner
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -17,6 +18,7 @@ import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.place.ReadingPlaceSync
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
@@ -36,8 +38,14 @@ class ResumeObserverTest {
                     override fun now(): Instant = now
                 }
             val signals = RefreshSignals(log)
-            val markers = HomeMarkerSync(sessions = SessionProvider { null }, scope = backgroundScope, log = log)
-            val observer = ResumeObserver(watch = ResumeWatch(signals, clock, log), markers = markers)
+            val sessions = SessionProvider { null }
+            val markers = PlaceTestDoubles.markers(sessions, backgroundScope, log)
+            val observer =
+                ResumeObserver(
+                    watch = ResumeWatch(signals, clock, log),
+                    markers = markers,
+                    places = places(sessions, markers, clock),
+                )
             val received = mutableListOf<RefreshSignal>()
             backgroundScope.launch(
                 UnconfinedTestDispatcher(testScheduler),
@@ -56,10 +64,15 @@ class ResumeObserverTest {
             val key = SampleData.accountKey()
             val session = FakeAccountSession(key, Capabilities(setOf(Capability.HomeMarker)))
             session.timelines.homeMarker = { Outcome.Success(null) }
-            session.timelines.saveHomeMarker = { Outcome.Success(Unit) }
-            val markers = HomeMarkerSync(sessions = SessionProvider { session }, scope = backgroundScope, log = log)
+            session.timelines.saveHomeMarker = { Outcome.Success(null) }
+            val sessions = SessionProvider { session }
+            val markers = PlaceTestDoubles.markers(sessions, backgroundScope, log)
             val observer =
-                ResumeObserver(watch = ResumeWatch(RefreshSignals(log), Clock.System, log), markers = markers)
+                ResumeObserver(
+                    watch = ResumeWatch(RefreshSignals(log), Clock.System, log),
+                    markers = markers,
+                    places = places(sessions, markers, Clock.System),
+                )
             markers.save(key, "7")
             runCurrent()
 
@@ -68,4 +81,37 @@ class ResumeObserverTest {
 
             assertEquals(listOf("homeMarker", "saveHomeMarker 7"), session.timelines.calls)
         }
+
+    @Test
+    fun `coming to the front checks for a place read elsewhere`() =
+        runTest {
+            val session = FakeAccountSession(SampleData.accountKey(), Capabilities(setOf(Capability.HomeMarker)))
+            session.timelines.homeMarker = { Outcome.Success(null) }
+            val sessions = SessionProvider { session }
+            val markers = PlaceTestDoubles.markers(sessions, backgroundScope, log)
+            val observer =
+                ResumeObserver(
+                    watch = ResumeWatch(RefreshSignals(log), Clock.System, log),
+                    markers = markers,
+                    places = places(sessions, markers, Clock.System),
+                )
+
+            observer.onStart(ProcessLifecycleOwner.get())
+            runCurrent()
+
+            assertEquals(listOf("homeMarker"), session.timelines.calls)
+        }
+
+    /** A check for a place read elsewhere that runs on this test's virtual time. */
+    private fun TestScope.places(
+        sessions: SessionProvider,
+        markers: HomeMarkerSync,
+        clock: Clock,
+    ): ReadingPlaceSync =
+        ReadingPlaceSync(
+            sources = PlaceTestDoubles.sources(sessions, markers, backgroundScope),
+            clock = clock,
+            scope = backgroundScope,
+            log = log,
+        )
 }

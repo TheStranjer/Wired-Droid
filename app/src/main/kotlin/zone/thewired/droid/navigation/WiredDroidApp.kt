@@ -48,8 +48,10 @@ import zone.thewired.droid.navigation.entries.searchEntry
 import zone.thewired.droid.navigation.entries.settingsEntry
 import zone.thewired.droid.navigation.entries.signInEntry
 import zone.thewired.droid.navigation.entries.threadEntry
+import zone.thewired.droid.place.ReadingPlaceSync
 import zone.thewired.droid.push.destination
 import zone.thewired.droid.shell.AccountActions
+import zone.thewired.droid.shell.PlaceQuestionHost
 import zone.thewired.droid.shell.ShellScaffold
 import zone.thewired.droid.shell.ShellUiState
 import zone.thewired.droid.signin.BrowserLauncher
@@ -77,6 +79,8 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * [onRefreshUnread] is called each time the account switcher opens.
  * [onWritingChange] is told whether the composer or the scrobble form is shown, so pop-ups can wait.
  * [navigationTracker] is kept told where the reader is and what they have going on.
+ * [placeSync] hears where the reader is from it and its question about a place read elsewhere is shown here;
+ * null asks nothing.
  */
 @Composable
 fun WiredDroidApp(
@@ -92,6 +96,7 @@ fun WiredDroidApp(
     onPushTargetOpen: () -> Unit = {},
     onWritingChange: (Boolean) -> Unit = {},
     navigationTracker: NavigationTracker = remember { NavigationTracker() },
+    placeSync: ReadingPlaceSync? = null,
     browserLauncher: BrowserLauncher = CustomTabsBrowserLauncher(),
     composeViewModelFactory: ViewModelProvider.Factory? = null,
     draftsViewModelFactory: ViewModelProvider.Factory? = null,
@@ -154,6 +159,7 @@ fun WiredDroidApp(
                     listMembersViewModelFactory = listMembersViewModelFactory,
                     followRequestsViewModelFactory = followRequestsViewModelFactory,
                     tracker = navigationTracker,
+                    placeSync = placeSync,
                 ),
             modifier = modifier,
             sharedLink = sharedLink,
@@ -259,6 +265,9 @@ private fun ShellNavigation(
             entries = rememberShownEntries(navigator = navigator, entryProvider = provider),
             onBack = navigator::back,
         )
+    }
+    dependencies.placeSync?.let {
+        PlaceQuestionHost(sync = it, tracker = dependencies.tracker, navigator = navigator, account = account)
     }
 }
 

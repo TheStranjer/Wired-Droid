@@ -18,7 +18,7 @@ import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.data.streaming.StreamHub
-import zone.thewired.droid.core.data.timeline.HomeMarkerSync
+import zone.thewired.droid.core.data.timeline.PlaceJump
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.session.Marker
@@ -48,6 +48,17 @@ class TimelineViewModelPlaceTest {
     private var session = FakeAccountSession(account = key)
     private val stream = MutableSharedFlow<StreamEvent>()
     private val hubScope = CoroutineScope(SupervisorJob() + dispatcher)
+    private val handled = TimelineFixtures.MemoryHandledMarkers()
+
+    /** What shares the reading place, over the session the account has when first used. */
+    private val markers by lazy {
+        TimelineFixtures.markerSync(
+            sessions = SessionProvider { session },
+            scope = hubScope,
+            log = diagnostics.log,
+            handled = handled,
+        )
+    }
 
     @BeforeTest
     fun setUp() {
@@ -77,7 +88,7 @@ class TimelineViewModelPlaceTest {
                     hub = StreamHub(sessions = sessions, scope = hubScope),
                     cache = TimelineFixtures.RecordingTimelineCache(),
                     anchors = anchors,
-                    markers = HomeMarkerSync(sessions, hubScope, diagnostics.log),
+                    markers = markers,
                 ),
             store = PostStore(sessions = sessions, scope = hubScope, log = diagnostics.log),
             signals = RefreshSignals(diagnostics.log),
@@ -102,8 +113,61 @@ class TimelineViewModelPlaceTest {
         session.timelines.homeMarker = {
             Outcome.Success(entryId?.let { Marker(lastReadId = it, version = 6) })
         }
-        session.timelines.saveHomeMarker = { Outcome.Success(Unit) }
+        session.timelines.saveHomeMarker = { Outcome.Success(null) }
     }
+
+    /** Asks for the home timeline to go to the entry "500", read elsewhere. */
+    private fun requestJump() {
+        markers.jumps.request(PlaceJump(account = key, entryId = "500", version = 9))
+    }
+
+    @Test
+    fun `records the version of the marker it restores from`() =
+        runTest(dispatcher) {
+            keepMarker("200")
+            val viewModel = newViewModel(TimelineFixtures.RecordingTimelineAnchors(saved = "100"))
+            advanceUntilIdle()
+            assertEquals(6L, viewModel.state.value.markerVersion)
+            assertEquals(mapOf(key to 6L), handled.versions)
+        }
+
+    @Test
+    fun `offers a place read elsewhere after the one it opened with, without saving on the way`() =
+        runTest(dispatcher) {
+            val anchors = TimelineFixtures.RecordingTimelineAnchors()
+            val viewModel = newViewModel(anchors)
+            advanceUntilIdle()
+            requestJump()
+            advanceUntilIdle()
+            assertEquals("500", viewModel.state.value.restoreKey)
+            assertEquals(9L, viewModel.state.value.markerVersion)
+            assertEquals(0, viewModel.state.value.listGeneration)
+            viewModel.onTopPost("a")
+            advanceTimeBy(2.seconds)
+            assertEquals(emptyList(), saves(anchors))
+        }
+
+    @Test
+    fun `shows home with a new list for a place read elsewhere while on another timeline`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel(TimelineFixtures.RecordingTimelineAnchors(), kind = TimelineKind.Local)
+            advanceUntilIdle()
+            requestJump()
+            advanceUntilIdle()
+            assertEquals(TimelineKind.Home, viewModel.state.value.kind)
+            assertEquals("500", viewModel.state.value.restoreKey)
+            assertEquals(1, viewModel.state.value.listGeneration)
+        }
+
+    @Test
+    fun `a timeline without the switcher takes no jump`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel(TimelineFixtures.RecordingTimelineAnchors(), kind = TimelineKind.Bookmarks)
+            advanceUntilIdle()
+            requestJump()
+            advanceUntilIdle()
+            assertNull(viewModel.state.value.restoreKey)
+        }
 
     @Test
     fun `offers the server's place when it is newer than the device's`() =

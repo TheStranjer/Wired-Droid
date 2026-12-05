@@ -120,6 +120,17 @@ class NavigatorTest {
     }
 
     @Test
+    fun `showing home's first screen closes what was above it and keeps the other tabs`() {
+        navigator.open(first)
+        navigator.switchTab(Tab.Search)
+        navigator.open(second)
+        navigator.showHomeRoot()
+        assertEquals(Tab.Home, navigator.currentTab)
+        assertEquals(listOf(home), navigator.stack(Tab.Home))
+        assertEquals(listOf(tabRoot(Tab.Search, key), second), navigator.stack(Tab.Search))
+    }
+
+    @Test
     fun `the single-stack navigator works as before`() {
         val backStack = mutableListOf<NavKey>(home)
         val single = Navigator(backStack)

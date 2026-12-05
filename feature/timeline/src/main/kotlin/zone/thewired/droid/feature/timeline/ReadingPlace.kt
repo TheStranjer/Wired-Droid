@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import zone.thewired.droid.core.data.timeline.HomeMarkerSync
+import zone.thewired.droid.core.data.timeline.PlaceJump
 import zone.thewired.droid.core.data.timeline.TimelineAnchors
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.TimelineKeyOrder
@@ -26,9 +27,11 @@ private val MARKER_WAIT: Duration = 5.seconds
 
 /**
  * The reader's place in the saved home timeline of [account]: offers the remembered post to the screen
- * through [state] once, when the screen opens on home, and saves the post at the top as the screen reports
+ * through [state] when the screen opens on home, and saves the post at the top as the screen reports
  * it. The remembered post is the newer of the device's and the server's marker, and every saved one goes to
- * the marker too. Its work runs in [scope] and its steps are noted through [debug].
+ * the marker too. When the app asks to go to a place read on another device, the screen with the timeline
+ * switcher shows home and is offered that place. Its work runs in [scope] and its steps are noted through
+ * [debug].
  */
 internal class ReadingPlace(
     /** The account whose place this is, or null when its key does not parse; then nothing is read or saved. */
@@ -52,7 +55,7 @@ internal class ReadingPlace(
 
     init {
         account?.let { key ->
-            if (!isPlaceSettled) restorePlace(key)
+            if (state.value.kind.isSwitchable()) scope.launch { restoreThenFollow(key) }
             savePlaces(key)
         }
     }
@@ -70,21 +73,49 @@ internal class ReadingPlace(
         topPosts.trySend(postKey)
     }
 
+    /**
+     * Brings back the saved place of the account [key] when the screen opens on home, then goes wherever the app
+     * asks to, one jump after another.
+     */
+    private suspend fun restoreThenFollow(key: AccountKey) {
+        if (!isPlaceSettled) restorePlace(key)
+        markers.jumps.forAccount(key).collect { goTo(it) }
+    }
+
     /** Looks up the saved places of the account [key] and offers the newer one to the screen. */
-    private fun restorePlace(key: AccountKey) {
-        scope.launch {
-            val anchor = anchors.anchor(account = key, timeline = HOME_CACHE_KEY)
-            debug("saved place ${if (anchor == null) "absent" else "present"}")
-            val marker =
-                withTimeoutOrNull(MARKER_WAIT) { markers.marker(key) }
-                    ?.takeIf { TimelineKeyOrder.isNewer(key = it.lastReadId, than = anchor) }
-            if (marker != null) debug("server place is newer, version ${marker.version}")
-            val place = marker?.lastReadId ?: anchor
-            if (place == null) {
-                isPlaceSettled = true
-            } else {
-                state.update { it.copy(restoreKey = place, markerVersion = marker?.version) }
-            }
+    private suspend fun restorePlace(key: AccountKey) {
+        val anchor = anchors.anchor(account = key, timeline = HOME_CACHE_KEY)
+        debug("saved place ${if (anchor == null) "absent" else "present"}")
+        val marker =
+            withTimeoutOrNull(MARKER_WAIT) { markers.marker(key) }
+                ?.takeIf { TimelineKeyOrder.isNewer(key = it.lastReadId, than = anchor) }
+        if (marker != null) {
+            debug("server place is newer, version ${marker.version}")
+            markers.handled.save(account = key, version = marker.version)
+        }
+        val place = marker?.lastReadId ?: anchor
+        if (place == null) {
+            isPlaceSettled = true
+        } else {
+            state.update { it.copy(restoreKey = place, markerVersion = marker?.version) }
+        }
+    }
+
+    /**
+     * Shows the home timeline and offers the screen the place of [jump]. Coming from another timeline, the list
+     * starts anew, so the place is never looked for among that timeline's posts.
+     */
+    private fun goTo(jump: PlaceJump) {
+        debug("going to the place read elsewhere, version ${jump.version}")
+        isPlaceSettled = false
+        state.update { shown ->
+            val isElsewhere = shown.kind != TimelineKind.Home
+            shown.copy(
+                kind = TimelineKind.Home,
+                restoreKey = jump.entryId,
+                markerVersion = jump.version,
+                listGeneration = if (isElsewhere) shown.listGeneration + 1 else shown.listGeneration,
+            )
         }
     }
 

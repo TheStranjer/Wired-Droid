@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -54,7 +55,7 @@ public fun TimelineRoute(
     val given = viewModelFactory?.let { viewModel<TimelineViewModel>(factory = it) }
     val viewModel = given ?: hiltViewModel(creationCallback = create)
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val posts = viewModel.posts.collectAsLazyPagingItems()
+    val posts = key(state.listGeneration) { viewModel.posts.collectAsLazyPagingItems() }
     val snackbar = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
     PostEventEffect(events = viewModel.events, navigation = navigation.post, snackbar = snackbar)
@@ -114,13 +115,13 @@ private fun TimelineViewModel.ListEffects(
         },
         onTopPost = ::onTopPost,
     )
-    LaunchedEffect(this) {
+    LaunchedEffect(this, posts) {
         refreshRequests.collect {
             posts.refresh()
             listState.scrollToItem(0)
         }
     }
-    LaunchedEffect(this) {
+    LaunchedEffect(this, posts) {
         autoRefreshes.collect { if (listState.firstVisibleItemIndex == 0) posts.refresh() }
     }
     LaunchedEffect(posts) {

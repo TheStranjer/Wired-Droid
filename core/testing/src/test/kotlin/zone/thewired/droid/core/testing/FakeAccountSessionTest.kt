@@ -56,10 +56,10 @@ class FakeAccountSessionTest {
             assertEquals(unsupported, session.timelines.homeMarker())
             assertEquals(unsupported, session.timelines.saveHomeMarker("7"))
             session.timelines.homeMarker = { Outcome.Success(Marker(lastReadId = "7", version = 1)) }
-            session.timelines.saveHomeMarker = { Outcome.Success(Unit) }
+            session.timelines.saveHomeMarker = { Outcome.Success(null) }
 
             assertEquals(Outcome.Success(Marker(lastReadId = "7", version = 1)), session.timelines.homeMarker())
-            assertEquals(Outcome.Success(Unit), session.timelines.saveHomeMarker("8"))
+            assertEquals(Outcome.Success(null), session.timelines.saveHomeMarker("8"))
             assertEquals(
                 listOf("homeMarker", "saveHomeMarker 7", "homeMarker", "saveHomeMarker 8"),
                 session.timelines.calls,

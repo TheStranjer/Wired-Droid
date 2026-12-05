@@ -28,14 +28,14 @@ public class FakeTimelineApi : TimelineApi {
     public var homeMarker: suspend () -> Outcome<Marker?> = { UNSUPPORTED }
 
     /** The answer to [saveHomeMarker]. */
-    public var saveHomeMarker: suspend (String) -> Outcome<Unit> = { UNSUPPORTED }
+    public var saveHomeMarker: suspend (String) -> Outcome<Marker?> = { UNSUPPORTED }
 
     override suspend fun homeMarker(): Outcome<Marker?> {
         calls += "homeMarker"
         return homeMarker.invoke()
     }
 
-    override suspend fun saveHomeMarker(entryId: String): Outcome<Unit> {
+    override suspend fun saveHomeMarker(entryId: String): Outcome<Marker?> {
         calls += "saveHomeMarker $entryId"
         return saveHomeMarker.invoke(entryId)
     }

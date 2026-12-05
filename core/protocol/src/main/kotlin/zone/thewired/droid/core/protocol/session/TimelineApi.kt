@@ -25,8 +25,9 @@ public interface TimelineApi {
     public suspend fun homeMarker(): Outcome<Marker?>
 
     /**
-     * Moves the marker of the home timeline to the entry [entryId]. The server does not check that it moves
-     * forward; the caller does. Fails as unsupported where the server keeps none.
+     * Moves the marker of the home timeline to the entry [entryId] and answers with the marker as the server now
+     * keeps it, or null when its answer names none. The server does not check that it moves forward; the caller
+     * does. Fails as unsupported where the server keeps none.
      */
-    public suspend fun saveHomeMarker(entryId: String): Outcome<Unit>
+    public suspend fun saveHomeMarker(entryId: String): Outcome<Marker?>
 }

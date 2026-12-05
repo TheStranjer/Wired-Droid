@@ -2,6 +2,7 @@ package zone.thewired.droid.navigation
 
 import androidx.lifecycle.ViewModelProvider
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.place.ReadingPlaceSync
 import zone.thewired.droid.signin.BrowserLauncher
 
 /**
@@ -59,4 +60,6 @@ internal data class EntryDependencies(
     val followRequestsViewModelFactory: ViewModelProvider.Factory? = null,
     /** Told where the reader is and what they have going on. */
     val tracker: NavigationTracker,
+    /** Asks about a place read on another device; null asks nothing. */
+    val placeSync: ReadingPlaceSync? = null,
 )

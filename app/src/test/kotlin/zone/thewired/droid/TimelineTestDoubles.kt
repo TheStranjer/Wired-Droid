@@ -3,6 +3,7 @@ package zone.thewired.droid
 import androidx.paging.PagingData
 import kotlinx.coroutines.flow.Flow
 import zone.thewired.droid.core.data.paging.sessionPager
+import zone.thewired.droid.core.data.timeline.HandledMarkers
 import zone.thewired.droid.core.data.timeline.TimelineAnchors
 import zone.thewired.droid.core.data.timeline.TimelineCache
 import zone.thewired.droid.core.model.AccountKey
@@ -39,8 +40,25 @@ internal object TimelineTestDoubles {
         }
     }
 
-    /** Timeline anchors that remember no place and record what they were asked. */
-    class RecordingTimelineAnchors : TimelineAnchors {
+    /** The marker versions dealt with, kept in memory. */
+    class MemoryHandledMarkers : HandledMarkers {
+        /** The version noted for each account. */
+        val versions: MutableMap<AccountKey, Long> = mutableMapOf()
+
+        override suspend fun version(account: AccountKey): Long? = versions[account]
+
+        override suspend fun save(
+            account: AccountKey,
+            version: Long,
+        ) {
+            versions[account] = version
+        }
+    }
+
+    /** Timeline anchors that answer [saved], none unless set, and record what they were asked. */
+    class RecordingTimelineAnchors(
+        var saved: String? = null,
+    ) : TimelineAnchors {
         /** What the anchors were asked, in order. */
         val calls: MutableList<String> = mutableListOf()
 
@@ -49,7 +67,7 @@ internal object TimelineTestDoubles {
             timeline: String,
         ): String? {
             calls += "anchor ${account.storageKey} $timeline"
-            return null
+            return saved
         }
 
         override suspend fun saveAnchor(

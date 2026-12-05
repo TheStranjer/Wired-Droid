@@ -13,8 +13,13 @@ public data class TimelineUiState(
     val isScrobbleAvailable: Boolean = false,
     /** The reader's lists, offered in the switcher after home, local and federated; empty until they load. */
     val lists: List<TimelineList> = emptyList(),
-    /** The post to bring to the top of the screen once, when the home timeline opens; null when there is none. */
+    /**
+     * The post to bring to the top of the screen once, when the home timeline opens or the app moves the reader
+     * there; null when there is none.
+     */
     val restoreKey: String? = null,
     /** The version of the server's home marker the place was taken from; null when it came from the device. */
     val markerVersion: Long? = null,
+    /** Grows when the list on screen has to start anew rather than carry its posts over. */
+    val listGeneration: Int = 0,
 )

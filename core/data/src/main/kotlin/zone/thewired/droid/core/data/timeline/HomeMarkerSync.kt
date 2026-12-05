@@ -50,7 +50,12 @@ public class HomeMarkerSync
         @param:ApplicationScope private val scope: CoroutineScope,
         /** Receives the breadcrumbs. */
         private val log: LogSink,
+        /** The marker versions this device has dealt with; each write adds the one it made. */
+        public val handled: HandledMarkers,
     ) {
+        /** Where the home screen is asked to move to a place read on another device. */
+        public val jumps: PlaceJumps = PlaceJumps()
+
         /** Guards [places] and everything in them. */
         private val lock = Mutex()
 
@@ -136,12 +141,13 @@ public class HomeMarkerSync
             place.writing.withLock {
                 val entryId = lock.withLock { place.pending } ?: return
                 val timelines = sessions.sessionWithMarker(account)?.timelines ?: return
-                send(timelines = timelines, place = place, entryId = entryId)
+                send(account = account, timelines = timelines, place = place, entryId = entryId)
             }
         }
 
         /** Writes [entryId], unless another client has already moved the server's marker that far. */
         private suspend fun send(
+            account: AccountKey,
             timelines: TimelineApi,
             place: SharedPlace,
             entryId: String,
@@ -156,7 +162,7 @@ public class HomeMarkerSync
                     val known = current.value?.lastReadId
                     val ahead = known?.takeUnless { TimelineKeyOrder.isNewer(key = entryId, than = it) }
                     if (ahead == null) {
-                        move(timelines = timelines, place = place, entryId = entryId)
+                        move(account = account, timelines = timelines, place = place, entryId = entryId)
                     } else {
                         debug("server marker is as new, nothing written")
                         lock.withLock { place.confirm(ahead) }
@@ -165,8 +171,9 @@ public class HomeMarkerSync
             }
         }
 
-        /** Moves the server's marker to [entryId]. */
+        /** Moves the server's marker of [account] to [entryId]. */
         private suspend fun move(
+            account: AccountKey,
             timelines: TimelineApi,
             place: SharedPlace,
             entryId: String,
@@ -179,6 +186,7 @@ public class HomeMarkerSync
                 is Outcome.Success -> {
                     debug("marker written")
                     lock.withLock { place.confirm(entryId) }
+                    outcome.value?.let { handled.save(account = account, version = it.version) }
                 }
             }
         }
