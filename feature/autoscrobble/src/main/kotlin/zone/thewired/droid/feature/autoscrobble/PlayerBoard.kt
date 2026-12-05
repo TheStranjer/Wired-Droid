@@ -19,6 +19,9 @@ import zone.thewired.droid.core.nowplaying.isSamePlayAs
 import kotlin.time.Clock
 import kotlin.time.Instant
 
+/** How long a player whose session went away keeps its play. */
+private const val GONE_GRACE_MILLIS = 300_000L
+
 /**
  * What every player does now, and how long each allowed one has played, with one player counting at a time. Not
  * thread-safe: only the event loop uses it. Writes breadcrumbs to [log].
@@ -38,6 +41,9 @@ internal class PlayerBoard(
     /** Since when each player playing on this phone has played. */
     private val startedAt = mutableMapOf<String, Instant>()
 
+    /** Since when each player holding its play has had no session. */
+    private val goneSince = mutableMapOf<String, Instant>()
+
     /** The player the reader picked, while it keeps playing. */
     private var chosen: String? = null
 
@@ -53,6 +59,9 @@ internal class PlayerBoard(
     /** Takes in what a player reports now; [arbitrate] then acts on it. */
     fun see(snapshot: PlaySnapshot) {
         noteTooShort(snapshot)
+        if (goneSince.remove(snapshot.player) != null) {
+            log.log(level = LogLevel.Info, tag = NOW_PLAYING_TAG, message = "${snapshot.player} back; play kept")
+        }
         snapshots[snapshot.player] = snapshot
         if (snapshot.isPlaying && !snapshot.isRemote && snapshot.track != null) {
             // Only the first report of a stretch of playing sets when it began.
@@ -76,11 +85,14 @@ internal class PlayerBoard(
         )
     }
 
-    /** Forgets [player]; answers the play that counts because it ended, if one does. */
-    fun remove(player: String): CompletedPlay? {
+    /** [player] has no session any more: keeps its play, if it has one, for it to come back to. */
+    fun leave(player: String) {
         snapshots.remove(player)
         startedAt.remove(player)
-        return trackers.remove(player)?.stop()
+        val tracker = trackers[player] ?: return
+        tracker.hold()
+        goneSince[player] = clock.now()
+        log.log(level = LogLevel.Info, tag = NOW_PLAYING_TAG, message = "$player gone; holding its play for 300 s")
     }
 
     /** The reader picked [player]; [arbitrate] then acts on it. */
@@ -97,11 +109,12 @@ internal class PlayerBoard(
         signedIn: Set<String>,
     ): List<CompletedPlay> {
         val eligible =
-            snapshots.keys
+            (snapshots.keys + goneSince.keys)
                 .filter { settings.modeOf(it) != PlayerMode.Never }
                 .filter { settings.accountsFor(player = it, signedIn = signedIn).isNotEmpty() }
                 .toSet()
         trackers.keys.retainAll(eligible)
+        goneSince.keys.retainAll(eligible)
         chosen = chosen?.takeIf { it in startedAt }
         val playing =
             startedAt
@@ -120,17 +133,42 @@ internal class PlayerBoard(
             }
     }
 
-    /** The plays that have now played long enough to count. */
-    fun check(): List<CompletedPlay> = trackers.values.mapNotNull { it.check() }
+    /**
+     * The plays that have now played long enough to count, and those that count because their player did not
+     * come back in time.
+     */
+    fun check(): List<CompletedPlay> {
+        val counted = trackers.values.mapNotNull { it.check() }
+        val expired = goneSince.filterValues { graceLeft(it) == 0L }.keys.toList()
+        val ended =
+            expired.mapNotNull { player ->
+                goneSince.remove(player)
+                val message = "$player did not come back; play ended"
+                log.log(level = LogLevel.Info, tag = NOW_PLAYING_TAG, message = message)
+                trackers.remove(player)?.stop()
+            }
+        return counted + ended
+    }
 
-    /** How long until the next play counts if nothing changes, or null when none will. */
-    fun millisUntilDue(): Long? = trackers.values.mapNotNull { it.millisUntilDue() }.minOrNull()
+    /**
+     * How long until [check] has something to do if nothing changes: a play counting or a held one expiring.
+     * Null when neither will happen.
+     */
+    fun millisUntilDue(): Long? {
+        val dues = trackers.values.mapNotNull { it.millisUntilDue() }
+        return (dues + goneSince.values.map(::graceLeft)).minOrNull()
+    }
+
+    /** How many milliseconds a player gone [since] then still keeps its play; never below zero. */
+    private fun graceLeft(since: Instant): Long =
+        (GONE_GRACE_MILLIS - (clock.now() - since).inWholeMilliseconds).coerceAtLeast(minimumValue = 0L)
 
     /** Forgets every player and the reader's choice. */
     fun clear() {
         snapshots.clear()
         trackers.clear()
         startedAt.clear()
+        goneSince.clear()
         chosen = null
         decided = Arbitration.Idle
         contestedPlayers.value = emptyList()

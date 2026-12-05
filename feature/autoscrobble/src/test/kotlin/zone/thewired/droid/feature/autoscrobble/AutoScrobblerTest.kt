@@ -293,6 +293,8 @@ class AutoScrobblerTest {
             rig.pass(40_000)
 
             rig.gone(SPOTIFY)
+            assertTrue(rig.queue.added.isEmpty())
+            rig.pass(300_000)
 
             val listen = rig.queue.added.single()
             assertEquals("Radio", listen.draft.title)
