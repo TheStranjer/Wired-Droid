@@ -181,7 +181,7 @@ class FakeAccountSessionTest {
                 listOf(
                     "publish PostDraft(text=hi, visibility=Public, spoilerText=, isSensitive=false, " +
                         "mediaIds=[], poll=null, replyToId=null, quoteId=null, addressed=[], isMarkdown=false, " +
-                        "idempotencyKey=null)",
+                        "idempotencyKey=null, language=null)",
                     "delete 7",
                     "upload a.png",
                     "vote p1 [0, 1]",

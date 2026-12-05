@@ -43,10 +43,11 @@ private const val LOW_REMAINING = 20
 
 /**
  * The composer's bottom bar: on one row the content warning switch, the Markdown switch where the server
- * formats Markdown, the visibility picker, the media button, where the server takes polls, the poll
- * button, and except on an edit the schedule button, on the next how many characters are left and the send
- * button, and below it, while a draft with something in it cannot be sent, a line that says why, all driven
- * by [state] and [actions]. The schedule pickers start from [now] and work in [zone].
+ * formats Markdown, the visibility picker, except on an edit the language picker, the media button, where
+ * the server takes polls, the poll button, and except on an edit the schedule button, on the next how many
+ * characters are left and the send button, and below it, while a draft with something in it cannot be sent,
+ * a line that says why, all driven by [state] and [actions]. The schedule pickers start from [now] and work
+ * in [zone].
  */
 @Composable
 internal fun ComposeBottomBar(
@@ -150,6 +151,10 @@ private fun ToolRow(
             )
         }
         VisibilityPicker(state = state, onSelect = actions.onSelectVisibility)
+        // A saved edit carries no language, so offering one there would promise a change that never happens.
+        if (!state.isEdit) {
+            LanguagePicker(state = state, onSelect = actions.onSelectLanguage)
+        }
         GlyphButton(
             glyph = Glyph.Media,
             label = stringResource(R.string.compose_add_media),

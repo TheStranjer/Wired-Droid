@@ -71,6 +71,10 @@ public data class ComposeUiState(
     val isEditFailed: Boolean = false,
     /** When the post is to go out, or null for at once. */
     val scheduledAt: Instant? = null,
+    /** The language of the post as an ISO 639 code, or null for automatic. */
+    val language: String? = null,
+    /** The account's usual post language, offered first in the picker, or null. */
+    val defaultLanguage: String? = null,
 )
 
 /** How many more characters the post may hold: the limit minus the text and the shown warning, in code points. */

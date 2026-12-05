@@ -164,7 +164,8 @@ class ComposeAccountDefaultsTest {
             advanceUntilIdle()
             assertTrue(viewModel.state.value.isSensitive)
             val breadcrumbs = diagnostics.log.entries.map { it.message }
-            assertTrue("defaults: Unlisted, sensitive true" in breadcrumbs, breadcrumbs.toString())
+            val expected = "account defaults: visibility Unlisted, language none, sensitive true"
+            assertTrue(expected in breadcrumbs, breadcrumbs.toString())
         }
 
     @Test

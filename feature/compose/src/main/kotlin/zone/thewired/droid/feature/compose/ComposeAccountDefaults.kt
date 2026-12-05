@@ -6,13 +6,17 @@ import zone.thewired.droid.core.protocol.session.valueOrNull
 
 /**
  * Starts the post as the account of [session] usually posts: at its default visibility, unless the reader
- * chose one or the server does not offer it, and with its media marked sensitive when the account says so.
+ * chose one or the server does not offer it, in its default language, unless the reader chose one, and with
+ * its media marked sensitive when the account says so.
  */
 internal suspend fun ComposeViewModel.applyAccountDefaults(session: AccountSession?) {
     val profile = session?.run { profiles.editableProfile().valueOrNull() }
     val wanted = profile?.defaultVisibility
+    val language = profile?.defaultLanguage
     val isSensitiveByDefault = profile?.isSensitiveByDefault == true
-    debug("defaults: ${wanted?.name ?: "none"}, sensitive $isSensitiveByDefault")
+    val visibilityName = wanted?.name ?: "none"
+    val languageCode = language ?: "none"
+    debug("account defaults: visibility $visibilityName, language $languageCode, sensitive $isSensitiveByDefault")
     mutableState.update { draft ->
         val visible =
             if (wanted != null && !isVisibilityChosen && wanted in draft.availableVisibilities) {
@@ -20,6 +24,11 @@ internal suspend fun ComposeViewModel.applyAccountDefaults(session: AccountSessi
             } else {
                 draft.visibility
             }
-        draft.copy(visibility = visible, isSensitive = draft.isSensitive || isSensitiveByDefault)
+        draft.copy(
+            visibility = visible,
+            isSensitive = draft.isSensitive || isSensitiveByDefault,
+            defaultLanguage = language,
+            language = draft.language ?: language,
+        )
     }
 }

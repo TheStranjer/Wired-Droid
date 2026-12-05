@@ -43,6 +43,7 @@ class ComposeSendScreenTest {
             onToggleSpoiler = {},
             onToggleMarkdown = {},
             onSelectVisibility = {},
+            onSelectLanguage = {},
             onToggleRecipient = {},
             onSend = { sends++ },
             onDismissSendFailure = { dismissals++ },

@@ -156,6 +156,21 @@ class ActivityPubPublishingTest {
         }
 
     @Test
+    fun `a draft's language is sent`() =
+        runTest {
+            val draft = PostDraft(text = "hallo", visibility = Visibility.Public, language = "de")
+            assertIs<Outcome.Success<*>>(answering().publish(draft))
+            assertEquals(JsonPrimitive("de"), (sentJson() as JsonObject)["language"])
+        }
+
+    @Test
+    fun `a draft without a language sends none`() =
+        runTest {
+            assertIs<Outcome.Success<*>>(answering().publish(PostDraft(text = "x", visibility = Visibility.Public)))
+            assertEquals(false, (sentJson() as JsonObject).containsKey("language"))
+        }
+
+    @Test
     fun `a blank warning is left out`() =
         runTest {
             val draft = PostDraft(text = "x", visibility = Visibility.Public, spoilerText = "  ")

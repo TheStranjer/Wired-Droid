@@ -38,4 +38,6 @@ public data class PostDraft(
      * per request. The composer keeps one key per draft, so a retry after a lost answer cannot post twice.
      */
     val idempotencyKey: String? = null,
+    /** The language of the text as an ISO 639 code, or null to let the server decide. */
+    val language: String? = null,
 )

@@ -80,6 +80,7 @@ class ComposeScreenTest {
             onToggleSpoiler = { toggles++ },
             onToggleMarkdown = { markdownToggles++ },
             onSelectVisibility = { picked += it },
+            onSelectLanguage = {},
             onToggleRecipient = { toggled += it },
             onSend = { sends++ },
             onDismissSendFailure = {},
@@ -387,7 +388,7 @@ class ComposeScreenTest {
         // The name has no semantics of its own, so it shows as the room it takes before the next button.
         compose.onNodeWithText("followers").assertDoesNotExist()
         val button = compose.onNodeWithContentDescription("followers").getUnclippedBoundsInRoot()
-        val next = compose.onNodeWithContentDescription("media").getUnclippedBoundsInRoot()
+        val next = compose.onNodeWithContentDescription("language: automatic").getUnclippedBoundsInRoot()
         assertTrue(next.left - button.right > 24.dp)
         compose.onRoot().captureRoboImage()
     }
