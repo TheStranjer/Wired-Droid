@@ -41,7 +41,7 @@ private val ROW_HORIZONTAL_PADDING = 16.dp
 /** The room above and below a row. */
 private val ROW_VERTICAL_PADDING = 8.dp
 
-/** One listen: `♪ title`, then `artist · from album · 3:34`, the age at the end; tappable when it has a link. */
+/** One listen: `♪ title`, then `artist · from album · 3:34 · via app`, the age at the end; tappable with a link. */
 @Composable
 internal fun ListenHistoryRow(
     listen: Scrobble,
@@ -72,7 +72,7 @@ internal fun ListenHistoryRow(
     }
 }
 
-/** What played: the title above the artist, the album and the length, as far as they are known. */
+/** What played: the title above the artist, the album, the length and the app, as far as they are known. */
 @Composable
 private fun ListenDescription(
     listen: Scrobble,
@@ -83,6 +83,7 @@ private fun ListenDescription(
             listen.artist,
             listen.album?.let { stringResource(R.string.listen_history_album, it) },
             listen.lengthMillis?.let(::formatLength),
+            listen.source?.let { stringResource(R.string.listen_history_source, it) },
         ).joinToString(separator = " · ")
     Column(modifier = modifier) {
         Text(

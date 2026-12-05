@@ -14,4 +14,5 @@ internal fun ScrobbleEntity.toScrobble(localHost: String): Scrobble =
         lengthMillis = length,
         externalLink = (externalLink ?: externalLinkCamel)?.ifBlank { null },
         createdAt = parseInstantOrEpoch(createdAt),
+        source = source?.ifBlank { null },
     )
