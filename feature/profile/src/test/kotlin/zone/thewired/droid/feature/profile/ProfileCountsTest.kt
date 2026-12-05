@@ -40,6 +40,7 @@ class ProfileCountsTest {
                 onAction = { _, _ -> },
                 onRetry = {},
                 onRefresh = {},
+                onSelectFilter = {},
                 onLinkClick = {},
             )
         compose.setContent { WiredTheme(ThemeName.Wired) { ProfileHeader(state = state, actions = actions) } }

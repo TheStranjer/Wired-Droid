@@ -40,6 +40,7 @@ class UnfollowDialogTest {
             onAction = { _, _ -> },
             onRetry = {},
             onRefresh = {},
+            onSelectFilter = {},
             onLinkClick = {},
         )
 

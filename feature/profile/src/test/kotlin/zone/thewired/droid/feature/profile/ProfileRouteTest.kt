@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -22,6 +23,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.junit.Rule
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.data.SessionProvider
@@ -42,6 +44,7 @@ import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h900dp")
 class ProfileRouteTest {
     @get:Rule
     val compose = WiredComposeRule()
@@ -270,6 +273,15 @@ class ProfileRouteTest {
         compose.onNodeWithText("30 followers").performClick()
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
         assertEquals(listOf("list 7 Followers"), went)
+    }
+
+    @Test
+    fun `a tab reloads the list with its filter`() {
+        show()
+        compose.waitUntilAtLeastOneExists(hasText("[pinned]"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("[pinned]").performScrollTo().performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { "posts 7 null Pinned" in session.profiles.calls }
+        compose.waitUntilAtLeastOneExists(hasText("[pinned]") and isSelected(), timeoutMillis = WAIT_MILLIS)
     }
 
     @Test

@@ -34,6 +34,7 @@ public fun ProfileRoute(
     val given = viewModelFactory?.let { viewModel<ProfileViewModel>(factory = it) }
     val viewModel = given ?: hiltViewModel(creationCallback = create)
     val header by viewModel.header.collectAsStateWithLifecycle()
+    val filter by viewModel.filter.collectAsStateWithLifecycle()
     val posts = viewModel.posts.collectAsLazyPagingItems()
     val snackbar = remember { SnackbarHostState() }
     val activity = LocalActivity.current
@@ -60,9 +61,11 @@ public fun ProfileRoute(
                     viewModel.refresh()
                     posts.refresh()
                 },
+                onSelectFilter = viewModel::selectFilter,
                 onLinkClick = viewModel::onLinkClick,
             ),
         snackbar = snackbar,
         modifier = modifier,
+        filter = filter,
     )
 }

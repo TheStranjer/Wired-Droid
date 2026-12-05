@@ -78,7 +78,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 @RunWith(AndroidJUnit4::class)
-@Config(application = Application::class)
+@Config(application = Application::class, qualifiers = "w360dp-h900dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class EntriesTest {
     @get:Rule
@@ -343,7 +343,8 @@ class EntriesTest {
     @Test
     fun `a post of a profile opens its thread`() {
         showEntry(Profile("a", "1"))
-        compose.onNodeWithText("Hello profile").performClick()
+        // Tap the words themselves: the middle of the whole card is one of its action buttons.
+        compose.onNodeWithText("Hello profile", useUnmergedTree = true).performClick()
         compose.onNodeWithText("> thread").assertIsDisplayed()
     }
 
