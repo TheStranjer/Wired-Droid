@@ -7,6 +7,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class CapabilityMapTest {
+    private val sourceFeatures = setOf("wired:scrobble_source")
+
     @Test
     fun `a server that names no post formats cannot take markdown`() {
         val capabilities =
@@ -54,13 +56,25 @@ class CapabilityMapTest {
         assertFalse(has(BackendFamily.Mastodon, Capability.Scrobbles))
     }
 
+    @Test
+    fun `wired keeps a listen's source app only when it advertises it`() {
+        assertTrue(has(family = BackendFamily.Wired, capability = Capability.ScrobbleSource, features = sourceFeatures))
+        assertFalse(has(family = BackendFamily.Wired, capability = Capability.ScrobbleSource))
+    }
+
+    @Test
+    fun `pleroma does not keep a listen's source app`() {
+        assertFalse(has(family = BackendFamily.Pleroma, capability = Capability.ScrobbleSource))
+    }
+
     private fun hasFilterGroups(family: BackendFamily): Boolean = has(family, Capability.FilterGroups)
 
     private fun has(
         family: BackendFamily,
         capability: Capability,
+        features: Set<String> = emptySet(),
     ): Boolean =
         CapabilityMap
-            .capabilitiesOf(family = family, version = null, features = emptySet())
+            .capabilitiesOf(family = family, version = null, features = features)
             .has(capability)
 }

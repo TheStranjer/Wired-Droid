@@ -81,6 +81,7 @@ private fun ScrobbleDraft.toJson(visibility: String): JsonObject =
         if (album.isNotBlank()) put(key = "album", value = album)
         lengthMillis?.let { put(key = "length", value = it) }
         if (externalLink.isNotBlank()) put(key = "externalLink", value = externalLink)
+        if (source.isNotBlank()) put(key = "source", value = source)
         put(key = "visibility", value = visibility)
     }
 
