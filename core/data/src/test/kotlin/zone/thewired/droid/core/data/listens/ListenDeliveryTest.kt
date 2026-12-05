@@ -144,6 +144,18 @@ class ListenDeliveryTest {
         }
 
     @Test
+    fun `logs what became of each account at its level`() =
+        runTest {
+            val _ = signIn(a)
+            val _ = signIn(b, error = SessionError.RateLimited(null))
+            val gone = a.copy(userId = "3")
+            val accounts = both + gone.storageKey
+            delivery(openQueue()).submit(listen(accounts = accounts, isConfirmed = true))
+            val steps = diagnostics.log.entries.map { "${it.level} ${it.message.substringBefore(' ')}" }
+            assertEquals(listOf("Debug flush:", "Info kept", "Info posted", "Warn dropped"), steps.sorted())
+        }
+
+    @Test
     fun `posts the draft as queued`() =
         runTest {
             var got: ScrobbleDraft? = null

@@ -9,6 +9,7 @@ import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.data.listens.PendingListen
 import zone.thewired.droid.core.datastore.AutoScrobbleOptIn
 import zone.thewired.droid.core.datastore.AutoScrobbleSettings
+import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.model.Visibility
 import zone.thewired.droid.core.nowplaying.PlayerMode
 import zone.thewired.droid.core.nowplaying.RawTrack
@@ -51,6 +52,12 @@ class AutoScrobblerTest {
         return rig
     }
 
+    /** How many log entries of [level] say [message]. */
+    private fun logged(
+        message: String,
+        level: LogLevel = LogLevel.Info,
+    ): Int = diagnostics.log.entries.count { it.level == level && it.message == message }
+
     @Test
     fun `does nothing until opted in`() =
         runTest {
@@ -65,7 +72,7 @@ class AutoScrobblerTest {
                 rig.repository.settings.value.seenPlayers
                     .isEmpty(),
             )
-            assertEquals(1, diagnostics.log.entries.count { it.message == "ignored: not opted in" })
+            assertEquals(1, logged("ignored: not opted in"))
         }
 
     @Test
@@ -187,6 +194,20 @@ class AutoScrobblerTest {
             rig.pass(HALF_SONG)
 
             assertTrue(rig.queue.added.isEmpty())
+            assertEquals(1, logged("not posted $SPOTIFY: the app is set to never"))
+        }
+
+    @Test
+    fun `says why a play no account takes any more is not posted`() =
+        runTest {
+            val rig = rig()
+            rig.play(SPOTIFY)
+
+            rig.repository.update { it.copy(accountPlayers = emptyMap()) }
+            rig.pass(HALF_SONG)
+
+            assertTrue(rig.queue.added.isEmpty())
+            assertEquals(1, logged("not posted $SPOTIFY: no signed-in account takes this app"))
         }
 
     @Test
@@ -287,6 +308,7 @@ class AutoScrobblerTest {
             rig.play(SPOTIFY)
             rig.scrobbler.onAccessLost()
             runCurrent()
+            assertEquals(1, logged(message = "access lost", level = LogLevel.Warn))
             assertEquals(false, rig.scrobbler.hasAccess.value)
             rig.pass(TEN_MINUTES)
             assertTrue(rig.queue.added.isEmpty())

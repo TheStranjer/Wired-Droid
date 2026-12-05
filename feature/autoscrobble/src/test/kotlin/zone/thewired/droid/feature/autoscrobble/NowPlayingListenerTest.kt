@@ -55,7 +55,9 @@ class NowPlayingListenerTest {
 
             // The auto-scrobbler handles the connection on its own thread.
             assertEquals(true, scrobbler().hasAccess.first { it == true })
-            assertContains(AppProvidedModule.log.lines, "Debug NowPlaying: connected")
+            assertContains(AppProvidedModule.log.lines, "Info NowPlaying: connected")
+            assertContains(AppProvidedModule.log.lines, "Info NowPlaying: listener connected")
+            assertContains(AppProvidedModule.log.lines, "Warn NowPlaying: listener disconnected; rebind requested")
             assertEquals(before + 1, ShadowNotificationListenerService.getRebindRequestCount())
         }
 

@@ -2,6 +2,7 @@ package zone.thewired.droid.feature.autoscrobble
 
 import android.app.Application
 import android.content.ComponentName
+import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
@@ -44,7 +45,10 @@ class MediaSessionWatcherTest {
 
         assertEquals(listOf("connected", "snapshot $SPOTIFY"), sink.events)
         assertEquals(listOf(snapshot(SPOTIFY, "Duvet")), sink.snapshots)
-        assertEquals(listOf("Debug NowPlaying: sessions: 1 ($SPOTIFY)"), log.lines)
+        assertEquals(
+            listOf("Debug NowPlaying: sessions: 1 ($SPOTIFY)", "Info NowPlaying: keys $SPOTIFY: TITLE"),
+            log.lines,
+        )
     }
 
     @Test
@@ -119,7 +123,7 @@ class MediaSessionWatcherTest {
         watcherOf(sessions).start()
 
         assertEquals(listOf("connected", "access lost"), sink.events)
-        assertEquals(listOf("Debug NowPlaying: access missing: SecurityException"), log.lines)
+        assertEquals(listOf("Warn NowPlaying: access missing: SecurityException"), log.lines)
     }
 
     @Test
@@ -145,6 +149,45 @@ class MediaSessionWatcherTest {
 
         assertNull(sessions.listener)
     }
+
+    @Test
+    fun `logs key names once per change and never the values`() {
+        val controller = controller(SPOTIFY)
+        add(controller)
+        watcher.start()
+        shadowOf(controller).callbacks.forEach { it.onMetadataChanged(AutoScrobbleFixtures.metadata("Duvet")) }
+        val richer =
+            MediaMetadata
+                .Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE, "Secret title")
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, "Secret artist")
+                .build()
+
+        shadowOf(controller).setMetadata(richer)
+        repeat(2) {
+            shadowOf(controller).callbacks.forEach { callback -> callback.onMetadataChanged(richer) }
+        }
+
+        assertEquals(
+            listOf("Info NowPlaying: keys $SPOTIFY: TITLE", "Info NowPlaying: keys $SPOTIFY: ARTIST, TITLE"),
+            keyLines(),
+        )
+        assertTrue(log.lines.none { "Secret" in it || "Duvet" in it })
+    }
+
+    @Test
+    fun `logs key names again after a stop`() {
+        add(controller(SPOTIFY))
+        watcher.start()
+        watcher.stop()
+
+        watcher.start()
+
+        assertEquals(List(2) { "Info NowPlaying: keys $SPOTIFY: TITLE" }, keyLines())
+    }
+
+    /** The lines of [log] that name metadata keys. */
+    private fun keyLines(): List<String> = log.lines.filter { ": keys " in it }
 
     /** A watcher over [sessions] that reports to [sink] and [log]. */
     private fun watcherOf(sessions: ActiveSessions): MediaSessionWatcher = MediaSessionWatcher(sessions, sink, log)

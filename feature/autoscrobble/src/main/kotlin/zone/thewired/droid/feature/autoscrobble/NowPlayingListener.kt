@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.media.session.MediaSessionManager
 import android.service.notification.NotificationListenerService
 import dagger.hilt.android.EntryPointAccessors
+import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 
 /** The notification listener the system binds when the reader grants notification access; it reads media sessions. */
@@ -23,6 +24,7 @@ public class NowPlayingListener : NotificationListenerService() {
     override fun onListenerConnected() {
         super.onListenerConnected()
         connection.markConnected()
+        log.log(level = LogLevel.Info, tag = NOW_PLAYING_TAG, message = "listener connected")
         val manager = getSystemService(MediaSessionManager::class.java)
         val component = ComponentName(this, NowPlayingListener::class.java)
         val sessions = PlatformActiveSessions(manager = manager, component = component)
@@ -33,6 +35,7 @@ public class NowPlayingListener : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         connection.markDisconnected()
+        log.log(level = LogLevel.Warn, tag = NOW_PLAYING_TAG, message = "listener disconnected; rebind requested")
         watcher?.stop()
         watcher = null
         // Doze or a battery saver may have dropped the binding; ask the system for it again.

@@ -65,6 +65,7 @@ internal class ListenEngine(
             }
 
             is AutoScrobbleEvent.AccessLost -> {
+                note(message = "access lost", level = LogLevel.Warn)
                 access.value = false
                 clearAll()
             }
@@ -135,20 +136,35 @@ internal class ListenEngine(
         scheduleTick()
     }
 
-    /** Hands [play] to the delivery, when its app is still allowed by an account. */
+    /** Hands [play] to the delivery, when its app is still allowed by an account; else logs why not. */
     private suspend fun counted(
         play: CompletedPlay,
         current: AutoScrobbleSettings,
     ) {
         val targets = current.accountsFor(player = play.player, signedIn = signedIn())
-        if (targets.isEmpty() || current.modeOf(play.player) == PlayerMode.Never) return
-        val listen = play.toListen(settings = current, accounts = targets) ?: return
-        note(
-            "counted ${play.player} after ${play.playedMillis} ms: " +
-                "confirmed=${listen.isConfirmed}, ${targets.size} accounts",
-        )
-        // Posting goes over the network, so it must not hold up the events.
-        scope.launch { delivery.submit(listen) }
+        val listen = play.toListen(settings = current, accounts = targets)
+        when {
+            targets.isEmpty() -> {
+                note("not posted ${play.player}: no signed-in account takes this app")
+            }
+
+            current.modeOf(play.player) == PlayerMode.Never -> {
+                note("not posted ${play.player}: the app is set to never")
+            }
+
+            listen == null -> {
+                note("not posted ${play.player}: no readable title")
+            }
+
+            else -> {
+                note(
+                    "counted ${play.player} after ${play.playedMillis} ms: " +
+                        "confirmed=${listen.isConfirmed}, ${targets.size} accounts",
+                )
+                // Posting goes over the network, so it must not hold up the events.
+                scope.launch { delivery.submit(listen) }
+            }
+        }
     }
 
     /** The storage keys of the signed-in accounts. */
@@ -177,8 +193,11 @@ internal class ListenEngine(
         board.clear()
     }
 
-    /** Writes [message] as a debug breadcrumb. */
-    private fun note(message: String) {
-        log.log(level = LogLevel.Debug, tag = NOW_PLAYING_TAG, message = message)
+    /** Writes [message] as a breadcrumb of [level], which release logs keep unless it is Debug. */
+    private fun note(
+        message: String,
+        level: LogLevel = LogLevel.Info,
+    ) {
+        log.log(level = level, tag = NOW_PLAYING_TAG, message = message)
     }
 }

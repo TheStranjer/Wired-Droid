@@ -22,6 +22,7 @@ import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Clock
@@ -78,6 +79,15 @@ public class LatestListens
         /** The accounts whose server keeps no listens, which are asked nothing more. */
         private val stopped: MutableSet<AccountKey> = ConcurrentHashMap.newKeySet()
 
+        /** The answers with a listen since the last summary line. */
+        private val found = AtomicInteger()
+
+        /** The answers without a listen since the last summary line. */
+        private val empty = AtomicInteger()
+
+        /** The failed requests since the last summary line. */
+        private val failed = AtomicInteger()
+
         /** Limits how many requests are out at once. */
         private val gate = Semaphore(permits = MAX_PARALLEL_REQUESTS)
 
@@ -103,8 +113,17 @@ public class LatestListens
                     gate.withPermit { fetch(account = account, authorId = authorId) }
                 } finally {
                     inFlight.remove(key)
+                    if (inFlight.isEmpty()) summarize()
                 }
             }
+        }
+
+        /** Logs one line counting the answers since the last one, if there were any. */
+        private fun summarize() {
+            val hits = found.getAndSet(0)
+            val misses = empty.getAndSet(0)
+            val errors = failed.getAndSet(0)
+            if (hits + misses + errors > 0) debug("listens fetched: $hits found, $misses none, $errors failed")
         }
 
         /** Asks the server for the newest listen of [authorId] and keeps what it answers. */
@@ -114,7 +133,6 @@ public class LatestListens
         ) {
             // The account may have been stopped while this request waited for its turn.
             if (account in stopped) return
-            debug("listen requested ($authorId)")
             val session = sessions.session(account)
             if (session == null) {
                 debug("no session for the account")
@@ -156,8 +174,8 @@ public class LatestListens
             }
             val freshFor = if (newest == null) FRESH_AFTER_EMPTY else FRESH_AFTER_HIT
             freshUntil[account to authorId] = clock.now() + freshFor
-            val found = if (newest == null) "none" else "found"
-            debug("listen arrived ($authorId): $found")
+            val counter = if (newest == null) empty else found
+            val _ = counter.incrementAndGet()
         }
 
         /** Handles a failed request: stops the account when listens are unsupported, else backs off the author. */
@@ -169,7 +187,7 @@ public class LatestListens
             if (error is SessionError.Unsupported) {
                 stop(account)
             } else {
-                debug("listen failed ($authorId): $error")
+                val _ = failed.incrementAndGet()
                 backOff(account = account, authorId = authorId)
             }
         }
