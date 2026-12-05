@@ -139,7 +139,16 @@ class ArchitectureTest {
         const val PROTOCOL_PACKAGE_DEPTH = 5
 
         val PURE_MODULES =
-            listOf("core/model", "core/nowplaying", "core/protocol", "core/testing", "core/trackinfo", "protocol")
+            listOf(
+                "core/logging",
+                "core/model",
+                "core/nowplaying",
+                "core/protocol",
+                "core/richtext",
+                "core/testing",
+                "core/trackinfo",
+                "protocol",
+            )
         val BRANDS = Regex("""(?i)activity\s*pub|mastodon|pleroma|akkoma|misskey|matrix|nodeinfo""")
         val COLOR_LITERAL = Regex("""\bColor\(\s*0x""")
         val LITERAL_UI_TEXT =
