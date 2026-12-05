@@ -52,6 +52,7 @@ class ComposeReplyFailureScreenTest {
             onClose = {},
             media = ComposeTestDoubles.mediaActions(),
             poll = ComposeTestDoubles.pollActions(),
+            schedule = ScheduleActions(onPick = {}, onClear = {}),
             reply = ComposeTestDoubles.replyActions(calls),
         )
 

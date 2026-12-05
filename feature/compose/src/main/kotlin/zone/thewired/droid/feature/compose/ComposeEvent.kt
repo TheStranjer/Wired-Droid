@@ -2,6 +2,7 @@ package zone.thewired.droid.feature.compose
 
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.SessionError
+import kotlin.time.Instant
 
 /** Something the composer's view model asks the screen to do once. */
 public sealed interface ComposeEvent {
@@ -15,6 +16,12 @@ public sealed interface ComposeEvent {
     public data class Edited(
         /** The post as the server has it now. */
         val post: Post,
+    ) : ComposeEvent
+
+    /** The post was scheduled to go out at [at]. */
+    public data class Scheduled(
+        /** When the server will publish it. */
+        val at: Instant,
     ) : ComposeEvent
 
     /** Tell the reader that something failed. */

@@ -5,6 +5,7 @@ import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Visibility
 import zone.thewired.droid.core.protocol.ServerLimits
 import zone.thewired.droid.core.protocol.session.SessionError
+import kotlin.time.Instant
 
 /** Everything the composer shows: the draft, who it replies to, the server's limits and whether it is being sent. */
 public data class ComposeUiState(
@@ -68,6 +69,8 @@ public data class ComposeUiState(
     val isLoadingEdit: Boolean = false,
     /** Whether the post to edit could not be loaded; nothing can be sent, as it would go out as a new post. */
     val isEditFailed: Boolean = false,
+    /** When the post is to go out, or null for at once. */
+    val scheduledAt: Instant? = null,
 )
 
 /** How many more characters the post may hold: the limit minus the text and the shown warning, in code points. */

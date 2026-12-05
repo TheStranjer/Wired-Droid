@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.compose
 
+import android.content.res.Resources
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -9,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -18,11 +20,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.ui.time.rememberNow
+import java.time.ZoneId
+import kotlin.time.Instant
 
 /**
  * The composer of the account whose `storageKey` is [account], beginning as [start] says, wired to its view
- * model. [onFinish] runs once the post was sent, with the published post, as the server answered it, and the
- * words that confirm it, and [onClose] runs when the reader leaves without sending. The view model comes from
+ * model. [onFinish] runs once the post was sent, with the published post, as the server answered it, or null
+ * when the post was only scheduled, and the words that confirm it, and [onClose] runs when the reader leaves
+ * without sending. The view model comes from
  * Hilt, with [account] and [start] as its arguments, unless [viewModelFactory] is given; tests pass a factory
  * of fakes. Leaving with back or X keeps the draft; opening the composer again for the same post or a new post
  * restores it. When [onOpenDrafts] is given, the composer offers the list of kept drafts; the draft being
@@ -33,7 +38,7 @@ import zone.thewired.droid.core.ui.time.rememberNow
 public fun ComposeRoute(
     account: String,
     start: ComposeStart,
-    onFinish: (post: Post, confirmation: String) -> Unit,
+    onFinish: (post: Post?, confirmation: String) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenDrafts: (() -> Unit)? = null,
@@ -74,12 +79,13 @@ public fun ComposeRoute(
 
 /**
  * Carries out the view model's [events]: [onFinish] with the published post and its confirmation after a send,
- * [onClose] after an edit is saved or the draft is discarded, a message on [snackbar] for a failure.
+ * or without a post after a schedule, [onClose] after an edit is saved or the draft is discarded, a message
+ * on [snackbar] for a failure.
  */
 @Composable
 private fun ComposeEventEffect(
     events: Flow<ComposeEvent>,
-    onFinish: (post: Post, confirmation: String) -> Unit,
+    onFinish: (post: Post?, confirmation: String) -> Unit,
     onClose: () -> Unit,
     snackbar: SnackbarHostState,
 ) {
@@ -87,14 +93,20 @@ private fun ComposeEventEffect(
     val currentOnClose by rememberUpdatedState(onClose)
     val failureMessage = stringResource(R.string.compose_failed)
     val posted = stringResource(R.string.compose_posted)
+    val resources = LocalResources.current
     LaunchedEffect(events) {
         events.collect { event ->
             when (event) {
                 is ComposeEvent.Sent -> currentOnFinish(event.post, posted)
                 is ComposeEvent.Edited -> currentOnClose()
+                is ComposeEvent.Scheduled -> currentOnFinish(null, resources.scheduledFor(event.at))
                 is ComposeEvent.ShowError -> launch { snackbar.showSnackbar(failureMessage) }
                 is ComposeEvent.Discarded -> currentOnClose()
             }
         }
     }
 }
+
+/** The words that confirm a post scheduled for [at], in the device's time zone. */
+private fun Resources.scheduledFor(at: Instant): String =
+    getString(R.string.compose_scheduled_for, at.scheduleLabel(ZoneId.systemDefault()))

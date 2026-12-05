@@ -15,6 +15,7 @@ private val AUTOSAVE_DELAY = 2.seconds
 /** Puts back the kept draft of this context, if any, then starts saving as the reader types. */
 internal suspend fun ComposeViewModel.restoreDraft() {
     keeper.restore()?.let { putBack(it) }
+    dropPassedSchedule()
     isRestored = true
     // One line: the collection never ends, so a closing brace of its own would be a line that never runs.
     viewModelScope.launch { mutableState.collectLatest { saveAfterPause() } }

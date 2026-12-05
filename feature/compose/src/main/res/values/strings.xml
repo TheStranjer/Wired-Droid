@@ -32,6 +32,13 @@
     <string name="compose_failed">that did not work</string>
     <string name="compose_send_failed">couldn’t send: %1$s</string>
     <string name="compose_posted">posted</string>
+    <string name="compose_schedule">schedule</string>
+    <string name="compose_schedule_next">next</string>
+    <string name="compose_schedule_set">set</string>
+    <string name="compose_schedule_cancel">never mind</string>
+    <string name="compose_schedule_clear">clear</string>
+    <string name="compose_scheduled_for">scheduled for %1$s</string>
+    <string name="compose_send_later">send later</string>
     <plurals name="compose_remaining_description">
         <item quantity="one">%1$d character left</item>
         <item quantity="other">%1$d characters left</item>

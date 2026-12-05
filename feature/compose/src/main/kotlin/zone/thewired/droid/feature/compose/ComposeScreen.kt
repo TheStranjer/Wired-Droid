@@ -41,6 +41,7 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.ui.post.PostCard
 import zone.thewired.droid.core.ui.post.QuotedPostPreview
 import zone.thewired.droid.core.ui.post.label
+import java.time.ZoneId
 import kotlin.time.Instant
 
 /** The space around the composer's content. */
@@ -55,7 +56,8 @@ private const val MIN_LINES = 6
  * poll, and a bottom bar. The text field is focused when the screen opens. A reply target that could not be
  * loaded shows a banner above the draft, and going on without it opens a dialog that asks who may see the
  * reply. A failed send shows a banner with a retry above the bottom bar. Other failures show through
- * [snackbar]; [now] is a parameter so the caller decides when ages tick.
+ * [snackbar]; [now] is a parameter so the caller decides when ages tick. A scheduled post shows its time in
+ * [zone] above the bottom bar.
  */
 @Composable
 internal fun ComposeScreen(
@@ -64,6 +66,7 @@ internal fun ComposeScreen(
     actions: ComposeActions,
     snackbar: SnackbarHostState,
     modifier: Modifier = Modifier,
+    zone: ZoneId = ZoneId.systemDefault(),
 ) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) {
@@ -101,7 +104,11 @@ internal fun ComposeScreen(
         }
         SnackbarHost(hostState = snackbar)
         EmojiSuggestions(text = actions.fields.text, modifier = Modifier.padding(horizontal = SCREEN_PADDING))
-        ComposeBottomBar(state = state, actions = actions)
+        state.scheduledAt?.let { at ->
+            val padding = Modifier.padding(horizontal = SCREEN_PADDING)
+            ScheduleLine(at = at, zone = zone, onClear = actions.schedule.onClear, modifier = padding)
+        }
+        ComposeBottomBar(state = state, actions = actions, now = now, zone = zone)
     }
     if (state.isReplyVisibilityAsked) ReplyVisibilityDialog(actions = actions.reply)
 }

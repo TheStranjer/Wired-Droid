@@ -40,6 +40,7 @@ import zone.thewired.droid.core.protocol.session.PollDraft
 import zone.thewired.droid.core.protocol.session.PostDraft
 import zone.thewired.droid.core.protocol.session.PostSource
 import zone.thewired.droid.core.protocol.session.PostThread
+import zone.thewired.droid.core.protocol.session.ScheduledPost
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
@@ -47,6 +48,7 @@ import zone.thewired.droid.feature.compose.ComposeTestDoubles.account
 import zone.thewired.droid.feature.compose.ComposeTestDoubles.target
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -104,7 +106,9 @@ class ComposeRouteTest {
                     ComposeRoute(
                         account = key.storageKey,
                         start = start,
-                        onFinish = { post, confirmation -> went += "sent ${post.id}: $confirmation" },
+                        onFinish = { post, confirmation ->
+                            went += post?.let { "sent ${it.id}: $confirmation" } ?: confirmation
+                        },
                         onClose = { went += "close" },
                         onOpenDrafts = onOpenDrafts,
                         viewModelFactory = viewModelFactory { initializer { viewModel } },
@@ -159,6 +163,20 @@ class ComposeRouteTest {
         compose.onNodeWithContentDescription("send").assertIsEnabled().performClick()
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
         assertEquals(listOf("close"), went)
+    }
+
+    @Test
+    fun `says when the post was scheduled`() {
+        show()
+        session.publishing.schedule = { _, at -> Outcome.Success(ScheduledPost(id = "s1", at = at)) }
+        compose.onNode(hasSetTextAction()).performTextInput("hi")
+        compose.onNodeWithContentDescription("schedule").performClick()
+        compose.onNodeWithContentDescription("next").performClick()
+        compose.onNodeWithContentDescription("set").performClick()
+        compose.onNodeWithContentDescription("send later").assertIsEnabled().performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
+        assertTrue(went.single().startsWith("scheduled for "))
+        assertEquals(emptyList(), drafts)
     }
 
     @Test

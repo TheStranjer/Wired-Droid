@@ -36,6 +36,7 @@ class ComposeDraftStorageTest {
         visibility: Visibility = Visibility.Unlisted,
         isMarkdown: Boolean = false,
         poll: StoredDraftPoll? = null,
+        scheduledAt: Instant? = null,
     ) = StoredDraft(
         context = "new",
         text = "kept",
@@ -48,7 +49,7 @@ class ComposeDraftStorageTest {
         poll = poll,
         addressed = emptyList(),
         idempotencyKey = "key",
-        scheduledAt = null,
+        scheduledAt = scheduledAt,
         language = null,
         savedAt = savedAt,
     )
@@ -111,6 +112,7 @@ class ComposeDraftStorageTest {
                     ),
                 poll = PollEditorState(options = listOf("yes", "no"), durationSeconds = 600, isMultipleChoice = true),
                 addressed = listOf(lain, alice),
+                scheduledAt = Instant.fromEpochMilliseconds(9_000),
             )
         val expected =
             StoredDraft(
@@ -141,7 +143,7 @@ class ComposeDraftStorageTest {
                 poll = StoredDraftPoll(listOf("yes", "no"), 600, isMultipleChoice = true),
                 addressed = listOf("@lain@wired.example", "@alice@a.example"),
                 idempotencyKey = "key",
-                scheduledAt = null,
+                scheduledAt = Instant.fromEpochMilliseconds(9_000),
                 language = null,
                 savedAt = savedAt,
             )
@@ -151,7 +153,9 @@ class ComposeDraftStorageTest {
     @Test
     fun `restoring puts back the choices and the poll`() {
         val poll = StoredDraftPoll(listOf("yes", "no"), 600, isMultipleChoice = true)
-        val restored = ComposeUiState(isMarkdownAvailable = true).restoring(stored(poll = poll))
+        val kept = stored(poll = poll, scheduledAt = Instant.fromEpochMilliseconds(9_000))
+        val restored = ComposeUiState(isMarkdownAvailable = true).restoring(kept)
+        assertEquals(Instant.fromEpochMilliseconds(9_000), restored.scheduledAt)
         assertEquals(Visibility.Unlisted, restored.visibility)
         assertTrue(restored.isSpoilerShown)
         assertTrue(restored.isSensitive)
