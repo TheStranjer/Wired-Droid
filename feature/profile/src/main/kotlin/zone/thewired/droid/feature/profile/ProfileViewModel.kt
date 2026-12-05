@@ -32,14 +32,11 @@ import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
-import zone.thewired.droid.core.model.Relationship
 import zone.thewired.droid.core.protocol.session.AccountPostsFilter
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
-import zone.thewired.droid.core.protocol.session.SessionError
-import zone.thewired.droid.core.protocol.session.valueOrNull
 import zone.thewired.droid.core.ui.post.PostAction
 import zone.thewired.droid.core.ui.post.PostFeed
 import zone.thewired.droid.core.ui.post.PostNavigationEvent
@@ -112,9 +109,6 @@ public class ProfileViewModel
         /** The header fetch on its way, cancelled when a newer one starts. */
         private var headerJob: Job? = null
 
-        /** A follow result that arrived while the header was not loaded, laid over the next loaded header. */
-        private var pendingFollow: Relationship? = null
-
         /** The top of the screen as it changes. */
         private val headerState = MutableStateFlow<ProfileHeaderState>(ProfileHeaderState.Loading)
 
@@ -135,6 +129,16 @@ public class ProfileViewModel
                 send = { eventChannel.trySend(it) },
             )
 
+        /** What the reader's follow, mute and block taps do. */
+        private val relationships =
+            RelationshipChanges(
+                header = headerState,
+                session = sessionLookup,
+                scope = viewModelScope,
+                log = log,
+                send = { eventChannel.trySend(it) },
+            )
+
         /** The profile, loading, loaded or failed. */
         public val header: StateFlow<ProfileHeaderState> = headerState.asStateFlow()
 
@@ -147,6 +151,12 @@ public class ProfileViewModel
         /** Which of the account's posts the list shows; it starts at posts without replies. */
         public val filter: StateFlow<AccountPostsFilter> = filterState.asStateFlow()
 
+        /** Reads one page of the account's posts for the list; a property, as the class is at its function limit. */
+        private val loadPage: suspend (Cursor?, AccountPostsFilter) -> Outcome<Page<Post>> =
+            { cursor, filter ->
+                sessionLookup.loadPosts(accountId = accountId, cursor = cursor, filter = filter, feed = feed, log = log)
+            }
+
         /**
          * The posts of the account that [filter] lets through, with the local changes applied and the deleted
          * ones left out.
@@ -156,7 +166,7 @@ public class ProfileViewModel
             combine(
                 flow =
                     filterState
-                        .flatMapLatest { filter -> sessionPager { cursor -> loadPosts(cursor, filter) }.flow }
+                        .flatMapLatest { filter -> sessionPager { cursor -> loadPage(cursor, filter) }.flow }
                         .cachedIn(viewModelScope),
                 flow2 = feed.overrides,
                 flow3 = feed.deleted,
@@ -174,7 +184,7 @@ public class ProfileViewModel
             headerJob =
                 viewModelScope.launch {
                     val state = sessionLookup.fetchHeader(accountId, isSelf)
-                    headerState.value = state.withPendingFollow()
+                    headerState.value = relationships.layOver(state)
                     if (state is ProfileHeaderState.Failed) {
                         log.debug("profile failed: ${state.error}")
                     } else {
@@ -200,25 +210,29 @@ public class ProfileViewModel
          * The button is busy until the server answers; a failure keeps the old relationship.
          */
         public fun toggleFollow() {
-            val loaded = header.value as? ProfileHeaderState.Loaded ?: return
-            val relationship = loaded.relationship ?: return
-            if (loaded.isFollowBusy) return
-            headerState.value = loaded.copy(isFollowBusy = true)
-            log.debug("follow change requested")
-            viewModelScope.launch {
+            relationships.request(step = "follow change") { api, relationship ->
                 val isFollowed = relationship.isFollowing || relationship.isRequested
-                val api = sessionLookup.await()?.profiles
-                val outcome = api?.setFollowing(accountId, !isFollowed) ?: Outcome.Failure(SessionError.Unauthorized)
-                val updated = outcome.valueOrNull()
-                headerState.update { it.finishedFollow(updated = updated) }
-                if (updated != null && headerState.value !is ProfileHeaderState.Loaded) {
-                    pendingFollow = updated
-                    log.debug("follow result kept until the profile loads")
-                }
-                if (outcome is Outcome.Failure) {
-                    log.debug("follow change failed: ${outcome.error}")
-                    eventChannel.trySend(PostNavigationEvent.ShowError(outcome.error))
-                }
+                api.setFollowing(accountId = accountId, follow = !isFollowed)
+            }
+        }
+
+        /**
+         * Mutes the account, or unmutes it when it is muted. The profile is busy until the server answers; a
+         * failure keeps the old relationship.
+         */
+        public fun toggleMute() {
+            relationships.request(step = "mute change") { api, relationship ->
+                api.setMuting(accountId = accountId, mute = !relationship.isMuting)
+            }
+        }
+
+        /**
+         * Blocks the account, or unblocks it when it is blocked. The profile is busy until the server answers; a
+         * failure keeps the old relationship.
+         */
+        public fun toggleBlock() {
+            relationships.request(step = "block change") { api, relationship ->
+                api.setBlocking(accountId = accountId, block = !relationship.isBlocking)
             }
         }
 
@@ -277,39 +291,9 @@ public class ProfileViewModel
                         log.debug("profile refresh failed: ${state.error}")
                         eventChannel.trySend(PostNavigationEvent.ShowError(state.error))
                     } else {
-                        headerState.value = state.withPendingFollow()
+                        headerState.value = relationships.layOver(state)
                         log.debug("profile arrived")
                     }
                 }
-        }
-
-        /** This header with a follow result that came in while it loaded, which is newer than what the server sent. */
-        private fun ProfileHeaderState.withPendingFollow(): ProfileHeaderState {
-            val follow = pendingFollow
-            return if (this is ProfileHeaderState.Loaded && follow != null) {
-                pendingFollow = null
-                copy(relationship = follow, isFollowBusy = false)
-            } else {
-                this
-            }
-        }
-
-        /**
-         * One page of the account's posts that [filter] lets through, at [cursor]; without a session the
-         * account counts as signed out.
-         */
-        private suspend fun loadPosts(
-            cursor: Cursor?,
-            filter: AccountPostsFilter,
-        ): Outcome<Page<Post>> {
-            log.debug("page requested (${filter.name.lowercase()}, ${if (cursor == null) "first" else "next"})")
-            val session = sessionLookup.await()
-            if (session == null) {
-                log.debug("no session for the account")
-                return Outcome.Failure(SessionError.Unauthorized)
-            }
-            val outcome = session.profiles.posts(accountId, cursor, filter = filter).also { log.debug(pageNote(it)) }
-            if (outcome is Outcome.Success) feed.reconcile(outcome.value.items)
-            return outcome
         }
     }

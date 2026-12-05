@@ -37,6 +37,16 @@
     <string name="profile_unfollow_title">unfollow %1$s?</string>
     <string name="profile_unfollow_body">their posts stop showing on your home timeline.</string>
     <string name="profile_cancel">cancel unfollow</string>
+    <string name="profile_more">more</string>
+    <string name="profile_mute">mute</string>
+    <string name="profile_unmute">unmute</string>
+    <string name="profile_block">block</string>
+    <string name="profile_unblock">unblock</string>
+    <string name="profile_block_title">block %1$s?</string>
+    <string name="profile_block_body">they can’t follow you or see your posts, and you won’t see theirs.</string>
+    <string name="profile_block_cancel">cancel block</string>
+    <string name="profile_muted">muted</string>
+    <string name="profile_blocked">blocked</string>
     <string name="profile_followers_title">followers</string>
     <string name="profile_following_title">following</string>
     <string name="profile_follow_list_empty">nobody here yet</string>

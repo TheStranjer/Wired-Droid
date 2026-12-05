@@ -17,7 +17,7 @@ import zone.thewired.droid.core.ui.time.rememberNow
 
 /**
  * The profile of the account [accountId], seen as the account whose `storageKey` is [account], wired
- * to its view model: it shows the profile and the account's posts, follows and unfollows, sends the
+ * to its view model: it shows the profile and the account's posts, follows, mutes and blocks, sends the
  * reader where [navigation] says and names what went wrong. The view model comes from Hilt, with
  * [account] and [accountId] as its arguments, unless [viewModelFactory] is given; tests pass a factory
  * of fakes.
@@ -50,6 +50,8 @@ public fun ProfileRoute(
         actions =
             ProfileActions(
                 onToggleFollow = viewModel::toggleFollow,
+                onToggleMute = viewModel::toggleMute,
+                onToggleBlock = viewModel::toggleBlock,
                 onEditProfile = navigation.onEditProfile,
                 onMessage = navigation.onMessage,
                 onMention = navigation.onMention,

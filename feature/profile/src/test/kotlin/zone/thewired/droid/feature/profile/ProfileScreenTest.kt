@@ -74,6 +74,8 @@ class ProfileScreenTest {
     private val actions =
         ProfileActions(
             onToggleFollow = { follows++ },
+            onToggleMute = {},
+            onToggleBlock = {},
             onEditProfile = { edits++ },
             onMessage = { messaged += it },
             onMention = { mentioned += it },

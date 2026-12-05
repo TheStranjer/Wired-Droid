@@ -2,7 +2,7 @@ package zone.thewired.droid.feature.profile
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,8 +34,8 @@ private fun Relationship.buttonLabel(): Int =
 
 /**
  * The button that follows the account, unfollows it or, while a request waits, takes the request back,
- * disabled while [isBusy], and a badge when the account follows the reader. Unfollowing asks first,
- * naming the account by its [handle].
+ * disabled while [isBusy], and a badge each when the account follows the reader, is muted or is blocked.
+ * Unfollowing asks first, naming the account by its [handle].
  */
 @Composable
 internal fun ProfileFollow(
@@ -46,10 +46,10 @@ internal fun ProfileFollow(
     modifier: Modifier = Modifier,
 ) {
     var isConfirming by rememberSaveable { mutableStateOf(false) }
-    Row(
+    FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(FOLLOW_GAP),
-        verticalAlignment = Alignment.CenterVertically,
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         BracketButton(
             label = stringResource(relationship.buttonLabel()),
@@ -57,13 +57,9 @@ internal fun ProfileFollow(
             isActive = relationship.isFollowing,
             enabled = !isBusy,
         )
-        if (relationship.isFollowedBy) {
-            Text(
-                text = stringResource(R.string.profile_follows_you),
-                color = WiredTheme.colors.dim,
-                style = MaterialTheme.typography.labelMedium,
-            )
-        }
+        if (relationship.isFollowedBy) RelationshipBadge(text = stringResource(R.string.profile_follows_you))
+        if (relationship.isMuting) RelationshipBadge(text = stringResource(R.string.profile_muted))
+        if (relationship.isBlocking) RelationshipBadge(text = stringResource(R.string.profile_blocked))
     }
     if (isConfirming) {
         UnfollowDialog(
@@ -75,6 +71,20 @@ internal fun ProfileFollow(
             onDismiss = { isConfirming = false },
         )
     }
+}
+
+/** A few dim words that say how the account and the reader stand. */
+@Composable
+private fun RelationshipBadge(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = text,
+        modifier = modifier,
+        color = WiredTheme.colors.dim,
+        style = MaterialTheme.typography.labelMedium,
+    )
 }
 
 /** Asks whether to stop following [handle]; [onConfirm] unfollows, [onDismiss] keeps following. */

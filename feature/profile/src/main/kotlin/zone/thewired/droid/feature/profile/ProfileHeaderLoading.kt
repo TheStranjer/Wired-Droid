@@ -81,7 +81,7 @@ private suspend fun AccountSession.loadRelationship(
     }
 }
 
-/** This state once a follow request is over: the follow button is free and [updated], if any, is the relationship. */
+/** This state once a relationship change is over: the buttons are free and [updated], if any, is the relationship. */
 internal fun ProfileHeaderState.finishedFollow(updated: Relationship?): ProfileHeaderState =
     if (this is ProfileHeaderState.Loaded) {
         copy(relationship = updated ?: relationship, isFollowBusy = false)
