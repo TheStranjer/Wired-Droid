@@ -51,13 +51,18 @@ public object PlayerCatalogue {
                 "com.vanced.android.apps.youtube.music",
                 "app.morphe.android.apps.youtube.music",
                 "com.soundcloud.android",
-                // Other YouTube Music clients: InnerTune, ViMusic, Harmony Music and SimpMusic.
+                // Other YouTube Music clients: InnerTune, Harmony Music and SimpMusic.
                 "com.malopieds.innertune",
-                "it.vfsfitvnm.vimusic",
                 "com.anandnet.harmonymusic",
                 "com.maxrave.simpmusic",
                 mode = PlayerMode.Ask,
                 quirks = setOf(PlayerQuirk.ArtistIsUploader),
+            ) +
+            music(
+                // ViMusic, a YouTube Music client whose item ID is only on its queue.
+                "it.vfsfitvnm.vimusic",
+                mode = PlayerMode.Ask,
+                quirks = setOf(PlayerQuirk.ArtistIsUploader, PlayerQuirk.IdInQueue),
             ) +
             music(
                 // Yamaha MusicCast shows what networked speakers play, even from another device, so it asks.
