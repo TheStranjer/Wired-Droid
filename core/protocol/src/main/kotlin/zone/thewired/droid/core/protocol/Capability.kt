@@ -47,6 +47,9 @@ public enum class Capability {
     /** Posting and listing what an account listened to. */
     Scrobbles,
 
+    /** Keeping the name of the app a listen was played in. */
+    ScrobbleSource,
+
     /**
      * Content filters that group several keywords under one title, warn or hide, and that the server applies
      * itself.

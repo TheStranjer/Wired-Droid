@@ -58,6 +58,7 @@ class ActivityPubScrobblesTest {
                     album = "Twilight",
                     lengthMillis = 205_000,
                     externalLink = link,
+                    source = "Spotify",
                     visibility = Visibility.Unlisted,
                 )
 
@@ -80,6 +81,7 @@ class ActivityPubScrobblesTest {
                     put("album", "Twilight")
                     put("length", 205_000L)
                     put("externalLink", link)
+                    put("source", "Spotify")
                     put("visibility", "unlisted")
                 },
                 sentJson(mock),
@@ -91,7 +93,7 @@ class ActivityPubScrobblesTest {
         runTest {
             val (mock, api) = posting()
 
-            assertIs<Outcome.Success<Scrobble>>(api.scrobble(ScrobbleDraft(title = "x")))
+            assertIs<Outcome.Success<Scrobble>>(api.scrobble(ScrobbleDraft(title = "x", source = " ")))
 
             assertEquals(
                 buildJsonObject {

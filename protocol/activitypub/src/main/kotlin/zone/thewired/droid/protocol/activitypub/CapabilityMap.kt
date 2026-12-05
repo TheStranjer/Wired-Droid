@@ -20,6 +20,7 @@ internal object CapabilityMap {
             "mastodon_api_streaming" to Capability.Streaming,
             "mastodon_api_grouped_notifications" to Capability.GroupedNotifications,
             "pleroma_explicit_addressing" to Capability.ExplicitAddressing,
+            "wired:scrobble_source" to Capability.ScrobbleSource,
         )
 
     /** Every Pleroma-dialect server has these, advertised or not. */
