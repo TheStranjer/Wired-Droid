@@ -28,7 +28,7 @@ import zone.thewired.droid.core.ui.time.rememberNow
  * The notifications of the account whose `storageKey` is [account], wired to their view model: it
  * shows the pages, refreshes them, sends the reader where [navigation] says and names what went wrong.
  * The view model comes from Hilt, with [account] as its argument, unless [viewModelFactory] is given;
- * tests pass a factory of fakes.
+ * tests pass a factory of fakes. [onOpenFollowRequests] opens the screen of waiting follow requests.
  */
 @Composable
 public fun NotificationsRoute(
@@ -36,6 +36,7 @@ public fun NotificationsRoute(
     navigation: PostNavigation,
     modifier: Modifier = Modifier,
     viewModelFactory: ViewModelProvider.Factory? = null,
+    onOpenFollowRequests: () -> Unit = {},
 ) {
     val create = { factory: NotificationsViewModel.Factory -> factory.create(account) }
     val given = viewModelFactory?.let { viewModel<NotificationsViewModel>(factory = it) }
@@ -80,6 +81,7 @@ public fun NotificationsRoute(
             onSelectFilter = viewModel::selectFilter,
             followAnswers = FollowAnswers(followAnswers),
             onAnswerFollowRequest = viewModel::answerFollowRequest,
+            onOpenFollowRequests = onOpenFollowRequests,
         )
         SnackbarHost(hostState = snackbar, modifier = Modifier.align(Alignment.BottomStart))
     }

@@ -34,6 +34,7 @@ import zone.thewired.droid.navigation.entries.editProfileEntry
 import zone.thewired.droid.navigation.entries.engagementEntry
 import zone.thewired.droid.navigation.entries.filterEditorEntry
 import zone.thewired.droid.navigation.entries.filtersEntry
+import zone.thewired.droid.navigation.entries.followRequestsEntry
 import zone.thewired.droid.navigation.entries.hashtagEntry
 import zone.thewired.droid.navigation.entries.homeEntry
 import zone.thewired.droid.navigation.entries.listMembersEntry
@@ -64,8 +65,8 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * [messagesViewModelFactory], [chatViewModelFactory], [mediaViewModelFactory],
  * [threadViewModelFactory], [notificationsViewModelFactory], [profileViewModelFactory],
  * [engagementViewModelFactory], [scrobbleViewModelFactory], [autoScrobbleOfferViewModelFactory],
- * [listenHistoryViewModelFactory], [listsViewModelFactory] and [listMembersViewModelFactory] build those screens'
- * view models when they are not null; Hilt does otherwise.
+ * [listenHistoryViewModelFactory], [listsViewModelFactory], [listMembersViewModelFactory] and
+ * [followRequestsViewModelFactory] build those screens' view models when they are not null; Hilt does otherwise.
  * [settingsViewModelFactory] builds both the settings' view model and the accounts screen's.
  * The sign-in page opens through [browserLauncher].
  * [sharedLink] is a link another app shared, opened in the scrobble form once an account is active;
@@ -111,6 +112,7 @@ fun WiredDroidApp(
     listenHistoryViewModelFactory: ViewModelProvider.Factory? = null,
     listsViewModelFactory: ViewModelProvider.Factory? = null,
     listMembersViewModelFactory: ViewModelProvider.Factory? = null,
+    followRequestsViewModelFactory: ViewModelProvider.Factory? = null,
 ) {
     if (state.isLoading) {
         Box(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background))
@@ -148,6 +150,7 @@ fun WiredDroidApp(
                     listenHistoryViewModelFactory = listenHistoryViewModelFactory,
                     listsViewModelFactory = listsViewModelFactory,
                     listMembersViewModelFactory = listMembersViewModelFactory,
+                    followRequestsViewModelFactory = followRequestsViewModelFactory,
                 ),
             modifier = modifier,
             sharedLink = sharedLink,
@@ -284,6 +287,7 @@ private fun EntryProviderScope<NavKey>.shellEntries(
     listMembersEntry(navigator, dependencies.listMembersViewModelFactory)
     bookmarksEntry(navigator, dependencies.timelineViewModelFactory)
     notificationsEntry(navigator, dependencies.notificationsViewModelFactory)
+    followRequestsEntry(navigator, dependencies.followRequestsViewModelFactory)
     searchEntry(navigator, dependencies.searchViewModelFactory)
     directMessagesEntry(navigator, dependencies.messagesViewModelFactory)
     chatEntry(navigator, dependencies.chatViewModelFactory, accountHandle)

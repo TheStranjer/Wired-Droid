@@ -55,4 +55,6 @@ internal data class EntryDependencies(
     val listsViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the view model of a list's members, or null to let Hilt do it. */
     val listMembersViewModelFactory: ViewModelProvider.Factory?,
+    /** Builds the follow requests' view model, or null to let Hilt do it. */
+    val followRequestsViewModelFactory: ViewModelProvider.Factory? = null,
 )

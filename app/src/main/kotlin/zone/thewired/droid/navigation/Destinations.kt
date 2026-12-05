@@ -192,6 +192,13 @@ data class Bookmarks(
     val account: String,
 ) : NavKey
 
+/** The follow requests waiting for an account. */
+@Serializable
+data class FollowRequests(
+    /** The `storageKey` of the account they wait for. */
+    val account: String,
+) : NavKey
+
 /** One chat with another account, read and written as an account. */
 @Serializable
 data class Chat(
