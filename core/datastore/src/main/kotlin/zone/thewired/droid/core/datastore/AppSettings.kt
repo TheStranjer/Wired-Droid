@@ -29,6 +29,8 @@ public data class AppSettings(
     val listenMaxAgeAmount: Int = DEFAULT_LISTEN_MAX_AGE,
     /** The unit of [listenMaxAgeAmount]. */
     val listenMaxAgeUnit: ListenAgeUnit = ListenAgeUnit.Days,
+    /** Whether listen history names the app each listen was played in. */
+    val isListenSourceShown: Boolean = true,
 )
 
 /** The oldest age at which a listen still shows on posts. */

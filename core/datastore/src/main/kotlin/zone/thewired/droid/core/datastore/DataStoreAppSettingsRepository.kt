@@ -26,6 +26,7 @@ public class DataStoreAppSettingsRepository(
             preferences[LISTENS_SHOWN] = updated.areListensShown
             preferences[LISTEN_MAX_AGE_AMOUNT] = updated.listenMaxAgeAmount
             preferences[LISTEN_MAX_AGE_UNIT] = updated.listenMaxAgeUnit.name
+            preferences[LISTEN_SOURCE_SHOWN] = updated.isListenSourceShown
             val account = updated.activeAccount
             if (account == null) {
                 preferences.remove(ACTIVE_ACCOUNT)
@@ -49,6 +50,7 @@ public class DataStoreAppSettingsRepository(
             listenMaxAgeUnit =
                 this[LISTEN_MAX_AGE_UNIT]?.let { stored -> ListenAgeUnit.entries.firstOrNull { it.name == stored } }
                     ?: defaults.listenMaxAgeUnit,
+            isListenSourceShown = this[LISTEN_SOURCE_SHOWN] ?: defaults.isListenSourceShown,
         )
     }
 
@@ -76,5 +78,8 @@ public class DataStoreAppSettingsRepository(
 
         /** The key of [AppSettings.listenMaxAgeUnit]. */
         val LISTEN_MAX_AGE_UNIT = stringPreferencesKey("listen_max_age_unit")
+
+        /** The key of [AppSettings.isListenSourceShown]. */
+        val LISTEN_SOURCE_SHOWN = booleanPreferencesKey("listen_source_shown")
     }
 }

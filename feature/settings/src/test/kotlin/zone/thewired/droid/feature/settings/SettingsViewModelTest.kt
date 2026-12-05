@@ -130,6 +130,15 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun `hides the listen source`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            viewModel.setListenSourceShown(isShown = false)
+            runCurrent()
+            assertFalse(repository.current.value.isListenSourceShown)
+        }
+
+    @Test
     fun `sets the listen age and keeps it between 1 and 99`() =
         runTest(dispatcher) {
             val viewModel = viewModel()

@@ -74,6 +74,11 @@ public class SettingsViewModel
             viewModelScope.update(repository = repository) { it.copy(areListensShown = isShown) }
         }
 
+        /** Shows or hides which app a listen was played in. */
+        public fun setListenSourceShown(isShown: Boolean) {
+            viewModelScope.update(repository = repository) { it.copy(isListenSourceShown = isShown) }
+        }
+
         /** Hides listens older than [amount] [unit]s; the amount is kept between 1 and 99. */
         public fun setListenMaxAge(
             amount: Int,
@@ -88,11 +93,6 @@ public class SettingsViewModel
         /** Turns push on or off. */
         public fun setPushEnabled(isEnabled: Boolean) {
             viewModelScope.launch { if (isEnabled) push.enable() else push.disable() }
-        }
-
-        /** Turns push on when the person granted the notification permission; a refusal leaves it off. */
-        public fun onNotificationPermission(isGranted: Boolean) {
-            if (isGranted) setPushEnabled(true)
         }
 
         /** Builds the diagnostics text and asks the screen to share it as a file. */
@@ -129,6 +129,11 @@ public class SettingsViewModel
             const val STOP_TIMEOUT_MILLIS = 5_000L
         }
     }
+
+/** Turns push on when the person granted the notification permission; a refusal leaves it off. */
+public fun SettingsViewModel.onNotificationPermission(isGranted: Boolean) {
+    if (isGranted) setPushEnabled(true)
+}
 
 /** Applies [transform] to the settings stored in [repository], in this scope. */
 internal fun CoroutineScope.update(

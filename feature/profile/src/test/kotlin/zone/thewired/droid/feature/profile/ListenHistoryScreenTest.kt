@@ -65,6 +65,7 @@ class ListenHistoryScreenTest {
     private fun show(
         listens: List<Scrobble> = listOf(full, titleOnly, timed),
         theme: ThemeName = ThemeName.Wired,
+        isSourceShown: Boolean = true,
     ) {
         val states =
             LoadStates(
@@ -86,6 +87,7 @@ class ListenHistoryScreenTest {
                     now = ProfileFixtures.now,
                     onOpenLink = { opened += it },
                     onBack = { backs++ },
+                    isSourceShown = isSourceShown,
                 )
             }
         }
@@ -131,6 +133,13 @@ class ListenHistoryScreenTest {
     fun `shows the app a listen was played in last`() {
         show(listens = listOf(timed.copy(source = "Spotify")))
         compose.onNodeWithText("Eiko · 3:34 · via Spotify").assertIsDisplayed()
+    }
+
+    @Test
+    fun `leaves the app out while it is hidden`() {
+        show(listens = listOf(timed.copy(source = "Spotify")), isSourceShown = false)
+        compose.onNodeWithText("Eiko · 3:34").assertIsDisplayed()
+        compose.onNodeWithText("via", substring = true).assertDoesNotExist()
     }
 
     @Test

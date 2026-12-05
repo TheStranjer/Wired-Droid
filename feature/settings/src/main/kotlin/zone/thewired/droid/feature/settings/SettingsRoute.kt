@@ -56,6 +56,7 @@ public fun SettingsRoute(
                 },
                 onSetListensShown = viewModel::setListensShown,
                 onSetListenMaxAge = viewModel::setListenMaxAge,
+                onSetListenSourceShown = viewModel::setListenSourceShown,
                 onSaveLogs = viewModel::saveLogs,
                 onShareLogs = viewModel::shareLogs,
                 onOpenAutoScrobble = onOpenAutoScrobble,

@@ -136,6 +136,8 @@ class SettingsRouteTest {
         compose.waitUntil { !repository.current.value.areListensShown }
         compose.onNodeWithText("show listens on posts").performScrollTo().performClick()
         compose.waitUntil { repository.current.value.areListensShown }
+        compose.onNodeWithText("show which app a listen was played in").performScrollTo().performClick()
+        compose.waitUntil { !repository.current.value.isListenSourceShown }
         compose.onNodeWithContentDescription("more").performScrollTo().performClick()
         compose.waitUntil { repository.current.value.listenMaxAgeAmount == 3 }
     }

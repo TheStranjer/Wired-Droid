@@ -16,6 +16,8 @@ public data class SettingsActions(
     val onSetListensShown: (Boolean) -> Unit,
     /** Hides listens older than this amount of this unit. */
     val onSetListenMaxAge: (Int, ListenAgeUnit) -> Unit,
+    /** Shows or hides which app a listen was played in. */
+    val onSetListenSourceShown: (Boolean) -> Unit,
     /** Saves the diagnostics to a file the person picks. */
     val onSaveLogs: () -> Unit,
     /** Shares the diagnostics as a file. */

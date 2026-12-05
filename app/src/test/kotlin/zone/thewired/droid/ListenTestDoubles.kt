@@ -28,6 +28,7 @@ internal object ListenTestDoubles {
                 accountId = "1",
                 sessions = SessionProvider { session },
                 log = LogSink { _, _, _ -> },
+                appSettings = TestDoubles.FakeSettingsRepository(),
             )
         return viewModelFactory { initializer { viewModel } }
     }
