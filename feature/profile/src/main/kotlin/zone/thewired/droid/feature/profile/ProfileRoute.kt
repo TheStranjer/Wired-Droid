@@ -53,6 +53,7 @@ public fun ProfileRoute(
                 onMessage = navigation.onMessage,
                 onMention = navigation.onMention,
                 onOpenListens = { navigation.onOpenListens(accountId) },
+                onOpenFollowList = { kind -> navigation.onOpenFollowList(accountId, kind) },
                 onAction = viewModel::onPostAction,
                 onRetry = viewModel::reload,
                 onRefresh = {

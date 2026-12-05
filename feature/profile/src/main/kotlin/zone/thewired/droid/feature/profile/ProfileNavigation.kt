@@ -14,4 +14,6 @@ public data class ProfileNavigation(
     val onMention: (handle: String) -> Unit,
     /** Opens every listen of the account with this id. */
     val onOpenListens: (accountId: String) -> Unit,
+    /** Opens the followers or the follows of the account with this id. */
+    val onOpenFollowList: (accountId: String, kind: FollowListKind) -> Unit,
 )

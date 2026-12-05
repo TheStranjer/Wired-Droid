@@ -33,6 +33,7 @@
     <string name="search_title">search the fediverse</string>
     <string name="messages_title">messages</string>
     <string name="profile_title">profile</string>
+    <string name="follow_list_title">accounts</string>
     <string name="thread_title">thread</string>
     <string name="engagement_title">who interacted</string>
     <string name="compose_title">compose</string>

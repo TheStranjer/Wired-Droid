@@ -8,6 +8,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -61,6 +63,7 @@ class ProfileScreenTest {
     private val messaged = mutableListOf<String>()
     private val mentioned = mutableListOf<String>()
     private var listenOpens = 0
+    private val followLists = mutableListOf<FollowListKind>()
     private var retries = 0
     private var refreshes = 0
     private val links = mutableListOf<RichLink>()
@@ -73,6 +76,7 @@ class ProfileScreenTest {
             onMessage = { messaged += it },
             onMention = { mentioned += it },
             onOpenListens = { listenOpens++ },
+            onOpenFollowList = { followLists += it },
             onAction = { post, action -> performed += post.id to action },
             onRetry = { retries++ },
             onRefresh = { refreshes++ },
@@ -159,6 +163,26 @@ class ProfileScreenTest {
         show(other())
         compose.onNodeWithContentDescription("follow").assertIsDisplayed()
         compose.onNodeWithContentDescription("edit profile").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the following count opens the follows`() {
+        show(other())
+        compose.onNodeWithText("20 following").assertHasClickAction().performClick()
+        assertEquals(listOf(FollowListKind.Following), followLists)
+    }
+
+    @Test
+    fun `the followers count opens the followers`() {
+        show(other())
+        compose.onNodeWithText("30 followers").assertHasClickAction().performClick()
+        assertEquals(listOf(FollowListKind.Followers), followLists)
+    }
+
+    @Test
+    fun `the posts count is not clickable`() {
+        show(other())
+        compose.onNodeWithText("10 posts").assertHasNoClickAction()
     }
 
     @Test

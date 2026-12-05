@@ -69,6 +69,7 @@ class ProfileRouteTest {
             onMessage = { went += "message $it" },
             onMention = { went += "mention $it" },
             onOpenListens = { went += "listens $it" },
+            onOpenFollowList = { id, kind -> went += "list $id $kind" },
         )
 
     private fun newStore() =
@@ -181,7 +182,7 @@ class ProfileRouteTest {
     @Test
     fun `opens the composer for a reply`() {
         show()
-        compose.onNodeWithContentDescription("reply 1").performClick()
+        compose.onNodeWithContentDescription("reply 1").performScrollTo().performClick()
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
         assertEquals(listOf("reply 1"), went)
     }
@@ -198,7 +199,7 @@ class ProfileRouteTest {
     fun `opens the media of a post`() {
         val withMedia = ProfileFixtures.post("1").copy(media = SampleData.post("1").media)
         show(posts = listOf(withMedia))
-        compose.onNodeWithContentDescription("A sample picture").performClick()
+        compose.onNodeWithContentDescription("A sample picture").performScrollTo().performClick()
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
         assertEquals(listOf("media 1 0"), went)
     }
@@ -260,6 +261,15 @@ class ProfileRouteTest {
         compose.onNodeWithContentDescription("mention").performClick()
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
         assertEquals(listOf("mention @lain@example.com"), went)
+    }
+
+    @Test
+    fun `a count opens the list of the shown account`() {
+        show()
+        compose.waitUntilAtLeastOneExists(hasText("30 followers"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("30 followers").performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
+        assertEquals(listOf("list 7 Followers"), went)
     }
 
     @Test
