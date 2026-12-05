@@ -10,7 +10,9 @@ import kotlinx.coroutines.test.runTest
 import zone.thewired.droid.TestDoubles.account
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NavigatorTest {
@@ -20,7 +22,8 @@ class NavigatorTest {
     private val first = Thread(account = key.storageKey, postId = "1")
     private val second = Thread(account = key.storageKey, postId = "2")
     private val stacks = Tab.entries.associateWith { mutableListOf(tabRoot(it, key)) }
-    private val navigator = Navigator(stacks = stacks, selected = mutableStateOf(Tab.Home))
+    private val navigator =
+        Navigator(stacks = stacks, selected = mutableStateOf(Tab.Home), menuStart = mutableStateOf(null))
 
     @Test
     fun `opening a screen puts it on top of the shown tab`() {
@@ -128,6 +131,76 @@ class NavigatorTest {
         assertEquals(Tab.Home, navigator.currentTab)
         assertEquals(listOf(home), navigator.stack(Tab.Home))
         assertEquals(listOf(tabRoot(Tab.Search, key), second), navigator.stack(Tab.Search))
+    }
+
+    @Test
+    fun `a menu screen does not stay in the tab it was opened over`() {
+        navigator.switchTab(Tab.Notifications)
+        navigator.openFromMenu(Settings)
+        assertTrue(navigator.isMenuOpen)
+        navigator.switchTab(Tab.Home)
+        navigator.switchTab(Tab.Notifications)
+        assertEquals(listOf(notifications), navigator.stack(Tab.Notifications))
+        assertFalse(navigator.isMenuOpen)
+    }
+
+    @Test
+    fun `tapping the tab under a menu screen returns to it as it was left`() =
+        runTest {
+            val items = heard(Tab.Notifications)
+            navigator.switchTab(Tab.Notifications)
+            navigator.open(first)
+            navigator.openFromMenu(Settings)
+            navigator.switchTab(Tab.Notifications)
+            assertEquals(listOf(notifications, first), navigator.stack(Tab.Notifications))
+            assertEquals(emptyList(), items)
+            assertFalse(navigator.isMenuOpen)
+        }
+
+    @Test
+    fun `switching tabs closes the screens opened from a menu screen`() {
+        navigator.switchTab(Tab.Notifications)
+        navigator.openFromMenu(Settings)
+        navigator.open(AutoScrobbleSettings)
+        navigator.switchTab(Tab.Home)
+        assertEquals(listOf(notifications), navigator.stack(Tab.Notifications))
+    }
+
+    @Test
+    fun `going back from a menu screen closes the menu`() {
+        navigator.openFromMenu(Settings)
+        navigator.back()
+        assertEquals(listOf(home), navigator.stack(Tab.Home))
+        assertFalse(navigator.isMenuOpen)
+    }
+
+    @Test
+    fun `going back to a menu screen keeps the menu open`() {
+        navigator.openFromMenu(Settings)
+        navigator.open(AutoScrobbleSettings)
+        navigator.back()
+        assertEquals(listOf(home, Settings), navigator.stack(Tab.Home))
+        assertTrue(navigator.isMenuOpen)
+    }
+
+    @Test
+    fun `a second menu screen takes the first one's place`() {
+        navigator.open(first)
+        navigator.openFromMenu(Settings)
+        navigator.openFromMenu(Accounts)
+        assertEquals(listOf(home, first, Accounts), navigator.stack(Tab.Home))
+        assertTrue(navigator.isMenuOpen)
+    }
+
+    @Test
+    fun `showing home's first screen closes a menu open over another tab`() {
+        navigator.switchTab(Tab.Search)
+        navigator.open(first)
+        navigator.openFromMenu(Settings)
+        navigator.showHomeRoot()
+        assertEquals(Tab.Home, navigator.currentTab)
+        assertEquals(listOf(tabRoot(Tab.Search, key), first), navigator.stack(Tab.Search))
+        assertFalse(navigator.isMenuOpen)
     }
 
     @Test

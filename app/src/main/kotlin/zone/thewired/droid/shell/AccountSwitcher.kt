@@ -65,7 +65,7 @@ fun AccountSwitcher(
             text = stringResource(R.string.account_add),
             onClick = {
                 menu.onDismiss()
-                navigator.open(SignIn)
+                navigator.openFromMenu(SignIn)
             },
         )
         state.active?.let { active ->
@@ -80,14 +80,14 @@ fun AccountSwitcher(
             text = stringResource(R.string.account_manage),
             onClick = {
                 menu.onDismiss()
-                navigator.open(Accounts)
+                navigator.openFromMenu(Accounts)
             },
         )
         SwitcherItem(
             text = stringResource(R.string.settings_title),
             onClick = {
                 menu.onDismiss()
-                navigator.open(Settings)
+                navigator.openFromMenu(Settings)
             },
         )
     }
@@ -107,7 +107,7 @@ private fun ActiveAccountItems(
             text = stringResource(R.string.bookmarks_title),
             onClick = {
                 onDismiss()
-                navigator.open(Bookmarks(account = active.key.storageKey))
+                navigator.openFromMenu(Bookmarks(account = active.key.storageKey))
             },
         )
         SwitcherItem(

@@ -20,7 +20,10 @@ import zone.thewired.droid.core.ui.list.LocalTabReselections
 fun rememberTabNavigator(account: AccountKey): Navigator {
     val stacks = Tab.entries.associateWith { tab -> rememberNavBackStack(tabRoot(tab, account)) }
     val selected = rememberSaveable { mutableStateOf(Tab.Home) }
-    return remember(stacks, selected) { Navigator(stacks = stacks, selected = selected) }
+    val menuStart = rememberSaveable { mutableStateOf<Int?>(null) }
+    return remember(stacks, selected, menuStart) {
+        Navigator(stacks = stacks, selected = selected, menuStart = menuStart)
+    }
 }
 
 /** A navigator over the single back stack of the sign-in flow. */

@@ -5,6 +5,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
@@ -45,6 +46,7 @@ import zone.thewired.droid.navigation.Home
 import zone.thewired.droid.navigation.Media
 import zone.thewired.droid.navigation.Navigator
 import zone.thewired.droid.navigation.Scrobble
+import zone.thewired.droid.navigation.Settings
 import zone.thewired.droid.navigation.Tab
 import zone.thewired.droid.navigation.Thread
 import zone.thewired.droid.navigation.tabRoot
@@ -155,6 +157,7 @@ class ShellScaffoldTest {
             Navigator(
                 stacks = Tab.entries.associateWith { mutableListOf(tabRoot(it, active.key)) },
                 selected = mutableStateOf(Tab.Home),
+                menuStart = mutableStateOf(null),
             )
         show(navigator = navigator)
         compose.onNodeWithText("search").performClick()
@@ -168,12 +171,41 @@ class ShellScaffoldTest {
             Navigator(
                 stacks = Tab.entries.associateWith { mutableListOf(tabRoot(it, active.key)) },
                 selected = mutableStateOf(Tab.Notifications),
+                menuStart = mutableStateOf(null),
             )
         navigator.open(thread)
         currentKey.value = thread
         show(navigator = navigator)
         compose.onNodeWithText("notifs").assertIsSelected()
         compose.onNodeWithText("home").assertIsNotSelected()
+    }
+
+    @Test
+    fun `no tab is selected on a menu screen and tapping one leaves it`() {
+        val navigator =
+            Navigator(
+                stacks = Tab.entries.associateWith { mutableStateListOf(tabRoot(it, active.key)) },
+                selected = mutableStateOf(Tab.Home),
+                menuStart = mutableStateOf(null),
+            )
+        navigator.openFromMenu(Settings)
+        compose.setContent {
+            WiredTheme {
+                ShellScaffold(
+                    state = shellState(listOf(active)),
+                    navigator = navigator,
+                    currentKey = navigator.shown.last(),
+                    actions = AccountActions(onSwitchAccount = {}, onSignOut = {}),
+                ) {
+                    Text(if (navigator.shown.last() == Settings) "settings screen" else "content")
+                }
+            }
+        }
+        compose.onNodeWithText("settings screen").assertIsDisplayed()
+        tabLabels.forEach { compose.onNodeWithText(it).assertIsNotSelected() }
+        compose.onNodeWithText("home").performClick()
+        compose.onNodeWithText("home").assertIsSelected()
+        compose.onNodeWithText("settings screen").assertDoesNotExist()
     }
 
     @Test
