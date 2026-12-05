@@ -90,7 +90,8 @@ private fun NavKey.showsShellBars(): Boolean =
 /**
  * The app's frame: a top bar with the active account and a bottom bar of tabs
  * around [content]. The tab whose back stack is shown is marked, on its first
- * screen and on every screen pushed on it. [currentKey] is the screen shown: the
+ * screen and on every screen pushed on it, except on the screens of the account
+ * menu, which belong to no tab. [currentKey] is the screen shown: the
  * bars are absent without an active account and on the full-screen screens:
  * [SignIn], [SignInAgain], [Compose], [EditProfile], [Chat], [Media] and
  * [Scrobble]. With the bars, a banner above [content] names an account that must sign in again.
@@ -214,7 +215,8 @@ private fun AccountRow(
 
 /**
  * The bottom bar: five tabs under a thin line, the one [navigator] shows marked
- * and the notifications tab badged with the [unread] count.
+ * (none while a screen of the account menu is open) and the notifications tab
+ * badged with the [unread] count.
  */
 @Composable
 private fun ShellBottomBar(
@@ -249,7 +251,7 @@ private fun ShellBottomBar(
             tabs.forEach { tab ->
                 TabButton(
                     tab = tab,
-                    isCurrent = navigator.currentTab == tab.tab,
+                    isCurrent = !navigator.isMenuOpen && navigator.currentTab == tab.tab,
                     onClick = { navigator.switchTab(tab.tab) },
                     modifier = Modifier.weight(1f),
                 )
