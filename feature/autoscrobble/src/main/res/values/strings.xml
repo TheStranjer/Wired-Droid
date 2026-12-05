@@ -32,6 +32,11 @@
     <string name="autoscrobble_battery_open">battery optimization settings</string>
     <string name="autoscrobble_autostart_body">on Xiaomi phones, also allow autostart for Wired Droid, and in app info set battery saver to no restrictions.</string>
     <string name="autoscrobble_autostart_open">autostart settings</string>
+    <string name="autoscrobble_keep_switch">keep listening in the background</string>
+    <string name="autoscrobble_keep_body">shows a lasting notification. Android is then much less likely to stop auto-scrobble.</string>
+    <string name="autoscrobble_keep_channel">keep listening</string>
+    <string name="autoscrobble_keep_title">auto-scrobble is listening</string>
+    <string name="autoscrobble_keep_text">keeps Wired Droid running so the music you play is recorded</string>
     <string name="autoscrobble_priority_header">when two apps play</string>
     <string name="autoscrobble_priority_switch">ask me which one counts</string>
     <string name="autoscrobble_visibility_header">who sees listens</string>

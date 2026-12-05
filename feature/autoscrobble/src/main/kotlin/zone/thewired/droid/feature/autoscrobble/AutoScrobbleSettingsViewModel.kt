@@ -46,6 +46,8 @@ public class AutoScrobbleSettingsViewModel
         private val labels: PlayerLabels,
         /** Reads whether the app may stay alive. */
         private val checks: StayRunningChecks,
+        /** Starts or stops the keep-listening service. */
+        private val keeper: KeepListening,
     ) : ViewModel() {
         /** What the last check said about staying alive. */
         private val stayRunning = MutableStateFlow(StayRunning())
@@ -93,12 +95,21 @@ public class AutoScrobbleSettingsViewModel
                         else -> current.copy(optIn = AutoScrobbleOptIn.On)
                     }
                 }
+                keeper.sync()
             }
         }
 
         /** Sets whether the reader picks the player each time two play at once. */
         public fun setPriorityBypassed(isBypassed: Boolean) {
             update { it.copy(isPriorityBypassed = isBypassed) }
+        }
+
+        /** Sets whether a foreground service keeps auto-scrobble alive, then starts or stops it. */
+        public fun setKeptListening(isKept: Boolean) {
+            viewModelScope.launch {
+                repository.update { it.copy(isKeptListening = isKept) }
+                keeper.sync()
+            }
         }
 
         /** Sets who sees listens. */
@@ -172,6 +183,7 @@ internal fun uiState(
         listener = listener,
         isPriorityBypassed = settings.isPriorityBypassed,
         visibility = settings.visibility,
+        isKeptListening = settings.isKeptListening,
     )
 
 /** One row for each of the [signedIn] accounts, in their order. */

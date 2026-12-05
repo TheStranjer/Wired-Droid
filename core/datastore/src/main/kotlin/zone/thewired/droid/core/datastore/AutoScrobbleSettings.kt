@@ -19,4 +19,6 @@ public data class AutoScrobbleSettings(
     val priorityOrder: List<String> = emptyList(),
     /** Who may see auto-scrobbled listens. */
     val visibility: Visibility = Visibility.Public,
+    /** Whether a foreground service keeps auto-scrobble alive, with a lasting notification. */
+    val isKeptListening: Boolean = false,
 )

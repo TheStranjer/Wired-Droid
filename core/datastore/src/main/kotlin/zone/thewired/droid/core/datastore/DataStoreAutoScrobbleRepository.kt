@@ -38,6 +38,7 @@ internal class DataStoreAutoScrobbleRepository(
             isPriorityBypassed = this[PRIORITY_BYPASSED] ?: defaults.isPriorityBypassed,
             priorityOrder = readPriorityOrder(),
             visibility = enumNamed<Visibility>(this[VISIBILITY]) ?: defaults.visibility,
+            isKeptListening = this[KEEP_LISTENING] ?: defaults.isKeptListening,
         )
     }
 
@@ -93,6 +94,7 @@ internal class DataStoreAutoScrobbleRepository(
         this[SEEN_PLAYERS] = settings.seenPlayers
         this[PRIORITY_BYPASSED] = settings.isPriorityBypassed
         this[VISIBILITY] = settings.visibility.name
+        this[KEEP_LISTENING] = settings.isKeptListening
         writePriorityOrder(settings.priorityOrder)
     }
 
@@ -120,6 +122,9 @@ internal class DataStoreAutoScrobbleRepository(
 
         /** The key of [AutoScrobbleSettings.visibility]. */
         val VISIBILITY = stringPreferencesKey("visibility")
+
+        /** The key of [AutoScrobbleSettings.isKeptListening]. */
+        val KEEP_LISTENING = booleanPreferencesKey("keep_listening")
 
         /** Starts the name of each [AutoScrobbleSettings.playerModes] key; the package follows. */
         const val MODE_PREFIX = "mode:"

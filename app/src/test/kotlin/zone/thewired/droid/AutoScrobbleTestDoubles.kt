@@ -11,6 +11,7 @@ import zone.thewired.droid.core.datastore.AutoScrobbleRepository
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.feature.autoscrobble.AutoScrobbleOfferViewModel
 import zone.thewired.droid.feature.autoscrobble.AutoScrobbleSettingsViewModel
+import zone.thewired.droid.feature.autoscrobble.KeepListening
 import zone.thewired.droid.feature.autoscrobble.ListenerRecovery
 import zone.thewired.droid.feature.autoscrobble.ListenerStatus
 import zone.thewired.droid.feature.autoscrobble.PlayerLabels
@@ -29,6 +30,7 @@ internal object AutoScrobbleTestDoubles {
                 log = LogSink { _, _, _ -> },
                 labels = PlayerLabels { it },
                 checks = FakeStayRunningChecks(),
+                keeper = KeepListening {},
             )
         return viewModelFactory { initializer { viewModel } }
     }

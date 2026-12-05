@@ -93,7 +93,7 @@ Push arrives through UnifiedPush: Wired's (and Mastodon's) Web Push subscription
 
 ## 15. Diagnostics
 
-No crash reporter or analytics. The app keeps a bounded in-memory log buffer (`LogBuffer` in `core/logging`) that redacts tokens and secrets as entries are written; release builds drop its debug entries. Auto-scrobble logs its listener state, each player's metadata key names and the reason for every play it does not post at Info, so release logs keep them; titles and IDs are never logged. Settings → Diagnostics saves it as a `.txt` file in a folder the person picks, or shares that file through the Android share sheet, headed by the app version, device, Android version and each account's handle and server capabilities. **(planned)** The header also names each account's server software and version.
+No crash reporter or analytics. The app keeps a bounded in-memory log buffer (`LogBuffer` in `core/logging`) that redacts tokens and secrets as entries are written; release builds drop its debug entries. Auto-scrobble logs its listener state, each player's metadata key names and the reason for every play it does not post at Info, so release logs keep them; titles and IDs are never logged. A reader may opt in to a keep-listening foreground service (special use) with a lasting notification, so auto-scrobble is less likely to be killed; it is started only while the app is in front. Settings → Diagnostics saves it as a `.txt` file in a folder the person picks, or shares that file through the Android share sheet, headed by the app version, device, Android version and each account's handle and server capabilities. **(planned)** The header also names each account's server software and version.
 
 ## 16. Settings sync
 

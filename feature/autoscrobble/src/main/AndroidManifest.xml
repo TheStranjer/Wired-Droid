@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <!-- Music apps' names, for the auto-scrobble settings; most expose a media browser service. -->
     <queries>
@@ -22,6 +24,15 @@
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
+        </service>
+        <!-- Keeps the process alive while the reader asked for it, so the media listener is not killed. -->
+        <service
+            android:name="zone.thewired.droid.feature.autoscrobble.KeepListeningService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the notification listener alive so music the user plays is recorded as listens" />
         </service>
     </application>
 </manifest>
