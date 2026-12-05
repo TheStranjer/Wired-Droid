@@ -9,7 +9,7 @@ import dagger.hilt.components.SingletonComponent
 
 /**
  * Says what the media listener reports to, who holds the contest between players, how listens to check are shown, how
- * the listener's access is read and how apps are named.
+ * the listener's access is read, how the listener is recovered and how apps are named.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -33,6 +33,16 @@ internal object AutoScrobbleModule {
     fun listenerAccess(
         @ApplicationContext context: Context,
     ): ListenerAccess = SystemListenerAccess(context)
+
+    /** Asks the system to bind the media listener again. */
+    @Provides
+    fun listenerRebinder(
+        @ApplicationContext context: Context,
+    ): ListenerRebinder = SystemListenerRebinder(context)
+
+    /** Checks the media listener and recovers it. */
+    @Provides
+    fun listenerRecovery(recovery: DefaultListenerRecovery): ListenerRecovery = recovery
 
     /** Names apps as the package manager does. */
     @Provides

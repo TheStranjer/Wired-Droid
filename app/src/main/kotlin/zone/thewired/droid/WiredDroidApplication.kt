@@ -45,6 +45,10 @@ class WiredDroidApplication : Application() {
                 watch = refresh.resumeWatch(),
                 markers = refresh.homeMarkerSync(),
                 places = refresh.readingPlaceSync(),
+                listeners =
+                    EntryPointAccessors
+                        .fromApplication(this, AutoScrobbleEntryPoint::class.java)
+                        .listenerRecovery(),
             ),
         )
     }

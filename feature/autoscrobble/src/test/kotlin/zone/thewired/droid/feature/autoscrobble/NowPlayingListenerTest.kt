@@ -49,7 +49,9 @@ class NowPlayingListenerTest {
             val before = ShadowNotificationListenerService.getRebindRequestCount()
 
             service.onListenerConnected()
+            assertEquals(true, connection().hasConnection.value)
             service.onListenerDisconnected()
+            assertEquals(false, connection().hasConnection.value)
 
             // The auto-scrobbler handles the connection on its own thread.
             assertEquals(true, scrobbler().hasAccess.first { it == true })
@@ -68,6 +70,15 @@ class NowPlayingListenerTest {
         val entryPoint = EntryPointAccessors.fromApplication(context, AutoScrobbleEntryPoint::class.java)
 
         assertIs<ListenPrompts>(entryPoint.listenPrompts())
+    }
+
+    @Test
+    fun `hilt gives the application the one listener recovery`() {
+        val context: Application = ApplicationProvider.getApplicationContext()
+        val entryPoint = EntryPointAccessors.fromApplication(context, AutoScrobbleEntryPoint::class.java)
+
+        assertIs<DefaultListenerRecovery>(entryPoint.listenerRecovery())
+        assertSame(entryPoint.listenerRecovery(), entryPoint.listenerRecovery())
     }
 
     @Test
@@ -92,6 +103,13 @@ class NowPlayingListenerTest {
         val entryPoint = EntryPointAccessors.fromApplication(context, ContestEntryPoint::class.java)
 
         assertSame<Any>(entryPoint.snapshotSink(), entryPoint.playerContest())
+    }
+
+    /** The connection the service reports to, from the object graph. */
+    private fun connection(): ListenerConnection {
+        val context: Application = ApplicationProvider.getApplicationContext()
+        val entryPoint = EntryPointAccessors.fromApplication(context, AutoScrobbleEntryPoint::class.java)
+        return entryPoint.listenerConnection()
     }
 
     /** The sink the service gets from the object graph, which must be the auto-scrobbler. */

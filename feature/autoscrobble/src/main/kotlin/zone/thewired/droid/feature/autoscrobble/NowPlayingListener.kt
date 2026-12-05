@@ -14,11 +14,15 @@ public class NowPlayingListener : NotificationListenerService() {
     /** The log, from the app's object graph. */
     private val log: LogSink by lazy { entryPoint().logSink() }
 
+    /** Where this service reports whether it is bound, from the app's object graph. */
+    private val connection: ListenerConnection by lazy { entryPoint().listenerConnection() }
+
     /** The watcher while connected, else null. */
     private var watcher: MediaSessionWatcher? = null
 
     override fun onListenerConnected() {
         super.onListenerConnected()
+        connection.markConnected()
         val manager = getSystemService(MediaSessionManager::class.java)
         val component = ComponentName(this, NowPlayingListener::class.java)
         val sessions = PlatformActiveSessions(manager = manager, component = component)
@@ -28,6 +32,7 @@ public class NowPlayingListener : NotificationListenerService() {
     }
 
     override fun onListenerDisconnected() {
+        connection.markDisconnected()
         watcher?.stop()
         watcher = null
         // Doze or a battery saver may have dropped the binding; ask the system for it again.
