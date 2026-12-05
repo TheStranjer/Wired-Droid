@@ -26,6 +26,7 @@ import zone.thewired.droid.core.testing.SampleData
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -114,6 +115,34 @@ class RoomTimelineCacheTest {
             dao.insertPosts(listOf(row("z", 0, account = other)))
             dao.replace(listOf(row("a", 0)), cursor())
             assertEquals(listOf(SampleData.post("a")), snapshot())
+        }
+
+    /** Saves a fresh timeline of 30 posts, keyed by their positions, with the reader at [anchorKey]. */
+    private suspend fun saveLongTimeline(anchorKey: String?) {
+        dao.replace(
+            (0..29).map { row(it.toString(), it.toLong()) },
+            cursor().copy(nextPosition = 30, anchorKey = anchorKey),
+        )
+    }
+
+    private fun messages(): List<String> = diagnostics.log.entries.map { it.message }
+
+    @Test
+    fun `opens at the saved place`() =
+        runTest {
+            saveLongTimeline(anchorKey = "25")
+            val posts = snapshot()
+            assertTrue("saved timeline opens 25 posts down" in messages())
+            assertTrue(SampleData.post("25") in posts)
+        }
+
+    @Test
+    fun `opens at the top without a saved place`() =
+        runTest {
+            saveLongTimeline(anchorKey = null)
+            val posts = snapshot()
+            assertTrue("saved timeline opens 0 posts down" in messages())
+            assertEquals(SampleData.post("0"), posts.first())
         }
 
     @Test

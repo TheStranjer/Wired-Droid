@@ -6,6 +6,8 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.flatMap
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import zone.thewired.droid.core.database.PostCodec
 import zone.thewired.droid.core.database.WiredDatabase
@@ -38,21 +40,28 @@ internal class RoomTimelineCache
             timeline: String,
             fetch: suspend (Cursor?) -> Outcome<Page<Post>>,
         ): Flow<PagingData<Post>> =
-            Pager(
-                config = PagingConfig(pageSize = PAGE_SIZE, enablePlaceholders = false),
-                remoteMediator =
-                    TimelineMediator(
-                        dao = database.timelineDao(),
-                        account = account.storageKey,
-                        timeline = timeline,
-                        clock = clock,
-                        fetch = fetch,
-                        log = log,
-                    ),
-                pagingSourceFactory = {
-                    database.timelinePagingDao().pagingSource(account = account.storageKey, timeline = timeline)
-                },
-            ).flow.map { data ->
+            flow {
+                val start = database.timelinePagingDao().anchorIndex(account = account.storageKey, timeline = timeline)
+                log.noteCache("saved timeline opens $start posts down")
+                emitAll(
+                    Pager(
+                        config = PagingConfig(pageSize = PAGE_SIZE, enablePlaceholders = false),
+                        initialKey = start,
+                        remoteMediator =
+                            TimelineMediator(
+                                dao = database.timelineDao(),
+                                account = account.storageKey,
+                                timeline = timeline,
+                                clock = clock,
+                                fetch = fetch,
+                                log = log,
+                            ),
+                        pagingSourceFactory = {
+                            database.timelinePagingDao().pagingSource(account = account.storageKey, timeline = timeline)
+                        },
+                    ).flow,
+                )
+            }.map { data ->
                 // A row this version cannot decode is skipped, not shown broken.
                 data.flatMap { row -> listOfNotNull(PostCodec.decode(row.payload)) }
             }

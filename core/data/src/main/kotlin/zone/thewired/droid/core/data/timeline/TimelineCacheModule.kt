@@ -12,4 +12,8 @@ internal interface TimelineCacheModule {
     /** The cache features keep timelines in. */
     @Binds
     fun timelineCache(cache: RoomTimelineCache): TimelineCache
+
+    /** Where features keep the reader's place in a saved timeline. */
+    @Binds
+    fun timelineAnchors(anchors: RoomTimelineAnchors): TimelineAnchors
 }

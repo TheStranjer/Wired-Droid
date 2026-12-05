@@ -15,4 +15,6 @@ public data class TimelineCursorEntity(
     val nextPosition: Long,
     /** When the timeline was last loaded from the top, in milliseconds since the epoch. */
     val refreshedAtMillis: Long,
+    /** The key of the post at the top of the screen when the reader last left the timeline, or null for its top. */
+    val anchorKey: String? = null,
 )

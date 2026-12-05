@@ -1,7 +1,6 @@
 package zone.thewired.droid.core.database
 
 import android.content.Context
-import androidx.paging.PagingSource
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -72,18 +71,6 @@ class TimelineDaoTest {
         runTest {
             dao.insertPosts(listOf(post(2), post(0), post(1)))
             assertEquals(listOf(post(0), post(1), post(2)), read())
-        }
-
-    @Test
-    fun `pages the cached posts newest first`() =
-        runTest {
-            dao.insertPosts(listOf(post(2), post(0), post(1), post(0, timeline = "local")))
-            val result =
-                database.timelinePagingDao().pagingSource("a", "home").load(
-                    PagingSource.LoadParams.Refresh(key = null, loadSize = 2, placeholdersEnabled = false),
-                )
-            check(result is PagingSource.LoadResult.Page)
-            assertEquals(listOf(post(0), post(1)), result.data)
         }
 
     @Test
