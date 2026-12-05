@@ -107,6 +107,7 @@ class TimelineRouteTest {
         isUriOpenable: Boolean = true,
         awaitedText: String = "Hello timeline 1",
         setContent: (@Composable () -> Unit) -> Unit = { compose.setContent(it) },
+        anchors: TimelineFixtures.RecordingTimelineAnchors = TimelineFixtures.RecordingTimelineAnchors(),
     ) {
         session.timelines.timeline = { _, _ -> Outcome.Success(Page(posts, next = null, previous = null)) }
         session.streaming.events = { stream }
@@ -119,6 +120,7 @@ class TimelineRouteTest {
                     TimelineSources(
                         hub = StreamHub(sessions = SessionProvider { session }, scope = hubScope),
                         cache = TimelineFixtures.RecordingTimelineCache(),
+                        anchors = anchors,
                     ),
                 store = PostStore(sessions = SessionProvider { session }, scope = hubScope, log = compose.log),
                 signals = signals,
@@ -224,6 +226,19 @@ class TimelineRouteTest {
         compose.waitUntilAtLeastOneExists(hasText("Hello timeline $SCROLLED_INDEX"), timeoutMillis = WAIT_MILLIS)
         compose.onNodeWithText("Hello timeline $SCROLLED_INDEX").assertIsDisplayed()
         compose.onNodeWithContentDescription("home").assertDoesNotExist()
+    }
+
+    @Test
+    fun `reopens the home timeline at the saved post`() {
+        show(
+            posts = (1..MANY_POSTS).map { TimelineFixtures.post("$it") },
+            awaitedText = "Hello timeline $SAVED_POST",
+            anchors = TimelineFixtures.RecordingTimelineAnchors(saved = "$SAVED_POST"),
+        )
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) {
+            compose.onAllNodesWithContentDescription("home").fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithText("Hello timeline $SAVED_POST").assertIsDisplayed()
     }
 
     @Test
@@ -414,3 +429,6 @@ private const val MANY_POSTS = 30
 
 /** A row far enough down that the header is off the screen. */
 private const val SCROLLED_INDEX = 10
+
+/** The post the reader was at when they left the home timeline. */
+private const val SAVED_POST = 15

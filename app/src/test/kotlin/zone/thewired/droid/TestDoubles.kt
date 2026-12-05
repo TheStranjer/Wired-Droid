@@ -154,7 +154,12 @@ internal object TestDoubles {
                 account = owner.storageKey,
                 initialKind = kind,
                 sessions = SessionProvider { session },
-                sources = TimelineSources(hubOf(session), TimelineTestDoubles.PassThroughTimelineCache()),
+                sources =
+                    TimelineSources(
+                        hub = hubOf(session),
+                        cache = TimelineTestDoubles.PassThroughTimelineCache(),
+                        anchors = TimelineTestDoubles.RecordingTimelineAnchors(),
+                    ),
                 store = storeOf(session),
                 signals = RefreshSignals(LogSink { _, _, _ -> }),
                 log = LogSink { _, _, _ -> },

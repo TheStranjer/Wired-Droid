@@ -13,4 +13,6 @@ public data class TimelineUiState(
     val isScrobbleAvailable: Boolean = false,
     /** The reader's lists, offered in the switcher after home, local and federated; empty until they load. */
     val lists: List<TimelineList> = emptyList(),
+    /** The post to bring to the top of the screen once, when the home timeline opens; null when there is none. */
+    val restoreKey: String? = null,
 )

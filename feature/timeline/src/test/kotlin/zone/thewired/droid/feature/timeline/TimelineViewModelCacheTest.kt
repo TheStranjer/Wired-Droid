@@ -8,6 +8,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -77,7 +78,12 @@ class TimelineViewModelCacheTest {
             account = account,
             initialKind = kind,
             sessions = sessions,
-            sources = TimelineSources(hub = StreamHub(sessions = sessions, scope = hubScope), cache = cache),
+            sources =
+                TimelineSources(
+                    hub = StreamHub(sessions = sessions, scope = hubScope),
+                    cache = cache,
+                    anchors = TimelineFixtures.RecordingTimelineAnchors(),
+                ),
             store = store,
             signals = RefreshSignals(diagnostics.log),
             log = diagnostics.log,
@@ -129,6 +135,13 @@ class TimelineViewModelCacheTest {
             runCurrent()
             stream.emit(StreamEvent.PostDeleted("8"))
             runCurrent()
+            assertEquals(listOf("forget ${key.storageKey} 7", "forget ${key.storageKey} 8"), cache.calls)
+        }
+
+    @Test
+    fun `forgets each post once and ends with the deletions`() =
+        runTest(dispatcher) {
+            cache.forgetDeleted(account = key, deleted = flowOf(setOf("7"), setOf("7", "8")), debug = {})
             assertEquals(listOf("forget ${key.storageKey} 7", "forget ${key.storageKey} 8"), cache.calls)
         }
 
