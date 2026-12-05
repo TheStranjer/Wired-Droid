@@ -1,9 +1,12 @@
 package zone.thewired.droid.shell
 
 import android.app.Application
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -88,6 +91,26 @@ class ShellScaffoldTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun `shows a notice`() {
+        compose.setContent {
+            val notices = remember { SnackbarHostState() }
+            LaunchedEffect(Unit) { notices.showSnackbar("saved") }
+            WiredTheme {
+                ShellScaffold(
+                    state = shellState(listOf(active)),
+                    navigator = Navigator(backStack),
+                    currentKey = currentKey.value,
+                    actions = AccountActions(onSwitchAccount = {}, onSignOut = {}),
+                    notices = notices,
+                ) {
+                    Text("content")
+                }
+            }
+        }
+        compose.waitUntilAtLeastOneExists(hasText("saved"))
     }
 
     @Test

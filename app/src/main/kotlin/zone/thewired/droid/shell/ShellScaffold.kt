@@ -24,6 +24,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -92,6 +94,7 @@ private fun NavKey.showsShellBars(): Boolean =
  * bars are absent without an active account and on the full-screen screens:
  * [SignIn], [SignInAgain], [Compose], [EditProfile], [Chat], [Media] and
  * [Scrobble]. With the bars, a banner above [content] names an account that must sign in again.
+ * [notices] shows short confirmations above the bottom bar.
  */
 @Composable
 fun ShellScaffold(
@@ -100,6 +103,7 @@ fun ShellScaffold(
     currentKey: NavKey,
     actions: AccountActions,
     modifier: Modifier = Modifier,
+    notices: SnackbarHostState? = null,
     content: @Composable () -> Unit,
 ) {
     val account = state.active.takeIf { currentKey.showsShellBars() }
@@ -107,6 +111,7 @@ fun ShellScaffold(
         modifier = modifier,
         containerColor = WiredTheme.colors.background,
         contentColor = WiredTheme.colors.foreground,
+        snackbarHost = { notices?.let { SnackbarHost(hostState = it) } },
         topBar = {
             account?.let { ShellTopBar(account = it, state = state, navigator = navigator, actions = actions) }
         },

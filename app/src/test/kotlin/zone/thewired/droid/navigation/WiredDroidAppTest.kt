@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -186,6 +188,17 @@ class WiredDroidAppTest {
         compose.runOnIdle { checkNotNull(backOwner).onBackPressedDispatcher.onBackPressed() }
         compose.waitUntil(timeoutMillis = LOAD_WAIT_MILLIS) { writing.size == 3 }
         compose.runOnIdle { assertEquals(listOf(false, true, false), writing) }
+    }
+
+    @Test
+    fun `confirms a sent post`() {
+        show(composeFactory = composeViewModelFactory())
+        compose.onNodeWithContentDescription("post").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("Hello world")
+        compose.onNodeWithContentDescription("send").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("posted"), timeoutMillis = LOAD_WAIT_MILLIS)
+        compose.onNodeWithText("Hello timeline").assertIsDisplayed()
+        compose.onNodeWithText("> new post").assertDoesNotExist()
     }
 
     @Test

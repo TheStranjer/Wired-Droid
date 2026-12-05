@@ -17,7 +17,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.component.GlyphButton
 import zone.thewired.droid.core.designsystem.icon.Glyph
@@ -30,10 +36,14 @@ private val BAR_GAP = 4.dp
 /** The space beside the bar's content. */
 private val BAR_PADDING = 12.dp
 
+/** How few characters left make the counter announce itself. */
+private const val LOW_REMAINING = 20
+
 /**
  * The composer's bottom bar: on one row the content warning switch, the Markdown switch where the server
- * formats Markdown, the visibility picker and the media and poll buttons, on the next how many characters
- * are left and the send button, all driven by [state] and [actions].
+ * formats Markdown, the visibility picker, the media button and, where the server takes polls, the poll
+ * button, on the next how many characters are left and the send button, and below it, while a draft with
+ * something in it cannot be sent, a line that says why, all driven by [state] and [actions].
  */
 @Composable
 internal fun ComposeBottomBar(
@@ -60,7 +70,25 @@ internal fun ComposeBottomBar(
             RemainingCount(remaining = state.remaining)
             SendButton(state = state, onSend = actions.onSend)
         }
+        if (!state.isSending) {
+            state.sendBlocker()?.reason()?.let { SendBlockedLine(reason = stringResource(it)) }
+        }
     }
+}
+
+/** The line under the send button that gives the [reason] the post cannot be sent. */
+@Composable
+private fun SendBlockedLine(
+    reason: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = reason,
+        modifier = modifier.fillMaxWidth(),
+        color = WiredTheme.colors.dim,
+        textAlign = TextAlign.End,
+        style = MaterialTheme.typography.labelMedium,
+    )
 }
 
 /**
@@ -114,12 +142,14 @@ private fun ToolRow(
             onClick = actions.media.onAdd,
             enabled = state.mediaSlots > 0,
         )
-        GlyphButton(
-            glyph = Glyph.Poll,
-            label = stringResource(R.string.compose_add_poll),
-            onClick = actions.poll.onAdd,
-            enabled = state.isPollAllowed,
-        )
+        if (state.isPollAvailable) {
+            GlyphButton(
+                glyph = Glyph.Poll,
+                label = stringResource(R.string.compose_add_poll),
+                onClick = actions.poll.onAdd,
+                enabled = state.isPollAllowed,
+            )
+        }
         EmojiTool(text = actions.fields.text)
     }
 }
@@ -148,15 +178,28 @@ private fun EmojiTool(
     }
 }
 
-/** How many characters are left, dim, or in the error colour once there are too many. */
+/**
+ * How many characters are left, dim, or in the error colour once there are too many. TalkBack reads it as a
+ * sentence, and announces changes once [LOW_REMAINING] or fewer are left.
+ */
 @Composable
 private fun RemainingCount(
     remaining: Int,
     modifier: Modifier = Modifier,
 ) {
+    val description =
+        if (remaining < 0) {
+            pluralStringResource(id = R.plurals.compose_over_description, count = -remaining, -remaining)
+        } else {
+            pluralStringResource(id = R.plurals.compose_remaining_description, count = remaining, remaining)
+        }
     Text(
         text = remaining.toString(),
-        modifier = modifier,
+        modifier =
+            modifier.semantics {
+                contentDescription = description
+                if (remaining <= LOW_REMAINING) liveRegion = LiveRegionMode.Polite
+            },
         color = if (remaining < 0) WiredTheme.colors.error else WiredTheme.colors.dim,
         style = MaterialTheme.typography.labelLarge,
     )

@@ -3,10 +3,13 @@ package zone.thewired.droid.navigation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModelProvider
@@ -14,6 +17,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
+import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.AccountKey
@@ -222,9 +226,17 @@ private fun ShellNavigation(
         onOpen = onPushTargetOpen,
     )
     val handle = state.active?.run { handle.toString() }
+    val notices = remember { SnackbarHostState() }
+    val notify = rememberNotifier(notices)
     val provider =
         entryProvider<NavKey> {
-            shellEntries(navigator = navigator, dependencies = dependencies, account = account, accountHandle = handle)
+            shellEntries(
+                navigator = navigator,
+                dependencies = dependencies,
+                account = account,
+                accountHandle = handle,
+                onNotice = notify,
+            )
         }
     val currentKey = navigator.shown.lastOrNull() ?: start
     WritingEffect(currentKey = currentKey, onWritingChange = onWritingChange)
@@ -234,6 +246,7 @@ private fun ShellNavigation(
         currentKey = currentKey,
         actions = actions,
         modifier = modifier,
+        notices = notices,
     ) {
         NavDisplay(
             entries = rememberShownEntries(navigator = navigator, entryProvider = provider),
@@ -243,14 +256,26 @@ private fun ShellNavigation(
 }
 
 /**
+ * A function that shows a short confirmation on [notices]. Its scope belongs to the caller, the shell, so a
+ * confirmation outlives the entry that asked for it.
+ */
+@Composable
+private fun rememberNotifier(notices: SnackbarHostState): (String) -> Unit {
+    val scope = rememberCoroutineScope()
+    return { message -> scope.launch { notices.showSnackbar(message) } }
+}
+
+/**
  * Registers every destination of the shell, which move through [navigator] and are built from [dependencies].
  * [account] is the active account's storage key and [accountHandle] its handle, both null without one.
+ * [onNotice] shows a short confirmation on the shell.
  */
 private fun EntryProviderScope<NavKey>.shellEntries(
     navigator: Navigator,
     dependencies: EntryDependencies,
     account: String?,
     accountHandle: String?,
+    onNotice: (String) -> Unit,
 ) {
     signInEntry(dependencies.browserLauncher, dependencies.signInViewModelFactory)
     homeEntry(navigator, dependencies.timelineViewModelFactory)
@@ -267,7 +292,12 @@ private fun EntryProviderScope<NavKey>.shellEntries(
     editProfileEntry(navigator, dependencies.profileViewModelFactory, accountHandle)
     threadEntry(navigator, dependencies.threadViewModelFactory)
     engagementEntry(navigator, dependencies.engagementViewModelFactory)
-    composeEntry(navigator, dependencies.composeViewModelFactory, dependencies.onPostPublished)
+    composeEntry(
+        navigator = navigator,
+        factory = dependencies.composeViewModelFactory,
+        onPublished = dependencies.onPostPublished,
+        onNotice = onNotice,
+    )
     draftsEntry(navigator, dependencies.draftsViewModelFactory)
     scrobbleEntry(
         navigator = navigator,

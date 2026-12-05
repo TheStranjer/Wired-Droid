@@ -56,7 +56,12 @@ class DraftsEntriesTest {
                     entryProvider =
                         entryProvider<NavKey> {
                             homeEntry(navigator, timelineFactory)
-                            composeEntry(navigator, composeFactory) { _, _ -> }
+                            composeEntry(
+                                navigator = navigator,
+                                factory = composeFactory,
+                                onPublished = { _, _ -> },
+                                onNotice = {},
+                            )
                             draftsEntry(navigator, draftsFactory)
                         },
                 )

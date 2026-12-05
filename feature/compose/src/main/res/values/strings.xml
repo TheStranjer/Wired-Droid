@@ -30,6 +30,20 @@
     <string name="compose_sending">sending…</string>
     <string name="compose_failed">that did not work</string>
     <string name="compose_send_failed">couldn’t send: %1$s</string>
+    <string name="compose_posted">posted</string>
+    <plurals name="compose_remaining_description">
+        <item quantity="one">%1$d character left</item>
+        <item quantity="other">%1$d characters left</item>
+    </plurals>
+    <plurals name="compose_over_description">
+        <item quantity="one">%1$d character too many</item>
+        <item quantity="other">%1$d characters too many</item>
+    </plurals>
+    <string name="compose_blocked_too_long">too long to send</string>
+    <string name="compose_blocked_loading">waiting for the post being answered or quoted</string>
+    <string name="compose_blocked_failed_file">a file failed: retry or remove it</string>
+    <string name="compose_blocked_uploading">waiting for files to upload</string>
+    <string name="compose_blocked_poll">fill in every poll option</string>
     <string name="compose_add_media">media</string>
     <string name="compose_add_poll">poll</string>
     <string name="compose_emoji">emoji</string>
