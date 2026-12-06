@@ -22,6 +22,7 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.FilterAction
 import zone.thewired.droid.core.model.FilterContext
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.model.Quote
 import zone.thewired.droid.core.model.filterIn
 import zone.thewired.droid.core.richtext.RichTextParser
 import zone.thewired.droid.core.ui.R
@@ -159,6 +160,7 @@ private fun PostBody(
     modifier: Modifier = Modifier,
 ) {
     val content = rememberPostContent(post)
+    val shownCard = remember(post.card, post.content, post.quote) { post.shownCard() }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
         RichText(content = content, onLinkClick = { onAction(PostAction.OpenLink(it)) })
         if (post.media.isNotEmpty()) {
@@ -169,7 +171,7 @@ private fun PostBody(
             }
         }
         post.poll?.let { PollBlock(poll = it, onAction = onAction) }
-        post.card?.takeIf { it.hasText() }?.let {
+        shownCard?.takeIf { it.hasText() }?.let {
             LinkCardBlock(card = it, isMediaShown = isMediaShown, isSensitive = post.isSensitive, onAction = onAction)
         }
         post.quote?.let { QuoteBlock(quote = it, now = now, onAction = onAction) }
@@ -179,6 +181,12 @@ private fun PostBody(
 /** [post]'s HTML parsed into rich text, redone only when its content or emoji change. */
 @Composable
 internal fun rememberPostContent(post: Post): RichContent =
-    remember(post.content, post.emojis) {
-        RichContent(RichTextParser.parse(post.content, post.emojis.associate { it.shortcode to it.url }))
+    remember(post.content, post.emojis, post.quote) {
+        RichContent(
+            RichTextParser.parse(
+                html = post.content,
+                emojis = post.emojis.associate { it.shortcode to it.url },
+                isQuoteFallbackHidden = post.quote is Quote.Shown,
+            ),
+        )
     }

@@ -23,6 +23,9 @@ import kotlin.time.Instant
 
 /** Posts, polls and media for the post card tests. */
 object PostFixtures {
+    /** The address of the post [quoteFallback] quotes. */
+    const val QUOTED_URL: String = "https://detroitriotcity.com/objects/377849fb-c4fd-4732-a9fb-85260170001c"
+
     /** The moment the cards are drawn at. */
     val now: Instant = Instant.fromEpochSeconds(1_700_000_000L)
 
@@ -110,6 +113,22 @@ object PostFixtures {
     /** A post by [erin], with the id "q1", for a quote to show. */
     fun quoted(): Post =
         post().copy(id = "q1", author = erin, createdAt = now - 2.minutes, content = "<p>Quoted body</p>")
+
+    /** A post whose content ends with the fallback line of a quote, as a server sends it. */
+    fun quoteFallback(): Post =
+        post().copy(
+            content =
+                "<p>Not only have the markets been rigged</p>" +
+                    """<p class="quote-inline">RE: <a href="$QUOTED_URL" rel="ugc nofollow noopener noreferrer">""" +
+                    "detroitriotcity.com/objects/37…</a></p>",
+            card =
+                card.copy(
+                    url = QUOTED_URL,
+                    title = "Judge Dread (@judgedread@detroitriotcity.com)",
+                    description = "",
+                    providerName = "detroitriotcity.com",
+                ),
+        )
 
     /** A post that carries [quote]. */
     fun quoting(quote: Quote): Post = post().copy(quote = quote)
