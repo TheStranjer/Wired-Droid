@@ -20,7 +20,7 @@ import zone.thewired.droid.core.model.Relationship
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The menu and the badges of another account's profile. */
+/** The `more` menu of another account's profile. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w360dp-h900dp")
@@ -29,13 +29,12 @@ class ProfileMenuTest {
     val compose = WiredComposeRule()
 
     private var mutes = 0
-    private var blocks = 0
 
     private val actions =
         ProfileActions(
             onToggleFollow = {},
             onToggleMute = { mutes++ },
-            onToggleBlock = { blocks++ },
+            onToggleBlock = {},
             onEditProfile = {},
             onMessage = {},
             onMention = {},
@@ -72,14 +71,12 @@ class ProfileMenuTest {
         compose.onNodeWithText(entry).performClick()
     }
 
-    private fun question() = compose.onNodeWithText("> block @lain@example.com?")
-
     @Test
-    fun `the menu offers mute and block`() {
+    fun `the menu offers mute only`() {
         show()
         more().performClick()
         compose.onNodeWithText("mute").assertIsDisplayed()
-        compose.onNodeWithText("block").assertIsDisplayed()
+        compose.onNodeWithText("block").assertDoesNotExist()
     }
 
     @Test
@@ -87,7 +84,19 @@ class ProfileMenuTest {
         show(relationship = moderated)
         more().performClick()
         compose.onNodeWithText("unmute").assertIsDisplayed()
-        compose.onNodeWithText("unblock").assertIsDisplayed()
+        compose.onNodeWithText("unblock").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a muted account shows the dim word`() {
+        show(relationship = moderated)
+        compose.onNodeWithText("muted").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an account that is not muted shows no word`() {
+        show()
+        compose.onNodeWithText("muted").assertDoesNotExist()
     }
 
     @Test
@@ -95,59 +104,13 @@ class ProfileMenuTest {
         show()
         choose("mute")
         compose.onNode(isDialog()).assertDoesNotExist()
-        compose.onNodeWithText("block").assertDoesNotExist()
         assertEquals(1, mutes)
-        assertEquals(0, blocks)
-    }
-
-    @Test
-    fun `block asks first`() {
-        show()
-        choose("block")
-        question().assertIsDisplayed()
-        compose.onNodeWithText("they can’t follow you or see your posts, and you won’t see theirs.").assertIsDisplayed()
-        assertEquals(0, blocks)
-        compose.onNodeWithText("[block]").performClick()
-        question().assertDoesNotExist()
-        assertEquals(1, blocks)
-    }
-
-    @Test
-    fun `cancelling does not block`() {
-        show()
-        choose("block")
-        compose.onNodeWithText("[cancel block]").performClick()
-        question().assertDoesNotExist()
-        assertEquals(0, blocks)
-    }
-
-    @Test
-    fun `unblock takes one tap`() {
-        show(relationship = moderated)
-        choose("unblock")
-        compose.onNode(isDialog()).assertDoesNotExist()
-        assertEquals(1, blocks)
-        assertEquals(0, mutes)
     }
 
     @Test
     fun `the menu is off while a change is busy`() {
         show(isBusy = true)
         more().assertIsNotEnabled()
-    }
-
-    @Test
-    fun `badges show muting and blocking`() {
-        show(relationship = moderated)
-        compose.onNodeWithText("muted").assertIsDisplayed()
-        compose.onNodeWithText("blocked").assertIsDisplayed()
-    }
-
-    @Test
-    fun `there are no badges without muting or blocking`() {
-        show()
-        compose.onNodeWithText("muted").assertDoesNotExist()
-        compose.onNodeWithText("blocked").assertDoesNotExist()
     }
 
     @Test
@@ -162,12 +125,6 @@ class ProfileMenuTest {
         compose.onNode(isPopup()).captureRoboImage()
     }
 
-    private fun captureQuestion(theme: ThemeName) {
-        show(theme = theme)
-        choose("block")
-        compose.onNode(isDialog()).captureRoboImage()
-    }
-
     @Test
     fun `draws the open menu in the wired theme`() = captureMenu(ThemeName.Wired)
 
@@ -176,13 +133,4 @@ class ProfileMenuTest {
 
     @Test
     fun `draws the open menu in the bnet theme`() = captureMenu(ThemeName.Bnet)
-
-    @Test
-    fun `draws the block question in the wired theme`() = captureQuestion(ThemeName.Wired)
-
-    @Test
-    fun `draws the block question in the lain theme`() = captureQuestion(ThemeName.Lain)
-
-    @Test
-    fun `draws the block question in the bnet theme`() = captureQuestion(ThemeName.Bnet)
 }

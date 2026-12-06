@@ -124,7 +124,7 @@ class ProfileRouteTest {
     fun `shows the profile and its posts`() {
         show()
         compose.onNodeWithText("Present day, present time").assertIsDisplayed()
-        compose.onNodeWithContentDescription("follow").assertIsDisplayed()
+        compose.onNodeWithContentDescription("neither of you follows the other").assertIsDisplayed()
         assertTrue("profile 7" in session.profiles.calls && "relationship 7" in session.profiles.calls)
     }
 
@@ -132,8 +132,12 @@ class ProfileRouteTest {
     fun `follows the account and shows that it is followed`() {
         session.profiles.setFollowing = { _, _ -> Outcome.Success(ProfileFixtures.relationship(isFollowing = true)) }
         show()
-        compose.onNodeWithContentDescription("follow").performClick()
-        compose.waitUntilAtLeastOneExists(hasContentDescription("unfollow"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithContentDescription("neither of you follows the other").performClick()
+        compose.onNodeWithText("follow").performClick()
+        compose.waitUntilAtLeastOneExists(
+            hasContentDescription("you follow them; they don’t follow you"),
+            timeoutMillis = WAIT_MILLIS,
+        )
         assertEquals("setFollowing 7 true", session.profiles.calls.last { it.startsWith("setFollowing") })
     }
 
@@ -156,10 +160,10 @@ class ProfileRouteTest {
             Outcome.Success(ProfileFixtures.relationship(accountId = id).copy(isBlocking = true))
         }
         show()
-        compose.onAllNodesWithContentDescription("more").onFirst().performClick()
+        compose.onNodeWithContentDescription("neither of you follows the other").performClick()
         compose.onNodeWithText("block").performClick()
         compose.onNodeWithText("[block]").performClick()
-        compose.waitUntilAtLeastOneExists(hasText("blocked"), timeoutMillis = WAIT_MILLIS)
+        compose.waitUntilAtLeastOneExists(hasContentDescription("you block them"), timeoutMillis = WAIT_MILLIS)
         assertTrue("setBlocking 7 true" in session.profiles.calls)
     }
 
@@ -167,9 +171,10 @@ class ProfileRouteTest {
     fun `says so when a follow fails`() {
         session.profiles.setFollowing = { _, _ -> Outcome.Failure(SessionError.NotFound) }
         show()
-        compose.onNodeWithContentDescription("follow").performClick()
+        compose.onNodeWithContentDescription("neither of you follows the other").performClick()
+        compose.onNodeWithText("follow").performClick()
         compose.waitUntilAtLeastOneExists(hasText("that did not work: not found"), timeoutMillis = WAIT_MILLIS)
-        compose.onNodeWithContentDescription("follow").assertIsDisplayed()
+        compose.onNodeWithContentDescription("neither of you follows the other").assertIsDisplayed()
     }
 
     @Test
@@ -263,7 +268,7 @@ class ProfileRouteTest {
     @Test
     fun `shows the own profile without a follow button`() {
         show(accountId = key.userId)
-        compose.onNodeWithContentDescription("follow").assertDoesNotExist()
+        compose.onNodeWithContentDescription("neither of you follows the other").assertDoesNotExist()
         assertTrue("profile ${key.userId}" in session.profiles.calls)
         assertTrue(session.profiles.calls.none { it.startsWith("relationship") })
     }

@@ -311,7 +311,7 @@ class EntriesTest {
         compose.onNodeWithText("About me").assertIsDisplayed()
         compose.onNodeWithText("Profile 1").assertIsDisplayed()
         compose.onNodeWithText("Hello profile").assertIsDisplayed()
-        compose.onNodeWithContentDescription("follow").assertDoesNotExist()
+        compose.onNodeWithContentDescription("neither of you follows the other").assertDoesNotExist()
         compose.onNodeWithContentDescription("edit profile").assertIsDisplayed()
     }
 
@@ -319,7 +319,7 @@ class EntriesTest {
     fun `profile of another account offers to follow it and not to edit it`() {
         showEntry(Profile("a", "2"), profileAccountId = "2")
         compose.onNodeWithText("Profile 2").assertIsDisplayed()
-        compose.onNodeWithContentDescription("follow").assertIsDisplayed()
+        compose.onNodeWithContentDescription("neither of you follows the other").assertIsDisplayed()
         compose.onNodeWithContentDescription("edit profile").assertDoesNotExist()
     }
 
