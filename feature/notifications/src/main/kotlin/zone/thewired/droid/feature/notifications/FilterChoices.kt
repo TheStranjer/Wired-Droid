@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 
 /**
  * The filters the reader can pick, as one stable value: Compose cannot tell that a plain [List] never
- * changes, so [NotificationFilterChips] takes this wrapper to skip redrawing when they are the same.
+ * changes, so [NotificationFilterRow] takes this wrapper to skip redrawing when they are the same.
  */
 @Immutable
 internal data class FilterChoices(

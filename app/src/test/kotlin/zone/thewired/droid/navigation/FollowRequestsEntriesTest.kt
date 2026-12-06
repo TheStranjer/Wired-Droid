@@ -9,7 +9,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
@@ -83,7 +82,7 @@ class FollowRequestsEntriesTest {
     fun `the follows filter of the notifications opens the follow requests`() {
         showEntry(Notifications("a"))
         compose.waitUntilAtLeastOneExists(hasContentDescription("follows"), timeoutMillis = WAIT_MILLIS)
-        compose.onNodeWithContentDescription("follows").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("follows").performClick()
         compose.waitUntilAtLeastOneExists(
             hasContentDescription("waiting follow requests"),
             timeoutMillis = WAIT_MILLIS,

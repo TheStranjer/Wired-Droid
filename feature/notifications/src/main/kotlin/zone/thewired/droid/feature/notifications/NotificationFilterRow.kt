@@ -1,42 +1,33 @@
 package zone.thewired.droid.feature.notifications
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import zone.thewired.droid.core.designsystem.component.BracketButton
+import zone.thewired.droid.core.designsystem.component.GlyphButton
+import zone.thewired.droid.core.designsystem.component.GlyphToolRow
+import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 
-/** The space between two chips. */
-private val CHIP_GAP = 4.dp
-
 /**
- * The line of filters the reader can pick, scrolling sideways; [selected] is lit and [onSelect] gets the
- * tapped one.
+ * One row of glyphs, one per filter, that fits the width; [selected] is lit, each is named for screen
+ * readers, and [onSelect] gets the tapped one.
  */
 @Composable
-internal fun NotificationFilterChips(
+internal fun NotificationFilterRow(
     filters: FilterChoices,
     selected: NotificationFilter,
     onSelect: (NotificationFilter) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .background(WiredTheme.colors.barBackground)
-                .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(CHIP_GAP),
+    GlyphToolRow(
+        toolCount = filters.items.size,
+        modifier = modifier.fillMaxWidth().background(WiredTheme.colors.barBackground),
     ) {
         filters.items.forEach { filter ->
-            BracketButton(
+            GlyphButton(
+                glyph = filter.glyph(),
                 label = stringResource(filter.label()),
                 onClick = { onSelect(filter) },
                 isActive = filter == selected,
@@ -55,4 +46,16 @@ private fun NotificationFilter.label(): Int =
         NotificationFilter.Follows -> R.string.notifications_filter_follows
         NotificationFilter.Polls -> R.string.notifications_filter_polls
         NotificationFilter.Reactions -> R.string.notifications_filter_reactions
+    }
+
+/** The glyph that draws this filter. */
+private fun NotificationFilter.glyph(): Glyph =
+    when (this) {
+        NotificationFilter.All -> Glyph.Notifications
+        NotificationFilter.Mentions -> Glyph.Mention
+        NotificationFilter.Boosts -> Glyph.Boost
+        NotificationFilter.Favourites -> Glyph.Favourite
+        NotificationFilter.Follows -> Glyph.RelationFollowedBy
+        NotificationFilter.Polls -> Glyph.Poll
+        NotificationFilter.Reactions -> Glyph.React
     }
