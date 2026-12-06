@@ -4,6 +4,7 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshots.Snapshot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -16,6 +17,7 @@ import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.model.Author
+import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SearchResults
 import zone.thewired.droid.core.protocol.session.SessionError
@@ -27,6 +29,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The query side of the search: the search key, remote handles and the tabs. */
@@ -40,6 +43,9 @@ class SearchViewModelQueryTest {
     private val session = FakeAccountSession(account = key)
     private val second = SampleData.author("2")
     private val third = SampleData.author("3")
+
+    /** What the slow answers finished, in order. */
+    private val finished = mutableListOf<String>()
 
     @BeforeTest
     fun setUp() {
@@ -172,7 +178,7 @@ class SearchViewModelQueryTest {
         }
 
     @Test
-    fun `a failed search does not resolve`() =
+    fun `a failed search cancels the lookup`() =
         runTest(dispatcher) {
             session.search.search = { Outcome.Failure(SessionError.NotFound) }
             val viewModel = newViewModel()
@@ -180,6 +186,110 @@ class SearchViewModelQueryTest {
             submit(viewModel, HANDLE)
             assertEquals(SearchUiState.Failed(SessionError.NotFound), states.last())
             assertEquals(listOf("search $HANDLE"), session.search.calls)
+        }
+
+    /** Makes the search and the lookup each take [LATENCY_MILLIS] before they answer, and counts what they finish. */
+    private fun slowAnswers(
+        search: Outcome<SearchResults>,
+        lookup: Outcome<Author>,
+    ) {
+        session.search.search = {
+            delay(LATENCY_MILLIS)
+            finished += "search"
+            search
+        }
+        session.search.resolveAccount = {
+            delay(LATENCY_MILLIS)
+            finished += "lookup"
+            lookup
+        }
+    }
+
+    @Test
+    fun `a handle is searched and looked up at once, so the wait is one`() =
+        runTest(dispatcher) {
+            slowAnswers(search = Outcome.Success(accountsFound(second)), lookup = Outcome.Success(third))
+            val viewModel = newViewModel()
+            val states = collectState(viewModel)
+            submit(viewModel, HANDLE)
+            advanceTimeBy(LATENCY_MILLIS - 1)
+            runCurrent()
+            assertEquals(SearchUiState.Searching, states.last())
+            advanceTimeBy(1)
+            runCurrent()
+            assertEquals(LATENCY_MILLIS, testScheduler.currentTime)
+            assertEquals(listOf(third, second), states.latestAccounts())
+        }
+
+    @Test
+    fun `a half-typed handle is not looked up`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            observe(viewModel)
+            type(viewModel, "mint@ryon")
+            advanceTimeBy(PAST_DEBOUNCE_MILLIS)
+            runCurrent()
+            assertEquals(listOf("search mint@ryon"), session.search.calls)
+        }
+
+    @Test
+    fun `an account already in the results cancels the lookup`() =
+        runTest(dispatcher) {
+            val named = second.copy(handle = Handle(user = "lain", host = "wired.test"))
+            slowAnswers(search = Outcome.Success(accountsFound(third, named)), lookup = Outcome.Success(third))
+            val viewModel = newViewModel()
+            val states = collectState(viewModel)
+            submit(viewModel, HANDLE)
+            advanceTimeBy(LATENCY_MILLIS * 2)
+            runCurrent()
+            assertEquals(listOf(named, third), states.latestAccounts())
+            assertNull(assertIs<SearchUiState.Results>(states.last()).unfoundHandle)
+            assertEquals(listOf("search"), finished)
+        }
+
+    @Test
+    fun `a failed lookup with no such account notes the handle`() =
+        runTest(dispatcher) {
+            slowAnswers(
+                search = Outcome.Success(accountsFound(second)),
+                lookup = Outcome.Failure(SessionError.NotFound),
+            )
+            val viewModel = newViewModel()
+            val states = collectState(viewModel)
+            submit(viewModel, HANDLE)
+            advanceTimeBy(LATENCY_MILLIS)
+            runCurrent()
+            val shown = assertIs<SearchUiState.Results>(states.last())
+            assertEquals(Handle(user = "lain", host = "wired.test"), shown.unfoundHandle)
+            assertEquals(listOf(second), shown.results.accounts)
+        }
+
+    @Test
+    fun `a failed lookup with the account in the results notes nothing`() =
+        runTest(dispatcher) {
+            val named = second.copy(handle = Handle(user = "lain", host = "wired.test"))
+            slowAnswers(search = Outcome.Success(accountsFound(named)), lookup = Outcome.Failure(SessionError.NotFound))
+            val viewModel = newViewModel()
+            val states = collectState(viewModel)
+            submit(viewModel, HANDLE)
+            advanceTimeBy(LATENCY_MILLIS)
+            runCurrent()
+            assertNull(assertIs<SearchUiState.Results>(states.last()).unfoundHandle)
+        }
+
+    @Test
+    fun `a newer query cancels the search and the lookup`() =
+        runTest(dispatcher) {
+            slowAnswers(search = Outcome.Success(accountsFound(second)), lookup = Outcome.Success(third))
+            val viewModel = newViewModel()
+            observe(viewModel)
+            submit(viewModel, HANDLE)
+            advanceTimeBy(LATENCY_MILLIS / 2)
+            submit(viewModel, "cats")
+            advanceTimeBy(LATENCY_MILLIS * 2)
+            runCurrent()
+            assertEquals(listOf("search"), finished)
+            assertEquals(listOf("search $HANDLE", "resolveAccount $HANDLE", "search cats"), session.search.calls)
         }
 
     @Test
@@ -201,3 +311,6 @@ private const val HANDLE = "@lain@wired.test"
 
 /** Just longer than the pause after which the query is sent by itself. */
 private const val PAST_DEBOUNCE_MILLIS = 351L
+
+/** How long the fake server takes to answer. */
+private const val LATENCY_MILLIS = 10_000L

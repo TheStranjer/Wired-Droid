@@ -24,13 +24,17 @@ private val MORE_PADDING = 12.dp
 /** The key of the row that says nothing was found. */
 private const val NOTHING_KEY = "wired:search:nothing"
 
+/** The key of the row that says the server could not find the handle searched for. */
+private const val UNFOUND_KEY = "wired:search:unfound"
+
 /** The key of the row that loads the next page. */
 private const val MORE_KEY = "wired:search:more"
 
 /**
  * Adds what the search results of [state] hold under [tab] to the list: the accounts, then the hashtags, then
  * the posts, each section under its heading and left out when empty or not picked, or one message when nothing
- * is left to show. Under a tab of one kind that may have more, a last row loads the next page.
+ * is left to show. Under the tabs that show accounts, a row first says when the handle searched for was not
+ * found. Under a tab of one kind that may have more, a last row loads the next page.
  */
 internal fun LazyListScope.searchResultItems(
     state: SearchUiState.Results,
@@ -39,8 +43,14 @@ internal fun LazyListScope.searchResultItems(
     actions: SearchActions,
 ) {
     val results = state.results
+    val unfound = state.unfoundHandle?.takeIf { tab.shows(SearchTab.Accounts) }
+    if (unfound != null) {
+        item(
+            key = UNFOUND_KEY,
+        ) { NothingRow(text = stringResource(R.string.search_handle_unfound, unfound.toString())) }
+    }
     if (results.isNothing(tab)) {
-        item(key = NOTHING_KEY) { NothingRow(text = stringResource(R.string.search_nothing)) }
+        if (unfound == null) item(key = NOTHING_KEY) { NothingRow(text = stringResource(R.string.search_nothing)) }
         return
     }
     section(
