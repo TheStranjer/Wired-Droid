@@ -51,6 +51,8 @@ public data class Post(
     val boostsCount: Int,
     /** The number of favourites. */
     val favouritesCount: Int,
+    /** How many posts quote this one, or null when the server does not say. */
+    val quotesCount: Int? = null,
     /** Whether the signed-in account favourited the post. */
     val isFavourited: Boolean,
     /** Whether the signed-in account boosted the post. */

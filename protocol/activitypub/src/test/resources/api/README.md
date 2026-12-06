@@ -23,9 +23,9 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `context.json`: a thread with two ancestors and one descendant.
 - `search.json`: search results with one account, one status and two hashtags.
 - `timeline-home.json`: a home timeline of three statuses: a local one by `ada`, an unlisted favourited one by `bob@social.example`, and a boost by `ada` of a status by `grace@social.example`.
-- `quote-wired.json`: a status quoting another, with both Mastodon's `quote` (state `accepted`) and the Pleroma block's `quote`, `quote_id`, `quote_url` and `quote_visible`.
-- `quote-mastodon.json`: a status with only Mastodon's `quote` (state `accepted` with a `quoted_status`).
-- `quote-pleroma.json`: a status with only the `pleroma` block's quote keys.
+- `quote-wired.json`: a status quoting another, with both Mastodon's `quote` (state `accepted`) and the Pleroma block's `quote`, `quote_id`, `quote_url`, `quote_visible` and `quotes_count`.
+- `quote-mastodon.json`: a status with only Mastodon's `quote` (state `accepted` with a `quoted_status`) and the top-level `quotes_count`.
+- `quote-pleroma.json`: a status with only the `pleroma` block's quote keys, including its `quotes_count`.
 - `custom_emojis_wired.json`, `custom_emojis_pleroma.json`, `custom_emojis_mastodon.json`: the `GET /api/v1/custom_emojis` answers of the three server families, in the shapes real servers send: Wired with one categorised emoji, Pleroma with two in a `pack:` category, Mastodon with three uncategorised ones (one hidden from the picker).
 - `notification-quote.json`: one `quote` notification with the quoting status.
 - `notification-chat-mention.json`: one `pleroma:chat_mention` notification without a status.

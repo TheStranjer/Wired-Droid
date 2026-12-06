@@ -16,6 +16,8 @@ internal data class PleromaStatusEntity(
     @SerialName("quote_id") val quoteId: String? = null,
     /** Whether the reader may see the quoted status. */
     @SerialName("quote_visible") val isQuoteVisible: Boolean = true,
+    /** How many statuses quote it, in the Pleroma dialect; absent on servers that don't send it. */
+    @SerialName("quotes_count") val quotesCount: Int? = null,
     /** The `acct` of the account the status replies to, if any. */
     @SerialName("in_reply_to_account_acct") val inReplyToAccountAcct: String? = null,
 )

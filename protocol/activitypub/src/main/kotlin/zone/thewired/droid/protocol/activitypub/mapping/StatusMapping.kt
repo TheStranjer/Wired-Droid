@@ -67,6 +67,7 @@ private fun StatusEntity.toUnboostedPost(localHost: String): Post =
         repliesCount = repliesCount,
         boostsCount = reblogsCount,
         favouritesCount = favouritesCount,
+        quotesCount = quotesCount ?: pleroma?.quotesCount,
         isFavourited = isFavourited,
         isBoosted = isReblogged,
         isBookmarked = isBookmarked,

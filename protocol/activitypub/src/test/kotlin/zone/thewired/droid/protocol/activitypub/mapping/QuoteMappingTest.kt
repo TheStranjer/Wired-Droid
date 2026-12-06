@@ -145,4 +145,26 @@ class QuoteMappingTest {
         val boost = status(id = "wrapper", quote = QuoteEntity(state = "pending"), reblog = status(id = "plain"))
         assertNull(boost.toPost(host).quote)
     }
+
+    @Test
+    fun `the quote count comes from the Mastodon fixture`() {
+        assertEquals(2, fixture("quote-mastodon").toPost(host).quotesCount)
+    }
+
+    @Test
+    fun `the quote count comes from the Pleroma block`() {
+        assertEquals(3, fixture("quote-pleroma").toPost(host).quotesCount)
+        assertEquals(3, fixture("quote-wired").toPost(host).quotesCount)
+    }
+
+    @Test
+    fun `a status without a quote count has none`() {
+        assertNull(fixture("status-plain").toPost(host).quotesCount)
+    }
+
+    @Test
+    fun `the top-level quote count wins over the Pleroma block`() {
+        val both = status(pleroma = PleromaStatusEntity(quotesCount = 3)).copy(quotesCount = 5)
+        assertEquals(5, both.toPost(host).quotesCount)
+    }
 }
