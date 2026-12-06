@@ -3,6 +3,9 @@ package zone.thewired.droid.feature.thread
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnySibling
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -140,7 +143,11 @@ class ThreadScreenTest {
     fun `shows the details of the focus under it`() {
         show(ThreadUiState.Loaded(ThreadFixtures.thread()))
         compose.onNodeWithTag(DATE_TAG).assertIsDisplayed()
-        compose.onNodeWithContentDescription("public").assertIsDisplayed()
+        val detailsVisibility =
+            hasContentDescription("public") and
+                hasAnySibling(hasContentDescription("3 replies")) and
+                hasClickAction().not()
+        compose.onNode(detailsVisibility).assertIsDisplayed()
         compose.onNodeWithContentDescription("3 replies").assertIsDisplayed()
     }
 

@@ -23,6 +23,11 @@
     <string name="post_bookmark">bookmark</string>
     <string name="post_react">react</string>
     <string name="post_more">more</string>
+    <string name="post_visibility_public">public</string>
+    <string name="post_visibility_unlisted">unlisted</string>
+    <string name="post_visibility_followers">followers only</string>
+    <string name="post_visibility_direct">mentioned people only</string>
+    <string name="post_visibility_local">this server only</string>
     <string name="post_copy_link">copy link</string>
     <string name="post_share">share</string>
     <string name="post_open_in_browser">open in browser</string>
