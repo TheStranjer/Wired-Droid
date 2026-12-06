@@ -142,8 +142,8 @@ class ProfileScreenTest {
         compose.onAllNodesWithText("@lain@example.com").onFirst().assertIsDisplayed()
         compose.onNodeWithText("Present day, present time").assertIsDisplayed()
         compose.onNodeWithText("10 posts").assertIsDisplayed()
-        compose.onNodeWithContentDescription("follow").assertDoesNotExist()
-        compose.onNodeWithContentDescription("unfollow").assertDoesNotExist()
+        compose.onNodeWithText("relationship").assertDoesNotExist()
+        compose.onNodeWithContentDescription("neither of you follows the other").assertDoesNotExist()
         compose.onNodeWithContentDescription("edit profile").assertIsDisplayed()
         compose.onRoot().captureRoboImage()
     }
@@ -166,7 +166,7 @@ class ProfileScreenTest {
     @Test
     fun `does not offer to edit the profile of another account`() {
         show(other())
-        compose.onNodeWithContentDescription("follow").assertIsDisplayed()
+        compose.onNodeWithContentDescription("neither of you follows the other").assertIsDisplayed()
         compose.onNodeWithContentDescription("edit profile").assertDoesNotExist()
     }
 
@@ -299,42 +299,43 @@ class ProfileScreenTest {
     @Test
     fun `offers to follow an account that is not followed`() {
         show(other())
-        compose.onNodeWithContentDescription("follow").assertIsDisplayed().performClick()
-        compose.onNodeWithText("follows you").assertDoesNotExist()
+        compose.onNodeWithText("relationship").assertIsDisplayed()
+        compose.onNodeWithContentDescription("neither of you follows the other").performClick()
+        compose.onNodeWithText("follow").assertIsDisplayed().performClick()
         assertEquals(1, follows)
         compose.onRoot().captureRoboImage()
     }
 
     @Test
-    fun `offers to unfollow an account that is followed`() {
+    fun `shows an account that is followed as lit`() {
         show(other(ProfileFixtures.relationship(isFollowing = true)))
         compose
-            .onNodeWithContentDescription("unfollow")
+            .onNodeWithContentDescription("you follow them; they don’t follow you")
             .assertIsDisplayed()
             .assertIsSelected()
         compose.onRoot().captureRoboImage()
     }
 
     @Test
-    fun `shows that a follow request waits and takes it back on a tap`() {
+    fun `shows that a follow request waits and takes it back from the menu`() {
         show(other(ProfileFixtures.relationship(isRequested = true)))
-        compose.onNodeWithContentDescription("requested").assertIsDisplayed().performClick()
+        compose.onNodeWithContentDescription("you asked to follow them; no answer yet").performClick()
+        compose.onNodeWithText("cancel follow request").performClick()
         assertEquals(1, follows)
         compose.onRoot().captureRoboImage()
     }
 
     @Test
-    fun `says that the account follows the reader`() {
+    fun `shows that the account follows the reader`() {
         show(other(ProfileFixtures.relationship(isFollowedBy = true)))
-        compose.onNodeWithText("follows you").assertIsDisplayed()
-        compose.onNodeWithContentDescription("follow").assertIsDisplayed()
+        compose.onNodeWithContentDescription("they follow you; you don’t follow them").assertIsDisplayed()
         compose.onRoot().captureRoboImage()
     }
 
     @Test
     fun `disables the follow button while the request waits`() {
         show(other(isFollowBusy = true))
-        compose.onNodeWithContentDescription("follow").assertIsNotEnabled().performClick()
+        compose.onNodeWithContentDescription("neither of you follows the other").assertIsNotEnabled().performClick()
         assertEquals(0, follows)
     }
 
