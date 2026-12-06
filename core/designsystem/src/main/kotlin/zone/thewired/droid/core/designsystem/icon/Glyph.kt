@@ -100,4 +100,40 @@ public enum class Glyph(
 
     /** Go back to the previous screen: an arrow pointing back. */
     Back(R.drawable.ic_back),
+
+    /** Pick the post's language: a speech bubble with a capital A inside. */
+    Language(R.drawable.ic_language),
+
+    /** Open saved drafts: a floppy disk. */
+    Drafts(R.drawable.ic_drafts),
+
+    /** This server's public timeline: a server tower. */
+    LocalTimeline(R.drawable.ic_local_timeline),
+
+    /** The whole known network's timeline: five linked nodes in a ring. */
+    Fediverse(R.drawable.ic_fediverse),
+
+    /** One of the reader's lists: three rows of bullet and line. */
+    List(R.drawable.ic_list),
+
+    /** Manage lists: shortened list rows with a pencil over them. */
+    EditLists(R.drawable.ic_edit_lists),
+
+    /** An account's posts: a page of text. */
+    Posts(R.drawable.ic_posts),
+
+    /** Pinned posts: a push pin. */
+    Pin(R.drawable.ic_pin),
+
+    /** Mention the account: an at sign. */
+    Mention(R.drawable.ic_mention),
+
+    /** Mute the account: a speaker with a cross beside it. */
+    Mute(R.drawable.ic_mute),
+
+    /** Open the page in the browser: a square with an arrow leaving its corner. */
+    OpenInBrowser(R.drawable.ic_open_in_browser),
+
+    /** Explain what something means: a question mark. */
+    Help(R.drawable.ic_help),
 }
