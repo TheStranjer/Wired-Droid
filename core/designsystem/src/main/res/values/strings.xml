@@ -14,4 +14,5 @@
     <string name="banner_retry">retry</string>
     <string name="banner_dismiss">dismiss</string>
     <string name="header_back">back</string>
+    <string name="count_badge_overflow">%1$d+</string>
 </resources>
