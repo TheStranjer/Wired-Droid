@@ -147,7 +147,11 @@ private fun ThreadPosts(
             FocusFrame {
                 Column {
                     PostCard(post = thread.focus, now = now, onAction = { action -> onAction(thread.focus, action) })
-                    FocusDetails(post = thread.focus, modifier = Modifier.padding(bottom = SCREEN_PADDING))
+                    FocusDetails(
+                        post = thread.focus,
+                        onAction = { action -> onAction(thread.focus, action) },
+                        modifier = Modifier.padding(bottom = SCREEN_PADDING),
+                    )
                 }
             }
         }
