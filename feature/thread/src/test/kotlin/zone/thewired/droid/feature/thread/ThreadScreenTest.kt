@@ -23,6 +23,7 @@ import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.model.FilterAction
 import zone.thewired.droid.core.model.FilterContext
 import zone.thewired.droid.core.model.PostFilter
@@ -139,8 +140,18 @@ class ThreadScreenTest {
     fun `shows the details of the focus under it`() {
         show(ThreadUiState.Loaded(ThreadFixtures.thread()))
         compose.onNodeWithTag(DATE_TAG).assertIsDisplayed()
-        compose.onNodeWithText("public").assertIsDisplayed()
-        compose.onNodeWithText("3 replies").assertIsDisplayed()
+        compose.onNodeWithContentDescription("public").assertIsDisplayed()
+        compose.onNodeWithContentDescription("3 replies").assertIsDisplayed()
+    }
+
+    @Test
+    fun `opens who engaged with the focus`() {
+        show(ThreadUiState.Loaded(ThreadFixtures.thread()))
+        compose.onNodeWithContentDescription("103 favourites").performClick()
+        assertEquals<List<Pair<String, PostAction>>>(
+            listOf("3" to PostAction.OpenEngagement(kind = EngagementKind.Favourites)),
+            performed,
+        )
     }
 
     @Test
