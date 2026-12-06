@@ -5,10 +5,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.AccountRepository
-import zone.thewired.droid.core.data.listens.ListenDelivery
 import zone.thewired.droid.core.data.sync.ApplicationScope
 import zone.thewired.droid.core.datastore.AutoScrobbleOptIn
 import zone.thewired.droid.core.datastore.AutoScrobbleRepository
@@ -32,16 +32,14 @@ internal class AutoScrobbler
         private val settings: AutoScrobbleRepository,
         /** Tells which accounts are signed in. */
         accounts: AccountRepository,
-        /** Queues and posts the listens. */
-        delivery: ListenDelivery,
+        /** Where the counted listens and the plays in progress go. */
+        output: ListenOutput,
         /** Tells the time. */
         clock: Clock,
         /** Where the events are handled. */
         @param:ApplicationScope private val scope: CoroutineScope,
         /** Where the breadcrumbs go. */
         log: LogSink,
-        /** Names the apps. */
-        labels: PlayerLabels,
     ) : PlaySnapshotSink,
         PlayerContest {
         /** What waits to be handled; the sink is called on the main thread, which must not wait. */
@@ -55,7 +53,7 @@ internal class AutoScrobbler
             ListenEngine(
                 settings = settings,
                 accounts = accounts,
-                output = ListenOutput(delivery = delivery, labels = labels),
+                output = output,
                 scope = scope,
                 log = log,
                 board = board,
@@ -87,6 +85,8 @@ internal class AutoScrobbler
                         settings.settings
                             .map { it.optIn == AutoScrobbleOptIn.On }
                             .distinctUntilChanged()
+                            // Starting out opted in is no opt-in: handling it would forget the restored plays.
+                            .dropWhile { isOn -> isOn }
                             .collect { isOn -> if (isOn) send(AutoScrobbleEvent.OptedIn) }
                     }
             }

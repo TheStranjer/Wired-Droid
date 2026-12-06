@@ -49,6 +49,7 @@ class ListenEngineTest {
                         ListenOutput(
                             delivery = AutoScrobbleTestDoubles.delivery(queue, diagnostics.log),
                             labels = PlayerLabels { "Label:$it" },
+                            progress = AutoScrobbleTestDoubles.FakePlayProgressStore(),
                         ),
                     scope = backgroundScope,
                     log = diagnostics.log,

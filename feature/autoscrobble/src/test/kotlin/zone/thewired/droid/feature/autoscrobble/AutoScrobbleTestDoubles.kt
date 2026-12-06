@@ -9,6 +9,8 @@ import zone.thewired.droid.core.data.listens.ListenQueue
 import zone.thewired.droid.core.data.listens.PendingListen
 import zone.thewired.droid.core.datastore.AutoScrobbleRepository
 import zone.thewired.droid.core.datastore.AutoScrobbleSettings
+import zone.thewired.droid.core.datastore.PlayProgressStore
+import zone.thewired.droid.core.datastore.SavedPlays
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Handle
@@ -149,6 +151,22 @@ internal object AutoScrobbleTestDoubles {
 
         override suspend fun update(transform: (AutoScrobbleSettings) -> AutoScrobbleSettings) {
             settings.value = transform(settings.value)
+        }
+    }
+
+    /** The plays in progress, held in memory. */
+    class FakePlayProgressStore : PlayProgressStore {
+        /** What is saved now. */
+        var stored: SavedPlays? = null
+
+        override suspend fun saved(): SavedPlays? = stored
+
+        override suspend fun save(plays: SavedPlays) {
+            stored = plays
+        }
+
+        override suspend fun clear() {
+            stored = null
         }
     }
 
