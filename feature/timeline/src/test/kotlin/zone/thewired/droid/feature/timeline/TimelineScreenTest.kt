@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -182,6 +183,21 @@ class TimelineScreenTest {
         show(lists = twoLists)
         compose.onNodeWithContentDescription("friends").assertIsDisplayed()
         compose.onNodeWithContentDescription("music").assertIsDisplayed()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `a list button shows its title as text`() {
+        show(lists = twoLists)
+        compose.onNodeWithText("friends", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("friends").assertHasClickAction()
+    }
+
+    @Test
+    @Config(qualifiers = "w480dp-h800dp")
+    fun `shows a list as the shown timeline in the switcher`() {
+        show(kind = TimelineKind.List("7", "friends"), lists = twoLists)
+        compose.onNodeWithContentDescription("friends").assertIsSelected()
         compose.onRoot().captureRoboImage()
     }
 
