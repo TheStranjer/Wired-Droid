@@ -46,6 +46,8 @@ internal data class StatusEntity(
     @SerialName("reblogs_count") val reblogsCount: Int = 0,
     /** How many times it was favourited. */
     @SerialName("favourites_count") val favouritesCount: Int = 0,
+    /** How many statuses quote it, in Mastodon's shape; absent on servers that don't send it. */
+    @SerialName("quotes_count") val quotesCount: Int? = null,
     /** Whether the signed-in account favourited it. */
     @SerialName("favourited") val isFavourited: Boolean = false,
     /** Whether the signed-in account boosted it. */

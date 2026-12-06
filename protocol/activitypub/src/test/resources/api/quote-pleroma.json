@@ -12,6 +12,7 @@
     },
     "quote_id": "AbCdEf0002",
     "quote_url": "https://pleroma.example/notice/AbCdEf0002",
-    "quote_visible": true
+    "quote_visible": true,
+    "quotes_count": 3
   }
 }
