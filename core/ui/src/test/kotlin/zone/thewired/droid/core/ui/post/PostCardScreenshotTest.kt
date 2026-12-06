@@ -2,6 +2,7 @@ package zone.thewired.droid.core.ui.post
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +22,7 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Quote
+import zone.thewired.droid.core.model.Visibility
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.ui.account.LocalAccountCapabilities
@@ -204,4 +206,30 @@ class PostCardScreenshotTest {
 
     @Test
     fun `draws a quote that is hidden`() = capture(PostFixtures.quoting(Quote.Hidden))
+
+    @Test
+    fun `draws every visibility with lit counts in every theme`() {
+        var theme by mutableStateOf(ThemeName.Wired)
+        val posts =
+            listOf(
+                Visibility.Public to PostFixtures.post().copy(favouritesCount = 12, boostsCount = 3),
+                Visibility.Unlisted to
+                    PostFixtures.post().copy(favouritesCount = 0, boostsCount = 0, isFavourited = true),
+                Visibility.FollowersOnly to PostFixtures.post().copy(favouritesCount = 1, isBookmarked = true),
+                Visibility.LocalOnly to PostFixtures.post().copy(boostsCount = 7, isBoosted = true),
+                Visibility.Direct to PostFixtures.post().copy(favouritesCount = 0, boostsCount = 0),
+            ).map { (visibility, post) -> post.copy(visibility = visibility) }
+        compose.setContent {
+            WiredTheme(theme) {
+                Column(Modifier.background(WiredTheme.colors.background)) {
+                    posts.forEach { PostCard(post = it, now = PostFixtures.now, onAction = {}) }
+                }
+            }
+        }
+        ThemeName.entries.forEach { next ->
+            theme = next
+            compose.waitForIdle()
+            compose.onRoot().captureRoboImage("build/outputs/roborazzi/PostCardVisibility_${next.name}.png")
+        }
+    }
 }
