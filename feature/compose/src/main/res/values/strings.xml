@@ -39,7 +39,6 @@
     <string name="compose_schedule_clear">clear</string>
     <string name="compose_scheduled_for">scheduled for %1$s</string>
     <string name="compose_send_later">send later</string>
-    <string name="compose_language_auto">auto</string>
     <string name="compose_language_automatic">automatic</string>
     <string name="compose_language_description">language: %1$s</string>
     <string name="compose_language_option">%1$s (%2$s)</string>

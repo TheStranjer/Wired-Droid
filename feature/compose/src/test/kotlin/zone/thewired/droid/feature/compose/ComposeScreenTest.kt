@@ -125,6 +125,7 @@ class ComposeScreenTest {
         compose.onNodeWithText("500").assertIsDisplayed()
         compose.onNodeWithContentDescription("cw").assertIsNotSelected()
         compose.onNodeWithContentDescription("public").assertIsDisplayed()
+        compose.onNodeWithText("public").assertDoesNotExist()
         compose.onNodeWithContentDescription("send").assertIsNotEnabled()
         compose.onNodeWithContentDescription("close").assertIsDisplayed()
         compose.onRoot().captureRoboImage()

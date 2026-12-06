@@ -1,7 +1,6 @@
 package zone.thewired.droid.feature.compose
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -12,10 +11,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import zone.thewired.droid.core.designsystem.component.GlyphButton
 import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
@@ -46,7 +43,7 @@ internal fun Visibility.glyph(): Glyph =
     }
 
 /**
- * A button showing the chosen visibility of [state], with its name beside it, that opens a menu of the
+ * A glyph button for the chosen visibility of [state], named for the screen reader, that opens a menu of the
  * visibilities the server offers; picking one calls [onSelect] and closes the menu.
  */
 @Composable
@@ -57,16 +54,7 @@ internal fun VisibilityPicker(
 ) {
     var isOpen by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton(glyph = state.visibility.glyph(), label = state.visibility.label(), onClick = { isOpen = true })
-            // The button already says the name, so the screen reader must not read it twice.
-            Text(
-                text = state.visibility.label(),
-                modifier = Modifier.clearAndSetSemantics {},
-                color = WiredTheme.colors.dim,
-                style = MaterialTheme.typography.labelLarge,
-            )
-        }
+        GlyphButton(glyph = state.visibility.glyph(), label = state.visibility.label(), onClick = { isOpen = true })
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
             state.availableVisibilities.forEach { option ->
                 val color = if (option == state.visibility) WiredTheme.colors.accent else WiredTheme.colors.foreground

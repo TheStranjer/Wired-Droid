@@ -2,15 +2,19 @@ package zone.thewired.droid.feature.compose
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -65,15 +69,14 @@ class ComposeLanguageScreenTest {
     @Test
     fun `shows automatic until a language is chosen`() {
         show(ComposeUiState())
-        compose.onNodeWithText("[auto]").assertIsDisplayed()
-        compose.onNodeWithContentDescription("language: automatic").assertIsDisplayed()
+        compose.onNodeWithText("auto").assertDoesNotExist()
+        compose.onNodeWithContentDescription("language: automatic").assertIsDisplayed().assertIsNotSelected()
     }
 
     @Test
     fun `shows the chosen language`() {
         show(ComposeUiState(language = "de"))
-        compose.onNodeWithText("[de]").assertIsDisplayed()
-        compose.onNodeWithContentDescription("language: Deutsch").assertIsDisplayed()
+        compose.onNodeWithContentDescription("language: Deutsch").assertIsDisplayed().assertIsSelected()
         compose.onRoot().captureRoboImage()
     }
 
@@ -95,5 +98,21 @@ class ComposeLanguageScreenTest {
     fun `an edit offers no language`() {
         show(ComposeUiState(isLoadingEdit = true))
         compose.onNodeWithContentDescription("language: automatic").assertDoesNotExist()
+    }
+
+    @Test
+    fun `draws every tool on one row at 360dp`() {
+        val state = ComposeUiState(isMarkdownAvailable = true, isPollAvailable = true)
+        compose.setContent {
+            val snackbar = remember { SnackbarHostState() }
+            WiredTheme(ThemeName.Wired) {
+                Box(Modifier.width(360.dp).background(WiredTheme.colors.background)) {
+                    ComposeScreen(state = state, now = now, actions = actions, snackbar = snackbar)
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("cw").assertIsDisplayed()
+        compose.onNodeWithContentDescription("emoji").assertIsDisplayed()
+        compose.onRoot().captureRoboImage()
     }
 }
