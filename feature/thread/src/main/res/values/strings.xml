@@ -19,6 +19,10 @@
         <item quantity="one">%1$d boost</item>
         <item quantity="other">%1$d boosts</item>
     </plurals>
+    <plurals name="thread_quotes">
+        <item quantity="one">%1$d quote</item>
+        <item quantity="other">%1$d quotes</item>
+    </plurals>
     <plurals name="thread_favourites">
         <item quantity="one">%1$d favourite</item>
         <item quantity="other">%1$d favourites</item>
