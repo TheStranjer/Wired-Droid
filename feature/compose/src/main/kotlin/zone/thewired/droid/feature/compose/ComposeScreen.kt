@@ -32,7 +32,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.ErrorBanner
 import zone.thewired.droid.core.designsystem.component.GlyphButton
 import zone.thewired.droid.core.designsystem.component.ScreenHeader
@@ -162,9 +161,9 @@ private fun ComposeBody(
 }
 
 /**
- * The heading [title] with the writing [account] when it is known, the button that closes the composer, and
- * `[drafts]` below them when [onOpenDrafts] is given: on one line with both, a long handle would leave the
- * title no room on a narrow phone.
+ * The heading [title] with the writing [account] when it is known, then the drafts glyph when [onOpenDrafts]
+ * is given, then the button that closes the composer, all on one row. A 48dp glyph leaves the title room even
+ * on a narrow phone, and [ScreenHeader] ellipsizes a long handle.
  */
 @Composable
 private fun ComposeTopRow(
@@ -174,18 +173,15 @@ private fun ComposeTopRow(
     onOpenDrafts: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxWidth().padding(horizontal = SCREEN_PADDING)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ScreenHeader(title = title, modifier = Modifier.weight(1f), account = account)
-            GlyphButton(glyph = Glyph.Close, label = stringResource(R.string.compose_close), onClick = onClose)
-        }
+    Row(
+        modifier = modifier.fillMaxWidth().padding(horizontal = SCREEN_PADDING),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ScreenHeader(title = title, modifier = Modifier.weight(1f), account = account)
         onOpenDrafts?.let { openDrafts ->
-            BracketButton(
-                label = stringResource(R.string.compose_drafts),
-                onClick = openDrafts,
-                modifier = Modifier.align(Alignment.End),
-            )
+            GlyphButton(glyph = Glyph.Drafts, label = stringResource(R.string.compose_drafts), onClick = openDrafts)
         }
+        GlyphButton(glyph = Glyph.Close, label = stringResource(R.string.compose_close), onClick = onClose)
     }
 }
 
