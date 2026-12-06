@@ -1,24 +1,26 @@
 package zone.thewired.droid.feature.dms
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
-import zone.thewired.droid.core.designsystem.component.BracketButton
+import zone.thewired.droid.core.designsystem.component.GlyphButton
+import zone.thewired.droid.core.designsystem.component.GlyphDivider
 import zone.thewired.droid.core.designsystem.component.ScreenHeader
+import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Chat
 import zone.thewired.droid.core.model.ConversationSummary
@@ -38,8 +40,8 @@ private const val HEADER_KEY = "wired:dms:header"
 private const val SCREEN_HEADER_KEY = "wired:dms:screen-header"
 
 /**
- * The private messages: the screen's header, a row with the new-message button and, where the server has
- * both, the switch between conversations and chats, then the shown list, all scrolling together and pulled
+ * The private messages: the screen's header, a row with the section glyphs (where the server has both
+ * conversations and chats) and the new-message glyph, then the shown list, all scrolling together and pulled
  * down to refresh. [now] is a parameter so the caller decides when ages tick. Tapping the messages tab again
  * scrolls to the top and refreshes the shown list.
  */
@@ -84,7 +86,10 @@ internal fun MessagesScreen(
     }
 }
 
-/** The new-message button, then the section switch where there are chats, scrolling sideways when too wide. */
+/**
+ * The header row: the section glyphs, conversations and chats, where the server has chats, then a bar and the
+ * new-message glyph at the far right. Without chats the row holds only the new-message glyph.
+ */
 @Composable
 private fun MessagesHeader(
     state: MessagesUiState,
@@ -92,30 +97,40 @@ private fun MessagesHeader(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.horizontalScroll(rememberScrollState()).padding(horizontal = HEADER_PADDING),
-        horizontalArrangement = Arrangement.spacedBy(HEADER_PADDING),
+        modifier = modifier.fillMaxWidth().padding(horizontal = HEADER_PADDING),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        BracketButton(label = stringResource(R.string.dms_new), onClick = actions.onNewMessage)
         if (state.hasChats) {
             SectionSwitcher(section = state.section, onSelectSection = actions.onSelectSection)
         }
+        Spacer(modifier = Modifier.weight(1f))
+        if (state.hasChats) {
+            GlyphDivider()
+        }
+        GlyphButton(
+            glyph = Glyph.Compose,
+            label = stringResource(R.string.dms_new),
+            onClick = actions.onNewMessage,
+        )
     }
 }
 
-/** Two buttons, conversations and chats, with the shown section highlighted. */
+/** Two glyphs, conversations and chats, with the shown section lit. */
 @Composable
 private fun SectionSwitcher(
     section: MessagesSection,
     onSelectSection: (MessagesSection) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(HEADER_PADDING)) {
-        BracketButton(
+    Row(modifier = modifier) {
+        GlyphButton(
+            glyph = Glyph.VisibilityDirect,
             label = stringResource(R.string.dms_conversations),
             onClick = { onSelectSection(MessagesSection.Conversations) },
             isActive = section == MessagesSection.Conversations,
         )
-        BracketButton(
+        GlyphButton(
+            glyph = Glyph.Messages,
             label = stringResource(R.string.dms_chats),
             onClick = { onSelectSection(MessagesSection.Chats) },
             isActive = section == MessagesSection.Chats,

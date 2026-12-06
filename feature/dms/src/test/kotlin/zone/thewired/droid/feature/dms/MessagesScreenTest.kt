@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -142,6 +143,28 @@ class MessagesScreenTest {
     }
 
     @Test
+    fun `shows the section glyphs with the new message glyph to their right`() {
+        show(section = MessagesSection.Chats, hasChats = true)
+        compose.onNodeWithContentDescription("conversations").assertIsDisplayed()
+        compose.onNodeWithContentDescription("chats").assertIsDisplayed()
+        compose.onNodeWithText("[chats]").assertDoesNotExist()
+        compose.onNodeWithText("[new message]").assertDoesNotExist()
+        val chatsLeft = compose.onNodeWithContentDescription("chats").getBoundsInRoot().left
+        val newLeft = compose.onNodeWithContentDescription("new message").getBoundsInRoot().left
+        assertTrue(newLeft > chatsLeft)
+    }
+
+    @Test
+    fun `offers only the new message glyph without chats`() {
+        show()
+        compose.onNodeWithContentDescription("chats").assertDoesNotExist()
+        compose.onNodeWithContentDescription("conversations").assertDoesNotExist()
+        compose.onNodeWithContentDescription("new message").assertIsDisplayed().performClick()
+        assertEquals(1, newMessages)
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
     fun `shows the conversations with names, excerpts and the unread marker`() {
         show()
         compose.onNodeWithText("Lain, Eiri").assertIsDisplayed()
@@ -221,10 +244,10 @@ class MessagesScreenTest {
     fun `offers a new message`() {
         val offersChats = mutableStateOf(false)
         show(offersChats = offersChats)
-        compose.onNodeWithText("[new message]").assertIsDisplayed()
+        compose.onNodeWithContentDescription("new message").assertIsDisplayed()
         compose.runOnIdle { offersChats.value = true }
         compose.onNodeWithContentDescription("chats").assertExists()
-        compose.onNodeWithText("[new message]").assertIsDisplayed().performClick()
+        compose.onNodeWithContentDescription("new message").assertIsDisplayed().performClick()
         assertEquals(1, newMessages)
     }
 
