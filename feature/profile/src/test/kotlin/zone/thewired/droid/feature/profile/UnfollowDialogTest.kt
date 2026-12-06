@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -19,7 +20,7 @@ import zone.thewired.droid.core.model.Relationship
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** What the follow button of another account's profile asks before it unfollows. */
+/** What the relationship menu of another account's profile asks before it unfollows. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w360dp-h900dp")
@@ -62,16 +63,24 @@ class UnfollowDialogTest {
 
     private fun title() = compose.onNodeWithText("> unfollow @lain@example.com?")
 
+    private fun choose(
+        entry: String,
+        glyph: String,
+    ) {
+        compose.onNodeWithContentDescription(glyph).performClick()
+        compose.onNodeWithText(entry).performClick()
+    }
+
     private fun capture(theme: ThemeName) {
         show(theme = theme)
-        compose.onNodeWithText("[unfollow]").performClick()
+        choose(entry = "unfollow", glyph = FOLLOWING)
         compose.onNode(isDialog()).captureRoboImage()
     }
 
     @Test
     fun `unfollow asks first`() {
         show()
-        compose.onNodeWithText("[unfollow]").performClick()
+        choose(entry = "unfollow", glyph = FOLLOWING)
         title().assertIsDisplayed()
         compose.onNodeWithText("their posts stop showing on your home timeline.").assertIsDisplayed()
         assertEquals(0, follows)
@@ -80,7 +89,7 @@ class UnfollowDialogTest {
     @Test
     fun `confirming unfollows`() {
         show()
-        compose.onNodeWithText("[unfollow]").performClick()
+        choose(entry = "unfollow", glyph = FOLLOWING)
         compose.onNode(hasText("[unfollow]") and hasAnyAncestor(isDialog())).performClick()
         title().assertDoesNotExist()
         assertEquals(1, follows)
@@ -89,7 +98,7 @@ class UnfollowDialogTest {
     @Test
     fun `cancelling keeps following`() {
         show()
-        compose.onNodeWithText("[unfollow]").performClick()
+        choose(entry = "unfollow", glyph = FOLLOWING)
         compose.onNodeWithText("[cancel unfollow]").performClick()
         title().assertDoesNotExist()
         assertEquals(0, follows)
@@ -98,7 +107,7 @@ class UnfollowDialogTest {
     @Test
     fun `following needs no confirmation`() {
         show(relationship = ProfileFixtures.relationship())
-        compose.onNodeWithText("[follow]").performClick()
+        choose(entry = "follow", glyph = "neither of you follows the other")
         compose.onNode(isDialog()).assertDoesNotExist()
         assertEquals(1, follows)
     }
@@ -106,7 +115,7 @@ class UnfollowDialogTest {
     @Test
     fun `a waiting request is taken back at once`() {
         show(relationship = ProfileFixtures.relationship(isRequested = true))
-        compose.onNodeWithText("[requested]").performClick()
+        choose(entry = "cancel follow request", glyph = "you asked to follow them; no answer yet")
         compose.onNode(isDialog()).assertDoesNotExist()
         assertEquals(1, follows)
     }
@@ -119,4 +128,9 @@ class UnfollowDialogTest {
 
     @Test
     fun `draws the unfollow question in the bnet theme`() = capture(ThemeName.Bnet)
+
+    private companion object {
+        /** What the glyph of an account that is followed says. */
+        const val FOLLOWING = "you follow them; they don’t follow you"
+    }
 }

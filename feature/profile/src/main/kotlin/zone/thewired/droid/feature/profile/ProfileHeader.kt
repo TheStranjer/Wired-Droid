@@ -48,8 +48,8 @@ internal fun rememberRichContent(
 
 /**
  * The top of the profile screen for [state]: a note while it loads, the failure with a retry button,
- * or the header image, the names, the bio, the fields, the counts and the follow, message, mention and
- * more buttons.
+ * or the header image, the names, the bio, the fields, the counts, the relationship line and the
+ * message, mention and more buttons.
  */
 @Composable
 internal fun ProfileHeader(
@@ -141,9 +141,9 @@ private fun ProfileLoaded(
 }
 
 /**
- * What the reader can do with another account: follow it, as [followable] stands, write to it directly,
- * mention it in a post, or mute or block it from a menu. Where the screen is too narrow for all of them,
- * the row wraps.
+ * What the reader can do with another account: see and change how they stand, as [followable] says, on
+ * the relationship line, and under it write to the account directly, mention it in a post, or mute it from
+ * a menu. Where the screen is too narrow for all of the buttons, their row wraps.
  */
 @Composable
 private fun ProfileContactRow(
@@ -155,22 +155,24 @@ private fun ProfileContactRow(
     val handle =
         state.profile.author.handle
             .toString()
-    FlowRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(HEADER_GAP)) {
-        ProfileFollow(
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(HEADER_GAP)) {
+        ProfileRelationship(
             relationship = followable,
             handle = handle,
             isBusy = state.isFollowBusy,
-            onToggle = actions.onToggleFollow,
+            actions = actions,
         )
-        BracketButton(
-            label = stringResource(R.string.profile_message),
-            onClick = { actions.onMessage(handle) },
-        )
-        BracketButton(
-            label = stringResource(R.string.profile_mention),
-            onClick = { actions.onMention(handle) },
-        )
-        ProfileMenu(relationship = followable, handle = handle, isBusy = state.isFollowBusy, actions = actions)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(HEADER_GAP)) {
+            BracketButton(
+                label = stringResource(R.string.profile_message),
+                onClick = { actions.onMessage(handle) },
+            )
+            BracketButton(
+                label = stringResource(R.string.profile_mention),
+                onClick = { actions.onMention(handle) },
+            )
+            ProfileMenu(relationship = followable, isBusy = state.isFollowBusy, actions = actions)
+        }
     }
 }
 
