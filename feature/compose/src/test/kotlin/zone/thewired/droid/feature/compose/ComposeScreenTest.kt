@@ -118,7 +118,7 @@ class ComposeScreenTest {
     fun `shows an empty composer for a new post`() {
         show()
         compose.onNodeWithText("> new post").assertIsDisplayed()
-        compose.onNodeWithText("what’s happening?").assertIsDisplayed()
+        compose.onNodeWithText("present day. present time.").assertIsDisplayed()
         compose.onNodeWithText("500").assertIsDisplayed()
         compose.onNodeWithContentDescription("cw").assertIsNotSelected()
         compose.onNodeWithContentDescription("public").assertIsDisplayed()
