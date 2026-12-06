@@ -6,7 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -52,16 +52,16 @@ class ProfileTabsTest {
     @Test
     fun `shows four tabs and marks the selected one`() {
         show(selected = AccountPostsFilter.WithReplies)
-        compose.onNodeWithText("[replies]").assertIsDisplayed().assertIsSelected()
-        compose.onNodeWithText("[posts]").assertIsDisplayed().assertIsNotSelected()
-        compose.onNodeWithText("[media]").assertIsDisplayed().assertIsNotSelected()
-        compose.onNodeWithText("[pinned]").assertIsDisplayed().assertIsNotSelected()
+        compose.onNodeWithContentDescription("replies").assertIsDisplayed().assertIsSelected()
+        compose.onNodeWithContentDescription("posts").assertIsDisplayed().assertIsNotSelected()
+        compose.onNodeWithContentDescription("media").assertIsDisplayed().assertIsNotSelected()
+        compose.onNodeWithContentDescription("pinned").assertIsDisplayed().assertIsNotSelected()
     }
 
     @Test
     fun `clicking a tab reports its filter`() {
         show()
-        compose.onNodeWithText("[media]").performClick()
+        compose.onNodeWithContentDescription("media").performClick()
         assertEquals(listOf(AccountPostsFilter.Media), picked)
     }
 

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -35,10 +36,9 @@ private val SENTENCE_PADDING_VERTICAL = 8.dp
 
 /**
  * The line `relationship (?): [glyph]` of another account's profile: one glyph for how the reader and the
- * account of [relationship] stand, and the dim word `muted` after it while the reader mutes the account.
- * A tap on the glyph opens a menu that says the standing in words and offers to follow, unfollow or take
- * back a request, and to block or unblock; unfollowing and blocking ask first, naming the account by its
- * [handle]. A tap on `(?)` opens the legend of the glyphs. The glyph is disabled while [isBusy].
+ * account of [relationship] stand. A tap on the glyph opens a menu that says the standing in words and
+ * offers to follow, unfollow or take back a request, and to block or unblock; unfollowing and blocking ask
+ * first, naming the account by its [handle]. A tap on `(?)` opens the legend of the glyphs. The glyph is disabled while [isBusy].
  */
 @Composable
 internal fun ProfileRelationship(
@@ -72,7 +72,6 @@ internal fun ProfileRelationship(
                 onChoose = { it.perform(actions = actions, ask = { choice -> confirming = choice }) },
             )
         }
-        if (relationship.isMuting) DimWord(text = stringResource(R.string.profile_muted))
     }
     if (isLegendOpen) RelationshipLegend(onDismiss = { isLegendOpen = false })
     if (confirming == RelationshipChoice.Unfollow) {
@@ -273,5 +272,25 @@ private fun BlockDialog(
                 style = MaterialTheme.typography.bodyMedium,
             )
         },
+    )
+}
+
+/** The menu's line that reads [label]; a tap runs [onClick]. */
+@Composable
+private fun ProfileMenuEntry(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    DropdownMenuItem(
+        text = {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = WiredTheme.colors.foreground,
+            )
+        },
+        onClick = onClick,
+        modifier = modifier,
     )
 }

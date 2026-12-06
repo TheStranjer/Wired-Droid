@@ -4,6 +4,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -81,8 +82,8 @@ class ProfileScreenTabsTest {
     @Test
     fun `shows the tabs once the profile is loaded`() {
         show(loaded)
-        compose.onNodeWithText("[media]").assertIsDisplayed().assertIsSelected()
-        compose.onNodeWithText("[pinned]").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("media").assertIsDisplayed().assertIsSelected()
+        compose.onNodeWithContentDescription("pinned").performScrollTo().performClick()
         assertEquals(listOf(AccountPostsFilter.Pinned), picked)
     }
 
@@ -90,6 +91,6 @@ class ProfileScreenTabsTest {
     fun `hides the tabs while the profile loads`() {
         show(ProfileHeaderState.Loading)
         compose.onNodeWithText("loading…").assertIsDisplayed()
-        compose.onNodeWithText("[pinned]").assertDoesNotExist()
+        compose.onNodeWithContentDescription("pinned").assertDoesNotExist()
     }
 }
