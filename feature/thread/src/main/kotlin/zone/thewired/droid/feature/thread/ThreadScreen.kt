@@ -149,7 +149,6 @@ private fun ThreadPosts(
                     PostCard(post = thread.focus, now = now, onAction = { action -> onAction(thread.focus, action) })
                     FocusDetails(
                         post = thread.focus,
-                        onAction = { action -> onAction(thread.focus, action) },
                         modifier = Modifier.padding(bottom = SCREEN_PADDING),
                     )
                 }

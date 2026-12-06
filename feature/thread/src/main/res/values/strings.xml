@@ -6,27 +6,6 @@
 <resources>
     <string name="thread_header">thread</string>
     <string name="thread_edited_at">edited %1$s</string>
-    <string name="thread_visibility_public">public</string>
-    <string name="thread_visibility_unlisted">unlisted</string>
-    <string name="thread_visibility_followers">followers only</string>
-    <string name="thread_visibility_direct">mentioned people only</string>
-    <string name="thread_visibility_local">this server only</string>
-    <plurals name="thread_replies">
-        <item quantity="one">%1$d reply</item>
-        <item quantity="other">%1$d replies</item>
-    </plurals>
-    <plurals name="thread_boosts">
-        <item quantity="one">%1$d boost</item>
-        <item quantity="other">%1$d boosts</item>
-    </plurals>
-    <plurals name="thread_quotes">
-        <item quantity="one">%1$d quote</item>
-        <item quantity="other">%1$d quotes</item>
-    </plurals>
-    <plurals name="thread_favourites">
-        <item quantity="one">%1$d favourite</item>
-        <item quantity="other">%1$d favourites</item>
-    </plurals>
     <string name="engagement_favourites">favourited by</string>
     <string name="engagement_boosts">boosted by</string>
     <string name="engagement_quotes">quoted by</string>
