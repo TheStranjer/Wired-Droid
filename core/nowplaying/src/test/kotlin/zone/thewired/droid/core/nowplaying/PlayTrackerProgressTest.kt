@@ -2,7 +2,9 @@ package zone.thewired.droid.core.nowplaying
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
@@ -24,6 +26,20 @@ class PlayTrackerProgressTest {
     @Test
     fun `there is no progress before any track`() {
         assertNull(tracker.progress())
+    }
+
+    @Test
+    fun `is playing only while a stretch of playing runs`() {
+        assertFalse(tracker.isPlaying)
+
+        feed(playing(song))
+        assertTrue(tracker.isPlaying)
+        feed(paused(song))
+        assertFalse(tracker.isPlaying)
+
+        feed(playing(song))
+        tracker.hold()
+        assertFalse(tracker.isPlaying)
     }
 
     @Test

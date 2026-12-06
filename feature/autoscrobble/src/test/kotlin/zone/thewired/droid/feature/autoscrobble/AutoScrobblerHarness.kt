@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.datastore.AutoScrobbleSettings
+import zone.thewired.droid.core.datastore.PlayProgressStore
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.nowplaying.PlaySnapshot
 import zone.thewired.droid.core.nowplaying.RawTrack
@@ -25,6 +26,8 @@ internal object AutoScrobblerHarness {
         settings: AutoScrobbleSettings,
         accounts: List<StoredAccount>,
         log: LogSink,
+        /** Where the plays in progress are kept; rigs sharing one stand in for the app before and after a kill. */
+        val store: PlayProgressStore = AutoScrobbleTestDoubles.FakePlayProgressStore(),
     ) {
         /** The settings the auto-scrobbler reads. */
         val repository = AutoScrobbleTestDoubles.FakeAutoScrobbleRepository(settings)
@@ -37,14 +40,18 @@ internal object AutoScrobblerHarness {
             AutoScrobbler(
                 settings = repository,
                 accounts = AutoScrobbleTestDoubles.FakeAccountRepository(accounts),
-                delivery = AutoScrobbleTestDoubles.delivery(queue, log),
+                output =
+                    ListenOutput(
+                        delivery = AutoScrobbleTestDoubles.delivery(queue, log),
+                        labels = PlayerLabels { "Label:$it" },
+                        progress = store,
+                    ),
                 clock =
                     object : Clock {
                         override fun now() = Instant.fromEpochMilliseconds(test.testScheduler.currentTime)
                     },
                 scope = test.backgroundScope,
                 log = log,
-                labels = PlayerLabels { "Label:$it" },
             )
 
         /** Connects the listener. */

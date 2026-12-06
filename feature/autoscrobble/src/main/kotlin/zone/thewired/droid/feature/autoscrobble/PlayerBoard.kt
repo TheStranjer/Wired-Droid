@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import zone.thewired.droid.core.datastore.AutoScrobbleSettings
+import zone.thewired.droid.core.datastore.SavedPlays
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.nowplaying.Arbitration
@@ -14,6 +15,7 @@ import zone.thewired.droid.core.nowplaying.PlayTracker
 import zone.thewired.droid.core.nowplaying.PlayerMode
 import zone.thewired.droid.core.nowplaying.PlayerPriority
 import zone.thewired.droid.core.nowplaying.PlayingPlayer
+import zone.thewired.droid.core.nowplaying.RawTrack
 import zone.thewired.droid.core.nowplaying.SessionArbiter
 import zone.thewired.droid.core.nowplaying.isSamePlayAs
 import kotlin.time.Clock
@@ -21,6 +23,33 @@ import kotlin.time.Instant
 
 /** How long a player whose session went away keeps its play. */
 private const val GONE_GRACE_MILLIS = 300_000L
+
+/**
+ * Logs to [log], once per track, that the track of [snapshot] is too short to count. [previous] is the track its
+ * player reported before.
+ */
+internal fun noteTooShort(
+    snapshot: PlaySnapshot,
+    previous: RawTrack?,
+    log: LogSink,
+) {
+    val track = snapshot.track ?: return
+    // An unknown length never makes a track too short.
+    val length = track.lengthMillis ?: return
+    val isSameTrack = previous?.isSamePlayAs(track) == true
+    if (isSameTrack || ListenRule.thresholdMillis(length) != null) return
+    log.log(
+        level = LogLevel.Info,
+        tag = NOW_PLAYING_TAG,
+        message = "${snapshot.player}: too short to count ($length ms)",
+    )
+}
+
+/** How many milliseconds a player gone [since] then still keeps its play at [now]; never below zero. */
+internal fun graceLeft(
+    since: Instant,
+    now: Instant,
+): Long = (GONE_GRACE_MILLIS - (now - since).inWholeMilliseconds).coerceAtLeast(minimumValue = 0L)
 
 /**
  * What every player does now, and how long each allowed one has played, with one player counting at a time. Not
@@ -58,7 +87,8 @@ internal class PlayerBoard(
 
     /** Takes in what a player reports now; [arbitrate] then acts on it. */
     fun see(snapshot: PlaySnapshot) {
-        noteTooShort(snapshot)
+        // Before the snapshot is stored, so that the track it replaces is still known.
+        noteTooShort(snapshot = snapshot, previous = snapshots[snapshot.player]?.track, log = log)
         if (goneSince.remove(snapshot.player) != null) {
             log.log(level = LogLevel.Info, tag = NOW_PLAYING_TAG, message = "${snapshot.player} back; play kept")
         }
@@ -69,20 +99,6 @@ internal class PlayerBoard(
         } else {
             startedAt.remove(snapshot.player)
         }
-    }
-
-    /** Logs, once per track, that the track of [snapshot] is too short to count. Call before storing it. */
-    private fun noteTooShort(snapshot: PlaySnapshot) {
-        val track = snapshot.track ?: return
-        // An unknown length never makes a track too short.
-        val length = track.lengthMillis ?: return
-        val isSameTrack = snapshots[snapshot.player]?.track?.isSamePlayAs(track) == true
-        if (isSameTrack || ListenRule.thresholdMillis(length) != null) return
-        log.log(
-            level = LogLevel.Info,
-            tag = NOW_PLAYING_TAG,
-            message = "${snapshot.player}: too short to count ($length ms)",
-        )
     }
 
     /** [player] has no session any more: keeps its play, if it has one, for it to come back to. */
@@ -139,7 +155,8 @@ internal class PlayerBoard(
      */
     fun check(): List<CompletedPlay> {
         val counted = trackers.values.mapNotNull { it.check() }
-        val expired = goneSince.filterValues { graceLeft(it) == 0L }.keys.toList()
+        val now = clock.now()
+        val expired = goneSince.filterValues { graceLeft(since = it, now = now) == 0L }.keys.toList()
         val ended =
             expired.mapNotNull { player ->
                 goneSince.remove(player)
@@ -156,12 +173,36 @@ internal class PlayerBoard(
      */
     fun millisUntilDue(): Long? {
         val dues = trackers.values.mapNotNull { it.millisUntilDue() }
-        return (dues + goneSince.values.map(::graceLeft)).minOrNull()
+        val now = clock.now()
+        return (dues + goneSince.values.map { graceLeft(since = it, now = now) }).minOrNull()
     }
 
-    /** How many milliseconds a player gone [since] then still keeps its play; never below zero. */
-    private fun graceLeft(since: Instant): Long =
-        (GONE_GRACE_MILLIS - (clock.now() - since).inWholeMilliseconds).coerceAtLeast(minimumValue = 0L)
+    /** The play of every followed player as it is now, to be kept. */
+    fun progress(): SavedPlays =
+        SavedPlays(
+            savedAt = clock.now(),
+            plays =
+                trackers.entries
+                    .mapNotNull { (player, tracker) -> tracker.progress()?.let { player to it } }
+                    .toMap(),
+        )
+
+    /**
+     * Takes back the plays of [saved], each as of a player that went away when they were saved: it keeps its play
+     * for what is left of the grace.
+     */
+    fun restore(saved: SavedPlays) {
+        saved.plays.forEach { (player, progress) ->
+            trackers[player] = PlayTracker(player, clock).apply { resume(progress) }
+            goneSince[player] = saved.savedAt
+        }
+        val seconds = (clock.now() - saved.savedAt).inWholeSeconds
+        val message = "restored ${saved.plays.size} plays saved $seconds s ago"
+        log.log(level = LogLevel.Info, tag = NOW_PLAYING_TAG, message = message)
+    }
+
+    /** Whether any followed player's play is running. */
+    fun isPlaying(): Boolean = trackers.values.any { it.isPlaying }
 
     /** Forgets every player and the reader's choice. */
     fun clear() {

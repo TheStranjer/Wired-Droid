@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.AccountRepository
-import zone.thewired.droid.core.data.listens.ListenDelivery
 import zone.thewired.droid.core.datastore.AutoScrobbleOptIn
 import zone.thewired.droid.core.datastore.AutoScrobbleRepository
 import zone.thewired.droid.core.datastore.AutoScrobbleSettings
@@ -21,13 +20,8 @@ import zone.thewired.droid.core.nowplaying.PlayerCatalogue
 import zone.thewired.droid.core.nowplaying.PlayerMode
 import zone.thewired.droid.core.nowplaying.isIgnored
 
-/** Where counted listens go: [delivery] posts them, [labels] names their apps. */
-internal data class ListenOutput(
-    /** Queues and posts the listens. */
-    val delivery: ListenDelivery,
-    /** Names the apps. */
-    val labels: PlayerLabels,
-)
+/** How long something may play before its progress is saved again, so that a kill loses no more than this. */
+private const val SAVE_EVERY_MILLIS = 30_000L
 
 /**
  * Acts on the auto-scrobbler's events. [handle] must be called for one event at a time, which is what keeps the
@@ -38,7 +32,7 @@ internal class ListenEngine(
     private val settings: AutoScrobbleRepository,
     /** Tells which accounts are signed in. */
     private val accounts: AccountRepository,
-    /** Where the counted listens go. */
+    /** Where the counted listens and the plays in progress go. */
     private val output: ListenOutput,
     /** Where posting and the timer run. */
     private val scope: CoroutineScope,
@@ -64,6 +58,12 @@ internal class ListenEngine(
      */
     private val latest = mutableMapOf<String, PlaySnapshot>()
 
+    /** Saves the plays in progress, and restores them. */
+    private val saver = output.saver(board = board, log = log)
+
+    /** Whether the saved plays were already restored, which happens once in the app's process. */
+    private var isRestored = false
+
     /** Whether it was already logged that events are ignored for want of an opt-in. */
     private var isIgnoreLogged = false
 
@@ -74,6 +74,7 @@ internal class ListenEngine(
                 // The breadcrumb comes first, so whoever sees the access also finds it.
                 note("connected")
                 access.value = true
+                if (!isRestored) restore()
                 // Posts what was queued while offline.
                 scope.launch { output.delivery.flush() }
             }
@@ -89,6 +90,14 @@ internal class ListenEngine(
                 handlePlayback(event)
             }
         }
+    }
+
+    /** Puts the plays saved by an earlier process back on the board. */
+    private suspend fun restore() {
+        isRestored = true
+        // The players report right after connecting. A tick ahead of those reports ends what expired while the app
+        // was dead, before they can revive it, and sets the timer.
+        if (saver.restore()) handlePlayback(AutoScrobbleEvent.Tick)
     }
 
     /** Acts on [event] when the reader opted in; else forgets what was tracked, but not what the players report. */
@@ -139,6 +148,7 @@ internal class ListenEngine(
                 note("opted in: following ${snapshots.size} players")
             }
         }
+        saver.save()
     }
 
     /** Takes in [snapshot], and lists its player for the settings; voice-note apps are never recorded. */
@@ -200,23 +210,25 @@ internal class ListenEngine(
             .map { it.key.storageKey }
             .toSet()
 
-    /** Replaces the timer with one for the next play to count, if any will. */
+    /** Replaces the timer with one for when the board next has something to do or to save, if it will. */
     private fun scheduleTick() {
         timer?.cancel()
+        val waits = listOfNotNull(board.millisUntilDue(), SAVE_EVERY_MILLIS.takeIf { board.isPlaying() })
         timer =
-            board.millisUntilDue()?.let { due ->
+            waits.minOrNull()?.let { wait ->
                 scope.launch {
-                    delay(due)
+                    delay(wait)
                     onTick()
                 }
             }
     }
 
-    /** Stops the timer and forgets every player. */
-    private fun clearAll() {
+    /** Stops the timer and forgets every player, the saved plays too. */
+    private suspend fun clearAll() {
         timer?.cancel()
         timer = null
         board.clear()
+        saver.clear()
     }
 
     /** Writes [message] as a breadcrumb of [level], which release logs keep unless it is Debug. */

@@ -34,6 +34,10 @@ public class PlayTracker(
     /** The position the player last reported, or null when it did not say. */
     private var lastPosition: Long? = null
 
+    /** Whether a stretch of playing is running now. */
+    public val isPlaying: Boolean
+        get() = playingSince != null
+
     /** Takes in what the player reports now; answers the play that counted because of it, if one did. */
     public fun update(snapshot: PlaySnapshot): CompletedPlay? {
         val now = clock.now()
