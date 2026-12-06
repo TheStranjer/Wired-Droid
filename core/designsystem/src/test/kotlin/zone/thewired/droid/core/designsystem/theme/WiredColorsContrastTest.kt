@@ -46,6 +46,26 @@ class WiredColorsContrastTest {
         assertTrue(failures.isEmpty(), "Below 3:1: $failures")
     }
 
+    @Test
+    fun `visibility colours clear 3 to 1 on the background and on bars`() {
+        val failures =
+            ThemeName.entries.flatMap { theme ->
+                val colors = Palettes.forTheme(theme)
+                listOf(
+                    "visibilityPublic" to colors.visibilityPublic,
+                    "visibilityUnlisted" to colors.visibilityUnlisted,
+                    "visibilityFollowers" to colors.visibilityFollowers,
+                    "visibilityLocal" to colors.visibilityLocal,
+                    "visibilityDirect" to colors.visibilityDirect,
+                ).flatMap { (name, colour) ->
+                    listOf("background" to colors.background, "barBackground" to colors.barBackground)
+                        .filter { (_, background) -> contrast(colour, background) < BORDER_MINIMUM }
+                        .map { (backgroundName, _) -> "$theme.$name on $backgroundName" }
+                }
+            }
+        assertTrue(failures.isEmpty(), "Below 3:1: $failures")
+    }
+
     private fun textColors(colors: WiredColors): List<Pair<String, Color>> =
         listOf(
             "foreground" to colors.foreground,

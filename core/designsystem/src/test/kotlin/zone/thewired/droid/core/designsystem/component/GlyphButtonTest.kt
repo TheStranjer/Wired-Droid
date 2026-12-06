@@ -206,4 +206,43 @@ class GlyphButtonTest {
         compose.onNodeWithContentDescription("boost").performClick()
         assertEquals(1, clicks)
     }
+
+    @Test
+    fun `a lit button is not selected, an active one is`() {
+        compose.setContent {
+            WiredTheme {
+                Row {
+                    GlyphButton(glyph = Glyph.Favourite, label = "lit", onClick = {}, isLit = true)
+                    GlyphButton(glyph = Glyph.Favourite, label = "active", onClick = {}, isActive = true)
+                    GlyphButton(glyph = Glyph.Favourite, label = "off", onClick = {}, isLit = true, enabled = false)
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("lit").assertIsNotSelected()
+        compose.onNodeWithContentDescription("active").assertIsSelected()
+        compose.onNodeWithContentDescription("off").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `a marked button keeps its click action and label`() {
+        var clicks = 0
+        compose.setContent {
+            WiredTheme {
+                GlyphButton(
+                    glyph = Glyph.Reply,
+                    label = "reply",
+                    onClick = { clicks++ },
+                    count = 3,
+                    text = "reply",
+                    isMarked = true,
+                )
+            }
+        }
+        compose
+            .onNodeWithContentDescription("reply 3")
+            .assertHasClickAction()
+            .assertIsNotSelected()
+            .performClick()
+        assertEquals(1, clicks)
+    }
 }
