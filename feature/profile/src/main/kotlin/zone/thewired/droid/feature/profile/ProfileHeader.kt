@@ -1,6 +1,5 @@
 package zone.thewired.droid.feature.profile
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -10,21 +9,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Author
-import zone.thewired.droid.core.model.Profile
 import zone.thewired.droid.core.model.Relationship
 import zone.thewired.droid.core.richtext.RichTextParser
 import zone.thewired.droid.core.ui.post.label
@@ -39,12 +32,6 @@ private val HEADER_PADDING = 12.dp
 
 /** The gap between the parts of the header. */
 private val HEADER_GAP = 8.dp
-
-/** The gap between a count and the separator beside it. */
-private val COUNT_GAP = 6.dp
-
-/** The decoration between two counts; layout, not a translated string. */
-private const val COUNT_SEPARATOR = "·"
 
 /** What to call [this] author: the display name, or the handle when there is none. */
 internal fun Author.shownName(): String = displayName.ifBlank { handle.toString() }
@@ -225,78 +212,6 @@ private fun Marker(
         text = text,
         modifier = modifier,
         color = WiredTheme.colors.accent,
-        style = MaterialTheme.typography.labelMedium,
-    )
-}
-
-/**
- * How many posts the account wrote and how many accounts it follows and is followed by; the last two
- * open their lists through [onOpenFollowList].
- */
-@Composable
-private fun ProfileCounts(
-    profile: Profile,
-    onOpenFollowList: (FollowListKind) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(COUNT_GAP),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Count(plural = R.plurals.profile_posts, count = profile.postsCount)
-        CountSeparator()
-        Count(
-            plural = R.plurals.profile_following,
-            count = profile.followingCount,
-            onClick = { onOpenFollowList(FollowListKind.Following) },
-            clickLabel = stringResource(R.string.profile_open_following),
-        )
-        CountSeparator()
-        Count(
-            plural = R.plurals.profile_followers,
-            count = profile.followersCount,
-            onClick = { onOpenFollowList(FollowListKind.Followers) },
-            clickLabel = stringResource(R.string.profile_open_followers),
-        )
-    }
-}
-
-/**
- * One count, worded by the plural resource [plural] for [count]. With [onClick] it is a button in the
- * accent colour, whose action screen readers call [clickLabel].
- */
-@Composable
-private fun Count(
-    plural: Int,
-    count: Int,
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
-    clickLabel: String? = null,
-) {
-    val tap =
-        if (onClick == null) {
-            Modifier
-        } else {
-            Modifier
-                .clickable(onClickLabel = clickLabel, role = Role.Button, onClick = onClick)
-                .minimumInteractiveComponentSize()
-        }
-    Text(
-        text = pluralStringResource(id = plural, count = count, count),
-        modifier = modifier.then(tap),
-        color = if (onClick == null) WiredTheme.colors.dim else WiredTheme.colors.accent,
-        style = MaterialTheme.typography.labelMedium,
-    )
-}
-
-/** The dot between two counts; decoration, so screen readers skip it. */
-@Composable
-private fun CountSeparator(modifier: Modifier = Modifier) {
-    Text(
-        text = COUNT_SEPARATOR,
-        modifier = modifier.clearAndSetSemantics { },
-        color = WiredTheme.colors.dim,
         style = MaterialTheme.typography.labelMedium,
     )
 }
