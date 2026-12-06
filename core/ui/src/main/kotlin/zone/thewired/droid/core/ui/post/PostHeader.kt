@@ -23,6 +23,7 @@ import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.ui.R
 import zone.thewired.droid.core.ui.text.EmojiSet
 import zone.thewired.droid.core.ui.text.EmojiText
+import zone.thewired.droid.core.ui.text.TemplateEmojiText
 import kotlin.time.Instant
 
 /** The gap between the avatar, the names and the time. */
@@ -47,11 +48,12 @@ internal fun BoostLine(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val label = stringResource(R.string.post_boosted_by, booster.shownName())
     val openLabel = stringResource(R.string.post_open_profile)
-    EmojiText(
-        text = "$BOOST_GLYPH $label",
+    TemplateEmojiText(
+        template = "$BOOST_GLYPH " + stringResource(R.string.post_boosted_by),
+        argument = booster.shownName(),
         emojis = EmojiSet(booster.emojis),
+        argumentColor = WiredTheme.colors.foreground,
         modifier =
             modifier
                 .minimumInteractiveComponentSize()
@@ -67,20 +69,28 @@ internal fun ReplyLine(
     target: Handle?,
     modifier: Modifier = Modifier,
 ) {
-    val label =
-        if (target == null) {
-            stringResource(R.string.post_replying)
-        } else {
-            stringResource(R.string.post_replying_to, target.toString())
-        }
-    Text(
-        text = "$REPLY_GLYPH $label",
-        modifier = modifier,
-        color = WiredTheme.colors.dim,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        style = MaterialTheme.typography.labelMedium,
-    )
+    if (target == null) {
+        Text(
+            text = "$REPLY_GLYPH " + stringResource(R.string.post_replying),
+            modifier = modifier,
+            color = WiredTheme.colors.dim,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.labelMedium,
+        )
+    } else {
+        TemplateEmojiText(
+            template = "$REPLY_GLYPH " + stringResource(R.string.post_replying_to),
+            argument = target.toString(),
+            emojis = EmojiSet(emptyList()),
+            argumentColor = WiredTheme.colors.foreground,
+            modifier = modifier,
+            color = WiredTheme.colors.dim,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 /**

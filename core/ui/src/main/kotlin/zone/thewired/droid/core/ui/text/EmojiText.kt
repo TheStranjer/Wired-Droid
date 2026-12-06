@@ -4,6 +4,7 @@ import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -34,9 +35,43 @@ public fun EmojiText(
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
 ) {
-    val built = remember(text, emojis) { buildEmojiText(text, emojis.items) }
-    val (annotated, urls) = built
-    val inlineContent = remember(urls) { urls.mapValues { (id, url) -> emojiContent(id, url) } }
+    val (annotated, urls) = remember(text, emojis) { buildEmojiText(text, emojis.items) }
+    AnnotatedEmojiText(
+        annotated = annotated,
+        slots = EmojiSlots(urls),
+        modifier = modifier,
+        style = style,
+        color = color,
+        fontWeight = fontWeight,
+        maxLines = maxLines,
+        overflow = overflow,
+    )
+}
+
+/**
+ * The inline slots of an emoji text, as one stable value.
+ *
+ * Compose cannot tell that a plain [Map] never changes, so the drawing code takes this wrapper.
+ */
+@Immutable
+internal data class EmojiSlots(
+    /** The address of the image to draw in each slot, by slot id; never changed after it is wrapped. */
+    val urls: Map<String, String>,
+)
+
+/** Draws [annotated], with an inline image in each of the [slots]. */
+@Composable
+internal fun AnnotatedEmojiText(
+    annotated: AnnotatedString,
+    slots: EmojiSlots,
+    modifier: Modifier = Modifier,
+    style: TextStyle = LocalTextStyle.current,
+    color: Color = Color.Unspecified,
+    fontWeight: FontWeight? = null,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Clip,
+) {
+    val inlineContent = remember(slots) { slots.urls.mapValues { (id, url) -> emojiContent(id, url) } }
     Text(
         text = annotated,
         modifier = modifier,
