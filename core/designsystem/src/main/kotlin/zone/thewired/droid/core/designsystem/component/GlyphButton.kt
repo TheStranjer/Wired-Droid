@@ -34,9 +34,6 @@ private val GLYPH_PADDING = 4.dp
 /** Gap between the icon and its count. */
 private val GLYPH_GAP = 4.dp
 
-/** The icon's side; the drawables are drawn on a 24dp grid. */
-private val GLYPH_SIZE = 24.dp
-
 /**
  * An icon button: [glyph] tinted [WiredColors.iconIdle] at rest and [WiredColors.borderFocus] when [isActive],
  * dim when not [enabled], with an optional [count] beside it. Screen readers hear [label] (and the count)
@@ -101,8 +98,8 @@ public fun GlyphButton(
 }
 
 /**
- * The 24dp icon for [glyph] in [tint], with a [CountBadge] of [badgeCount] on its top-end corner when
- * that is not null. The icon itself is silent; the owner of the icon speaks.
+ * The icon, [LocalGlyphSize] wide, for [glyph] in [tint], with a [CountBadge] of [badgeCount] on its
+ * top-end corner when that is not null. The icon itself is silent; the owner of the icon speaks.
  */
 @Composable
 internal fun BadgedGlyphIcon(
@@ -114,7 +111,7 @@ internal fun BadgedGlyphIcon(
         Icon(
             painter = painterResource(glyph.drawable),
             contentDescription = null,
-            modifier = Modifier.size(GLYPH_SIZE),
+            modifier = Modifier.size(LocalGlyphSize.current),
             tint = tint,
         )
     }
