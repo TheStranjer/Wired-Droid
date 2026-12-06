@@ -136,4 +136,28 @@ public enum class Glyph(
 
     /** Explain what something means: a question mark. */
     Help(R.drawable.ic_help),
+
+    /** Relationship, neither follows the other: two figures with nothing between them. */
+    RelationNone(R.drawable.ic_relation_none),
+
+    /** Relationship, the reader follows them: two figures and an arrow pointing right. */
+    RelationFollowing(R.drawable.ic_relation_following),
+
+    /** Relationship, they follow the reader: two figures and an arrow pointing left. */
+    RelationFollowedBy(R.drawable.ic_relation_followed_by),
+
+    /** Relationship, they follow each other: two figures and two opposed arrows. */
+    RelationMutual(R.drawable.ic_relation_mutual),
+
+    /** Relationship, follow requested, no answer yet: two figures and a dashed right arrow. */
+    RelationRequested(R.drawable.ic_relation_requested),
+
+    /** Relationship, the reader blocks them: a wall between two figures, the right one slashed. */
+    RelationBlocking(R.drawable.ic_relation_blocking),
+
+    /** Relationship, they block the reader: a wall between two figures, the left one slashed. */
+    RelationBlockedBy(R.drawable.ic_relation_blocked_by),
+
+    /** Relationship, they block each other: a wall between two figures, both slashed. */
+    RelationMutualBlock(R.drawable.ic_relation_mutual_block),
 }
