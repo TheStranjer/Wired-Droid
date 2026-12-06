@@ -14,7 +14,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
@@ -223,7 +222,7 @@ class NotificationsRouteTest {
     fun `opens the waiting requests from the follows filter`() {
         show(listOf(mention()), awaitedText = "Iwakura mentioned you")
         compose.waitUntilAtLeastOneExists(hasContentDescription("follows"), timeoutMillis = WAIT_MILLIS)
-        compose.onNodeWithContentDescription("follows").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("follows").performClick()
         compose.waitUntilAtLeastOneExists(
             hasContentDescription("waiting follow requests"),
             timeoutMillis = WAIT_MILLIS,

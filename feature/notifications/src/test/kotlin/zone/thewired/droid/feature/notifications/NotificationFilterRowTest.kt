@@ -1,12 +1,13 @@
 package zone.thewired.droid.feature.notifications
 
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
@@ -16,9 +17,20 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+private val LABELS =
+    mapOf(
+        NotificationFilter.All to "all",
+        NotificationFilter.Mentions to "mentions",
+        NotificationFilter.Boosts to "boosts",
+        NotificationFilter.Favourites to "favourites",
+        NotificationFilter.Follows to "follows",
+        NotificationFilter.Polls to "polls",
+        NotificationFilter.Reactions to "reactions",
+    )
+
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class NotificationFilterChipsTest {
+class NotificationFilterRowTest {
     @get:Rule
     val compose = WiredComposeRule()
 
@@ -27,7 +39,7 @@ class NotificationFilterChipsTest {
     private fun show(selected: NotificationFilter) {
         compose.setContent {
             WiredTheme(ThemeName.Wired) {
-                NotificationFilterChips(
+                NotificationFilterRow(
                     filters = FilterChoices(NotificationFilter.entries),
                     selected = selected,
                     onSelect = { picked += it },
@@ -37,20 +49,23 @@ class NotificationFilterChipsTest {
     }
 
     @Test
-    fun `shows every filter with the chosen one lit`() {
+    fun `shows every filter as a glyph with the chosen one lit`() {
         show(NotificationFilter.Follows)
-        listOf("all", "mentions", "boosts", "favourites", "follows", "polls", "reactions").forEach {
-            compose.onNodeWithContentDescription(it).assertExists()
+        LABELS.forEach { (filter, label) ->
+            val node = compose.onNodeWithContentDescription(label)
+            node.assertExists()
+            node.assert(hasClickAction())
+            if (filter == NotificationFilter.Follows) node.assertIsSelected() else node.assertIsNotSelected()
         }
-        compose.onNodeWithContentDescription("follows").assertIsSelected()
-        compose.onNodeWithContentDescription("all").assertIsNotSelected()
-        compose.onRoot().captureRoboImage()
+        compose.onNodeWithText("[all]").assertDoesNotExist()
     }
 
     @Test
-    fun `tapping a filter picks it`() {
+    fun `tapping a glyph picks its filter`() {
         show(NotificationFilter.All)
-        compose.onNodeWithContentDescription("mentions").performClick()
-        assertEquals(listOf(NotificationFilter.Mentions), picked)
+        NotificationFilter.entries.forEach { filter ->
+            compose.onNodeWithContentDescription(LABELS.getValue(filter)).performClick()
+        }
+        assertEquals<List<NotificationFilter>>(NotificationFilter.entries, picked)
     }
 }

@@ -76,7 +76,7 @@ internal fun NotificationsScreen(
     TabReselectEffect(listState = listState, onReselect = items::refresh)
     Column(modifier = modifier.fillMaxSize().background(WiredTheme.colors.background)) {
         if (state.filters.size > 1) {
-            NotificationFilterChips(
+            NotificationFilterRow(
                 filters = FilterChoices(state.filters),
                 selected = state.filter,
                 onSelect = onSelectFilter,
