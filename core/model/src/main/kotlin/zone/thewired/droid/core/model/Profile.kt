@@ -24,4 +24,12 @@ public data class Profile(
     val postsCount: Int,
     /** When the account was created, or null when the server does not say. */
     val createdAt: Instant?,
+    /** Whether the account's server hides how many accounts follow it. */
+    val isFollowersCountHidden: Boolean = false,
+    /** Whether the account's server hides how many accounts it follows. */
+    val isFollowingCountHidden: Boolean = false,
+    /** Whether the account's server hides the list of accounts that follow it. */
+    val areFollowersHidden: Boolean = false,
+    /** Whether the account's server hides the list of accounts it follows. */
+    val areFollowsHidden: Boolean = false,
 )

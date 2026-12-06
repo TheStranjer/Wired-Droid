@@ -3,6 +3,7 @@
 All files are hand-written in the shape of the Mastodon API documentation, not recorded from a server, except where an entry says it was.
 
 - `account.json`: a locked account with a custom emoji, all counts, and two profile fields (one verified).
+- `account-hidden-pleroma.json`: `account.json` with both counts 0 and a `pleroma` block holding the four hide flags `true` plus unknown keys (`ap_id`, `is_admin`).
 - `status-plain.json`: a public reply with HTML content holding a mention link and a hashtag link, one custom emoji and no media, plus an unknown extra key.
 - `status-media-poll.json`: an edited, unlisted status with a content warning and `sensitive: true`, two images (one with `meta.original` sizes, one without `meta`) and an open multiple-choice poll with a null `votes_count` on one option.
 - `status-reblog.json`: a boost wrapper whose `reblog` is a full status by another account.
@@ -19,7 +20,7 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `markers-pleroma.json`: a notifications read marker with a `last_read_id` and the Pleroma block's `unread_count: 5`.
 - `markers-mastodon.json`: the same marker without the `pleroma` block.
 - `conversations.json`: two conversations: an unread one with two accounts and a `direct` `last_status`, and a read one with a null `last_status`.
-- `relationships.json`: one relationship (following and followed back) with extra keys the entity ignores.
+- `relationships.json`: three relationships with extra keys the entity ignores: one followed both ways, one that blocks the signed-in account (`blocked_by`) and one that asked to follow it (`requested_by`).
 - `context.json`: a thread with two ancestors and one descendant.
 - `search.json`: search results with one account, one status and two hashtags.
 - `timeline-home.json`: a home timeline of three statuses: a local one by `ada`, an unlisted favourited one by `bob@social.example`, and a boost by `ada` of a status by `grace@social.example`.

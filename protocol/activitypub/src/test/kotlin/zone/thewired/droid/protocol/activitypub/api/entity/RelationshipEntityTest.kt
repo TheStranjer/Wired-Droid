@@ -13,13 +13,21 @@ class RelationshipEntityTest {
 
     @Test
     fun `reads one relationship and ignores unknown keys`() {
-        val relationship = relationships.single()
+        val relationship = relationships.first()
         assertEquals("109301234567890456", relationship.id)
         assertTrue(relationship.isFollowing)
         assertTrue(relationship.isFollowedBy)
         assertFalse(relationship.isRequested)
         assertFalse(relationship.isBlocking)
         assertFalse(relationship.isMuting)
+        assertFalse(relationship.isBlockedBy)
+        assertFalse(relationship.isRequestedBy)
+    }
+
+    @Test
+    fun `reads blocked_by and requested_by from the fixture`() {
+        assertEquals(listOf(false, true, false), relationships.map { it.isBlockedBy })
+        assertEquals(listOf(false, false, true), relationships.map { it.isRequestedBy })
     }
 
     @Test
@@ -37,5 +45,7 @@ class RelationshipEntityTest {
     fun `falls back to no relationship when only the id is present`() {
         val bare = ApiJson.decodeFromString<RelationshipEntity>("""{"id":"7"}""")
         assertEquals(RelationshipEntity(id = "7"), bare)
+        assertFalse(bare.isBlockedBy)
+        assertFalse(bare.isRequestedBy)
     }
 }

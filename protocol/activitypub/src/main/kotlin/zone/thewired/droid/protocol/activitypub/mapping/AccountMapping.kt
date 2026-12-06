@@ -59,6 +59,10 @@ internal fun AccountEntity.toProfile(localHost: String): Profile =
         followingCount = followingCount,
         postsCount = statusesCount,
         createdAt = parseInstantOrNull(createdAt),
+        isFollowersCountHidden = pleroma?.isFollowersCountHidden == true,
+        isFollowingCountHidden = pleroma?.isFollowingCountHidden == true,
+        areFollowersHidden = pleroma?.areFollowersHidden == true,
+        areFollowsHidden = pleroma?.areFollowsHidden == true,
     )
 
 /** Maps this profile field, parsing its verification time. */

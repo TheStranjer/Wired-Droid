@@ -12,4 +12,6 @@ internal fun RelationshipEntity.toRelationship(): Relationship =
         isRequested = isRequested,
         isBlocking = isBlocking,
         isMuting = isMuting,
+        isBlockedBy = isBlockedBy,
+        isRequestedBy = isRequestedBy,
     )
