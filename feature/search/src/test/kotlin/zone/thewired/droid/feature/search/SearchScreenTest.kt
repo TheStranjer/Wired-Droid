@@ -29,6 +29,7 @@ import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.SearchResults
 import zone.thewired.droid.core.protocol.session.SearchType
@@ -59,6 +60,9 @@ class SearchScreenTest {
     private val picked = mutableListOf<SearchTab>()
     private val asked = mutableListOf<SearchType>()
     private val reselections = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    private val unfound = Handle(user = "mint", host = "ryona.agency")
+    private val unfoundText = "your server couldn’t find @mint@ryona.agency. its server may be down or unreachable."
 
     private val actions =
         SearchActions(
@@ -308,6 +312,53 @@ class SearchScreenTest {
         compose.onNodeWithText("no results").assertIsDisplayed()
         compose.onNodeWithText("> accounts").assertDoesNotExist()
         compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `says why a handle was not found when nothing else was`() {
+        show(SearchUiState.Results(SearchFixtures.nothing(), unfoundHandle = unfound), query = "mint@ryona.agency")
+        compose.onNodeWithText(unfoundText).assertIsDisplayed()
+        compose.onNodeWithText("no results").assertDoesNotExist()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `says why a handle was not found above the other results`() {
+        show(SearchUiState.Results(SearchFixtures.results(), unfoundHandle = unfound), query = "mint@ryona.agency")
+        compose.onNodeWithText(unfoundText).assertIsDisplayed()
+        compose.onNodeWithText("Lain 1").assertIsDisplayed()
+    }
+
+    @Test
+    fun `says why a handle was not found under the accounts tab`() {
+        show(
+            SearchUiState.Results(SearchFixtures.nothing(), unfoundHandle = unfound),
+            query = "mint@ryona.agency",
+            tab = SearchTab.Accounts,
+        )
+        compose.onNodeWithText(unfoundText).assertIsDisplayed()
+    }
+
+    @Test
+    fun `does not say why a handle was not found under posts`() {
+        show(
+            SearchUiState.Results(SearchFixtures.nothing(), unfoundHandle = unfound),
+            query = "mint",
+            tab = SearchTab.Posts,
+        )
+        compose.onNodeWithText(unfoundText).assertDoesNotExist()
+        compose.onNodeWithText("no results").assertIsDisplayed()
+    }
+
+    @Test
+    fun `does not say why a handle was not found under hashtags`() {
+        show(
+            SearchUiState.Results(SearchFixtures.results(), unfoundHandle = unfound),
+            query = "mint",
+            tab = SearchTab.Hashtags,
+        )
+        compose.onNodeWithText(unfoundText).assertDoesNotExist()
+        compose.onNodeWithText("#wired").assertIsDisplayed()
     }
 
     @Test

@@ -12,5 +12,6 @@
     <string name="search_hashtags">hashtags</string>
     <string name="search_posts">posts</string>
     <string name="search_nothing">no results</string>
+    <string name="search_handle_unfound">your server couldn’t find %1$s. its server may be down or unreachable.</string>
     <string name="search_more">more</string>
 </resources>

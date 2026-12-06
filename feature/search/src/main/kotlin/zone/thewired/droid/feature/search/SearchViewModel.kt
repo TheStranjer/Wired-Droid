@@ -14,6 +14,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -37,11 +38,11 @@ import zone.thewired.droid.core.data.sessionFor
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Outcome
-import zone.thewired.droid.core.protocol.session.SearchApi
 import zone.thewired.droid.core.protocol.session.SearchResults
 import zone.thewired.droid.core.protocol.session.SearchType
 import zone.thewired.droid.core.protocol.session.SessionError
@@ -249,7 +250,10 @@ public class SearchViewModel
             emit(next)
         }
 
-        /** What the server finds for [text]; without a session the account counts as signed out. */
+        /**
+         * What the server finds for [text]; without a session the account counts as signed out. A full handle is
+         * looked up alongside the search, so the reader waits for the slower of the two, not for both.
+         */
         private suspend fun search(text: String): SearchUiState {
             val session = sessionLookup.await()
             if (session == null) {
@@ -257,50 +261,45 @@ public class SearchViewModel
                 return SearchUiState.Failed(SessionError.Unauthorized)
             }
             debug("search requested (${text.length} chars)")
-            return when (val outcome = session.search.search(text)) {
-                is Outcome.Success -> {
-                    val found = outcome.value
-                    debug(
-                        "results arrived: ${found.accounts.size} accounts, ${found.posts.size} posts, " +
-                            "${found.hashtags.size} hashtags",
-                    )
-                    feed.reconcile(found.posts)
-                    val shown =
-                        if (Handle.parse(text) == null) found else resolvedFirst(session.search, text, found)
-                    moreJob?.cancel()
-                    more.value = MorePages(query = text)
-                    SearchUiState.Results(shown)
-                }
+            return coroutineScope {
+                val handle = lookupHandle(text)
+                val lookup = handle?.let { async { session.search.resolveAccount(text) } }
+                debug(if (handle == null) "not a full handle, no lookup" else "handle query, resolving alongside")
+                when (val outcome = session.search.search(text)) {
+                    is Outcome.Success -> {
+                        answered(text = text, found = outcome.value, handle = handle, lookup = lookup)
+                    }
 
-                is Outcome.Failure -> {
-                    debug("search failed: ${outcome.error}")
-                    SearchUiState.Failed(outcome.error)
+                    is Outcome.Failure -> {
+                        lookup?.cancel()
+                        debug("search failed: ${outcome.error}")
+                        SearchUiState.Failed(outcome.error)
+                    }
                 }
             }
         }
 
-        /**
-         * [found] with the account [text] names first, as [search] resolves it through the account's server, which
-         * may fetch it from its home server. A failure leaves [found] as it is.
-         */
-        private suspend fun resolvedFirst(
-            search: SearchApi,
+        /** The results for [text] once the search found [found], with the account [handle] names, if any, looked up. */
+        private suspend fun answered(
             text: String,
             found: SearchResults,
-        ): SearchResults {
-            debug("handle query, resolving")
-            return when (val outcome = search.resolveAccount(text)) {
-                is Outcome.Success -> {
-                    debug("handle resolved")
-                    val author = outcome.value
-                    found.copy(accounts = listOf(author) + found.accounts.filterNot { it.id == author.id })
+            handle: Handle?,
+            lookup: Deferred<Outcome<Author>>?,
+        ): SearchUiState.Results {
+            debug(
+                "results arrived: ${found.accounts.size} accounts, ${found.posts.size} posts, " +
+                    "${found.hashtags.size} hashtags",
+            )
+            feed.reconcile(found.posts)
+            val shown =
+                if (handle == null || lookup == null) {
+                    SearchUiState.Results(found)
+                } else {
+                    lookedUp(found = found, handle = handle, lookup = lookup, note = ::debug)
                 }
-
-                is Outcome.Failure -> {
-                    debug("handle not resolved: ${outcome.error}")
-                    found
-                }
-            }
+            moreJob?.cancel()
+            more.value = MorePages(query = text)
+            return shown
         }
 
         /** Writes one step to the log. */

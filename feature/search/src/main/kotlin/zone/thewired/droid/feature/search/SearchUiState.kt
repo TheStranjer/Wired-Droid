@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.search
 
+import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.protocol.session.SearchResults
 import zone.thewired.droid.core.protocol.session.SearchType
 import zone.thewired.droid.core.protocol.session.SessionError
@@ -26,6 +27,11 @@ public sealed interface SearchUiState {
         val loadingType: SearchType? = null,
         /** Why the last next-page request failed, or null. */
         val moreError: SessionError? = null,
+        /**
+         * The handle the query named when the server could not find that account; the results hold no account
+         * with it.
+         */
+        val unfoundHandle: Handle? = null,
     ) : SearchUiState
 
     /** The search failed. */
