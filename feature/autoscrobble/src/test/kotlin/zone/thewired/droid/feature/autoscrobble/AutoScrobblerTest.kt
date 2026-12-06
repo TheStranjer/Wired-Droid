@@ -88,6 +88,71 @@ class AutoScrobblerTest {
         }
 
     @Test
+    fun `follows what already plays when opting in`() =
+        runTest {
+            val rig = rig(on.copy(optIn = AutoScrobbleOptIn.Undecided))
+            rig.play(SPOTIFY)
+
+            optIn(rig)
+            rig.pass(HALF_SONG)
+
+            assertEquals(1, rig.queue.added.size)
+            assertEquals(1, logged("opted in: following 1 players"))
+        }
+
+    @Test
+    fun `does not follow a player that went away before opting in`() =
+        runTest {
+            val rig = rig(on.copy(optIn = AutoScrobbleOptIn.Undecided))
+            rig.play(SPOTIFY)
+            rig.gone(SPOTIFY)
+
+            optIn(rig)
+            rig.pass(TEN_MINUTES)
+
+            assertTrue(rig.queue.added.isEmpty())
+        }
+
+    @Test
+    fun `forgets what played once access is lost`() =
+        runTest {
+            val rig = rig(on.copy(optIn = AutoScrobbleOptIn.Undecided))
+            rig.play(SPOTIFY)
+            rig.scrobbler.onAccessLost()
+            runCurrent()
+
+            optIn(rig)
+            rig.pass(TEN_MINUTES)
+
+            assertTrue(rig.queue.added.isEmpty())
+            assertEquals(1, logged("opted in: following 0 players"))
+        }
+
+    @Test
+    fun `follows a player from the second opt-in on`() =
+        runTest {
+            val rig = rig()
+            rig.play(SPOTIFY)
+            rig.pass(60_000)
+            rig.repository.update { it.copy(optIn = AutoScrobbleOptIn.Off) }
+            runCurrent()
+            rig.pass(30_000)
+
+            optIn(rig)
+            rig.pass(HALF_SONG - 1_000)
+            assertTrue(rig.queue.added.isEmpty())
+            rig.pass(1_000)
+
+            assertEquals(1, rig.queue.added.size)
+        }
+
+    /** Turns auto-scrobble on in [rig]'s settings, and lets it act on that. */
+    private suspend fun optIn(rig: AutoScrobblerHarness.Rig) {
+        rig.repository.update { it.copy(optIn = AutoScrobbleOptIn.On) }
+        rig.test.runCurrent()
+    }
+
+    @Test
     fun `posts a listen from an always app after half the song`() =
         runTest {
             val rig = rig()

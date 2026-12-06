@@ -33,4 +33,7 @@ internal sealed interface AutoScrobbleEvent {
 
     /** A play may be due to count now. */
     data object Tick : Playback
+
+    /** The reader turned auto-scrobble on. */
+    data object OptedIn : Playback
 }

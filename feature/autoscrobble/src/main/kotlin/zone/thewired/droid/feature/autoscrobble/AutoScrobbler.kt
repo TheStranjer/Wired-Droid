@@ -4,10 +4,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.listens.ListenDelivery
 import zone.thewired.droid.core.data.sync.ApplicationScope
+import zone.thewired.droid.core.datastore.AutoScrobbleOptIn
 import zone.thewired.droid.core.datastore.AutoScrobbleRepository
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.nowplaying.PlaySnapshot
@@ -26,7 +29,7 @@ internal class AutoScrobbler
     @Inject
     constructor(
         /** The auto-scrobble settings. */
-        settings: AutoScrobbleRepository,
+        private val settings: AutoScrobbleRepository,
         /** Tells which accounts are signed in. */
         accounts: AccountRepository,
         /** Queues and posts the listens. */
@@ -62,6 +65,9 @@ internal class AutoScrobbler
         /** The one coroutine that handles [events], once the listener has connected. */
         private var consumer: Job? = null
 
+        /** The one coroutine that reports each opt-in, once the listener has connected. */
+        private var optInWatcher: Job? = null
+
         /** Whether notification access works: null until the listener first connects. */
         val hasAccess: StateFlow<Boolean?> = engine.hasAccess
 
@@ -76,6 +82,13 @@ internal class AutoScrobbler
         override fun onConnected() {
             if (consumer == null) {
                 consumer = scope.launch { for (event in events) engine.handle(event) }
+                optInWatcher =
+                    scope.launch {
+                        settings.settings
+                            .map { it.optIn == AutoScrobbleOptIn.On }
+                            .distinctUntilChanged()
+                            .collect { isOn -> if (isOn) send(AutoScrobbleEvent.OptedIn) }
+                    }
             }
             send(AutoScrobbleEvent.Connected)
         }
