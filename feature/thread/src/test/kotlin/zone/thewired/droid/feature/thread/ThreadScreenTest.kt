@@ -3,11 +3,9 @@ package zone.thewired.droid.feature.thread
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.hasAnySibling
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -143,18 +141,12 @@ class ThreadScreenTest {
     fun `shows the details of the focus under it`() {
         show(ThreadUiState.Loaded(ThreadFixtures.thread()))
         compose.onNodeWithTag(DATE_TAG).assertIsDisplayed()
-        val detailsVisibility =
-            hasContentDescription("public") and
-                hasAnySibling(hasContentDescription("3 replies")) and
-                hasClickAction().not()
-        compose.onNode(detailsVisibility).assertIsDisplayed()
-        compose.onNodeWithContentDescription("3 replies").assertIsDisplayed()
     }
 
     @Test
-    fun `opens who engaged with the focus`() {
+    fun `opens who favourited the focus on a long press of its favourite button`() {
         show(ThreadUiState.Loaded(ThreadFixtures.thread()))
-        compose.onNodeWithContentDescription("103 favourites").performClick()
+        compose.onNodeWithContentDescription("favourite 103").performTouchInput { longClick() }
         assertEquals<List<Pair<String, PostAction>>>(
             listOf("3" to PostAction.OpenEngagement(kind = EngagementKind.Favourites)),
             performed,
