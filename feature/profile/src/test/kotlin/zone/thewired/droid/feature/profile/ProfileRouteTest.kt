@@ -8,8 +8,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
-import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -142,15 +140,13 @@ class ProfileRouteTest {
     }
 
     @Test
-    fun `the menu's mute reaches the view model`() {
+    fun `the mute glyph reaches the view model`() {
         session.profiles.setMuting = { id, _ ->
             Outcome.Success(ProfileFixtures.relationship(accountId = id).copy(isMuting = true))
         }
         show()
-        // The profile's menu comes before the one of each post.
-        compose.onAllNodesWithContentDescription("more").onFirst().performClick()
-        compose.onNodeWithText("mute").performClick()
-        compose.waitUntilAtLeastOneExists(hasText("muted"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithContentDescription("mute").performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("unmute"), timeoutMillis = WAIT_MILLIS)
         assertTrue("setMuting 7 true" in session.profiles.calls)
     }
 
@@ -311,10 +307,10 @@ class ProfileRouteTest {
     @Test
     fun `a tab reloads the list with its filter`() {
         show()
-        compose.waitUntilAtLeastOneExists(hasText("[pinned]"), timeoutMillis = WAIT_MILLIS)
-        compose.onNodeWithText("[pinned]").performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("pinned"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithContentDescription("pinned").performScrollTo().performClick()
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { "posts 7 null Pinned" in session.profiles.calls }
-        compose.waitUntilAtLeastOneExists(hasText("[pinned]") and isSelected(), timeoutMillis = WAIT_MILLIS)
+        compose.waitUntilAtLeastOneExists(hasContentDescription("pinned") and isSelected(), timeoutMillis = WAIT_MILLIS)
     }
 
     @Test

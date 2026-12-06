@@ -253,18 +253,6 @@ class ProfileRelationshipTest {
         compose.onNodeWithText("follow").assertDoesNotExist()
     }
 
-    @Test
-    fun `a muted account keeps the dim word`() {
-        show(ProfileFixtures.relationship().copy(isMuting = true))
-        compose.onNodeWithText("muted").assertIsDisplayed()
-    }
-
-    @Test
-    fun `an account that is not muted has no word`() {
-        show()
-        compose.onNodeWithText("muted").assertDoesNotExist()
-    }
-
     private companion object {
         /** The words of a standing with nobody following. */
         const val NEITHER = "neither of you follows the other"

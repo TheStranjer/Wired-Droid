@@ -160,4 +160,7 @@ public enum class Glyph(
 
     /** Relationship, they block each other: a wall between two figures, both slashed. */
     RelationMutualBlock(R.drawable.ic_relation_mutual_block),
+
+    /** Edit your own profile: a head and shoulders with a small pencil at the lower right. */
+    EditProfile(R.drawable.ic_edit_profile),
 }

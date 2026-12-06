@@ -193,7 +193,7 @@ class ProfileScreenTest {
     @Test
     fun `offers to message another account`() {
         show(other())
-        compose.onNodeWithText("[message]").assertIsDisplayed().performClick()
+        compose.onNodeWithContentDescription("message").assertIsDisplayed().performClick()
         assertEquals(listOf("@lain@example.com"), messaged)
         assertEquals(0, follows)
     }
@@ -214,7 +214,7 @@ class ProfileScreenTest {
     @Test
     fun `offers to mention another account`() {
         show(other())
-        compose.onNodeWithText("[mention]").assertIsDisplayed().performClick()
+        compose.onNodeWithContentDescription("mention").assertIsDisplayed().performClick()
         assertEquals(listOf("@lain@example.com"), mentioned)
         assertEquals(emptyList(), messaged)
         assertEquals(0, follows)
