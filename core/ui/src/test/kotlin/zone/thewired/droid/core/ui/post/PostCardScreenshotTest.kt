@@ -185,6 +185,10 @@ class PostCardScreenshotTest {
     fun `draws a quote post`() = capture(PostFixtures.quoting(Quote.Shown(PostFixtures.quoted())))
 
     @Test
+    fun `draws a quote post without its fallback line and link card`() =
+        capture(PostFixtures.quoteFallback().copy(quote = Quote.Shown(PostFixtures.quoted())))
+
+    @Test
     fun `draws a quote of a post with a warning and media`() =
         capture(
             PostFixtures.quoting(

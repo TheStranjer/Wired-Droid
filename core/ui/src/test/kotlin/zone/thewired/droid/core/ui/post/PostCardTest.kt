@@ -409,4 +409,29 @@ class PostCardTest {
         compose.onNodeWithText("Quoted body", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithText("the quoted post was removed", useUnmergedTree = true).assertDoesNotExist()
     }
+
+    @Test
+    fun `hides the fallback line and the card of the quoted post when the quote is shown`() {
+        show(PostFixtures.quoteFallback().copy(quote = Quote.Shown(PostFixtures.quoted())))
+
+        compose.onNodeWithText("Not only have the markets been rigged", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("RE:", substring = true, useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("detroitriotcity.com", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("Quoted body", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `keeps the fallback link but not the card when the quote was removed`() {
+        show(PostFixtures.quoteFallback().copy(quote = Quote.Removed))
+
+        compose.onNodeWithText("RE:", substring = true, useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("detroitriotcity.com", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `keeps the card of a post that quotes nothing`() {
+        show(PostFixtures.quoteFallback())
+
+        compose.onNodeWithText("detroitriotcity.com", useUnmergedTree = true).assertIsDisplayed()
+    }
 }

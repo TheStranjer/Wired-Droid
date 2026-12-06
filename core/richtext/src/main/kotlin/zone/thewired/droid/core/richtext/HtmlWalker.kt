@@ -12,10 +12,13 @@ import zone.thewired.droid.core.richtext.RichNode.Text
  * Walks a parsed HTML tree and feeds what it keeps to a [RichTextBuilder].
  *
  * Elements the rules do not list are dropped together with their contents,
- * and so is everything nested deeper than [MAX_DEPTH].
+ * and so is everything nested deeper than [MAX_DEPTH]. With
+ * [isQuoteFallbackHidden], so is every element of the quote fallback class,
+ * whatever its tag.
  */
 internal class HtmlWalker(
     private val builder: RichTextBuilder,
+    private val isQuoteFallbackHidden: Boolean,
 ) {
     /** Walks the children of [parent], which sits [depth] elements below the body. */
     fun walkChildren(
@@ -41,6 +44,7 @@ internal class HtmlWalker(
         element: Element,
         depth: Int,
     ) {
+        if (isQuoteFallbackHidden && element.hasClass(QUOTE_FALLBACK_CLASS)) return
         val name = element.normalName()
         when {
             name in BLOCK_TAGS -> walkBlock(element, depth)
@@ -112,6 +116,9 @@ internal class HtmlWalker(
 
         /** The class of a span with a shortened URL. */
         const val ELLIPSIS_CLASS = "ellipsis"
+
+        /** The class of the element a quote post puts its fallback line, the address of the quoted post, in. */
+        const val QUOTE_FALLBACK_CLASS = "quote-inline"
 
         /** The class of a mention link. */
         const val MENTION_CLASS = "mention"
