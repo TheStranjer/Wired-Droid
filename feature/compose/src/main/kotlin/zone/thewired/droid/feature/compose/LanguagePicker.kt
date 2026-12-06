@@ -13,14 +13,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import zone.thewired.droid.core.designsystem.component.BracketButton
+import zone.thewired.droid.core.designsystem.component.GlyphButton
+import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 
 /**
- * A button showing the language code of [state], or that it is automatic, that opens a menu of automatic and
- * the [languageChoices]; picking one calls [onSelect], with null for automatic, and closes the menu.
+ * A language glyph, lit once [state] has a language chosen, whose label says which language or that it is
+ * automatic, that opens a menu of automatic and the [languageChoices]; picking one calls [onSelect], with null
+ * for automatic, and closes the menu.
  */
 @Composable
 internal fun LanguagePicker(
@@ -41,10 +41,11 @@ internal fun LanguagePicker(
         onSelect(code)
     }
     Box(modifier = modifier) {
-        BracketButton(
-            label = state.language ?: stringResource(R.string.compose_language_auto),
+        GlyphButton(
+            glyph = Glyph.Language,
+            label = description,
             onClick = { isOpen = true },
-            modifier = Modifier.semantics { contentDescription = description },
+            isActive = state.language != null,
         )
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
             LanguageOption(
