@@ -18,4 +18,8 @@ internal data class RelationshipEntity(
     @SerialName("blocking") val isBlocking: Boolean = false,
     /** Whether the signed-in account mutes it. */
     @SerialName("muting") val isMuting: Boolean = false,
+    /** Whether it blocks the signed-in account. */
+    @SerialName("blocked_by") val isBlockedBy: Boolean = false,
+    /** Whether it asked to follow the signed-in account and waits for an answer. */
+    @SerialName("requested_by") val isRequestedBy: Boolean = false,
 )

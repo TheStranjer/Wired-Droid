@@ -12,15 +12,35 @@ class RelationshipMappingTest {
     fun `maps the relationships fixture`() {
         val entities = ApiJson.decodeFromString<List<RelationshipEntity>>(Fixtures.read("api/relationships.json"))
         val expected =
-            Relationship(
-                accountId = "109301234567890456",
-                isFollowing = true,
-                isFollowedBy = true,
-                isRequested = false,
-                isBlocking = false,
-                isMuting = false,
+            listOf(
+                Relationship(
+                    accountId = "109301234567890456",
+                    isFollowing = true,
+                    isFollowedBy = true,
+                    isRequested = false,
+                    isBlocking = false,
+                    isMuting = false,
+                ),
+                Relationship(
+                    accountId = "109301234567890457",
+                    isFollowing = false,
+                    isFollowedBy = false,
+                    isRequested = false,
+                    isBlocking = false,
+                    isMuting = false,
+                    isBlockedBy = true,
+                ),
+                Relationship(
+                    accountId = "109301234567890458",
+                    isFollowing = false,
+                    isFollowedBy = false,
+                    isRequested = false,
+                    isBlocking = false,
+                    isMuting = false,
+                    isRequestedBy = true,
+                ),
             )
-        assertEquals(listOf(expected), entities.map { it.toRelationship() })
+        assertEquals(expected, entities.map { it.toRelationship() })
     }
 
     @Test
@@ -36,5 +56,15 @@ class RelationshipMappingTest {
                 isMuting = true,
             )
         assertEquals(expected, entity.toRelationship())
+    }
+
+    @Test
+    fun `maps blocked-by and requested-by and defaults them to false`() {
+        val both = RelationshipEntity(id = "7", isBlockedBy = true, isRequestedBy = true).toRelationship()
+        assertEquals(true, both.isBlockedBy)
+        assertEquals(true, both.isRequestedBy)
+        val bare = RelationshipEntity(id = "7").toRelationship()
+        assertEquals(false, bare.isBlockedBy)
+        assertEquals(false, bare.isRequestedBy)
     }
 }

@@ -10,9 +10,12 @@ import zone.thewired.droid.protocol.activitypub.api.ApiJson
 import zone.thewired.droid.protocol.activitypub.api.entity.AccountEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.FieldEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.MentionEntity
+import zone.thewired.droid.protocol.activitypub.api.entity.PleromaAccountEntity
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class AccountMappingTest {
@@ -160,5 +163,37 @@ class AccountMappingTest {
     fun `maps a field with a bad verification time to unverified`() {
         val entity = account().copy(fields = listOf(FieldEntity("a", "b", "never")))
         assertEquals(listOf(ProfileField("a", "b", null)), entity.toProfile(host).fields)
+    }
+
+    @Test
+    fun `maps the four hidden flags from a pleroma block`() {
+        val entity = ApiJson.decodeFromString<AccountEntity>(Fixtures.read("api/account-hidden-pleroma.json"))
+        val profile = entity.toProfile(host)
+        assertTrue(profile.isFollowersCountHidden)
+        assertTrue(profile.isFollowingCountHidden)
+        assertTrue(profile.areFollowersHidden)
+        assertTrue(profile.areFollowsHidden)
+        assertEquals(0, profile.followersCount)
+        assertEquals(0, profile.followingCount)
+    }
+
+    @Test
+    fun `leaves every hidden flag off without a pleroma block`() {
+        val entity = ApiJson.decodeFromString<AccountEntity>(Fixtures.read("api/account.json"))
+        val profile = entity.toProfile(host)
+        assertFalse(profile.isFollowersCountHidden)
+        assertFalse(profile.isFollowingCountHidden)
+        assertFalse(profile.areFollowersHidden)
+        assertFalse(profile.areFollowsHidden)
+    }
+
+    @Test
+    fun `maps only the flag a pleroma block sets`() {
+        val entity = account().copy(pleroma = PleromaAccountEntity(isFollowersCountHidden = true))
+        val profile = entity.toProfile(host)
+        assertTrue(profile.isFollowersCountHidden)
+        assertFalse(profile.isFollowingCountHidden)
+        assertFalse(profile.areFollowersHidden)
+        assertFalse(profile.areFollowsHidden)
     }
 }

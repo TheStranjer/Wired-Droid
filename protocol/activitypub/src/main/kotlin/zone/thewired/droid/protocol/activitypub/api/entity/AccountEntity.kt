@@ -44,4 +44,6 @@ internal data class AccountEntity(
     val fields: List<FieldEntity> = emptyList(),
     /** The plain-text source of the profile; only the signed-in account's own answers carry it. */
     val source: AccountSourceEntity? = null,
+    /** The Pleroma-dialect extension block; absent on Mastodon. */
+    @SerialName("pleroma") val pleroma: PleromaAccountEntity? = null,
 )
