@@ -2,7 +2,6 @@ package zone.thewired.droid.feature.compose
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.component.GlyphButton
+import zone.thewired.droid.core.designsystem.component.GlyphToolRow
 import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.ui.emoji.EmojiPickerSheet
@@ -123,9 +123,8 @@ private fun SendButton(
 }
 
 /**
- * The buttons that shape the post, driven by [state] and [actions]; on a screen too narrow for all of
- * them they wrap, so each keeps its full touch target. The schedule pickers start from [now] and work in
- * [zone].
+ * The buttons that shape the post, driven by [state] and [actions], on one row whose glyphs shrink to fit;
+ * only on a very narrow screen does it wrap. The schedule pickers start from [now] and work in [zone].
  */
 @Composable
 private fun ToolRow(
@@ -135,7 +134,8 @@ private fun ToolRow(
     zone: ZoneId,
     modifier: Modifier = Modifier,
 ) {
-    FlowRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(BAR_GAP)) {
+    // Keep the tools drawn here in step with ComposeUiState.toolCount(), which counts them for the row.
+    GlyphToolRow(toolCount = state.toolCount(), modifier = modifier) {
         GlyphButton(
             glyph = Glyph.ContentWarning,
             label = stringResource(R.string.compose_cw),

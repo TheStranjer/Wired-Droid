@@ -25,7 +25,6 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -38,7 +37,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -57,7 +55,6 @@ import zone.thewired.droid.feature.compose.ComposeTestDoubles.now
 import zone.thewired.droid.feature.compose.ComposeTestDoubles.target
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -125,6 +122,7 @@ class ComposeScreenTest {
         compose.onNodeWithText("500").assertIsDisplayed()
         compose.onNodeWithContentDescription("cw").assertIsNotSelected()
         compose.onNodeWithContentDescription("public").assertIsDisplayed()
+        compose.onNodeWithText("public").assertDoesNotExist()
         compose.onNodeWithContentDescription("send").assertIsNotEnabled()
         compose.onNodeWithContentDescription("close").assertIsDisplayed()
         compose.onRoot().captureRoboImage()
@@ -352,7 +350,9 @@ class ComposeScreenTest {
     fun `the markdown switch shows its state and switches`() {
         show(ComposeUiState(isMarkdownAvailable = true))
         compose.onNodeWithContentDescription("markdown").assertIsSelected()
-        compose.onNodeWithContentDescription("emoji").assertWidthIsAtLeast(48.dp)
+        val first = compose.onNodeWithContentDescription("cw").getUnclippedBoundsInRoot()
+        val last = compose.onNodeWithContentDescription("emoji").getUnclippedBoundsInRoot()
+        assertEquals(first.top, last.top)
         compose.onRoot().captureRoboImage()
         compose.onNodeWithContentDescription("markdown").performClick()
         assertEquals(1, markdownToggles)
@@ -382,14 +382,10 @@ class ComposeScreenTest {
     }
 
     @Test
-    fun `names the visibility beside its glyph`() {
+    fun `shows the visibility as a glyph without its name`() {
         show(ComposeUiState(visibility = Visibility.FollowersOnly))
         compose.onAllNodesWithContentDescription("followers").assertCountEquals(1)
-        // The name has no semantics of its own, so it shows as the room it takes before the next button.
         compose.onNodeWithText("followers").assertDoesNotExist()
-        val button = compose.onNodeWithContentDescription("followers").getUnclippedBoundsInRoot()
-        val next = compose.onNodeWithContentDescription("language: automatic").getUnclippedBoundsInRoot()
-        assertTrue(next.left - button.right > 24.dp)
         compose.onRoot().captureRoboImage()
     }
 
