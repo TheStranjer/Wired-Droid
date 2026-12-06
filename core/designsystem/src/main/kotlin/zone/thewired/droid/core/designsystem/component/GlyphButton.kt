@@ -14,6 +14,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.res.painterResource
@@ -34,6 +36,12 @@ private val GLYPH_PADDING = 4.dp
 /** Gap between the icon and its count. */
 private val GLYPH_GAP = 4.dp
 
+/** Thickness of the underline drawn when a button [isMarked][GlyphButton]. */
+private val MARK_STROKE = 2.dp
+
+/** Space between the drawn content and the underline of a marked button. */
+private val MARK_GAP = 2.dp
+
 /**
  * An icon button: [glyph] tinted [WiredColors.iconIdle] at rest and [WiredColors.borderFocus] when [isActive],
  * dim when not [enabled], with an optional [count] beside it. Screen readers hear [label] (and the count)
@@ -42,7 +50,10 @@ private val GLYPH_GAP = 4.dp
  * after the glyph (and the count) in the glyph's colour; the spoken name stays [label]. With
  * [isCountBadged] a [count] above zero is drawn as a [CountBadge] on the glyph's corner instead of beside
  * it, and the spoken name is [label] alone, since the caller's label already holds the number. A specified
- * [tint] replaces the computed colour of the glyph, count and text, whatever the state.
+ * [tint] replaces the computed colour of the glyph, count and text, whatever the state. With [isLit] the
+ * glyph and its count take the bright colour, as for [isActive], but the button is still not selected
+ * for screen readers; a disabled button stays dim. With [isMarked] a 2dp underline in the button's colour
+ * is drawn 2dp under the content (not along the touch target); it changes no semantics.
  */
 @Composable
 public fun GlyphButton(
@@ -58,12 +69,14 @@ public fun GlyphButton(
     text: String? = null,
     isCountBadged: Boolean = false,
     tint: Color = Color.Unspecified,
+    isLit: Boolean = false,
+    isMarked: Boolean = false,
 ) {
     val shownCount = count?.takeIf { it > 0 }
     val badgeCount = shownCount.takeIf { isCountBadged }
     val besideCount = shownCount.takeIf { !isCountBadged }
     val spoken = if (besideCount == null) label else "$label $besideCount"
-    val colour = if (tint.isSpecified) tint else glyphColor(isActive = isActive, enabled = enabled)
+    val colour = if (tint.isSpecified) tint else glyphColor(isActive = isActive || isLit, enabled = enabled)
     Row(
         modifier =
             modifier
@@ -81,18 +94,39 @@ public fun GlyphButton(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(GLYPH_GAP),
     ) {
-        BadgedGlyphIcon(glyph = glyph, tint = colour, badgeCount = badgeCount)
-        if (besideCount != null) {
-            Text(text = besideCount.toString(), color = colour, style = MaterialTheme.typography.labelMedium)
-        }
-        if (text != null) {
-            Text(
-                text = text,
-                color = colour,
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        val contentModifier =
+            if (isMarked) {
+                Modifier
+                    .padding(bottom = MARK_STROKE + MARK_GAP)
+                    .drawBehind {
+                        drawLine(
+                            color = colour,
+                            start = Offset(x = 0f, y = size.height),
+                            end = Offset(x = size.width, y = size.height),
+                            strokeWidth = MARK_STROKE.toPx(),
+                        )
+                    }
+            } else {
+                Modifier
+            }
+        Row(
+            modifier = contentModifier,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(GLYPH_GAP),
+        ) {
+            BadgedGlyphIcon(glyph = glyph, tint = colour, badgeCount = badgeCount)
+            if (besideCount != null) {
+                Text(text = besideCount.toString(), color = colour, style = MaterialTheme.typography.labelMedium)
+            }
+            if (text != null) {
+                Text(
+                    text = text,
+                    color = colour,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

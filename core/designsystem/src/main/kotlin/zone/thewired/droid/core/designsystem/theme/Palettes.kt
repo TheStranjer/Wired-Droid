@@ -24,6 +24,11 @@ internal object Palettes {
             warn = Color(0xFFE0B040),
             error = Color(0xFFFF5050),
             scrim = Color(0xB30A0A0A),
+            visibilityPublic = Color(0xFF66FF33),
+            visibilityUnlisted = Color(0xFF4C855A),
+            visibilityFollowers = Color(0xFFF2D34B),
+            visibilityLocal = Color(0xFF4DA6FF),
+            visibilityDirect = Color(0xFFFF5050),
         )
 
     /** `[data-theme='lain']` in tokens.css. */
@@ -42,6 +47,11 @@ internal object Palettes {
             warn = Color(0xFFE8B04A),
             error = Color(0xFFFF6B6B),
             scrim = Color(0xB30B0A0C),
+            visibilityPublic = Color(0xFF66FF33),
+            visibilityUnlisted = Color(0xFF4C855A),
+            visibilityFollowers = Color(0xFFF2D34B),
+            visibilityLocal = Color(0xFF4DA6FF),
+            visibilityDirect = Color(0xFFFF5050),
         )
 
     /** `[data-theme='bnet']` in tokens.css. */
@@ -60,6 +70,11 @@ internal object Palettes {
             warn = Color(0xFFFF9D3B),
             error = Color(0xFFFF6B6B),
             scrim = Color(0xB3000000),
+            visibilityPublic = Color(0xFF66FF33),
+            visibilityUnlisted = Color(0xFF4C855A),
+            visibilityFollowers = Color(0xFFF2D34B),
+            visibilityLocal = Color(0xFF4DA6FF),
+            visibilityDirect = Color(0xFFFF5050),
         )
 
     /** The palette of [theme]. */

@@ -40,4 +40,14 @@ public data class WiredColors(
     val error: Color,
     /** The tint behind a modal. Not text. */
     val scrim: Color,
+    /** Public posts, bright green: anyone, listed. Fixed across themes. */
+    val visibilityPublic: Color,
+    /** Unlisted posts, muted green: anyone with the link. Fixed across themes. */
+    val visibilityUnlisted: Color,
+    /** Followers-only posts, bright yellow. Fixed across themes. */
+    val visibilityFollowers: Color,
+    /** Local-only posts, bright blue: this server only. Fixed across themes. */
+    val visibilityLocal: Color,
+    /** Direct posts, bright red: mentioned people only. Fixed across themes. */
+    val visibilityDirect: Color,
 )
