@@ -6,6 +6,12 @@ import kotlin.time.Instant
 /** A position under this, reached from at least this much further on, is a restart of a counted play. */
 private const val RESTART_MILLIS = 5_000L
 
+/** Whether going from [from] to [to] goes back to the start, as repeat-one or dragging back does. */
+private fun isRestart(
+    from: Long?,
+    to: Long?,
+): Boolean = from != null && to != null && to < RESTART_MILLIS && from - to >= RESTART_MILLIS
+
 /** Follows what [player] plays and says when a play counts as a listen, by [ListenRule]. [clock] tells the time. */
 public class PlayTracker(
     /** The package name of the player followed. */
@@ -69,6 +75,22 @@ public class PlayTracker(
         return (threshold - playedSoFar).coerceAtLeast(minimumValue = 0L)
     }
 
+    /** The current play, its time played counted up to now, or null when there is none. Changes nothing. */
+    public fun progress(): PlayProgress? {
+        val current = track ?: return null
+        val running = playingSince?.let { (clock.now() - it).inWholeMilliseconds } ?: 0L
+        return PlayProgress(track = current, playedMillis = playedMillis + running, isCounted = isCounted)
+    }
+
+    /** Makes [progress] the current play, paused, so that a later [update] with its track carries it on. */
+    public fun resume(progress: PlayProgress) {
+        track = progress.track
+        playedMillis = progress.playedMillis
+        isCounted = progress.isCounted
+        playingSince = null
+        lastPosition = null
+    }
+
     /**
      * Keeps the current play while the player is away: its time played and whether it counted stay, and time
      * does not count until the next [update].
@@ -102,14 +124,9 @@ public class PlayTracker(
         position: Long?,
     ): Boolean {
         val current = track ?: return true
-        return !current.isSamePlayAs(next) || isRestart(position)
-    }
-
-    /** Whether going to [position] starts a counted play over, as repeat-one or dragging back to the start does. */
-    private fun isRestart(position: Long?): Boolean {
-        val from = lastPosition ?: return false
-        val to = position ?: return false
-        return isCounted && to < RESTART_MILLIS && from - to >= RESTART_MILLIS
+        // Only a counted play starts over; one that has not keeps its time.
+        val isStartedOver = isCounted && isRestart(from = lastPosition, to = position)
+        return !current.isSamePlayAs(next) || isStartedOver
     }
 
     /**
@@ -126,7 +143,11 @@ public class PlayTracker(
                     hasReachedThreshold ||
                         ListenRule.countsAtEnd(lengthMillis = ending.lengthMillis, playedMillis = playedMillis)
                 )
-        return if (isDue) completed(listened = ending, now = now) else null
+        return if (isDue) {
+            CompletedPlay(player = player, track = ending, playedMillis = playedMillis, countedAt = now)
+        } else {
+            null
+        }
     }
 
     /** The listen the current play makes at [now], if it has just played long enough. Call with no time pending. */
@@ -135,12 +156,6 @@ public class PlayTracker(
         val threshold = ListenRule.thresholdMillis(current.lengthMillis) ?: return null
         if (isCounted || playedMillis < threshold) return null
         isCounted = true
-        return completed(listened = current, now = now)
+        return CompletedPlay(player = player, track = current, playedMillis = playedMillis, countedAt = now)
     }
-
-    /** The record of [listened] counting at [now]. */
-    private fun completed(
-        listened: RawTrack,
-        now: Instant,
-    ): CompletedPlay = CompletedPlay(player = player, track = listened, playedMillis = playedMillis, countedAt = now)
 }
