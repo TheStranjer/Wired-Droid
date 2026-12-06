@@ -58,6 +58,12 @@ internal class ListenEngine(
     /** The wait for the next play to count. */
     private var timer: Job? = null
 
+    /**
+     * The last snapshot of every player that has a session, kept even before the reader opts in, so that opting in
+     * can follow them at once.
+     */
+    private val latest = mutableMapOf<String, PlaySnapshot>()
+
     /** Whether it was already logged that events are ignored for want of an opt-in. */
     private var isIgnoreLogged = false
 
@@ -75,6 +81,7 @@ internal class ListenEngine(
             is AutoScrobbleEvent.AccessLost -> {
                 note(message = "access lost", level = LogLevel.Warn)
                 access.value = false
+                latest.clear()
                 clearAll()
             }
 
@@ -84,8 +91,10 @@ internal class ListenEngine(
         }
     }
 
-    /** Acts on [event] when the reader opted in; else forgets every player. */
+    /** Acts on [event] when the reader opted in; else forgets what was tracked, but not what the players report. */
     private suspend fun handlePlayback(event: AutoScrobbleEvent.Playback) {
+        if (event is AutoScrobbleEvent.Seen) latest[event.snapshot.player] = event.snapshot
+        if (event is AutoScrobbleEvent.Gone) latest.remove(event.player)
         val current = settings.settings.first()
         if (current.optIn == AutoScrobbleOptIn.On) {
             isIgnoreLogged = false
@@ -120,6 +129,14 @@ internal class ListenEngine(
             is AutoScrobbleEvent.Tick -> {
                 board.check().forEach { counted(play = it, current = current) }
                 scheduleTick()
+            }
+
+            is AutoScrobbleEvent.OptedIn -> {
+                // Nothing tracked before an opt-out carries over, even if no event came while opted out.
+                clearAll()
+                val snapshots = latest.values.toList()
+                snapshots.forEach { see(snapshot = it, current = current) }
+                note("opted in: following ${snapshots.size} players")
             }
         }
     }
