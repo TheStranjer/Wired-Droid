@@ -35,8 +35,12 @@ internal fun parseLength(text: String): Long? {
 /** The [parts] of a length, largest unit first and seconds last, in milliseconds. */
 private fun toMillis(parts: List<Long>): Long = parts.reduce { total, part -> total * SIXTY + part } * MILLIS_PER_SECOND
 
-/** Whether [text] is blank or a length [parseLength] reads. */
-internal fun isValidLength(text: String): Boolean = text.isBlank() || parseLength(text) != null
+/** The shortest length the form accepts; anything shorter would be read as seconds. */
+private const val MIN_LENGTH_MILLIS = 10_000L
+
+/** Whether [text] is blank or a length [parseLength] reads that is at least ten seconds. */
+internal fun isValidLength(text: String): Boolean =
+    text.isBlank() || parseLength(text)?.let { it >= MIN_LENGTH_MILLIS } == true
 
 /** [number] with at least two digits. */
 private fun twoDigits(number: Long): String = number.toString().padStart(length = 2, padChar = '0')
