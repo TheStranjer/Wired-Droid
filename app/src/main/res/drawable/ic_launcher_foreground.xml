@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Three utility poles, rising like signal bars, with power lines strung between them. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FF8DFFAA"
+        android:pathData="M66.1,28.5h2.9v2.9h-2.9zM71.9,28.5h2.9v2.9h-2.9zM66.1,31.4h8.7v2.9h-8.7zM63.2,34.3h2.9v2.9h-2.9zM69,34.3h2.9v43.5h-2.9zM60.3,37.2h2.9v2.9h-2.9zM54.5,40.1h5.8v2.9h-5.8zM45.8,43h2.9v2.9h-2.9zM51.6,43h2.9v2.9h-2.9zM45.8,45.9h8.7v2.9h-8.7zM40,48.8h5.8v2.9h-5.8zM51.6,48.8h2.9v29h-2.9zM37.1,51.7h2.9v2.9h-2.9zM28.4,54.6h2.9v2.9h-2.9zM34.2,54.6h2.9v2.9h-2.9zM28.4,57.5h8.7v2.9h-8.7zM31.3,60.4h2.9v17.4h-2.9z" />
+</vector>
