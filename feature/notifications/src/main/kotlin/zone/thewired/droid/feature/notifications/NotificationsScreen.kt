@@ -53,7 +53,8 @@ private val OPEN_PADDING = 12.dp
  * [onShowNew]. [now] is a parameter so the caller decides when ages tick; [listState] lets it scroll the
  * list. Above the notifications, a banner says when the last refresh failed, with a retry button. Tapping the
  * notifications tab again scrolls to the newest and refreshes. Above the list, when there is a choice, a line
- * of the state's filters with the chosen one lit; [onSelectFilter] gets the one tapped. A follow request
+ * of the state's filters with the chosen one lit, and the header names it as a path, like
+ * notifications/mentions; [onSelectFilter] gets the one tapped. A follow request
  * answered in the state says so; [onAnswerFollowRequest] gets the answer the reader taps. While the chosen
  * filter is the follows, the list starts, under its header, with a button that calls [onOpenFollowRequests].
  */
@@ -90,6 +91,7 @@ internal fun NotificationsScreen(
             NotificationList(
                 items = items,
                 listState = listState,
+                filter = state.filter,
                 onOpenFollowRequests = onOpenFollowRequests.takeIf { state.filter == NotificationFilter.Follows },
             ) { entry ->
                 NotificationRow(
@@ -114,20 +116,21 @@ internal fun NotificationsScreen(
 }
 
 /**
- * The header and a [row] for each of [items], with what is going on shown above and below them. Under the
- * header, when [onOpenFollowRequests] is given, a button that calls it.
+ * The header, named for the chosen [filter], and a [row] for each of [items], with what is going on shown
+ * above and below them. Under the header, when [onOpenFollowRequests] is given, a button that calls it.
  */
 @Composable
 private fun NotificationList(
     items: LazyPagingItems<NotificationEntry>,
     listState: LazyListState,
+    filter: NotificationFilter,
     modifier: Modifier = Modifier,
     onOpenFollowRequests: (() -> Unit)? = null,
     row: @Composable (NotificationEntry) -> Unit,
 ) {
     LazyColumn(modifier = modifier.fillMaxSize(), state = listState) {
         item(key = HEADER_KEY, contentType = HEADER_KEY) {
-            ScreenHeader(title = stringResource(R.string.notifications_header))
+            ScreenHeader(title = stringResource(filter.headerRes()))
         }
         onOpenFollowRequests?.let { followRequestsItem(it) }
         pagedListRefreshBanner(items)
