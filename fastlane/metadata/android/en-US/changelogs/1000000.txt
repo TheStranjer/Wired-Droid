@@ -1,0 +1,8 @@
+The first stable release of Wired Droid.
+- Several accounts on Wired, Mastodon, Pleroma and Akkoma servers
+- Home, local, federated and list timelines with live updates
+- Reactions, quotes, polls, edits, scheduled posts and drafts
+- Threads, profiles, search, lists, direct messages and chats
+- Grouped notifications with push through UnifiedPush
+- Scrobbling, by link or automatically from your music player
+- Wired, Lain and Bnet themes; 6 languages

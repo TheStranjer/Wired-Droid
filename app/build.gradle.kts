@@ -10,8 +10,8 @@ android {
 
     defaultConfig {
         applicationId = "zone.thewired.droid"
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 1000000
+        versionName = "1.0.0"
     }
 
     buildTypes {
