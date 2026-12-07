@@ -16,7 +16,7 @@
     <string name="scrobble_album">album</string>
     <string name="scrobble_length">length (m:ss)</string>
     <string name="scrobble_artist_guessed">the artist is a guess; check it</string>
-    <string name="scrobble_length_invalid">write the length as m:ss</string>
+    <string name="scrobble_length_invalid">write the length as m:ss, at least 0:10</string>
     <string name="scrobble_post">post</string>
     <string name="scrobble_posting">posting…</string>
     <string name="scrobble_unsupported">this server doesn’t keep listens</string>

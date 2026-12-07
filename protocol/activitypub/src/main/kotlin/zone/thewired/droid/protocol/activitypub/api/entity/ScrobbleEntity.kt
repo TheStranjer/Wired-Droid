@@ -16,7 +16,7 @@ internal data class ScrobbleEntity(
     val artist: String? = null,
     /** The album, or null. */
     val album: String? = null,
-    /** The length in milliseconds, or null. */
+    /** The length, or null. The server may send seconds or milliseconds; the mapping normalises it to milliseconds. */
     val length: Long? = null,
     /** The link, in the snake-case spelling. */
     @SerialName("external_link") val externalLink: String? = null,

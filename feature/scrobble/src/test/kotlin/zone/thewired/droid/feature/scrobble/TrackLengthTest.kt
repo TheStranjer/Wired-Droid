@@ -34,4 +34,13 @@ class TrackLengthTest {
         assertTrue(isValidLength("3:25"))
         assertFalse(isValidLength("x"))
     }
+
+    @Test
+    fun `rejects a length under ten seconds`() {
+        assertFalse(isValidLength("0:09"))
+        assertFalse(isValidLength("9"))
+        assertTrue(isValidLength("0:10"))
+        assertTrue(isValidLength("10"))
+        assertTrue(isValidLength("3:45"))
+    }
 }

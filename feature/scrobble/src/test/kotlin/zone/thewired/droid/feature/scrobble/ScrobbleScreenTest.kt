@@ -142,14 +142,14 @@ class ScrobbleScreenTest {
             ),
         )
         compose.onNodeWithText("the artist is a guess; check it").assertIsDisplayed()
-        compose.onNodeWithText("write the length as m:ss").assertDoesNotExist()
+        compose.onNodeWithText("write the length as m:ss, at least 0:10").assertDoesNotExist()
         compose.onRoot().captureRoboImage()
     }
 
     @Test
     fun `flags an unreadable length`() {
         show(ScrobbleUiState(lengthText = "3:99", isSupported = true))
-        compose.onNodeWithText("write the length as m:ss").assertIsDisplayed()
+        compose.onNodeWithText("write the length as m:ss, at least 0:10").assertIsDisplayed()
     }
 
     @Test
