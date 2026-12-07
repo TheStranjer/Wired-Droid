@@ -3,6 +3,7 @@ package zone.thewired.droid.core.ui.post
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -230,6 +232,36 @@ class PostCardScreenshotTest {
             theme = next
             compose.waitForIdle()
             compose.onRoot().captureRoboImage("build/outputs/roborazzi/PostCardVisibility_${next.name}.png")
+        }
+    }
+
+    @Test
+    fun `draws counts on every button at 320dp in every theme`() {
+        var theme by mutableStateOf(ThemeName.Wired)
+        val post =
+            PostFixtures.post().copy(
+                visibility = Visibility.Public,
+                repliesCount = 12,
+                boostsCount = 34,
+                quotesCount = 5,
+                favouritesCount = 56,
+            )
+        compose.setContent {
+            WiredTheme(theme) {
+                Box(Modifier.width(320.dp).background(WiredTheme.colors.background)) {
+                    CompositionLocalProvider(
+                        LocalAccountCapabilities provides
+                            Capabilities(setOf(Capability.EmojiReactions, Capability.QuotePosting)),
+                    ) {
+                        PostCard(post = post, now = PostFixtures.now, onAction = {})
+                    }
+                }
+            }
+        }
+        ThemeName.entries.forEach { next ->
+            theme = next
+            compose.waitForIdle()
+            compose.onRoot().captureRoboImage("build/outputs/roborazzi/PostCardNarrowCounts_${next.name}.png")
         }
     }
 }
