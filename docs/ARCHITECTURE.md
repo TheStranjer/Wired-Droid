@@ -67,7 +67,7 @@ Three dark themes from WiredFE's tokens: `wired` (near-black, grey-white, lime; 
 
 The hacker style belongs to the chrome: titles, labels, handles, timestamps, counts and buttons use JetBrains Mono (bundled, OFL) and the accent colour, and headings may be drawn as prompts (`PromptHeader`, `> timeline`). Content people read (posts, bios, body text) uses the proportional system face. Effects are opt-in and never flash; system font scaling, TalkBack, 48dp touch targets and edge-to-edge insets always work.
 
-The launcher icon is an adaptive icon: a foreground layer and a monochrome layer for themed icons over the `wired` background colour. The 512px store icon is in `branding/`.
+The launcher icon is an adaptive icon: a foreground layer and a monochrome layer for themed icons over the `wired` background colour. The 512px store icon is `fastlane/metadata/android/en-US/images/icon.png`.
 
 ## 10. Text and translations
 
