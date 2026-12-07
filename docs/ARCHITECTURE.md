@@ -67,7 +67,7 @@ Three dark themes from WiredFE's tokens: `wired` (near-black, grey-white, lime; 
 
 The hacker style belongs to the chrome: titles, labels, handles, timestamps, counts and buttons use JetBrains Mono (bundled, OFL) and the accent colour, and headings may be drawn as prompts (`PromptHeader`, `> timeline`). Content people read (posts, bios, body text) uses the proportional system face. Effects are opt-in and never flash; system font scaling, TalkBack, 48dp touch targets and edge-to-edge insets always work.
 
-The launcher icon is an adaptive icon: a foreground layer and a monochrome layer for themed icons over the `wired` background colour. The 512px store icon is in `branding/`.
+The launcher icon is an adaptive icon: a foreground layer and a monochrome layer for themed icons over the `wired` background colour. The 512px store icon is `fastlane/metadata/android/en-US/images/icon.png`.
 
 ## 10. Text and translations
 
@@ -89,7 +89,7 @@ Two capabilities, shown side by side where a server has both: Mastodon-style con
 
 ## 14. Push
 
-Push arrives through UnifiedPush: Wired's (and Mastodon's) Web Push subscription delivers straight to the UnifiedPush endpoint, with no relay server. While push is switched on in Settings, `PushRegistrar` (`core/push`, which reaches the distributor through `UnifiedPushGateway`) registers every account with a distributor app, and each new endpoint is subscribed with that account's server (`ActivityPubPush` in `protocol/activitypub`). A push message only says there is news: its content is not read; the app fetches the account's newest notifications and shows the new ones as system notifications (`SystemPushNotifier`). Turning push off or signing out ends the subscription. The core app contains no Firebase. **(planned)** A Play Store flavour may later add an FCM distributor. **(planned)** OEM battery savers (MIUI especially) must be documented in the app's help.
+Push arrives through UnifiedPush: Wired's (and Mastodon's) Web Push subscription delivers straight to the UnifiedPush endpoint, with no relay server. While push is switched on in Settings, `PushRegistrar` (`core/push`, which reaches the distributor through `UnifiedPushGateway`) registers every account with a distributor app, and each new endpoint is subscribed with that account's server (`ActivityPubPush` in `protocol/activitypub`). A push message only says there is news: its content is not read; the app fetches the account's newest notifications and shows the new ones as system notifications (`SystemPushNotifier`). Turning push off or signing out ends the subscription. The app contains no Firebase and never will (decision 18). **(planned)** OEM battery savers (MIUI especially) must be documented in the app's help.
 
 ## 15. Diagnostics
 
@@ -105,7 +105,13 @@ The gate never needs a phone or an emulator: Android code is tested on the JVM w
 
 ## 18. Identity, distribution and signing
 
-Application id `zone.thewired.droid` (debug builds add `.debug`, so both install side by side); app name "Wired Droid"; MIT licence. Releases are APKs signed with a key kept outside the repository and published on GitHub Releases (installable with Obtainium); F-Droid and the Play Store may follow, and nothing in the app may rule either out.
+Application id `zone.thewired.droid` (debug builds add `.debug`, so both install side by side); app name "Wired Droid"; MIT licence.
+
+- **Versions.** Semantic Versioning from 1.0.0. `versionName` is `X.Y.Z` and `versionCode` is `X * 1_000_000 + Y * 1_000 + Z` (1.2.3 is 1002003), so no part goes past 999. Both stay plain literals in `app/build.gradle.kts`, because F-Droid's update checker reads them there, and change only in release commits.
+- **Releases** are cut from outside the repository by the release tools on the maintainer's workstation. A release is a commit on `master` that sets the version and adds the notes, an SSH-signed `vX.Y.Z` tag on it (verified against `releases/allowed_signers`), and a GitHub release with the APK, `SHA256SUMS` and its signature.
+- **Notes** live in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, plain text of at most 500 characters; the GitHub release shows the same text. The rest of `fastlane/metadata/` is the store listing F-Droid, IzzyOnDroid and Obtainium read.
+- **Signing.** The repository builds the release APK unsigned; the release tools sign it with a key that never enters the repository. Its certificate's SHA-256 is in the README, so installers can pin it. AGP's dependency-info block is turned off (`build-logic`), because F-Droid refuses APKs that carry it.
+- **Distribution.** GitHub Releases (installable with Obtainium), then IzzyOnDroid and F-Droid, the latter shipping our own signed APK through a reproducible build. The Play Store is not a target: nothing may add Google Play services, Firebase or another proprietary library.
 
 ## 19. The reading place in home
 

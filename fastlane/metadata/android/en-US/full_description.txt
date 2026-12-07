@@ -1,0 +1,23 @@
+Wired Droid is a client for the fediverse, built first for Wired and also working with Mastodon (4.2 and later), Pleroma (2.6 and later) and Akkoma (3.10 and later). It has the dark, terminal-flavoured look of WiredFE, Wired's web client, while post text stays easy to read.
+
+Screens check what your server can do (polls, quotes, reactions, chats, editing, streaming and more), not which software it runs, so a feature shows up wherever your server supports it.
+
+<b>Features</b>
+
+<ul>
+<li><b>Accounts:</b> several accounts on several servers, signed in with OAuth, with the active one always visible and an unread count for each. Tokens are kept encrypted on the device.</li>
+<li><b>Timelines:</b> home, local, federated and list timelines, cached on the device, with pull to refresh, live updates and your reading position saved and synced.</li>
+<li><b>Posts:</b> favourite, boost, bookmark, quote, emoji and custom-emoji reactions, polls, link previews, content warnings and server-side filters. Edit, delete, pin and report.</li>
+<li><b>Composer:</b> replies, quotes, mentions and direct messages, media with alt text, polls, Markdown, post language, visibility, scheduled posts and drafts kept per account.</li>
+<li><b>Threads, profiles and search:</b> profiles with posts, replies, media and pinned tabs, follower and following lists, profile editing, follow requests, mute and block. Search covers posts, accounts and hashtags.</li>
+<li><b>Notifications:</b> grouped and filtered by kind, with push through UnifiedPush and no Google services.</li>
+<li><b>Direct messages:</b> conversations, plus chats on servers that have them.</li>
+<li><b>Media viewer</b> for images and video.</li>
+<li><b>Scrobbling:</b> post what you listen to from a link, or let auto-scrobble pick it up from your music player. Profiles show listen history.</li>
+<li><b>Themes:</b> Wired, Lain and Bnet, with settings synced across devices on servers that store them.</li>
+<li><b>Languages:</b> English, German, Spanish, Japanese, Russian and Simplified Chinese.</li>
+</ul>
+
+No analytics, crash reporters, ads or other trackers.
+
+<b>Anti-feature: non-free network services.</b> Scrobbling from a link looks up the track's title and artist on the service the link points to (such as YouTube or Spotify), and only when you paste such a link.

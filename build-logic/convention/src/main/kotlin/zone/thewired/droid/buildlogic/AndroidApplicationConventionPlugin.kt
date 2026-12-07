@@ -17,6 +17,10 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 configureAndroid(this)
                 defaultConfig.targetSdk = versionInt("sdk-target")
                 lint.checkDependencies = true
+                // The dependency list AGP would embed is encrypted for Google
+                // alone; F-Droid and IzzyOnDroid refuse APKs that carry it.
+                dependenciesInfo.includeInApk = false
+                dependenciesInfo.includeInBundle = false
             }
             extensions.configure<ApplicationAndroidComponentsExtension> {
                 beforeVariants(selector().withBuildType("release")) { variant ->
