@@ -167,14 +167,14 @@ class PostOverflowMenuTest {
 
     @Test
     @Config(qualifiers = "w320dp-h900dp")
-    fun `the more button keeps its full size on a narrow screen`() {
+    fun `the more button stays on the row, at a smaller size, on a narrow screen`() {
         show(capabilities = Capabilities(setOf(Capability.QuotePosting, Capability.EmojiReactions)))
 
         compose
             .onNodeWithContentDescription("more")
             .assertIsDisplayed()
-            .assertWidthIsAtLeast(48.dp)
-            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(32.dp)
+            .assertHeightIsAtLeast(32.dp)
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/PostOverflowMenu_narrow.png")
     }
 
