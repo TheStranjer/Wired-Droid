@@ -20,6 +20,21 @@ The app talks to servers through the Mastodon client API, plus the Pleroma exten
 
 No analytics, crash reporters, ads or other third-party SDKs that phone home.
 
+## Installing
+
+Download the APK from [Releases](https://github.com/TheStranjer/Wired-Droid/releases), or add this repository to [Obtainium](https://github.com/ImranR98/Obtainium) to get updates. Releases follow [Semantic Versioning](https://semver.org/). Every APK is signed with this certificate; check it with [AppVerifier](https://github.com/soupslurpr/AppVerifier) or `apksigner verify --print-certs`:
+
+```text
+zone.thewired.droid
+15:26:24:F8:3C:05:1F:34:53:27:07:91:F3:5D:5C:19:2B:BD:4C:15:65:E2:41:BB:18:92:0B:6D:3F:17:95:0D
+```
+
+Each release's `SHA256SUMS` is signed with the SSH key in [`releases/allowed_signers`](releases/allowed_signers):
+
+```sh
+ssh-keygen -Y verify -f allowed_signers -I releases@wired-droid -n wired-droid-release -s SHA256SUMS.sig < SHA256SUMS
+```
+
 ## Building
 
 Requirements: JDK 21 and ktlint (both pinned in `mise.toml`, so `mise install` sets them up), and the Android SDK with `ANDROID_HOME` set. Gradle downloads every other SDK package it needs. The app runs on Android 10 (API 29) and later.

@@ -1,0 +1,1 @@
+A fediverse client for Wired, Mastodon, Pleroma and Akkoma, in a terminal look.
