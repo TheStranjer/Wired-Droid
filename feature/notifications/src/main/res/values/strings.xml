@@ -5,6 +5,12 @@
 -->
 <resources>
     <string name="notifications_header">notifications</string>
+    <string name="notifications_header_mentions">notifications/mentions</string>
+    <string name="notifications_header_boosts">notifications/boosts</string>
+    <string name="notifications_header_favourites">notifications/favourites</string>
+    <string name="notifications_header_follows">notifications/follows</string>
+    <string name="notifications_header_polls">notifications/polls</string>
+    <string name="notifications_header_reactions">notifications/reactions</string>
     <string name="notif_mention">%1$s mentioned you</string>
     <string name="notif_boost">%1$s boosted</string>
     <string name="notif_favourite">%1$s favourited</string>

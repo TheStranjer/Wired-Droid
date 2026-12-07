@@ -237,7 +237,7 @@ class NotificationsRouteTest {
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(SCROLLED_INDEX)
         compose.onNodeWithText("> notifications").assertDoesNotExist()
         chooseMentions()
-        compose.waitUntilAtLeastOneExists(hasText("> notifications"), timeoutMillis = WAIT_MILLIS)
+        compose.waitUntilAtLeastOneExists(hasText("> notifications/mentions"), timeoutMillis = WAIT_MILLIS)
     }
 
     @Test
