@@ -1,9 +1,13 @@
 package zone.thewired.droid.feature.media
 
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -11,6 +15,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -163,6 +168,82 @@ class MediaScreenTest {
         compose.onNodeWithText("> media 3/3").assertIsDisplayed()
     }
 
+    private fun plainHttp(
+        id: String,
+        description: String = "A sample picture",
+    ) = MediaFixtures.attachment(id = id, description = description).copy(url = "http://example.com/media/$id")
+
+    private fun awaitRefusal() {
+        compose.waitUntilAtLeastOneExists(hasText(REFUSAL), timeoutMillis = WAIT_MILLIS)
+    }
+
+    private fun awaitNoRefusal() {
+        compose.mainClock.advanceTimeBy(WAIT_MILLIS)
+        compose.waitUntilDoesNotExist(hasText(REFUSAL), timeoutMillis = WAIT_MILLIS)
+    }
+
+    private fun copiedText(): String? =
+        ApplicationProvider
+            .getApplicationContext<Context>()
+            .getSystemService(ClipboardManager::class.java)
+            .primaryClip
+            ?.getItemAt(0)
+            ?.text
+            ?.toString()
+
+    @Test
+    fun `saves from the header button and reports a refusal`() {
+        show(MediaUiState.Loaded(listOf(plainHttp("1")), initialIndex = 0))
+        compose.onNodeWithContentDescription("save").assertIsDisplayed().performClick()
+        awaitRefusal()
+    }
+
+    @Test
+    fun `saves and shares from the menu`() {
+        show(MediaUiState.Loaded(listOf(plainHttp("1")), initialIndex = 0))
+        compose.onNodeWithContentDescription("more").performClick()
+        compose.onNodeWithText("save").performClick()
+        awaitRefusal()
+        compose.onNodeWithText("copy link").assertDoesNotExist()
+        awaitNoRefusal()
+        compose.onNodeWithContentDescription("more").performClick()
+        compose.onNodeWithText("share").performClick()
+        awaitRefusal()
+    }
+
+    @Test
+    fun `opens the menu from the more button`() {
+        show(loaded(MediaType.Image))
+        compose.onNodeWithText("copy link").assertDoesNotExist()
+        compose.onNodeWithContentDescription("more").performClick()
+        compose.onNodeWithText("copy link").assertIsDisplayed()
+    }
+
+    @Test
+    fun `opens the same menu on a long press of the picture`() {
+        show(loaded(MediaType.Image))
+        compose.onNodeWithTag(MEDIA_PAGER_TAG).performTouchInput { longClick() }
+        compose.onNodeWithText("copy link").assertIsDisplayed()
+    }
+
+    @Test
+    fun `acts on the attachment that was swiped to`() {
+        val media = listOf(plainHttp("1", description = "first"), plainHttp("2", description = "second"))
+        show(MediaUiState.Loaded(media, initialIndex = 0))
+        compose.onNodeWithContentDescription("save").performClick()
+        awaitRefusal()
+        awaitNoRefusal()
+        compose.onNodeWithTag(MEDIA_PAGER_TAG).performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        compose.onNodeWithText("> media 2/2").assertIsDisplayed()
+        compose.onNodeWithContentDescription("save").performClick()
+        awaitRefusal()
+        compose.onNodeWithContentDescription("more").performClick()
+        compose.onNodeWithText("copy link").performClick()
+        compose.waitForIdle()
+        assertEquals("http://example.com/media/2", copiedText())
+    }
+
     @Test
     fun `shows the active account and goes back`() {
         show(loaded(MediaType.Unknown, MediaType.Unknown, MediaType.Unknown, MediaType.Unknown, initialIndex = 1))
@@ -172,3 +253,9 @@ class MediaScreenTest {
         assertEquals(1, closes)
     }
 }
+
+/** What the snackbar says when a file is not downloaded. */
+private const val REFUSAL = "couldn’t download this file"
+
+/** How long a test waits for the snackbar to come or go before it gives up. */
+private const val WAIT_MILLIS = 10_000L

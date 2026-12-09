@@ -3,6 +3,7 @@ package zone.thewired.droid.feature.media
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -66,13 +67,17 @@ private fun StatusMessage(
     }
 }
 
-/** The top bar: back, the title with [position] when there is one, and the active account's [accountHandle]. */
+/**
+ * The top bar: back, the title with [position] when there is one, the active account's [accountHandle], and
+ * the actions on what is shown, its [content].
+ */
 @Composable
 internal fun MediaTopBar(
     onClose: () -> Unit,
     accountHandle: String?,
     modifier: Modifier = Modifier,
     position: String? = null,
+    content: @Composable RowScope.() -> Unit = {},
 ) {
     val title = stringResource(R.string.media_header)
     ScreenHeader(
@@ -80,6 +85,7 @@ internal fun MediaTopBar(
         onBack = onClose,
         account = accountHandle,
         modifier = modifier,
+        content = content,
     )
 }
 

@@ -18,6 +18,7 @@ dependencies {
     api(libs.kotlinx.coroutines.core)
 
     implementation(projects.core.designsystem)
+    implementation(projects.core.ui)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

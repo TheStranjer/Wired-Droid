@@ -163,4 +163,7 @@ public enum class Glyph(
 
     /** Edit your own profile: a head and shoulders with a small pencil at the lower right. */
     EditProfile(R.drawable.ic_edit_profile),
+
+    /** Save a file to the device: an arrow dropping into a tray. */
+    Download(R.drawable.ic_download),
 }
