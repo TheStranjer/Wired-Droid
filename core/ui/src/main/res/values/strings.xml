@@ -97,4 +97,10 @@
     <string name="emoji_picker_none">no emoji match</string>
     <string name="media_saving">saving to %1$s</string>
     <string name="media_file_failed">couldn’t download this file</string>
+    <string name="media_menu_save">save</string>
+    <string name="media_menu_share">@string/post_share</string>
+    <string name="media_menu_copy_link">@string/post_copy_link</string>
+    <string name="media_menu_open">@string/post_open_in_browser</string>
+    <string name="media_menu_link_copied">media link</string>
+    <string name="media_menu_label">media options</string>
 </resources>

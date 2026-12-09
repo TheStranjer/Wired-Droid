@@ -41,7 +41,22 @@ public fun PostAction.toNavigationEvent(post: Post): PostNavigationEvent? =
         is PostAction.ToggleReaction,
         is PostAction.Vote,
         is PostMenuAction,
-        -> null
+        is PostAction.SaveMedia,
+        is PostAction.ShareMedia,
+        -> toMediaFileEvent(post)
+    }
+
+/**
+ * The event that saves or shares one of [post]'s attachments, or null when this action asks for neither or its
+ * position holds no attachment.
+ */
+private fun PostAction.toMediaFileEvent(post: Post): PostNavigationEvent? =
+    if (this is PostAction.SaveMedia) {
+        post.media.getOrNull(index)?.let { PostNavigationEvent.SaveMedia(media = it) }
+    } else {
+        (this as? PostAction.ShareMedia)
+            ?.let { post.media.getOrNull(it.index) }
+            ?.let { PostNavigationEvent.ShareMedia(media = it) }
     }
 
 /**

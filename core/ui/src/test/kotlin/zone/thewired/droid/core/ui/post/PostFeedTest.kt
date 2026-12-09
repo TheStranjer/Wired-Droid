@@ -155,6 +155,21 @@ class PostFeedTest {
         }
 
     @Test
+    fun `saving media is sent as an event`() =
+        runTest {
+            val feed = newFeed()
+            tap(feed, PostAction.SaveMedia(0))
+            tap(feed, PostAction.ShareMedia(0))
+            assertEquals(
+                listOf(
+                    PostNavigationEvent.SaveMedia(post.media[0]),
+                    PostNavigationEvent.ShareMedia(post.media[0]),
+                ),
+                sent,
+            )
+        }
+
+    @Test
     fun `edit is sent as navigation`() =
         runTest {
             tap(newFeed(), PostAction.Edit)

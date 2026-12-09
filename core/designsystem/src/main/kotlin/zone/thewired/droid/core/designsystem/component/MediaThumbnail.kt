@@ -2,7 +2,7 @@ package zone.thewired.droid.core.designsystem.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -39,7 +39,8 @@ private val COVER_PADDING = 8.dp
  * A cropped preview of a media attachment with an idle border. When
  * [isSensitive], a cover hides the picture and its [description] until the
  * first tap reveals it (the choice survives rotation); every later tap calls
- * [onClick]. The size comes from [modifier].
+ * [onClick]. A long press calls [onLongClick], announced as [onLongClickLabel]; a covered thumbnail ignores
+ * it until it is revealed. The size comes from [modifier].
  */
 @Composable
 public fun MediaThumbnail(
@@ -48,6 +49,8 @@ public fun MediaThumbnail(
     isSensitive: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
 ) {
     var isRevealed by rememberSaveable { mutableStateOf(false) }
     val isCovered = isSensitive && !isRevealed
@@ -57,9 +60,12 @@ public fun MediaThumbnail(
             modifier
                 .clip(shape)
                 .border(width = THUMBNAIL_BORDER, color = WiredTheme.colors.borderIdle, shape = shape)
-                .clickable(role = Role.Button) {
-                    if (isCovered) isRevealed = true else onClick()
-                },
+                .combinedClickable(
+                    role = Role.Button,
+                    onLongClickLabel = onLongClickLabel,
+                    onLongClick = onLongClick?.takeIf { !isCovered },
+                    onClick = { if (isCovered) isRevealed = true else onClick() },
+                ),
     ) {
         if (isCovered) {
             Cover()

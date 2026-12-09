@@ -5,11 +5,13 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -339,6 +341,18 @@ class PostCardTest {
         compose.onNodeWithContentDescription("pic 1").performClick()
 
         assertEquals(listOf<PostAction>(PostAction.OpenMedia(1)), actions)
+    }
+
+    @Test
+    fun `a long press on a thumbnail offers to save it`() {
+        show(PostFixtures.post().copy(media = PostFixtures.media(2)))
+
+        compose.onNodeWithContentDescription("pic 0").performTouchInput { longClick() }
+        compose.onNodeWithText("save").assertIsDisplayed()
+        compose.onNodeWithText("save").performClick()
+
+        assertEquals(listOf<PostAction>(PostAction.SaveMedia(0)), actions)
+        compose.onNodeWithText("share").assertDoesNotExist()
     }
 
     @Test

@@ -2,6 +2,7 @@ package zone.thewired.droid.core.ui.post
 
 import zone.thewired.droid.core.model.EngagementKind
 import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.testing.SampleData
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -54,6 +55,14 @@ class PostNavigationTest {
             ),
             went,
         )
+    }
+
+    @Test
+    fun `saving and sharing media are not navigation`() {
+        val media = SampleData.post("1").media.single()
+        assertFalse(navigation.handle(PostNavigationEvent.SaveMedia(media)))
+        assertFalse(navigation.handle(PostNavigationEvent.ShareMedia(media)))
+        assertEquals(emptyList<String>(), went)
     }
 
     @Test
