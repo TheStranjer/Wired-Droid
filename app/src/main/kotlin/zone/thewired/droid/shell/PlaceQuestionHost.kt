@@ -7,12 +7,14 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import zone.thewired.droid.navigation.NavigationTracker
 import zone.thewired.droid.navigation.Navigator
+import zone.thewired.droid.navigation.Thread
 import zone.thewired.droid.place.ReadingPlaceSync
 
 /**
  * Ties [sync] to the navigation on screen: it tells it where the reader is through [tracker], and shows its
  * question while it is about [account], the active account's storage key. Going there shows the first screen of
- * Home through [navigator]; the other tabs keep their screens.
+ * Home through [navigator] and, when the question could name the post, opens that post's thread on top of it; the
+ * other tabs keep their screens. A boost opens the boosted post's thread, never the boost's.
  */
 @Composable
 internal fun PlaceQuestionHost(
@@ -27,12 +29,14 @@ internal fun PlaceQuestionHost(
         onDispose { sync.unfollow(tracker.snapshot) }
     }
     val question by sync.question.collectAsStateWithLifecycle()
-    question?.takeIf { it.account.storageKey == account }?.let { asked ->
+    val asked = question?.takeIf { it.account.storageKey == account }
+    if (asked != null) {
         PlaceQuestionDialog(
             post = asked.post,
             onGo = {
                 navigator.showHomeRoot()
                 sync.goThere(asked)
+                asked.post?.let { navigator.open(Thread(account = asked.account.storageKey, postId = it.id)) }
             },
             onStay = { sync.stayHere(asked) },
             modifier = modifier,

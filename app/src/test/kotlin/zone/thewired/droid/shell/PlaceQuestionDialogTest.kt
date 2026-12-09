@@ -72,7 +72,7 @@ class PlaceQuestionDialogTest {
     ): String {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val time = DateUtils.formatDateTime(context, asked.createdAt.toEpochMilliseconds(), flags)
-        return "Go to ${asked.author.handle}’s post from $time in Home?"
+        return "Go to ${asked.author.handle}’s post from $time?"
     }
 
     @Test
