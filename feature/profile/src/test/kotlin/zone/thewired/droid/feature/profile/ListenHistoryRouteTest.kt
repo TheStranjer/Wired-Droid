@@ -20,6 +20,7 @@ import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.feature.profile.ProfileTestDoubles.FakeAppSettingsRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

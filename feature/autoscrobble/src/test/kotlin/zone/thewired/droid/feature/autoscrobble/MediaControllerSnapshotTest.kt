@@ -15,6 +15,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadow.api.Shadow
 import zone.thewired.droid.core.nowplaying.PlaySnapshot
 import zone.thewired.droid.core.nowplaying.RawTrack
+import zone.thewired.droid.feature.autoscrobble.AutoScrobbleShadows.ShadowQueueMediaController
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
