@@ -21,6 +21,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
+import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,6 +45,9 @@ class ScreenHeaderScreenshotTest {
                         onBack = {},
                         account = "@iwakura_lain_of_layer_07@wired.example",
                     )
+                    ScreenHeader(title = "media", onBack = {}, account = "@lain@wired.example") {
+                        GlyphButton(glyph = Glyph.Download, label = "save", onClick = {})
+                    }
                 }
             }
         }
@@ -75,6 +79,20 @@ class ScreenHeaderScreenshotTest {
     fun `has no back button without onBack`() {
         compose.setContent { WiredTheme { ScreenHeader(title = "timeline") } }
         compose.onNodeWithContentDescription("back").assertDoesNotExist()
+    }
+
+    @Test
+    fun `shows an action that can be clicked`() {
+        var saves = 0
+        compose.setContent {
+            WiredTheme {
+                ScreenHeader(title = "media") {
+                    GlyphButton(glyph = Glyph.Download, label = "save", onClick = { saves++ })
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("save").assertIsDisplayed().performClick()
+        assertEquals(1, saves)
     }
 
     @Test
