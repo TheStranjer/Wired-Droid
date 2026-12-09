@@ -1,8 +1,11 @@
 package zone.thewired.droid.feature.settings
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -11,6 +14,8 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
 import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.datastore.ListenAgeUnit
 import zone.thewired.droid.core.datastore.listenMaxAge
@@ -18,17 +23,26 @@ import zone.thewired.droid.core.logging.LogBuffer
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.push.PushStatus
+import zone.thewired.droid.core.testing.FailureDiagnostics
+import zone.thewired.droid.core.update.InstallFailure
+import zone.thewired.droid.core.update.LookupFailure
+import zone.thewired.droid.core.update.UpdateCoordinator
+import zone.thewired.droid.core.update.UpdateStatus
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakeAccountRepository
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakePushSwitch
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakeSettingsRepository
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.account
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.device
+import zone.thewired.droid.feature.settings.SettingsTestDoubles.releaseRoutes
+import zone.thewired.droid.feature.settings.SettingsTestDoubles.updateCoordinator
 import java.io.ByteArrayOutputStream
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -44,6 +58,14 @@ class SettingsViewModelTest {
     private val push = FakePushSwitch()
     private val logBuffer = LogBuffer(capacity = 10, clock = FixedClock)
 
+    private val updaterScope = CoroutineScope(SupervisorJob() + dispatcher)
+
+    @get:Rule
+    val diagnostics = FailureDiagnostics()
+
+    @get:Rule
+    val folder = TemporaryFolder()
+
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(dispatcher)
@@ -51,10 +73,20 @@ class SettingsViewModelTest {
 
     @AfterTest
     fun tearDown() {
+        updaterScope.cancel()
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(): SettingsViewModel =
+    private fun updater(routes: Map<String, String> = emptyMap()): UpdateCoordinator =
+        updateCoordinator(
+            settings = repository,
+            scope = updaterScope,
+            log = diagnostics.log,
+            directory = folder.root,
+            routes = routes,
+        )
+
+    private fun viewModel(updates: UpdateCoordinator = updater()): SettingsViewModel =
         SettingsViewModel(
             repository = repository,
             logBuffer = logBuffer,
@@ -62,6 +94,7 @@ class SettingsViewModelTest {
             deviceInfo = device,
             push = push,
             clock = FixedClock,
+            updates = updates,
         )
 
     /** Starts collecting the view model's settings, as a screen would, and lets the first value arrive. */
@@ -197,6 +230,41 @@ class SettingsViewModelTest {
             assertEquals(PushStatus.Off, viewModel.pushStatus.value)
             push.status.value = PushStatus.NoDistributor
             assertEquals(PushStatus.NoDistributor, viewModel.pushStatus.value)
+        }
+
+    @Test
+    fun `switching the daily update check off is stored`() =
+        runTest(dispatcher) {
+            viewModel().setUpdateCheckEnabled(isEnabled = false)
+            runCurrent()
+            assertFalse(repository.current.value.isUpdateCheckEnabled)
+        }
+
+    @Test
+    fun `the update status is the coordinator's`() =
+        runTest(dispatcher) {
+            val updates = updater()
+            assertSame(updates.status, viewModel(updates).updateStatus)
+        }
+
+    @Test
+    fun `checking for updates reports what GitHub answered`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            viewModel.checkForUpdates()
+            val status = viewModel.updateStatus.first { it is UpdateStatus.CheckFailed }
+            assertEquals(UpdateStatus.CheckFailed(LookupFailure.Refused), status)
+        }
+
+    @Test
+    fun `installing downloads the release that is out`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel(updater(releaseRoutes))
+            viewModel.checkForUpdates()
+            viewModel.updateStatus.first { it is UpdateStatus.Available }
+            viewModel.installUpdate()
+            val status = viewModel.updateStatus.first { it is UpdateStatus.InstallFailed }
+            assertEquals(InstallFailure.Refused, assertIs<UpdateStatus.InstallFailed>(status).reason)
         }
 
     @Test

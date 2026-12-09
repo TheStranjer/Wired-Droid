@@ -6,6 +6,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.SessionProvider
@@ -46,7 +47,14 @@ import zone.thewired.droid.core.push.PushStatus
 import zone.thewired.droid.core.push.PushSwitch
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.core.testing.mockHttpClient
 import zone.thewired.droid.core.trackinfo.TrackLookupChain
+import zone.thewired.droid.core.update.ApkDownloader
+import zone.thewired.droid.core.update.ApkInstaller
+import zone.thewired.droid.core.update.ReleaseLookup
+import zone.thewired.droid.core.update.UpdateCoordinator
+import zone.thewired.droid.core.update.UpdateEnvironment
+import zone.thewired.droid.core.update.UpdateInstallation
 import zone.thewired.droid.feature.dms.ChatViewModel
 import zone.thewired.droid.feature.dms.MessagesViewModel
 import zone.thewired.droid.feature.media.MediaViewModel
@@ -62,6 +70,7 @@ import zone.thewired.droid.feature.thread.ThreadViewModel
 import zone.thewired.droid.feature.timeline.TimelineSources
 import zone.thewired.droid.feature.timeline.TimelineViewModel
 import zone.thewired.droid.shell.ShellUiState
+import java.io.File
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -94,19 +103,52 @@ internal object TestDoubles {
      */
     fun settingsViewModelFactory(accounts: List<StoredAccount> = emptyList()): ViewModelProvider.Factory {
         val repository = FakeAccountRepository(accounts)
+        val settings = FakeSettingsRepository()
         val viewModel =
             SettingsViewModel(
-                repository = FakeSettingsRepository(),
+                repository = settings,
                 logBuffer = LogBuffer(capacity = 10, clock = Clock.System),
                 accounts = repository,
                 deviceInfo = DeviceInfo(appVersion = "0.1.0", androidVersion = "15", device = "Test Phone"),
                 push = FakePushSwitch(),
                 clock = Clock.System,
+                updates = updateCoordinator(settings),
             )
         return viewModelFactory {
             initializer { viewModel }
             initializer { AccountsTestDoubles.accountsViewModel(repository) }
         }
+    }
+
+    /** An updater over [settings] whose every request is refused; no test here asks it to download. */
+    private fun updateCoordinator(settings: AppSettingsRepository): UpdateCoordinator {
+        val http = mockHttpClient(emptyMap())
+        val log = LogSink { _, _, _ -> }
+        return UpdateCoordinator(
+            settings = settings,
+            lookup = ReleaseLookup(http = http, log = log),
+            environment =
+                UpdateEnvironment(
+                    packageName = "zone.thewired.droid",
+                    versionCode = 1_000_000,
+                    versionName = "1.0.0",
+                    installerPackage = null,
+                ),
+            clock = Clock.System,
+            scope = CoroutineScope(SupervisorJob()),
+            log = log,
+            installation =
+                UpdateInstallation(
+                    downloader = ApkDownloader(http = http, directory = File("build/updates"), log = log),
+                    installer = IgnoringInstaller,
+                    results = MutableSharedFlow(),
+                ),
+        )
+    }
+
+    /** An installer that does nothing with the file it is handed. */
+    private object IgnoringInstaller : ApkInstaller {
+        override fun install(file: File) = Unit
     }
 
     /** A plain post whose text is "Hello timeline", without avatar, media, poll or content warning. */

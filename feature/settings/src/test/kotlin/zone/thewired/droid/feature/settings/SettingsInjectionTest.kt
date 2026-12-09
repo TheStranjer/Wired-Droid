@@ -8,6 +8,7 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import dagger.hilt.components.SingletonComponent
+import io.ktor.client.HttpClient
 import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -20,7 +21,12 @@ import zone.thewired.droid.core.logging.LogBuffer
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.core.push.PushSwitch
+import zone.thewired.droid.core.testing.mockHttpClient
+import zone.thewired.droid.core.update.UpdateCoordinator
+import zone.thewired.droid.core.update.UpdateEnvironment
+import zone.thewired.droid.core.update.UpdateStatus
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.device
+import zone.thewired.droid.feature.settings.SettingsTestDoubles.environment
 import javax.inject.Inject
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -58,6 +64,9 @@ class SettingsInjectionTest {
     @Inject
     lateinit var sessions: SessionProvider
 
+    @Inject
+    lateinit var updates: UpdateCoordinator
+
     @Before
     fun setUp() {
         hilt.inject()
@@ -85,13 +94,18 @@ class SettingsInjectionTest {
                 deviceInfo = deviceInfo,
                 push = push,
                 clock = clock,
+                updates = updates,
             )
+        assertEquals(UpdateStatus.Idle, viewModel.updateStatus.value)
         assertEquals(device, deviceInfo)
         assertEquals(emptyList(), logBuffer.entries)
         assertEquals("wired", viewModel.settings.value.themeId)
     }
 
-    /** What the app module provides and the library modules do not: the log buffer and the device. */
+    /**
+     * What the app module provides and the library modules do not: the log buffer, the device, the HTTP
+     * client and what the running copy is.
+     */
     @Module
     @InstallIn(SingletonComponent::class)
     object AppProvidedModule {
@@ -106,5 +120,11 @@ class SettingsInjectionTest {
 
         @Provides
         fun logSink(): LogSink = LogSink { _, _, _ -> }
+
+        @Provides
+        fun httpClient(): HttpClient = mockHttpClient(emptyMap())
+
+        @Provides
+        fun updateEnvironment(): UpdateEnvironment = environment
     }
 }

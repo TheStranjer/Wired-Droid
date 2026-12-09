@@ -34,6 +34,7 @@ public fun SettingsRoute(
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val pushStatus by viewModel.pushStatus.collectAsStateWithLifecycle()
+    val updateStatus by viewModel.updateStatus.collectAsStateWithLifecycle()
     val context = LocalContext.current
     SettingsEventEffect(onWriteLogs = viewModel::writeLogs, events = viewModel.events)
     val permission =
@@ -63,6 +64,9 @@ public fun SettingsRoute(
                 onBack = onBack,
                 onOpenFilters = onOpenFilters,
                 onOpenAccounts = onOpenAccounts,
+                onSetUpdateCheck = viewModel::setUpdateCheckEnabled,
+                onCheckForUpdates = viewModel::checkForUpdates,
+                onInstallUpdate = viewModel::installUpdate,
             )
         }
     SettingsScreen(
@@ -70,6 +74,7 @@ public fun SettingsRoute(
         pushStatus = pushStatus,
         actions = actions,
         modifier = modifier,
+        updateStatus = updateStatus,
     )
 }
 

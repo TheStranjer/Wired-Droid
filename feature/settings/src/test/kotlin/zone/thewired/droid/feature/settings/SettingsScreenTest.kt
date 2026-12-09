@@ -139,7 +139,8 @@ class SettingsScreenTest {
             compose.onNodeWithText(it).performScrollTo().assertIsDisplayed()
         }
         val explanation = "share the app’s recent log when reporting a problem; tokens and passwords are removed"
-        val lower = listOf("> notifications", "> listening", "[auto-scrobble]", "> diagnostics", explanation)
+        val updates = listOf("> updates", "not checked yet")
+        val lower = listOf("> notifications", "> listening", "[auto-scrobble]", "> diagnostics", explanation) + updates
         val buttons = listOf("[save logs to a file]", "[share logs]")
         (lower + buttons).forEach { compose.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
     }

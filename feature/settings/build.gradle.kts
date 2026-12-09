@@ -15,6 +15,7 @@ dependencies {
     api(projects.core.model)
     api(projects.core.protocol)
     api(projects.core.push)
+    api(projects.core.update)
     api(libs.compose.foundation)
     api(libs.compose.material3)
     api(libs.compose.runtime)

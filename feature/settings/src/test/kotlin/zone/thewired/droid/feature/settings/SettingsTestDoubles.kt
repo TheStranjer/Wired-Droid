@@ -1,6 +1,7 @@
 package zone.thewired.droid.feature.settings
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.SessionProvider
@@ -20,11 +21,72 @@ import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.core.protocol.ServerLimits
 import zone.thewired.droid.core.push.PushStatus
 import zone.thewired.droid.core.push.PushSwitch
+import zone.thewired.droid.core.testing.mockHttpClient
+import zone.thewired.droid.core.update.ApkDownloader
+import zone.thewired.droid.core.update.ApkInstaller
+import zone.thewired.droid.core.update.LATEST_RELEASE_URL
+import zone.thewired.droid.core.update.ReleaseLookup
+import zone.thewired.droid.core.update.UpdateCoordinator
+import zone.thewired.droid.core.update.UpdateEnvironment
+import zone.thewired.droid.core.update.UpdateInstallation
+import java.io.File
 
 /** Shared fakes and sample values of this module's tests. */
 internal object SettingsTestDoubles {
     /** A device as the diagnostics header describes it. */
     val device = DeviceInfo(appVersion = "0.1.0", androidVersion = "15", device = "Google Pixel 9")
+
+    /** A release build at version 1.0.0 that no store installed, so it updates itself. */
+    val environment =
+        UpdateEnvironment(
+            packageName = "zone.thewired.droid",
+            versionCode = 1_000_000,
+            versionName = "1.0.0",
+            installerPackage = null,
+        )
+
+    /** Answers under which release 1.1.0 is out, and its APK is refused with a 404. */
+    val releaseRoutes =
+        mapOf(
+            LATEST_RELEASE_URL to
+                """{"tag_name":"v1.1.0","assets":[""" +
+                """{"name":"SHA256SUMS","size":1,"browser_download_url":"https://example.invalid/SHA256SUMS"},""" +
+                """{"name":"app.apk","size":8,"browser_download_url":"https://example.invalid/app.apk"}]}""",
+            "https://example.invalid/SHA256SUMS" to "${"a".repeat(64)}  app.apk",
+        )
+
+    /**
+     * An updater over [settings] that downloads into [directory] and whose requests answer from [routes];
+     * with none, each is refused with a 404.
+     */
+    fun updateCoordinator(
+        settings: AppSettingsRepository,
+        scope: CoroutineScope,
+        log: LogSink,
+        directory: File,
+        routes: Map<String, String> = emptyMap(),
+    ): UpdateCoordinator {
+        val http = mockHttpClient(routes)
+        return UpdateCoordinator(
+            settings = settings,
+            lookup = ReleaseLookup(http = http, log = log),
+            environment = environment,
+            clock = SettingsViewModelTest.FixedClock,
+            scope = scope,
+            log = log,
+            installation =
+                UpdateInstallation(
+                    downloader = ApkDownloader(http = http, directory = directory, log = log),
+                    installer = IgnoringInstaller,
+                    results = MutableSharedFlow(),
+                ),
+        )
+    }
+
+    /** An installer that does nothing with the file it is handed. */
+    private object IgnoringInstaller : ApkInstaller {
+        override fun install(file: File) = Unit
+    }
 
     /** An account on `example.social` with the server id [id] and [features]. */
     fun account(

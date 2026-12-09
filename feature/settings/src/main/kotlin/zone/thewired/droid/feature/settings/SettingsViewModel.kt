@@ -20,6 +20,8 @@ import zone.thewired.droid.core.logging.LogBuffer
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.push.PushStatus
 import zone.thewired.droid.core.push.PushSwitch
+import zone.thewired.droid.core.update.UpdateCoordinator
+import zone.thewired.droid.core.update.UpdateStatus
 import java.io.OutputStream
 import javax.inject.Inject
 import kotlin.time.Clock
@@ -29,13 +31,16 @@ import kotlin.time.Clock
 public class SettingsViewModel
     @Inject
     constructor(
-        private val repository: AppSettingsRepository,
+        /** Where the settings are kept; internal for the functions beside this class. */
+        internal val repository: AppSettingsRepository,
         private val logBuffer: LogBuffer,
         private val accounts: AccountRepository,
         private val deviceInfo: DeviceInfo,
         private val push: PushSwitch,
         /** Tells the time, for the log file's name. */
         private val clock: Clock,
+        /** Checks for and installs the app's own updates; internal for the functions beside this class. */
+        internal val updates: UpdateCoordinator,
     ) : ViewModel() {
         /** Where [shareLogs] and [saveLogs] queue their events until the screen collects them. */
         private val eventChannel = Channel<SettingsEvent>(Channel.BUFFERED)
@@ -53,6 +58,9 @@ public class SettingsViewModel
 
         /** Where push stands, for the status line. */
         public val pushStatus: StateFlow<PushStatus> = push.status
+
+        /** Where the app's own updates stand, for the updates section. */
+        public val updateStatus: StateFlow<UpdateStatus> = updates.status
 
         /** Applies the theme whose lowercase name is [id]. */
         public fun selectTheme(id: String) {
@@ -133,6 +141,21 @@ public class SettingsViewModel
 /** Turns push on when the person granted the notification permission; a refusal leaves it off. */
 public fun SettingsViewModel.onNotificationPermission(isGranted: Boolean) {
     if (isGranted) setPushEnabled(true)
+}
+
+/** Turns the daily check for updates on or off. */
+public fun SettingsViewModel.setUpdateCheckEnabled(isEnabled: Boolean) {
+    viewModelScope.update(repository = repository) { it.copy(isUpdateCheckEnabled = isEnabled) }
+}
+
+/** Checks for a newer release now. */
+public fun SettingsViewModel.checkForUpdates() {
+    updates.checkNow()
+}
+
+/** Downloads and installs the release that is out; does nothing when there is none. */
+public fun SettingsViewModel.installUpdate() {
+    updates.install()
 }
 
 /** Applies [transform] to the settings stored in [repository], in this scope. */
