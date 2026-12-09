@@ -57,6 +57,17 @@
     <string name="settings_updates_reason_checksum">the download was damaged</string>
     <string name="settings_updates_reason_storage">not enough room to save it</string>
     <string name="settings_updates_reason_rejected">Android refused to install it</string>
+    <!-- The same sentence as the updates section's, so it is translated once. -->
+    <string name="update_offer_title" translatable="false">@string/settings_updates_available</string>
+    <string name="update_offer_no_notes">a new release of Wired Droid is ready to install</string>
+    <string name="update_offer_install">update</string>
+    <string name="update_offer_later">later</string>
+    <string name="update_offer_skip">skip this version</string>
+    <string name="update_progress_title">updating</string>
+    <!-- The same word as the filters' action, so it is translated once. -->
+    <string name="update_progress_hide" translatable="false">@string/filter_action_hide</string>
+    <string name="update_failed_title">update failed</string>
+    <string name="update_failed_close">close</string>
     <string name="filters_title">filters</string>
     <string name="filters_empty">&gt; no filters yet</string>
     <string name="filters_add">add filter</string>

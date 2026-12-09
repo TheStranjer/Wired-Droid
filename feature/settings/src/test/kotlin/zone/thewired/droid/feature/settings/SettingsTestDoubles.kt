@@ -1,6 +1,8 @@
 package zone.thewired.droid.feature.settings
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import zone.thewired.droid.core.data.AccountRepository
@@ -56,8 +58,8 @@ internal object SettingsTestDoubles {
         )
 
     /**
-     * An updater over [settings] that downloads into [directory] and whose requests answer from [routes];
-     * with none, each is refused with a 404.
+     * An updater over [settings] that downloads into [directory] on [downloads] and whose requests answer from
+     * [routes]; with none, each is refused with a 404.
      */
     fun updateCoordinator(
         settings: AppSettingsRepository,
@@ -65,6 +67,7 @@ internal object SettingsTestDoubles {
         log: LogSink,
         directory: File,
         routes: Map<String, String> = emptyMap(),
+        downloads: CoroutineDispatcher = Dispatchers.IO,
     ): UpdateCoordinator {
         val http = mockHttpClient(routes)
         return UpdateCoordinator(
@@ -76,7 +79,8 @@ internal object SettingsTestDoubles {
             log = log,
             installation =
                 UpdateInstallation(
-                    downloader = ApkDownloader(http = http, directory = directory, log = log),
+                    downloader =
+                        ApkDownloader(http = http, directory = directory, log = log, dispatcher = downloads),
                     installer = IgnoringInstaller,
                     results = MutableSharedFlow(),
                 ),
