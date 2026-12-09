@@ -15,6 +15,7 @@ dependencies {
     api(libs.ktor.client.core)
 
     implementation(projects.core.data)
+    implementation(libs.androidx.core)
     implementation(libs.ktor.http)
     implementation(libs.kotlinx.serialization.json)
 

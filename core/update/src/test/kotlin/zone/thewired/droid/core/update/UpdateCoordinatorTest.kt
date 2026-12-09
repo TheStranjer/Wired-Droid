@@ -7,6 +7,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -17,6 +18,7 @@ import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.datastore.AppSettingsRepository
 import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.core.testing.Fixtures
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -33,7 +35,7 @@ class UpdateCoordinatorTest {
     val diagnostics = FailureDiagnostics()
 
     /** Settings held in memory. */
-    private class FakeSettings : AppSettingsRepository {
+    internal class FakeSettings : AppSettingsRepository {
         override val settings = MutableStateFlow(AppSettings())
 
         override suspend fun update(transform: (AppSettings) -> AppSettings) {
@@ -42,7 +44,7 @@ class UpdateCoordinatorTest {
     }
 
     /** A clock that only moves when the test says so. */
-    private class MovableClock(
+    internal class MovableClock(
         var millis: Long = START,
     ) : Clock {
         override fun now(): Instant = Instant.fromEpochMilliseconds(millis)
@@ -70,9 +72,26 @@ class UpdateCoordinatorTest {
                 clock = clock,
                 scope = test.backgroundScope,
                 log = diagnostics.log,
+                installation = unusedInstallation(),
             )
 
         fun current(): AppSettings = settings.settings.value
+
+        /** The checks never install, so this is never asked for anything. */
+        private fun unusedInstallation() =
+            UpdateInstallation(
+                downloader =
+                    ApkDownloader(
+                        http = HttpClient(MockEngine { respond(content = "") }),
+                        directory = File("unused"),
+                        log = diagnostics.log,
+                    ),
+                installer =
+                    object : ApkInstaller {
+                        override fun install(file: File) = Unit
+                    },
+                results = MutableSharedFlow(),
+            )
 
         /** An engine that answers from [routes] once [gate] opens, on the scheduler of [test]. */
         private fun engine(

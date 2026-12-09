@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <application>
+        <!-- Hears how an update install went. -->
+        <receiver
+            android:name="zone.thewired.droid.core.update.InstallResultReceiver"
+            android:exported="false" />
+    </application>
+</manifest>

@@ -24,7 +24,8 @@ private const val TAG = "UpdateCoordinator"
 private val CHECK_INTERVAL = 24.hours
 
 /**
- * Decides when to ask GitHub for the latest release and which release to offer.
+ * Decides when to ask GitHub for the latest release and which release to offer,
+ * and installs that release when asked to.
  * The app calls [onForeground] each time it comes to the front; Settings calls [checkNow].
  */
 @Singleton
@@ -37,6 +38,7 @@ public class UpdateCoordinator
         private val clock: Clock,
         @param:ApplicationScope private val scope: CoroutineScope,
         private val log: LogSink,
+        installation: UpdateInstallation,
     ) {
         /** What [status] holds, to change it. */
         private val statusState =
@@ -52,6 +54,13 @@ public class UpdateCoordinator
 
         /** The release to prompt the reader about, or null when there is none to offer now. */
         public val offer: StateFlow<LatestRelease?> = offerState.asStateFlow()
+
+        /** Downloads and installs a release, moving [status] as it goes. */
+        private val installRun = InstallRun(installation = installation, status = statusState, log = log)
+
+        init {
+            scope.launch { installRun.listen() }
+        }
 
         /** Checks for a newer release when the switch is on and the last check was 24 hours ago or more. */
         public fun onForeground() {
@@ -87,6 +96,23 @@ public class UpdateCoordinator
             }
         }
 
+        /** Downloads and installs the available release; does nothing unless [status] is Available. */
+        public fun install() {
+            val before = statusState.value
+            if (before is UpdateStatus.Available &&
+                statusState.compareAndSet(
+                    expect = before,
+                    update = UpdateStatus.Downloading(release = before.release, bytesRead = 0),
+                )
+            ) {
+                crumb("install requested (${before.release.version.name})")
+                offerState.value = null
+                scope.launch { installRun.install(before.release) }
+            } else {
+                crumb("install ignored: $before")
+            }
+        }
+
         /** Why an automatic check must not run now, or null when it may. */
         private fun skipReason(current: AppSettings): String? {
             val age = current.lastUpdateCheckMillis?.let { (clock.now().toEpochMilliseconds() - it).milliseconds }
@@ -98,10 +124,10 @@ public class UpdateCoordinator
             }
         }
 
-        /** Runs one check, unless the updater is off or already checking. */
+        /** Runs one check, unless the updater is off, already checking or installing. */
         private suspend fun check(isManual: Boolean) {
             val before = statusState.value
-            if (before is UpdateStatus.Off || before == UpdateStatus.Checking) {
+            if (before.isCheckBlocked()) {
                 crumb("check ignored: $before")
             } else if (statusState.compareAndSet(expect = before, update = UpdateStatus.Checking)) {
                 crumb("check requested (${if (isManual) "manual" else "automatic"})")
