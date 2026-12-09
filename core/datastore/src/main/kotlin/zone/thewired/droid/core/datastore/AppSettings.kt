@@ -31,6 +31,12 @@ public data class AppSettings(
     val listenMaxAgeUnit: ListenAgeUnit = ListenAgeUnit.Days,
     /** Whether listen history names the app each listen was played in. */
     val isListenSourceShown: Boolean = true,
+    /** Whether the app looks for a newer release by itself, about once a day; a device setting that never syncs. */
+    val isUpdateCheckEnabled: Boolean = true,
+    /** The version code the reader chose to skip, or null; that release is not offered by the daily check. */
+    val skippedUpdateCode: Int? = null,
+    /** When the app last asked for the latest release, in epoch milliseconds, or null when it never has. */
+    val lastUpdateCheckMillis: Long? = null,
 )
 
 /** The oldest age at which a listen still shows on posts. */
