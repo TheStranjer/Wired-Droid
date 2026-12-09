@@ -59,6 +59,18 @@ public sealed interface PostAction {
         val index: Int,
     ) : PostAction
 
+    /** Save one attachment's full-size file to shared storage. */
+    public data class SaveMedia(
+        /** The position of the attachment in the post's media. */
+        val index: Int,
+    ) : PostAction
+
+    /** Share one attachment's full-size file. */
+    public data class ShareMedia(
+        /** The position of the attachment in the post's media. */
+        val index: Int,
+    ) : PostAction
+
     /** Open a link in the post's text. */
     public data class OpenLink(
         /** What was tapped. */

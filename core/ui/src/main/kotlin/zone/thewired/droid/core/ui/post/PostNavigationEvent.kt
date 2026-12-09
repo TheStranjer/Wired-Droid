@@ -1,6 +1,7 @@
 package zone.thewired.droid.core.ui.post
 
 import zone.thewired.droid.core.model.EngagementKind
+import zone.thewired.droid.core.model.MediaAttachment
 import zone.thewired.droid.core.protocol.session.SessionError
 
 /** Something a post list asks its screen to do once. */
@@ -23,6 +24,18 @@ public sealed interface PostNavigationEvent {
         val postId: String,
         /** The position of the attachment among the post's media. */
         val index: Int,
+    ) : PostNavigationEvent
+
+    /** Save an attachment's full-size file to shared storage. */
+    public data class SaveMedia(
+        /** The attachment to save. */
+        val media: MediaAttachment,
+    ) : PostNavigationEvent
+
+    /** Share an attachment's full-size file. */
+    public data class ShareMedia(
+        /** The attachment to share. */
+        val media: MediaAttachment,
     ) : PostNavigationEvent
 
     /** Start a reply to a post. */

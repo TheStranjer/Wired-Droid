@@ -1,5 +1,6 @@
 package zone.thewired.droid.core.ui.post
 
+import android.app.Application
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
@@ -7,6 +8,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -92,6 +94,31 @@ class PostEventEffectTest {
         show(isUriOpenable = false)
         send(PostNavigationEvent.OpenUrl("https://x.example/p"))
         awaitText("nothing here can open that address")
+    }
+
+    @Test
+    fun `refuses to save a file over plain http`() {
+        show()
+        send(PostNavigationEvent.SaveMedia(PostFixtures.media(1).single().copy(url = "http://x.test/a.png")))
+        awaitText("couldn’t download this file")
+        assertEquals(emptyList<String>(), went)
+    }
+
+    @Test
+    fun `refuses to share a file over plain http`() {
+        show()
+        send(PostNavigationEvent.ShareMedia(PostFixtures.media(1).single().copy(url = "http://x.test/a.png")))
+        awaitText("couldn’t download this file")
+        assertEquals(emptyList<String>(), went)
+    }
+
+    @Test
+    fun `media events that reach the fallback say nothing opens them`() {
+        val resources = ApplicationProvider.getApplicationContext<Application>().resources
+        val media = PostFixtures.media(1).single()
+        listOf(PostNavigationEvent.SaveMedia(media), PostNavigationEvent.ShareMedia(media)).forEach {
+            assertEquals("nothing here can open that address", resources.message(it))
+        }
     }
 
     @Test

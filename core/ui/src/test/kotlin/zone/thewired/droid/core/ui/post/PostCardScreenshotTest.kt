@@ -9,12 +9,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
@@ -103,6 +109,17 @@ class PostCardScreenshotTest {
 
     @Test
     fun `draws one image`() = capture(PostFixtures.post().copy(media = PostFixtures.media(1)))
+
+    // New on purpose: the media menu open over a post card's first thumbnail, in the default theme.
+    @OptIn(ExperimentalRoborazziApi::class)
+    @Test
+    fun `draws the media menu open`() {
+        show(PostFixtures.post().copy(media = PostFixtures.media(2)))
+        compose.onNodeWithContentDescription("pic 0").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithText("save").assertIsDisplayed()
+        captureScreenRoboImage()
+    }
 
     @Test
     fun `draws two images`() = capture(PostFixtures.post().copy(media = PostFixtures.media(2)))

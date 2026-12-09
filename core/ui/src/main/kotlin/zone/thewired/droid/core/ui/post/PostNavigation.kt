@@ -45,6 +45,7 @@ public fun PostNavigation.handle(event: PostNavigationEvent): Boolean {
         is PostNavigationEvent.OpenHashtag -> onOpenHashtag(event.name)
 
         is PostNavigationEvent.OpenUrl, is PostNavigationEvent.ShowError, is PostNavigationEvent.Notice,
+        is PostNavigationEvent.SaveMedia, is PostNavigationEvent.ShareMedia,
         -> return false
     }
     return true

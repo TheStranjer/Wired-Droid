@@ -11,6 +11,8 @@ import zone.thewired.droid.core.testing.session.FakeSearchApi
 import zone.thewired.droid.core.ui.richtext.RichLink
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 
 /** Tests which events post actions and link taps become. */
@@ -64,6 +66,25 @@ class PostActionEventsTest {
                 PostAction.OpenMedia(2) to PostNavigationEvent.OpenMedia("1", 2),
             )
         expected.forEach { (action, event) -> assertEquals(event, action.toNavigationEvent(post)) }
+    }
+
+    @Test
+    fun `save and share media carry the full-size file`() {
+        val first = post.media.single()
+        val withMedia = post.copy(media = listOf(first, first.copy(id = "m2", url = "https://x/b.png")))
+        val save = PostAction.SaveMedia(0).toNavigationEvent(withMedia)
+        val share = PostAction.ShareMedia(1).toNavigationEvent(withMedia)
+        assertEquals(PostNavigationEvent.SaveMedia(withMedia.media[0]), save)
+        assertEquals(PostNavigationEvent.ShareMedia(withMedia.media[1]), share)
+        val saved = assertIs<PostNavigationEvent.SaveMedia>(save).media
+        assertEquals("https://example.com/media/1.png", saved.url)
+        assertNotEquals(saved.previewUrl, saved.url)
+    }
+
+    @Test
+    fun `save and share media out of range are no event`() {
+        assertNull(PostAction.SaveMedia(5).toNavigationEvent(post))
+        assertNull(PostAction.ShareMedia(-1).toNavigationEvent(post))
     }
 
     @Test
