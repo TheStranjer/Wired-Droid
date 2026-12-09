@@ -19,6 +19,7 @@ dependencies {
     api(libs.compose.runtime)
     api(libs.compose.ui)
     api(libs.compose.ui.text)
+    implementation(libs.androidx.core)
     implementation(libs.coil.compose)
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.ui.unit)
@@ -26,5 +27,7 @@ dependencies {
     api(libs.kotlinx.coroutines.core)
 
     testImplementation(projects.core.testing)
+    testImplementation(libs.androidx.test.core)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric.shadows.framework)
 }
