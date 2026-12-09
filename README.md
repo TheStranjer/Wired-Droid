@@ -22,7 +22,7 @@ No analytics, crash reporters, ads or other third-party SDKs that phone home.
 
 ## Installing
 
-Download the APK from [Releases](https://github.com/TheStranjer/Wired-Droid/releases), or add this repository to [Obtainium](https://github.com/ImranR98/Obtainium) to get updates. Releases follow [Semantic Versioning](https://semver.org/). Every APK is signed with this certificate; check it with [AppVerifier](https://github.com/soupslurpr/AppVerifier) or `apksigner verify --print-certs`:
+Download the APK from [Releases](https://github.com/TheStranjer/Wired-Droid/releases), or add this repository to [Obtainium](https://github.com/ImranR98/Obtainium) to get updates. Copies installed from GitHub Releases check for updates themselves once a day, which can be turned off in Settings. Releases follow [Semantic Versioning](https://semver.org/). Every APK is signed with this certificate; check it with [AppVerifier](https://github.com/soupslurpr/AppVerifier) or `apksigner verify --print-certs`:
 
 ```text
 zone.thewired.droid

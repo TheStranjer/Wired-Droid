@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.di.RefreshEntryPoint
 import zone.thewired.droid.feature.autoscrobble.ListenPromptHost
+import zone.thewired.droid.feature.settings.UpdatePromptHost
 import zone.thewired.droid.navigation.WiredDroidApp
 import zone.thewired.droid.push.PendingPushTarget
 import zone.thewired.droid.shell.ShellViewModel
@@ -73,6 +74,7 @@ class MainActivity : ComponentActivity() {
                     placeSync = placeSync,
                 )
                 ListenPromptHost(isPaused = isWriting)
+                UpdatePromptHost()
             }
         }
     }
