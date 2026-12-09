@@ -102,6 +102,47 @@ class DataStoreAppSettingsRepositoryTest {
         }
 
     @Test
+    fun `the update settings default to on, no skip and never checked`() =
+        runTest {
+            val settings = openRepository().settings.first()
+            assertEquals(true, settings.isUpdateCheckEnabled)
+            assertNull(settings.skippedUpdateCode)
+            assertNull(settings.lastUpdateCheckMillis)
+        }
+
+    @Test
+    fun `the update settings are updated and read back`() =
+        runTest {
+            val repository = openRepository()
+            repository.update { current ->
+                current.copy(
+                    isUpdateCheckEnabled = false,
+                    skippedUpdateCode = 1_001_000,
+                    lastUpdateCheckMillis = 5_000_000_000L,
+                )
+            }
+            assertEquals(
+                AppSettings(
+                    isUpdateCheckEnabled = false,
+                    skippedUpdateCode = 1_001_000,
+                    lastUpdateCheckMillis = 5_000_000_000L,
+                ),
+                repository.settings.first(),
+            )
+        }
+
+    @Test
+    fun `the skipped code and the last check are removed when set to null`() =
+        runTest {
+            val repository = openRepository()
+            repository.update { it.copy(skippedUpdateCode = 1_001_000, lastUpdateCheckMillis = 42L) }
+            repository.update { it.copy(skippedUpdateCode = null, lastUpdateCheckMillis = null) }
+            val settings = repository.settings.first()
+            assertNull(settings.skippedUpdateCode)
+            assertNull(settings.lastUpdateCheckMillis)
+        }
+
+    @Test
     fun `two updates in a row compose`() =
         runTest {
             val repository = openRepository()

@@ -1,10 +1,12 @@
 package zone.thewired.droid.core.datastore
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -27,12 +29,22 @@ public class DataStoreAppSettingsRepository(
             preferences[LISTEN_MAX_AGE_AMOUNT] = updated.listenMaxAgeAmount
             preferences[LISTEN_MAX_AGE_UNIT] = updated.listenMaxAgeUnit.name
             preferences[LISTEN_SOURCE_SHOWN] = updated.isListenSourceShown
-            val account = updated.activeAccount
-            if (account == null) {
-                preferences.remove(ACTIVE_ACCOUNT)
-            } else {
-                preferences[ACTIVE_ACCOUNT] = account
-            }
+            preferences[UPDATE_CHECK_ENABLED] = updated.isUpdateCheckEnabled
+            preferences.setOrRemove(ACTIVE_ACCOUNT, updated.activeAccount)
+            preferences.setOrRemove(SKIPPED_UPDATE_CODE, updated.skippedUpdateCode)
+            preferences.setOrRemove(LAST_UPDATE_CHECK, updated.lastUpdateCheckMillis)
+        }
+    }
+
+    /** Stores [value] under [key], or removes [key] when [value] is null. */
+    private fun <T : Any> MutablePreferences.setOrRemove(
+        key: Preferences.Key<T>,
+        value: T?,
+    ) {
+        if (value == null) {
+            remove(key)
+        } else {
+            this[key] = value
         }
     }
 
@@ -47,11 +59,18 @@ public class DataStoreAppSettingsRepository(
             isPushEnabled = this[PUSH_ENABLED] ?: defaults.isPushEnabled,
             areListensShown = this[LISTENS_SHOWN] ?: defaults.areListensShown,
             listenMaxAgeAmount = this[LISTEN_MAX_AGE_AMOUNT] ?: defaults.listenMaxAgeAmount,
-            listenMaxAgeUnit =
-                this[LISTEN_MAX_AGE_UNIT]?.let { stored -> ListenAgeUnit.entries.firstOrNull { it.name == stored } }
-                    ?: defaults.listenMaxAgeUnit,
+            listenMaxAgeUnit = listenAgeUnit() ?: defaults.listenMaxAgeUnit,
             isListenSourceShown = this[LISTEN_SOURCE_SHOWN] ?: defaults.isListenSourceShown,
+            isUpdateCheckEnabled = this[UPDATE_CHECK_ENABLED] ?: defaults.isUpdateCheckEnabled,
+            skippedUpdateCode = this[SKIPPED_UPDATE_CODE],
+            lastUpdateCheckMillis = this[LAST_UPDATE_CHECK],
         )
+    }
+
+    /** The stored unit of the listen age, or null when none is stored or its name is unknown. */
+    private fun Preferences.listenAgeUnit(): ListenAgeUnit? {
+        val stored = this[LISTEN_MAX_AGE_UNIT]
+        return ListenAgeUnit.entries.firstOrNull { unit -> unit.name == stored }
     }
 
     private companion object {
@@ -81,5 +100,14 @@ public class DataStoreAppSettingsRepository(
 
         /** The key of [AppSettings.isListenSourceShown]. */
         val LISTEN_SOURCE_SHOWN = booleanPreferencesKey("listen_source_shown")
+
+        /** The key of [AppSettings.isUpdateCheckEnabled]. */
+        val UPDATE_CHECK_ENABLED = booleanPreferencesKey("update_check_enabled")
+
+        /** The key of [AppSettings.skippedUpdateCode]. */
+        val SKIPPED_UPDATE_CODE = intPreferencesKey("skipped_update_code")
+
+        /** The key of [AppSettings.lastUpdateCheckMillis]. */
+        val LAST_UPDATE_CHECK = longPreferencesKey("last_update_check")
     }
 }
