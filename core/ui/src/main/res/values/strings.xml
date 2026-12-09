@@ -95,4 +95,6 @@
     <string name="emoji_picker_custom">custom</string>
     <string name="emoji_picker_standard">standard</string>
     <string name="emoji_picker_none">no emoji match</string>
+    <string name="media_saving">saving to %1$s</string>
+    <string name="media_file_failed">couldn’t download this file</string>
 </resources>
