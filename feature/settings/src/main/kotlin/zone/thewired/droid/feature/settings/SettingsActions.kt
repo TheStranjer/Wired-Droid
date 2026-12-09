@@ -30,4 +30,10 @@ public data class SettingsActions(
     val onOpenFilters: (() -> Unit)? = null,
     /** Opens the accounts screen. */
     val onOpenAccounts: () -> Unit,
+    /** Turns the daily check for updates on or off. */
+    val onSetUpdateCheck: (Boolean) -> Unit = {},
+    /** Checks for a newer release now. */
+    val onCheckForUpdates: () -> Unit = {},
+    /** Downloads and installs the release that is out. */
+    val onInstallUpdate: () -> Unit = {},
 )

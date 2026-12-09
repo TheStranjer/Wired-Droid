@@ -20,13 +20,15 @@ import zone.thewired.droid.core.designsystem.component.PromptHeader
 import zone.thewired.droid.core.designsystem.component.ScreenHeader
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.push.PushStatus
+import zone.thewired.droid.core.update.UpdateStatus
 
 /**
  * The settings: a heading with a back button, the way to the accounts screen, the theme, what to display,
  * the way to the content filters when an account is active, push notifications with where they stand
  * ([pushStatus]), whether and how old listens show on posts, whether listen history names their app, the way
- * to the auto-scrobble settings and the diagnostics to save or share when reporting a problem. It only
- * reports what the person chose, to [actions]; [SettingsRoute] connects it to the view model.
+ * to the auto-scrobble settings, the app's own updates with where they stand ([updateStatus]) and the
+ * diagnostics to save or share when reporting a problem. It only reports what the person chose, to
+ * [actions]; [SettingsRoute] connects it to the view model.
  */
 @Composable
 public fun SettingsScreen(
@@ -34,6 +36,7 @@ public fun SettingsScreen(
     pushStatus: PushStatus,
     actions: SettingsActions,
     modifier: Modifier = Modifier,
+    updateStatus: UpdateStatus = UpdateStatus.Idle,
 ) {
     Column(
         modifier =
@@ -71,6 +74,7 @@ public fun SettingsScreen(
             onSourceShownChange = actions.onSetListenSourceShown,
         )
         BracketButton(label = stringResource(R.string.settings_autoscrobble), onClick = actions.onOpenAutoScrobble)
+        UpdateSection(settings = settings, status = updateStatus, actions = actions)
         PromptHeader(title = stringResource(R.string.settings_diagnostics))
         Text(
             text = stringResource(R.string.settings_diagnostics_body),

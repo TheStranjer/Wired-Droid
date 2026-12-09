@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -24,7 +25,13 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Rule
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -40,7 +47,10 @@ import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakePushSwitch
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakeSettingsRepository
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.account
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.device
+import zone.thewired.droid.feature.settings.SettingsTestDoubles.releaseRoutes
+import zone.thewired.droid.feature.settings.SettingsTestDoubles.updateCoordinator
 import java.io.File
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -48,6 +58,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w360dp-h900dp")
@@ -55,10 +66,18 @@ class SettingsRouteTest {
     @get:Rule
     val compose = WiredComposeRule()
 
+    @get:Rule
+    val folder = TemporaryFolder()
+
     private val repository = FakeSettingsRepository()
     private val logBuffer = LogBuffer(capacity = 10, clock = Clock.System)
     private val push = FakePushSwitch()
-    private val viewModel =
+
+    // Unconfined: waiting on the Compose rule never runs what is only posted to the main looper.
+    private val updaterScope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
+
+    /** Made on first use, once [folder] exists. */
+    private val viewModel by lazy {
         SettingsViewModel(
             repository = repository,
             logBuffer = logBuffer,
@@ -66,7 +85,16 @@ class SettingsRouteTest {
             deviceInfo = device,
             push = push,
             clock = SettingsViewModelTest.FixedClock,
+            updates =
+                updateCoordinator(
+                    settings = repository,
+                    scope = updaterScope,
+                    log = compose.log,
+                    directory = folder.root,
+                    routes = releaseRoutes,
+                ),
         )
+    }
     private val started = mutableListOf<Intent>()
     private var autoScrobbleOpens = 0
     private var accountsOpens = 0
@@ -140,6 +168,29 @@ class SettingsRouteTest {
         compose.waitUntil { !repository.current.value.isListenSourceShown }
         compose.onNodeWithContentDescription("more").performScrollTo().performClick()
         compose.waitUntil { repository.current.value.listenMaxAgeAmount == 3 }
+    }
+
+    @AfterTest
+    fun tearDown() {
+        updaterScope.cancel()
+    }
+
+    @Test
+    fun `switches the update check, checks and installs through the view model`() {
+        show()
+        compose.onNodeWithText("check for updates every day").performScrollTo().performClick()
+        compose.waitUntil { !repository.current.value.isUpdateCheckEnabled }
+        compose.onNodeWithText("[check now]").performScrollTo().performClick()
+        waitForText("version 1.1.0 is out")
+        compose.onNodeWithText("[download and install]").performScrollTo().performClick()
+        waitForText("the update to version 1.1.0 failed: GitHub refused the download")
+    }
+
+    /** Waits for a node with [text], giving the updater's own threads time to answer. */
+    private fun waitForText(text: String) {
+        compose.waitUntil(timeoutMillis = UPDATE_TIMEOUT_MILLIS) {
+            compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     @Test
@@ -235,6 +286,11 @@ class SettingsRouteTest {
         compose.waitUntil { picker.inputs.isNotEmpty() }
         compose.waitForIdle()
         assertFalse(logBuffer.entries.any { it.message == "logs saved" })
+    }
+
+    private companion object {
+        /** How long the updater may take to answer. */
+        const val UPDATE_TIMEOUT_MILLIS = 5_000L
     }
 
     /** A file picker that records what it was asked and answers at once with [picked], or as dismissed. */
