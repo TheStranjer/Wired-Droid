@@ -53,7 +53,13 @@ public fun UpdateEnvironment.blocker(): UpdateBlocker? =
     }
 
 /** The package of the app that installed this copy, or null when Android does not say (always null on Android 10). */
-public fun installerOf(
+public fun installerOf(context: Context): String? = installSourceOf(context)
+
+/**
+ * Reads from Android who installed the app that [context], the application context, belongs to, for [installerOf].
+ * The qualifier stays on this private function: on a public one it would make Hilt part of the module's API.
+ */
+private fun installSourceOf(
     @ApplicationContext context: Context,
 ): String? =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
