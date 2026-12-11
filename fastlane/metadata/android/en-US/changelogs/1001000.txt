@@ -1,0 +1,4 @@
+- The app can now update itself: copies installed from GitHub check for a new release once a day and offer it when the app opens. Turn this off or check now in Settings.
+- Copies installed through F-Droid or Obtainium keep updating there.
+- Save or share pictures, videos and audio: long-press a thumbnail, or use the buttons in the media viewer.
+- Going to a post you read on another device now opens its thread.
