@@ -210,7 +210,12 @@ internal class OAuthSignInFlow(
     private companion object {
         const val CLIENT_NAME = "Wired Droid"
         const val WEBSITE = "https://github.com/TheStranjer/Wired-Droid"
-        const val SCOPES = "read write follow push"
+
+        /**
+         * What the app asks the server for; the admin scopes let staff use the admin panel, and servers drop or refuse
+         * them for everyone else.
+         */
+        const val SCOPES = "read write follow push admin:read admin:write"
         const val APPS_PATH = "/api/v1/apps"
         const val AUTHORIZE_PATH = "/oauth/authorize"
         const val TOKEN_PATH = "/oauth/token"
