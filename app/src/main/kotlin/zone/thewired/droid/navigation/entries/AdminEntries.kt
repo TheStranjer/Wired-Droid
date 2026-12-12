@@ -8,14 +8,22 @@ import zone.thewired.droid.feature.admin.AdminSection
 import zone.thewired.droid.feature.admin.AdminSections
 import zone.thewired.droid.feature.admin.reports.ReportRoute
 import zone.thewired.droid.feature.admin.reports.ReportsRoute
+import zone.thewired.droid.feature.admin.users.UserRoute
+import zone.thewired.droid.feature.admin.users.UsersRoute
 import zone.thewired.droid.navigation.AdminHome
 import zone.thewired.droid.navigation.AdminReportPage
 import zone.thewired.droid.navigation.AdminReports
+import zone.thewired.droid.navigation.AdminUserPage
+import zone.thewired.droid.navigation.AdminUsers
 import zone.thewired.droid.navigation.Navigator
+import zone.thewired.droid.navigation.Profile
 
 /** Where each admin section opens, given the account's `storageKey`; a section missing here is not built yet. */
 internal val ADMIN_SECTION_DESTINATIONS: Map<AdminSection, (String) -> NavKey> =
-    mapOf(AdminSection.Reports to { account -> AdminReports(account = account) })
+    mapOf(
+        AdminSection.Reports to { account -> AdminReports(account = account) },
+        AdminSection.Users to { account -> AdminUsers(account = account) },
+    )
 
 /** View model factories of the admin screens, for tests; null lets Hilt build the view model. */
 internal data class AdminFactories(
@@ -23,6 +31,10 @@ internal data class AdminFactories(
     val reports: ViewModelProvider.Factory? = null,
     /** Builds a report's view model. */
     val report: ViewModelProvider.Factory? = null,
+    /** Builds the users list's view model. */
+    val users: ViewModelProvider.Factory? = null,
+    /** Builds an account page's view model. */
+    val user: ViewModelProvider.Factory? = null,
 )
 
 /**
@@ -38,6 +50,7 @@ internal fun EntryProviderScope<NavKey>.adminEntries(
 ) {
     homeEntry(navigator, handle, destinations)
     reportEntries(navigator, handle, factories)
+    userEntries(navigator, handle, factories)
 }
 
 /** Registers the admin home, which offers the sections of [destinations] and opens them through [navigator]. */
@@ -77,7 +90,38 @@ private fun EntryProviderScope<NavKey>.reportEntries(
             reportId = key.reportId,
             handle = handle,
             onBack = navigator::back,
+            onOpenUser = { id -> navigator.open(AdminUserPage(account = key.account, userId = id)) },
             viewModelFactory = factories.report,
+        )
+    }
+}
+
+/**
+ * Registers the users list and the account page it opens through [navigator]; the page opens the account's public
+ * profile, which takes the same id.
+ */
+private fun EntryProviderScope<NavKey>.userEntries(
+    navigator: Navigator,
+    handle: String?,
+    factories: AdminFactories,
+) {
+    entry<AdminUsers> { key ->
+        UsersRoute(
+            account = key.account,
+            handle = handle,
+            onBack = navigator::back,
+            onOpenUser = { id -> navigator.open(AdminUserPage(account = key.account, userId = id)) },
+            viewModelFactory = factories.users,
+        )
+    }
+    entry<AdminUserPage> { key ->
+        UserRoute(
+            account = key.account,
+            userId = key.userId,
+            handle = handle,
+            onBack = navigator::back,
+            onOpenProfile = { id -> navigator.open(Profile(account = key.account, accountId = id)) },
+            viewModelFactory = factories.user,
         )
     }
 }

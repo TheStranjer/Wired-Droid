@@ -31,3 +31,19 @@ data class AdminReportPage(
     /** The server's id for the report. */
     val reportId: String,
 ) : AdminDestination
+
+/** The accounts of the server of the account whose `storageKey` is [account], for staff. */
+@Serializable
+data class AdminUsers(
+    /** The `storageKey` of the account. */
+    override val account: String,
+) : AdminDestination
+
+/** One account, [userId], as staff of the server of the account whose `storageKey` is [account] see it. */
+@Serializable
+data class AdminUserPage(
+    /** The `storageKey` of the account. */
+    override val account: String,
+    /** The server's id for the account shown. */
+    val userId: String,
+) : AdminDestination
