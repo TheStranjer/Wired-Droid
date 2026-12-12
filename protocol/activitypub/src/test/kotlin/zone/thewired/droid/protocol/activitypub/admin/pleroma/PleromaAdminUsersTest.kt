@@ -1,7 +1,12 @@
 package zone.thewired.droid.protocol.activitypub.admin.pleroma
 
+import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import zone.thewired.droid.core.protocol.admin.AdminPolicy
 import zone.thewired.droid.core.protocol.admin.AdminUser
 import zone.thewired.droid.core.protocol.admin.AdminUserAction
@@ -13,9 +18,10 @@ import zone.thewired.droid.core.protocol.admin.AdminUserStatus
 import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
+import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.map
 import zone.thewired.droid.core.testing.Fixtures
-import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.protocol.activitypub.api.ApiJson
 import zone.thewired.droid.protocol.activitypub.session.MockServer.MockAnswer
 import zone.thewired.droid.protocol.activitypub.session.MockServer.MockApi
 import zone.thewired.droid.protocol.activitypub.session.UNSUPPORTED
@@ -27,6 +33,33 @@ import kotlin.test.assertTrue
 
 /** The path of the accounts on the server. */
 private const val USERS = "/api/v1/pleroma/admin/users"
+
+/** The body naming `newbie` in a list. */
+private const val NICKNAMES = """{"nicknames":["newbie"]}"""
+
+/** The body naming `newbie` alone. */
+private const val ONE_NICKNAME = """{"nickname":"newbie"}"""
+
+/** The body that puts on, or takes off, the media-stripping policy of `newbie`. */
+private const val TAGGED = """{"nicknames":["newbie"],"tags":["mrf_tag:media-strip"]}"""
+
+/** The method and path each action that keeps the account must send. */
+private val WRITES =
+    mapOf(
+        AdminUserAction.Activate to "PATCH $USERS/activate",
+        AdminUserAction.Deactivate to "PATCH $USERS/deactivate",
+        AdminUserAction.Approve to "PATCH $USERS/approve",
+        AdminUserAction.ConfirmEmail to "PATCH $USERS/confirm_email",
+        AdminUserAction.ResendConfirmation to "PATCH $USERS/resend_confirmation_email",
+        AdminUserAction.Suggest to "PATCH $USERS/suggest",
+        AdminUserAction.Unsuggest to "PATCH $USERS/unsuggest",
+        AdminUserAction.ForcePasswordReset to "PATCH $USERS/force_password_reset",
+        AdminUserAction.DisableMfa to "PUT $USERS/disable_mfa",
+        AdminUserAction.GrantModerator to "POST $USERS/permission_group/moderator",
+        AdminUserAction.RevokeModerator to "DELETE $USERS/permission_group/moderator",
+        AdminUserAction.GrantAdmin to "POST $USERS/permission_group/admin",
+        AdminUserAction.RevokeAdmin to "DELETE $USERS/permission_group/admin",
+    )
 
 class PleromaAdminUsersTest {
     /** A server holding one page of accounts and the account 7. */
@@ -139,13 +172,127 @@ class PleromaAdminUsersTest {
             assertEquals(AdminPolicy.entries, detail.policies)
         }
 
-    @Test
-    fun `writes are not built yet`() =
-        runTest {
-            val user = SampleData.adminUser()
+    /** A server that answers every write with [status], and shows an account when 7 or 9 is read again. */
+    private fun writable(status: HttpStatusCode = HttpStatusCode.NoContent): MockApi {
+        val paths = PLEROMA_USER_CALLS.values.map { "$USERS${it.path}" } + "$USERS/tag"
+        val writes = paths.associateWith { MockAnswer(body = "", status = status) }
+        val account = MockAnswer(Fixtures.read("api/admin/user-pleroma.json"))
+        return MockApi(writes + listOf("$USERS/7", "$USERS/9").associateWith { account })
+    }
 
-            assertEquals(UNSUPPORTED, users.perform(user, AdminUserAction.Delete))
-            assertEquals(UNSUPPORTED, users.setPolicy(user, AdminPolicy.Sandbox, true))
+    /** The accounts of the server [mock]. */
+    private fun usersOf(mock: MockApi) = PleromaAdminUsers(api = mock.client, localHost = "example.social")
+
+    /** The local sign-up of the fixtures. */
+    private fun newbie(): AdminUser =
+        ApiJson
+            .decodeFromString<PleromaAdminAccountEntity>(Fixtures.read("api/admin/user-pleroma.json"))
+            .toAdminUser("example.social")
+
+    /** The remote account of the fixtures. */
+    private fun spam(): AdminUser =
+        ApiJson
+            .decodeFromString<PleromaAdminUserPageEntity>(Fixtures.read("api/admin/users-pleroma.json"))
+            .users
+            .single { !it.isLocal }
+            .toAdminUser("example.social")
+
+    /** The method and path of this request. */
+    private fun HttpRequestData.line(): String = "${method.value} ${url.encodedPath}"
+
+    /** The JSON this request sent. */
+    private fun HttpRequestData.json(): JsonElement = Json.parseToJsonElement(assertIs<TextContent>(body).text)
+
+    @Test
+    fun `each action sends its request and reads the account again`() =
+        runTest {
+            assertEquals(PLEROMA_USER_CALLS.keys - AdminUserAction.Delete, WRITES.keys)
+            WRITES.forEach { (action, line) ->
+                val mock = writable()
+
+                val result = usersOf(mock).perform(newbie(), action)
+
+                val detail = assertIs<Outcome.Success<AdminUserDetail?>>(result, action.name).value
+                assertEquals("newbie", detail?.run { user.nickname }, action.name)
+                val (write, reread) = mock.requests
+                val body = if (action == AdminUserAction.DisableMfa) ONE_NICKNAME else NICKNAMES
+                assertEquals(line, write.line(), action.name)
+                assertEquals(Json.parseToJsonElement(body), write.json(), action.name)
+                assertEquals("GET $USERS/7", reread.line(), action.name)
+            }
+        }
+
+    @Test
+    fun `deleting answers that the account is gone`() =
+        runTest {
+            val mock = writable()
+
+            val result = usersOf(mock).perform(newbie(), AdminUserAction.Delete)
+
+            assertEquals(Outcome.Success(null), result)
+            assertEquals("DELETE $USERS", mock.requests.single().line())
+            assertEquals(Json.parseToJsonElement(NICKNAMES), mock.requests.single().json())
+        }
+
+    @Test
+    fun `mastodon-only actions are unsupported`() =
+        runTest {
+            val mock = writable()
+
+            assertEquals(UNSUPPORTED, usersOf(mock).perform(newbie(), AdminUserAction.Suspend))
             assertTrue(mock.requests.isEmpty())
+        }
+
+    @Test
+    fun `a refused action is not followed by a read`() =
+        runTest {
+            val mock = writable(status = HttpStatusCode.Forbidden)
+
+            val result = usersOf(mock).perform(newbie(), AdminUserAction.Activate)
+
+            assertEquals(Outcome.Failure(SessionError.Forbidden), result)
+            assertEquals(1, mock.requests.size)
+        }
+
+    @Test
+    fun `a policy is put on with its tag`() =
+        runTest {
+            val mock = writable()
+
+            val result = usersOf(mock).setPolicy(newbie(), AdminPolicy.StripMedia, true)
+
+            assertIs<Outcome.Success<AdminUserDetail>>(result)
+            val (write, reread) = mock.requests
+            assertEquals("PUT $USERS/tag", write.line())
+            assertEquals(Json.parseToJsonElement(TAGGED), write.json())
+            assertEquals("GET $USERS/7", reread.line())
+        }
+
+    @Test
+    fun `a policy is taken off with its tag`() =
+        runTest {
+            val mock = writable()
+
+            val result = usersOf(mock).setPolicy(newbie(), AdminPolicy.StripMedia, false)
+
+            assertIs<Outcome.Success<AdminUserDetail>>(result)
+            val (write, reread) = mock.requests
+            assertEquals("DELETE $USERS/tag", write.line())
+            assertEquals(Json.parseToJsonElement(TAGGED), write.json())
+            assertEquals("GET $USERS/7", reread.line())
+        }
+
+    @Test
+    fun `a remote account is named with its host`() =
+        runTest {
+            val mock = writable()
+
+            val result = usersOf(mock).perform(spam(), AdminUserAction.Deactivate)
+
+            assertIs<Outcome.Success<AdminUserDetail?>>(result)
+            val expected = Json.parseToJsonElement("""{"nicknames":["spam@bad.example"]}""")
+            val (write, reread) = mock.requests
+            assertEquals(expected, write.json())
+            assertEquals("GET $USERS/9", reread.line())
         }
 }

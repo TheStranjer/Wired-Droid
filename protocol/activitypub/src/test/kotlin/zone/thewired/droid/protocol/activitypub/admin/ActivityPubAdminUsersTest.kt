@@ -13,7 +13,6 @@ import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.protocol.activitypub.BackendFamily
 import zone.thewired.droid.protocol.activitypub.session.MockServer.MockAnswer
 import zone.thewired.droid.protocol.activitypub.session.MockServer.MockApi
-import zone.thewired.droid.protocol.activitypub.session.UNSUPPORTED
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -26,12 +25,13 @@ class ActivityPubAdminUsersTest {
     @get:Rule
     val diagnostics = FailureDiagnostics()
 
-    /** A server holding one page of accounts and the account 7. */
+    /** A server holding one page of accounts and the account 7, which takes policies. */
     private val mock =
         MockApi(
             mapOf(
                 USERS to MockAnswer(Fixtures.read("api/admin/users-pleroma.json")),
                 "$USERS/7" to MockAnswer(Fixtures.read("api/admin/user-pleroma.json")),
+                "$USERS/tag" to MockAnswer("{}"),
             ),
         )
 
@@ -63,14 +63,16 @@ class ActivityPubAdminUsersTest {
         }
 
     @Test
-    fun `acting on an account is unsupported`() =
+    fun `acting on an account goes to the server`() =
         runTest {
-            assertEquals(UNSUPPORTED, users.perform(SampleData.adminUser(), AdminUserAction.Delete))
+            assertIs<Outcome.Success<*>>(users.perform(SampleData.adminUser(), AdminUserAction.Delete))
+            assertEquals(listOf(HttpMethod.Delete to USERS), requests())
         }
 
     @Test
-    fun `setting a policy is unsupported`() =
+    fun `setting a policy goes to the server`() =
         runTest {
-            assertEquals(UNSUPPORTED, users.setPolicy(SampleData.adminUser(), AdminPolicy.Sandbox, true))
+            assertIs<Outcome.Success<*>>(users.setPolicy(SampleData.adminUser("7"), AdminPolicy.Sandbox, true))
+            assertEquals(listOf(HttpMethod.Put to "$USERS/tag", HttpMethod.Get to "$USERS/7"), requests())
         }
 }
