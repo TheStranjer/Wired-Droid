@@ -10,6 +10,9 @@ public interface AdminApi {
     /** Reports, for moderators. */
     public val reports: AdminReportsApi
 
+    /** Accounts, for staff. */
+    public val users: AdminUsersApi
+
     /** The account's staff role on its server; [StaffRole.NONE] for an ordinary account. */
     public suspend fun role(): Outcome<StaffRole>
 }

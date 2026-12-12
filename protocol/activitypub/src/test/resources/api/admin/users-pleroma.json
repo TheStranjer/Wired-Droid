@@ -1,0 +1,71 @@
+{
+  "users": [
+    {
+      "id": "2",
+      "email": "ann@example.social",
+      "avatar": "https://example.social/ann.png",
+      "nickname": "ann",
+      "display_name": "Ann",
+      "is_active": true,
+      "local": true,
+      "roles": {
+        "admin": false,
+        "moderator": false
+      },
+      "tags": [],
+      "is_confirmed": true,
+      "is_approved": true,
+      "is_suggested": false,
+      "url": "https://example.social/users/ann",
+      "registration_reason": "hi",
+      "actor_type": "Person",
+      "created_at": "2026-10-01T10:00:00.000Z"
+    },
+    {
+      "id": "9",
+      "email": null,
+      "avatar": "https://bad.example/a.png",
+      "nickname": "spam@bad.example",
+      "display_name": "Spam Bot",
+      "is_active": true,
+      "local": false,
+      "roles": {
+        "admin": false,
+        "moderator": false
+      },
+      "tags": [
+        "mrf_tag:media-strip"
+      ],
+      "is_confirmed": true,
+      "is_approved": true,
+      "is_suggested": false,
+      "url": "https://bad.example/users/spam",
+      "registration_reason": null,
+      "actor_type": "Service",
+      "created_at": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "id": "7",
+      "email": "new@example.social",
+      "avatar": "https://example.social/n.png",
+      "nickname": "newbie",
+      "display_name": "",
+      "is_active": true,
+      "local": true,
+      "roles": {
+        "admin": false,
+        "moderator": false
+      },
+      "tags": [],
+      "is_confirmed": false,
+      "is_approved": false,
+      "is_suggested": false,
+      "url": "https://example.social/users/newbie",
+      "registration_reason": "i like the wired",
+      "actor_type": "Person",
+      "created_at": "2026-12-01T10:00:00.000Z"
+    }
+  ],
+  "count": 45,
+  "page_size": 20
+}

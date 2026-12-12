@@ -1,0 +1,21 @@
+{
+  "id": "7",
+  "email": "new@example.social",
+  "avatar": "https://example.social/n.png",
+  "nickname": "newbie",
+  "display_name": "",
+  "is_active": true,
+  "local": true,
+  "roles": {
+    "admin": false,
+    "moderator": false
+  },
+  "tags": [],
+  "is_confirmed": false,
+  "is_approved": false,
+  "is_suggested": false,
+  "url": "https://example.social/users/newbie",
+  "registration_reason": "i like the wired",
+  "actor_type": "Person",
+  "created_at": "2026-12-01T10:00:00.000Z"
+}

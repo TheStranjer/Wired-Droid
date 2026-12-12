@@ -9,6 +9,7 @@ import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdmin
 import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdminReports
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdmin
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminReports
+import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminUsers
 import zone.thewired.droid.protocol.activitypub.admin.wired.WiredAdmin
 import zone.thewired.droid.protocol.activitypub.admin.wired.WiredAdminReports
 import zone.thewired.droid.protocol.activitypub.session.MockServer.MockAnswer
@@ -33,6 +34,15 @@ class FamilyAdminsTest {
         val api = MockApi(emptyMap()).client
 
         assertIs<MastodonAdminReports>(familyAdminFor(BackendFamily.Mastodon, api, "example.social").reports)
+    }
+
+    @Test
+    fun `users go to each family's api`() {
+        val api = MockApi(emptyMap()).client
+
+        assertIs<PleromaAdminUsers>(familyAdminFor(BackendFamily.Wired, api, "example.social").users)
+        assertIs<PleromaAdminUsers>(familyAdminFor(BackendFamily.Pleroma, api, "example.social").users)
+        assertIs<UnsupportedAdminUsers>(familyAdminFor(BackendFamily.Mastodon, api, "example.social").users)
     }
 
     @Test

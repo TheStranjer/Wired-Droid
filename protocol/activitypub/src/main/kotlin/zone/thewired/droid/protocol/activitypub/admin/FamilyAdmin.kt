@@ -1,6 +1,7 @@
 package zone.thewired.droid.protocol.activitypub.admin
 
 import zone.thewired.droid.core.protocol.admin.AdminReportsApi
+import zone.thewired.droid.core.protocol.admin.AdminUsersApi
 import zone.thewired.droid.core.protocol.admin.StaffRole
 import zone.thewired.droid.core.protocol.session.Outcome
 
@@ -8,6 +9,9 @@ import zone.thewired.droid.core.protocol.session.Outcome
 internal interface FamilyAdmin {
     /** Reports. */
     val reports: AdminReportsApi
+
+    /** Accounts. */
+    val users: AdminUsersApi
 
     /** The signed-in account's staff role. */
     suspend fun role(): Outcome<StaffRole>
