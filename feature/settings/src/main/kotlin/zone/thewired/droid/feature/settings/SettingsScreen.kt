@@ -24,9 +24,9 @@ import zone.thewired.droid.core.update.UpdateStatus
 
 /**
  * The settings: a heading with a back button, the way to the accounts screen, the theme, what to display,
- * the way to the content filters when an account is active, push notifications with where they stand
- * ([pushStatus]), whether and how old listens show on posts, whether listen history names their app, the way
- * to the auto-scrobble settings, the app's own updates with where they stand ([updateStatus]) and the
+ * the text size, the way to the content filters when an account is active, push notifications with where they
+ * stand ([pushStatus]), whether and how old listens show on posts, whether listen history names their app, the
+ * way to the auto-scrobble settings, the app's own updates with where they stand ([updateStatus]) and the
  * diagnostics to save or share when reporting a problem. It only reports what the person chose, to
  * [actions]; [SettingsRoute] connects it to the view model.
  */
@@ -62,6 +62,7 @@ public fun SettingsScreen(
             isChecked = settings.isMediaShown,
             onCheckedChange = actions.onSetMedia,
         )
+        TextSizeSection(percent = settings.textScalePercent, onSetTextScale = actions.onSetTextScale)
         actions.onOpenFilters?.let {
             BracketButton(label = stringResource(R.string.settings_filters), onClick = it)
         }

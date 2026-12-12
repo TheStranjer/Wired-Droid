@@ -7,11 +7,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -26,6 +28,7 @@ import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.datastore.ListenAgeUnit
+import zone.thewired.droid.core.designsystem.component.TextScaleFrame
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.push.PushStatus
@@ -46,6 +49,7 @@ class SettingsScreenTest {
     private val listenChoices = mutableListOf<Boolean>()
     private val listenAges = mutableListOf<Pair<Int, ListenAgeUnit>>()
     private val sourceChoices = mutableListOf<Boolean>()
+    private val textScales = mutableListOf<Int>()
     private var saveCount = 0
     private var shareCount = 0
     private var autoScrobbleOpens = 0
@@ -79,6 +83,7 @@ class SettingsScreenTest {
             onBack = { backs++ },
             onOpenFilters = onOpenFilters,
             onOpenAccounts = { accountsOpens++ },
+            onSetTextScale = { textScales += it },
         )
 
     @Test
@@ -216,20 +221,21 @@ class SettingsScreenTest {
         compose.setContent {
             WiredTheme { SettingsScreen(settings = AppSettings(), pushStatus = status, actions = actions()) }
         }
-        compose.onNodeWithText("push is off; it needs a UnifiedPush distributor app, such as ntfy").assertIsDisplayed()
+        val off = "push is off; it needs a UnifiedPush distributor app, such as ntfy"
+        compose.onNodeWithText(off).performScrollTo().assertIsDisplayed()
         status = PushStatus.On
-        compose.onNodeWithText("push is on for every account").assertIsDisplayed()
+        compose.onNodeWithText("push is on for every account").performScrollTo().assertIsDisplayed()
         status = PushStatus.NoDistributor
         val advice = "install a UnifiedPush distributor app, such as ntfy, to get push notifications"
-        compose.onNodeWithText(advice).assertIsDisplayed()
+        compose.onNodeWithText(advice).performScrollTo().assertIsDisplayed()
         status = PushStatus.Failed("NETWORK")
-        compose.onNodeWithText("push failed: NETWORK").assertIsDisplayed()
+        compose.onNodeWithText("push failed: NETWORK").performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun `reports the push switch`() {
         show()
-        compose.onNodeWithText("push notifications").performClick()
+        compose.onNodeWithText("push notifications").performScrollTo().performClick()
         assertEquals(listOf(true), pushChoices)
     }
 
@@ -299,5 +305,69 @@ class SettingsScreenTest {
         compose.onNodeWithContentDescription("less").assertIsNotEnabled()
         amount = 99
         compose.onNodeWithContentDescription("more").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `shows the text size as a percent`() {
+        show(settings = AppSettings(textScalePercent = 130))
+        compose.onNodeWithText("130%").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `steps the text size and resets it`() {
+        show(settings = AppSettings(textScalePercent = 130))
+        compose.onNodeWithContentDescription("smaller").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("larger").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("reset").performScrollTo().performClick()
+        assertEquals(listOf(125, 135, 100), textScales)
+    }
+
+    @Test
+    fun `disables the text size steps at the ends of the range`() {
+        var percent by mutableIntStateOf(75)
+        compose.setContent {
+            WiredTheme {
+                SettingsScreen(
+                    settings = AppSettings(textScalePercent = percent),
+                    pushStatus = PushStatus.Off,
+                    actions = actions(),
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("smaller").assertIsNotEnabled()
+        percent = 200
+        compose.onNodeWithContentDescription("larger").assertIsNotEnabled()
+        percent = 100
+        compose.onNodeWithContentDescription("reset").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `keeps every text size button in view at the largest size`() {
+        compose.setContent {
+            WiredTheme {
+                TextScaleFrame(scale = 2f) {
+                    SettingsScreen(
+                        settings = AppSettings(textScalePercent = 200),
+                        pushStatus = PushStatus.Off,
+                        actions = actions(),
+                    )
+                }
+            }
+        }
+        listOf("smaller", "larger", "reset").forEach {
+            compose.onNodeWithContentDescription(it).performScrollTo().assertIsDisplayed()
+        }
+        compose.onNodeWithContentDescription("reset").performClick()
+        assertEquals(listOf(100), textScales)
+    }
+
+    @Test
+    fun `shows a sample line and the pinch hint`() {
+        show()
+        // Each theme's swatch holds the same sentence; the text size section adds one more.
+        compose
+            .onAllNodesWithText("what people write stays readable")
+            .assertCountEquals(ThemeName.entries.size + 1)
+        compose.onNodeWithText("pinch with two fingers anywhere in the app to change it").assertExists()
     }
 }

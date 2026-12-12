@@ -197,23 +197,23 @@ class SettingsRouteTest {
     fun `toggles push through the view model`() {
         grantNotificationPermission()
         show()
-        compose.onNodeWithText("push notifications").performClick()
+        compose.onNodeWithText("push notifications").performScrollTo().performClick()
         compose.waitUntil { push.calls == listOf("enable") }
-        compose.onNodeWithText("push is on for every account").assertIsDisplayed()
+        compose.onNodeWithText("push is on for every account").performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun `with the permission granted, the push switch turns push on`() {
         grantNotificationPermission()
         show()
-        compose.onNodeWithText("push notifications").performClick()
+        compose.onNodeWithText("push notifications").performScrollTo().performClick()
         compose.waitUntil { push.calls == listOf("enable") }
     }
 
     @Test
     fun `without the permission, the push switch asks for it and leaves push off`() {
         show()
-        compose.onNodeWithText("push notifications").performClick()
+        compose.onNodeWithText("push notifications").performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(emptyList(), push.calls)
     }

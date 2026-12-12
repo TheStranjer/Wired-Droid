@@ -187,6 +187,24 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun `sets the text size and keeps it in range`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            viewModel.setTextScalePercent(130)
+            runCurrent()
+            assertEquals(130, repository.current.value.textScalePercent)
+            viewModel.setTextScalePercent(10)
+            runCurrent()
+            assertEquals(75, repository.current.value.textScalePercent)
+            viewModel.setTextScalePercent(999)
+            runCurrent()
+            assertEquals(200, repository.current.value.textScalePercent)
+            viewModel.setTextScalePercent(103)
+            runCurrent()
+            assertEquals(105, repository.current.value.textScalePercent)
+        }
+
+    @Test
     fun `changing one setting keeps the others`() =
         runTest(dispatcher) {
             repository.current.value = AppSettings(themeId = "lain", activeAccount = "a")

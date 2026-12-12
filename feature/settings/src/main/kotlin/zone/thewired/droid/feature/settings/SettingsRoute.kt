@@ -67,6 +67,7 @@ public fun SettingsRoute(
                 onSetUpdateCheck = viewModel::setUpdateCheckEnabled,
                 onCheckForUpdates = viewModel::checkForUpdates,
                 onInstallUpdate = viewModel::installUpdate,
+                onSetTextScale = viewModel::setTextScalePercent,
             )
         }
     SettingsScreen(
