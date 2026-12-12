@@ -75,3 +75,6 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `admin/report-pleroma-merged.json`: the same report as Pleroma sends it, with Mastodon account keys merged in and the note's `user`.
 - `admin/reports-pleroma.json`: the first page of 21 reports: that report and a closed copy of it.
 - `admin/report-wired-assigned.json`: `report-pleroma.json` as Wired sends it once the moderator `mod` is assigned.
+- `admin/report-mastodon.json`: an open Mastodon admin report: a local reporter, a limited remote target and one reported status.
+- `admin/report-mastodon-resolved.json`: the same report acted on and assigned to the moderator `mod`.
+- `admin/reports-mastodon.json`: those two reports as one page.

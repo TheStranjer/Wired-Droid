@@ -15,5 +15,5 @@ internal fun familyAdminFor(
     when (family) {
         BackendFamily.Wired -> WiredAdmin(pleroma = PleromaAdmin(api = api, localHost = localHost), api = api)
         BackendFamily.Pleroma, BackendFamily.Akkoma -> PleromaAdmin(api = api, localHost = localHost)
-        BackendFamily.Mastodon -> MastodonAdmin(api = api)
+        BackendFamily.Mastodon -> MastodonAdmin(api = api, localHost = localHost)
     }
