@@ -90,6 +90,17 @@ class ArchitectureTest {
     }
 
     @Test
+    fun `dialogs, menus and sheets keep the app's text size (decision 9)`() {
+        assertNone(
+            "Use WiredAlertDialog, WiredDropdownMenu or WiredModalBottomSheet from core/designsystem:",
+            production.filter { file ->
+                !file.moduleName.startsWith("core/designsystem") &&
+                    file.imports.any { WINDOW_COMPOSABLE.matches(it.name) }
+            },
+        )
+    }
+
+    @Test
     fun `user-facing text comes from string resources (decision 10)`() {
         assertNone(
             "Literal user-facing text; put it in strings.xml and use stringResource():",
@@ -151,6 +162,9 @@ class ArchitectureTest {
             )
         val BRANDS = Regex("""(?i)activity\s*pub|mastodon|pleroma|akkoma|misskey|matrix|nodeinfo""")
         val COLOR_LITERAL = Regex("""\bColor\(\s*0x""")
+
+        /** Material 3 composables that draw in their own window and so drop the app's text size. */
+        val WINDOW_COMPOSABLE = Regex("""androidx\.compose\.material3\.(?:AlertDialog|DropdownMenu|ModalBottomSheet)""")
         val LITERAL_UI_TEXT =
             Regex(
                 """\b(?:Text|contentDescription\s*=|text\s*=|label\s*=|placeholder\s*=)\s*\(?\s*"[^"$]*[A-Za-z]{2}""",

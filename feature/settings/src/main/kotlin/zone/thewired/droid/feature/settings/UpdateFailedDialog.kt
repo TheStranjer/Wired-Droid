@@ -1,6 +1,5 @@
 package zone.thewired.droid.feature.settings
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -8,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.PromptHeader
+import zone.thewired.droid.core.designsystem.component.WiredAlertDialog
 import zone.thewired.droid.core.designsystem.overlay.OverlayPresence
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.update.UpdateStatus
@@ -20,7 +20,7 @@ internal fun UpdateFailedDialog(
     modifier: Modifier = Modifier,
 ) {
     OverlayPresence()
-    AlertDialog(
+    WiredAlertDialog(
         onDismissRequest = onClose,
         confirmButton = {
             BracketButton(label = stringResource(R.string.update_failed_close), onClick = onClose)

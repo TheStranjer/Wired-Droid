@@ -1,6 +1,5 @@
 package zone.thewired.droid.feature.settings
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -9,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.PromptHeader
+import zone.thewired.droid.core.designsystem.component.WiredAlertDialog
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 
 /** Asks whether to sign [account] out; [onConfirm] signs it out, [onDismiss] keeps it. */
@@ -19,7 +19,7 @@ internal fun AccountSignOutDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    AlertDialog(
+    WiredAlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { BracketButton(label = stringResource(R.string.accounts_sign_out), onClick = onConfirm) },
         modifier = modifier,

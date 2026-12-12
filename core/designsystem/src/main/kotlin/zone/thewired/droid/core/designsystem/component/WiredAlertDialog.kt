@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.Density
  *
  * A dialog draws in its own window, which Compose gives the system's [LocalDensity]; that would drop the size
  * [TextScaleFrame] sets. This reads the density where it is called and gives it back to every slot. Use it instead
- * of [AlertDialog] everywhere outside this module.
+ * of [AlertDialog] everywhere outside this module. The architecture tests enforce that.
  */
 @Composable
 public fun WiredAlertDialog(
