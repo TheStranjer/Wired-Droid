@@ -35,6 +35,7 @@ import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.ConnectedReason
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
@@ -227,6 +228,16 @@ class PostOverflowMenuTest {
         choose("unpin from profile")
 
         assertEquals(listOf<PostAction>(PostMenuAction.TogglePin), recorded)
+        compose.onNode(isDialog()).assertDoesNotExist()
+    }
+
+    @Test
+    fun `show less takes one tap`() {
+        show(shown = post.copy(connectedReasons = listOf(ConnectedReason.Followed)), activeId = "someone else")
+
+        choose("show less like this")
+
+        assertEquals(listOf<PostAction>(PostMenuAction.ShowLess), recorded)
         compose.onNode(isDialog()).assertDoesNotExist()
     }
 
