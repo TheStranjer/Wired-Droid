@@ -83,6 +83,7 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `admin/user-pleroma.json`: `newbie` alone, as opening the account answers.
 - `admin/user-mastodon.json`: the local `ann` of `report-mastodon.json` as a Mastodon sign-up still waiting for approval.
 - `admin/users-mastodon.json`: the two accounts of `report-mastodon.json`, the local `ann` and the limited remote `spam`, as one page.
+- `admin/status-moderated.json`: the reported status of the report fixtures after a moderator marked it sensitive and made it unlisted.
 - `connected-weights.json`: the reader's Connected weights with every key changed from the defaults except `social_proof` and `replies`.
 - `trends-tags-mastodon.json`: the `GET /api/v1/trends/tags` answer in Mastodon's shape: two tags with a day or two of `history`.
 - `trends-tags-wired.json`: the same two tags from Wired, which always sends seven days of `history`.

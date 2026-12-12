@@ -13,6 +13,9 @@ public interface AdminApi {
     /** Accounts, for staff. */
     public val users: AdminUsersApi
 
+    /** Single posts, for staff. */
+    public val posts: AdminPostsApi
+
     /** The account's staff role on its server; [StaffRole.NONE] for an ordinary account. */
     public suspend fun role(): Outcome<StaffRole>
 }
