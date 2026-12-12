@@ -24,6 +24,7 @@ import zone.thewired.droid.core.data.refresh.RefreshSignal
 import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.data.signout.AccountSignOut
 import zone.thewired.droid.core.datastore.AppSettingsRepository
+import zone.thewired.droid.core.datastore.textScale
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.CustomEmoji
@@ -99,6 +100,7 @@ class ShellViewModel
                         unreadNotifications = unseen,
                         signedOut = signedOut,
                         unreadByAccount = byAccount,
+                        textScale = current.textScale,
                     )
                 },
             ).stateIn(

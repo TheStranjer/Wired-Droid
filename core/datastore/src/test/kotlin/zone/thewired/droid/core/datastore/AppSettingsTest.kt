@@ -21,4 +21,10 @@ class AppSettingsTest {
         val threeDays = AppSettings(listenMaxAgeAmount = 3, listenMaxAgeUnit = ListenAgeUnit.Days)
         assertEquals(3.days, threeDays.listenMaxAge())
     }
+
+    @Test
+    fun `the text scale follows the percent`() {
+        assertEquals(1f, AppSettings().textScale)
+        assertEquals(1.5f, AppSettings(textScalePercent = 150).textScale)
+    }
 }

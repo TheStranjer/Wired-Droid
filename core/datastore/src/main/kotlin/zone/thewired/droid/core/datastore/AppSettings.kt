@@ -37,7 +37,16 @@ public data class AppSettings(
     val skippedUpdateCode: Int? = null,
     /** When the app last asked for the latest release, in epoch milliseconds, or null when it never has. */
     val lastUpdateCheckMillis: Long? = null,
+    /**
+     * The app's own text size in percent of the system's, [TextScale.MIN_PERCENT] to [TextScale.MAX_PERCENT];
+     * a device setting that never syncs.
+     */
+    val textScalePercent: Int = TextScale.DEFAULT_PERCENT,
 )
+
+/** The app's own text size as a multiplier of the system's: 1.0 is the system's size. */
+public val AppSettings.textScale: Float
+    get() = TextScale.scaleOf(textScalePercent)
 
 /** The oldest age at which a listen still shows on posts. */
 public fun AppSettings.listenMaxAge(): Duration =
