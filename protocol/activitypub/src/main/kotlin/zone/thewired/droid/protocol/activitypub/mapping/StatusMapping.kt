@@ -42,7 +42,11 @@ internal fun StatusEntity.toPost(localHost: String): Post {
             createdAt = parseInstantOrEpoch(createdAt),
         )
     val post = inner.toUnboostedPost(localHost)
-    return post.copy(boost = boost, filters = (filtered + inner.filtered).toPostFilters())
+    return post.copy(
+        boost = boost,
+        filters = (filtered + inner.filtered).toPostFilters(),
+        connectedReasons = connectedReasons().ifEmpty { post.connectedReasons },
+    )
 }
 
 /** Maps this status field for field, ignoring any boost wrapper. */
@@ -77,6 +81,7 @@ private fun StatusEntity.toUnboostedPost(localHost: String): Post =
         filters = filtered.toPostFilters(),
         isPinned = isPinned,
         card = card?.toLinkCard(),
+        connectedReasons = connectedReasons(),
     )
 
 /**

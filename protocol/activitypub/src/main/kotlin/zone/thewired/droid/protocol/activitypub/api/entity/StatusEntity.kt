@@ -66,4 +66,6 @@ internal data class StatusEntity(
     val filtered: List<FilterResultEntity> = emptyList(),
     /** The Pleroma-dialect extension block; absent on Mastodon. */
     val pleroma: PleromaStatusEntity? = null,
+    /** Wired's extension block; absent on other servers and outside the Connected timeline. */
+    val wired: WiredStatusEntity? = null,
 )
