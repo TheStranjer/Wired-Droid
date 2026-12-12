@@ -29,6 +29,12 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+/** The path of the Connected timeline. */
+private const val CONNECTED = "/api/v1/wired/timelines/connected"
+
+/** The path of the trending posts. */
+private const val TRENDING = "/api/v1/trends/statuses"
+
 class ActivityPubTimelinesTest {
     private val home = Fixtures.read("api/timeline-home.json")
     private val link =
@@ -39,6 +45,13 @@ class ActivityPubTimelinesTest {
 
     private fun over(mock: MockApi): ActivityPubTimelines =
         ActivityPubTimelines(mock.client, mock.account, Capabilities(setOf(Capability.HomeMarker)))
+
+    private fun discovering(mock: MockApi): ActivityPubTimelines =
+        ActivityPubTimelines(
+            mock.client,
+            mock.account,
+            Capabilities(setOf(Capability.ConnectedTimeline, Capability.TrendingPosts)),
+        )
 
     @Test
     fun `the home marker goes through the markers endpoint`() =
@@ -246,5 +259,84 @@ class ActivityPubTimelinesTest {
             val outcome = over(mock).thread("1")
             assertEquals(Outcome.Failure(SessionError.Server(status = 500, message = "Internal Server Error")), outcome)
             assertEquals(2, mock.requests.size)
+        }
+
+    @Test
+    fun `connected reads the connected timeline with a page size`() =
+        runTest {
+            val mock = MockApi(mapOf(CONNECTED to MockAnswer(body = home)))
+            val outcome = discovering(mock).timeline(TimelineKind.Connected, null)
+            assertEquals(expectedPosts, assertIs<Outcome.Success<Page<Post>>>(outcome).value.items)
+            assertEquals(CONNECTED, mock.path())
+            assertEquals("20", mock.parameters()["limit"])
+        }
+
+    @Test
+    fun `connected follows the snapshot link and has no previous page`() =
+        runTest {
+            val answer =
+                MockAnswer(
+                    body = home,
+                    link = """<https://example.social$CONNECTED?page=abc&offset=20&limit=20>; rel="next"""",
+                )
+            val first = discovering(MockApi(mapOf(CONNECTED to answer))).timeline(TimelineKind.Connected, null)
+            val page = assertIs<Outcome.Success<Page<Post>>>(first).value
+            val cursor = Cursor("page=abc&offset=20&limit=20")
+            assertEquals(cursor, page.next)
+            assertNull(page.previous)
+
+            val mock = MockApi(mapOf(CONNECTED to MockAnswer(body = home)))
+            val second = discovering(mock).timeline(TimelineKind.Connected, cursor)
+            assertIs<Outcome.Success<Page<Post>>>(second)
+            val parameters = mock.parameters()
+            assertEquals("abc", parameters["page"])
+            assertEquals("20", parameters["offset"])
+            assertEquals("20", parameters["limit"])
+        }
+
+    @Test
+    fun `an expired connected snapshot fails with the server's status`() =
+        runTest {
+            val expired = MockAnswer(body = """{"error":"snapshot expired"}""", status = HttpStatusCode.Gone)
+            val timelines = discovering(MockApi(mapOf(CONNECTED to expired)))
+            assertEquals(
+                Outcome.Failure(SessionError.Server(status = 410, message = "snapshot expired")),
+                timelines.timeline(TimelineKind.Connected, null),
+            )
+        }
+
+    @Test
+    fun `trending reads the trending posts with a page size`() =
+        runTest {
+            val mock = MockApi(mapOf(TRENDING to MockAnswer(body = home)))
+            val outcome = discovering(mock).timeline(TimelineKind.Trending, null)
+            assertEquals(expectedPosts, assertIs<Outcome.Success<Page<Post>>>(outcome).value.items)
+            assertEquals(TRENDING, mock.path())
+            assertEquals("20", mock.parameters()["limit"])
+        }
+
+    @Test
+    fun `trending follows the offset link`() =
+        runTest {
+            val answer =
+                MockAnswer(body = home, link = """<https://example.social$TRENDING?offset=20&limit=20>; rel="next"""")
+            val outcome = discovering(MockApi(mapOf(TRENDING to answer))).timeline(TimelineKind.Trending, null)
+            assertEquals(Cursor("offset=20&limit=20"), assertIs<Outcome.Success<Page<Post>>>(outcome).value.next)
+        }
+
+    @Test
+    fun `a server without them refuses connected and trending without a request`() =
+        runTest {
+            val mock = MockApi(emptyMap())
+            val timelines = over(mock)
+            assertEquals(
+                Outcome.Failure(SessionError.Unsupported(capability = Capability.ConnectedTimeline)),
+                timelines.timeline(TimelineKind.Connected, null),
+            )
+            assertEquals(
+                Outcome.Failure(SessionError.Unsupported(capability = Capability.TrendingPosts)),
+                timelines.timeline(TimelineKind.Trending, null),
+            )
+            assertTrue(mock.requests.isEmpty())
         }
 }

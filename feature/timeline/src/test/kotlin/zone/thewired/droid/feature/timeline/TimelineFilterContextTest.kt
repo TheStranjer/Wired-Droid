@@ -24,6 +24,12 @@ class TimelineFilterContextTest {
     }
 
     @Test
+    fun `connected and trending use the public filters`() {
+        assertEquals(FilterContext.Public, TimelineKind.Connected.filterContext())
+        assertEquals(FilterContext.Public, TimelineKind.Trending.filterContext())
+    }
+
+    @Test
     fun `bookmarks are never filtered`() {
         assertNull(TimelineKind.Bookmarks.filterContext())
     }

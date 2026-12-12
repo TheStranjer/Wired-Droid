@@ -8,8 +8,8 @@ import zone.thewired.droid.core.protocol.session.TimelineKind
 
 /**
  * The heading of this timeline, as a path under home for the timelines the switcher offers (`home`,
- * `home/local`, `home/fediverse`, `home/<list title>`), the tag for a hashtag and `bookmarks` for the
- * bookmarks. `PromptHeader` draws it after its `> `.
+ * `home/local`, `home/fediverse`, `home/<list title>`, `home/connected`, `home/trending`), the tag for a
+ * hashtag and `bookmarks` for the bookmarks. `PromptHeader` draws it after its `> `.
  */
 @Composable
 @ReadOnlyComposable
@@ -27,4 +27,6 @@ private fun TimelineKind.headerTitleIn(resources: Resources): String =
         is TimelineKind.List -> resources.getString(R.string.timeline_header_list, title)
         is TimelineKind.Hashtag -> "#$name"
         TimelineKind.Bookmarks -> resources.getString(R.string.timeline_bookmarks)
+        TimelineKind.Connected -> resources.getString(R.string.timeline_header_connected)
+        TimelineKind.Trending -> resources.getString(R.string.timeline_header_trending)
     }

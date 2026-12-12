@@ -94,4 +94,13 @@ public enum class Capability {
 
     /** Tuning how the server discovers its peers, for staff. */
     AdminPeerCrawl,
+
+    /**
+     * A ranked discovery timeline built by the server for the reader, with reasons per post, a "show less like this"
+     * action and weights the reader can tune.
+     */
+    ConnectedTimeline,
+
+    /** A timeline of the posts trending on the server, read in pages. */
+    TrendingPosts,
 }

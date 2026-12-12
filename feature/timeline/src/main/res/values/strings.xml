@@ -16,6 +16,8 @@
     <string name="timeline_header_local">home/local</string>
     <string name="timeline_header_fediverse">home/fediverse</string>
     <string name="timeline_header_list">home/%1$s</string>
+    <string name="timeline_header_connected">home/connected</string>
+    <string name="timeline_header_trending">home/trending</string>
     <string name="timeline_place_too_far">Your place is further back than the last 200 posts.</string>
     <string name="timeline_place_question_title">You read further on another device</string>
     <string name="timeline_place_question_post">Go to %1$s’s post from %2$s?</string>

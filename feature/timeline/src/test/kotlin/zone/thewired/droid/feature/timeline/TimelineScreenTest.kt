@@ -186,6 +186,18 @@ class TimelineScreenTest {
     }
 
     @Test
+    fun `names connected under home`() {
+        show(kind = TimelineKind.Connected)
+        compose.onNodeWithText("> home/connected").assertIsDisplayed()
+    }
+
+    @Test
+    fun `names trending under home`() {
+        show(kind = TimelineKind.Trending)
+        compose.onNodeWithText("> home/trending").assertIsDisplayed()
+    }
+
+    @Test
     fun `marks the shown kind`() {
         show(kind = TimelineKind.Federated)
         compose.onNodeWithContentDescription("home").assertIsNotSelected()
