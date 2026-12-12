@@ -70,10 +70,13 @@ public fun <T : Any> RefreshBannerReveal(
 
 /**
  * Adds the row below the paged [items] that tells what the list is doing, if there is anything to
- * tell: a progress bar for the first or the next page, a retry button, an empty message or the error
- * of a failed first load.
+ * tell: a progress bar for the first or the next page, a retry button, an empty message ([emptyText],
+ * or "nothing here yet" when null) or the error of a failed first load.
  */
-public fun <T : Any> LazyListScope.pagedListFooter(items: LazyPagingItems<T>) {
+public fun <T : Any> LazyListScope.pagedListFooter(
+    items: LazyPagingItems<T>,
+    emptyText: String? = null,
+) {
     val refresh = items.loadState.refresh
     val append = items.loadState.append
     val isEmpty = items.itemCount == 0
@@ -89,7 +92,7 @@ public fun <T : Any> LazyListScope.pagedListFooter(items: LazyPagingItems<T>) {
         }
 
         isEmpty && refresh is LoadState.NotLoading -> {
-            item(key = FOOTER_KEY) { EmptyRow() }
+            item(key = FOOTER_KEY) { EmptyRow(text = emptyText) }
         }
 
         append is LoadState.Loading -> {
@@ -123,11 +126,14 @@ private fun RetryRow(
     }
 }
 
-/** The message for a list with nothing in it. */
+/** The row that says the list is empty: [text], or "nothing here yet" when null. */
 @Composable
-private fun EmptyRow(modifier: Modifier = Modifier) {
+private fun EmptyRow(
+    text: String?,
+    modifier: Modifier = Modifier,
+) {
     Text(
-        text = stringResource(R.string.list_empty),
+        text = text ?: stringResource(R.string.list_empty),
         modifier = modifier.fillMaxWidth().padding(FOOTER_PADDING),
         color = WiredTheme.colors.dim,
         style = MaterialTheme.typography.labelLarge,

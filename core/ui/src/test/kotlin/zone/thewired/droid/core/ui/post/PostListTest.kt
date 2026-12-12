@@ -64,6 +64,7 @@ class PostListTest {
         isFooterShown: Boolean = false,
         contentPadding: PaddingValues = PaddingValues(),
         filterContext: FilterContext? = null,
+        emptyText: String? = null,
     ) {
         compose.setContent {
             val posts = flowOf(data).collectAsLazyPagingItems()
@@ -77,6 +78,7 @@ class PostListTest {
                     footer = footerContent.takeIf { isFooterShown },
                     contentPadding = contentPadding,
                     filterContext = filterContext,
+                    emptyText = emptyText,
                 )
             }
         }
@@ -147,6 +149,13 @@ class PostListTest {
     fun `shows a message for a list with nothing in it`() {
         show(PagingData.from(emptyList(), states()))
         compose.onNodeWithText("nothing here yet").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an empty list can say its own empty text`() {
+        show(PagingData.from(emptyList(), states()), emptyText = "everyone is connected.")
+        compose.onNodeWithText("everyone is connected.").assertIsDisplayed()
+        compose.onNodeWithText("nothing here yet").assertDoesNotExist()
     }
 
     @Test

@@ -8,6 +8,18 @@
     <string name="post_open_profile">open profile</string>
     <string name="post_edited">edited</string>
     <string name="post_replying_to">replying to %1$s</string>
+    <string name="post_reason_followed">you follow them</string>
+    <string name="post_reason_affinity">you often talk with them</string>
+    <plurals name="post_reason_social_proof">
+        <item quantity="one">%1$d account you follow engaged with this</item>
+        <item quantity="other">%1$d accounts you follow engaged with this</item>
+    </plurals>
+    <string name="post_reason_tag">#%1$s</string>
+    <string name="post_reason_trending_here">trending here</string>
+    <string name="post_reason_trending_on">trending on %1$s</string>
+    <string name="post_reason_exploration">something new</string>
+    <string name="post_reason_new_author">a new voice</string>
+    <string name="post_reason_pair">%1$s · %2$s</string>
     <string name="post_replying">replying to a post</string>
     <string name="post_listen">%1$s — %2$s</string>
     <string name="post_listen_description">listened to %1$s</string>

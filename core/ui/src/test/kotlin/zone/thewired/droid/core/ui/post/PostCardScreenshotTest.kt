@@ -27,6 +27,7 @@ import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.model.ConnectedReason
 import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Quote
@@ -194,6 +195,14 @@ class PostCardScreenshotTest {
             compose.onRoot().captureRoboImage("build/outputs/roborazzi/PostCardQuoteButton_${next.name}.png")
         }
     }
+
+    @Test
+    fun `draws why a connected post was picked`() =
+        capture(
+            PostFixtures.post().copy(
+                connectedReasons = listOf(ConnectedReason.SocialProof(3), ConnectedReason.Tag("frieren")),
+            ),
+        )
 
     @Test
     fun `draws a link card`() = capture(PostFixtures.post().copy(card = PostFixtures.card))
