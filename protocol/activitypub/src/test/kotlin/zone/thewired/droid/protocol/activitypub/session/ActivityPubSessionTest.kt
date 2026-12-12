@@ -11,6 +11,7 @@ import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.protocol.admin.AdminApi
 import zone.thewired.droid.core.protocol.session.FilterApi
 import zone.thewired.droid.core.protocol.session.ListApi
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -18,6 +19,7 @@ import zone.thewired.droid.core.protocol.session.ScrobbleApi
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.StreamEvent
 import zone.thewired.droid.protocol.activitypub.ActivityPub
+import zone.thewired.droid.protocol.activitypub.admin.ActivityPubAdmin
 import zone.thewired.droid.protocol.activitypub.api.ApiClient
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -63,6 +65,18 @@ class ActivityPubSessionTest {
         val lists: ListApi = session.lists
         assertIs<ActivityPubLists>(lists)
     }
+
+    @Test
+    fun `administration goes through the family dispatcher`() {
+        val admin: AdminApi = session.admin
+        assertIs<ActivityPubAdmin>(admin)
+    }
+
+    @Test
+    fun `the admin role fails while the server cannot be read`() =
+        runTest {
+            assertIs<Outcome.Failure>(session.admin.role())
+        }
 
     @Test
     fun `chat functions are refused without the chat capability`() =

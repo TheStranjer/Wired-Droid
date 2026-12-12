@@ -7,7 +7,7 @@ package zone.thewired.droid.core.protocol.session
  * The members come from three parts: [AccountIdentity] (`account`,
  * `capabilities`), [ContentAreas] (`timelines`, `profiles`, `notifications`,
  * `search`, `publishing`, `interactions`, `scrobbles`, `filters`, `lists`) and
- * [ServiceAreas] (`directMessages`, `streaming`, `push`, `settingsStore`). An
+ * [ServiceAreas] (`directMessages`, `streaming`, `push`, `settingsStore`, `admin`). An
  * area the server cannot serve answers with [SessionError.Unsupported].
  */
 public interface AccountSession :

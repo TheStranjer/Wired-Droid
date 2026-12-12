@@ -3,6 +3,7 @@ package zone.thewired.droid.core.testing
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.session.AccountSession
+import zone.thewired.droid.core.testing.session.FakeAdminApi
 import zone.thewired.droid.core.testing.session.FakeDirectMessageApi
 import zone.thewired.droid.core.testing.session.FakeEmojiApi
 import zone.thewired.droid.core.testing.session.FakeFilterApi
@@ -39,4 +40,5 @@ public class FakeAccountSession(
     override val streaming: FakeStreamingApi = FakeStreamingApi()
     override val push: FakePushApi = FakePushApi()
     override val settingsStore: FakeSettingsStoreApi = FakeSettingsStoreApi()
+    override val admin: FakeAdminApi = FakeAdminApi()
 }

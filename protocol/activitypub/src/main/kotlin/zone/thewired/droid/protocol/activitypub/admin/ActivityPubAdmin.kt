@@ -1,0 +1,13 @@
+package zone.thewired.droid.protocol.activitypub.admin
+
+import zone.thewired.droid.core.protocol.admin.AdminApi
+import zone.thewired.droid.core.protocol.admin.StaffRole
+import zone.thewired.droid.core.protocol.session.Outcome
+
+/** The session's admin API: every call goes to the admin API of the server's family through [families]. */
+internal class ActivityPubAdmin(
+    /** Finds the family and forwards the calls. */
+    private val families: AdminFamilies,
+) : AdminApi {
+    override suspend fun role(): Outcome<StaffRole> = families.call { it.role() }
+}

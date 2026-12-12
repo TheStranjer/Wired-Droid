@@ -1,0 +1,63 @@
+package zone.thewired.droid.protocol.activitypub.admin
+
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import zone.thewired.droid.core.protocol.admin.StaffRole
+import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.testing.FailureDiagnostics
+import zone.thewired.droid.protocol.activitypub.BackendFamily
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class AdminFamiliesTest {
+    /** Prints the breadcrumbs when a test fails. */
+    @get:Rule
+    val diagnostics = FailureDiagnostics()
+
+    /** A family admin API that only says nobody is staff. */
+    private class RecordingAdmin : FamilyAdmin {
+        override suspend fun role() = Outcome.Success(StaffRole.NONE)
+    }
+
+    @Test
+    fun `the family is looked up once`() =
+        runTest {
+            var lookups = 0
+            val built = mutableListOf<BackendFamily>()
+            val families =
+                AdminFamilies(
+                    lookup = {
+                        lookups++
+                        Outcome.Success(BackendFamily.Pleroma)
+                    },
+                    build = { family ->
+                        built += family
+                        RecordingAdmin()
+                    },
+                    log = diagnostics.log,
+                )
+
+            assertEquals(Outcome.Success(StaffRole.NONE), families.call { it.role() })
+            assertEquals(Outcome.Success(StaffRole.NONE), families.call { it.role() })
+            assertEquals(1, lookups)
+            assertEquals(listOf(BackendFamily.Pleroma), built)
+        }
+
+    @Test
+    fun `a failed lookup fails the call and is tried again`() =
+        runTest {
+            val failure = Outcome.Failure(SessionError.Network("down"))
+            val answers = ArrayDeque(listOf(failure, Outcome.Success(BackendFamily.Mastodon)))
+            val families =
+                AdminFamilies(
+                    lookup = { answers.removeFirst() },
+                    build = { RecordingAdmin() },
+                    log = diagnostics.log,
+                )
+
+            assertEquals(failure, families.call { it.role() })
+            assertEquals(Outcome.Success(StaffRole.NONE), families.call { it.role() })
+            assertEquals(0, answers.size)
+        }
+}

@@ -1,0 +1,10 @@
+package zone.thewired.droid.protocol.activitypub.admin
+
+import zone.thewired.droid.core.protocol.admin.StaffRole
+import zone.thewired.droid.core.protocol.session.Outcome
+
+/** One server family's admin API; each admin area adds one member, which every family implements. */
+internal interface FamilyAdmin {
+    /** The signed-in account's staff role. */
+    suspend fun role(): Outcome<StaffRole>
+}

@@ -1,0 +1,12 @@
+package zone.thewired.droid.core.protocol.admin
+
+import zone.thewired.droid.core.protocol.session.Outcome
+
+/**
+ * The server's moderation and administration, as the signed-in account may use them. Each area is gated by an
+ * admin capability; a call the server cannot answer fails with `SessionError.Unsupported`.
+ */
+public interface AdminApi {
+    /** The account's staff role on its server; [StaffRole.NONE] for an ordinary account. */
+    public suspend fun role(): Outcome<StaffRole>
+}
