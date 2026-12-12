@@ -3,7 +3,6 @@ package zone.thewired.droid.feature.timeline
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -17,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import zone.thewired.droid.core.designsystem.component.GlyphButton
+import zone.thewired.droid.core.designsystem.component.WiredDropdownMenu
 import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.overlay.OverlayPresence
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
@@ -47,7 +47,7 @@ internal fun PostButton(
             longClickLabel = menuLabel.takeIf { isScrobbleAvailable },
         )
         if (isMenuOpen) OverlayPresence()
-        DropdownMenu(expanded = isMenuOpen, onDismissRequest = { isMenuOpen = false }) {
+        WiredDropdownMenu(isExpanded = isMenuOpen, onDismissRequest = { isMenuOpen = false }) {
             DropdownMenuItem(
                 text = {
                     Text(text = stringResource(R.string.timeline_scrobble), style = MaterialTheme.typography.labelLarge)
