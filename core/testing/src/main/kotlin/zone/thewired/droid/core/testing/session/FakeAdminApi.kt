@@ -9,6 +9,8 @@ import zone.thewired.droid.core.testing.session.FakeDefaults.UNSUPPORTED
 public class FakeAdminApi : AdminApi {
     override val reports: FakeAdminReportsApi = FakeAdminReportsApi()
 
+    override val users: FakeAdminUsersApi = FakeAdminUsersApi()
+
     /** Every call so far, e.g. `role`. */
     public val calls: MutableList<String> = mutableListOf()
 
