@@ -19,16 +19,18 @@ import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.PromptHeader
 import zone.thewired.droid.core.designsystem.component.ScreenHeader
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.protocol.admin.isStaffOnly
 import zone.thewired.droid.core.push.PushStatus
+import zone.thewired.droid.core.ui.account.LocalAccountCapabilities
 import zone.thewired.droid.core.update.UpdateStatus
 
 /**
- * The settings: a heading with a back button, the way to the accounts screen, the theme, what to display,
- * the text size, the way to the content filters when an account is active, push notifications with where they
- * stand ([pushStatus]), whether and how old listens show on posts, whether listen history names their app, the
- * way to the auto-scrobble settings, the app's own updates with where they stand ([updateStatus]) and the
- * diagnostics to save or share when reporting a problem. It only reports what the person chose, to
- * [actions]; [SettingsRoute] connects it to the view model.
+ * The settings: a heading with a back button, the way to the accounts screen, the way to the admin panel for
+ * staff, the theme, what to display, the text size, the way to the content filters when an account is active,
+ * push notifications with where they stand ([pushStatus]), whether and how old listens show on posts, whether
+ * listen history names their app, the way to the auto-scrobble settings, the app's own updates with where they
+ * stand ([updateStatus]) and the diagnostics to save or share when reporting a problem. It only reports what
+ * the person chose, to [actions]; [SettingsRoute] connects it to the view model.
  */
 @Composable
 public fun SettingsScreen(
@@ -50,6 +52,7 @@ public fun SettingsScreen(
         ScreenHeader(title = stringResource(R.string.settings_header), onBack = actions.onBack)
         PromptHeader(title = stringResource(R.string.settings_accounts))
         BracketButton(label = stringResource(R.string.settings_manage_accounts), onClick = actions.onOpenAccounts)
+        AdminButton(onOpenAdmin = actions.onOpenAdmin)
         ThemeSection(selected = themeWithId(settings.themeId), onSelectTheme = actions.onSelectTheme)
         PromptHeader(title = stringResource(R.string.settings_display))
         SwitchRow(
@@ -107,5 +110,20 @@ private fun PushSection(
             color = WiredTheme.colors.foreground,
             style = MaterialTheme.typography.bodyMedium,
         )
+    }
+}
+
+/**
+ * The way into the admin panel through [onOpenAdmin]: shown only when there is an active account (the lambda is
+ * not null) and that account has an admin capability, so it stays hidden from everyone who is not staff.
+ */
+@Composable
+private fun AdminButton(
+    onOpenAdmin: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val isStaff = LocalAccountCapabilities.current.features.any { it.isStaffOnly }
+    if (onOpenAdmin != null && isStaff) {
+        BracketButton(label = stringResource(R.string.settings_admin), onClick = onOpenAdmin, modifier = modifier)
     }
 }

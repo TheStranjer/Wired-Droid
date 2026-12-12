@@ -21,7 +21,8 @@ import java.io.OutputStream
  * diagnostics.
  * [onOpenAutoScrobble] is called when the person asks for the auto-scrobble settings, [onOpenAccounts]
  * when they ask to manage the accounts, and [onBack] leaves the settings. [onOpenFilters] opens the active
- * account's content filters; null hides the button.
+ * account's content filters; null hides the button. [onOpenAdmin] opens the active account's admin panel; null
+ * hides the button.
  */
 @Composable
 public fun SettingsRoute(
@@ -31,30 +32,20 @@ public fun SettingsRoute(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenFilters: (() -> Unit)? = null,
+    onOpenAdmin: (() -> Unit)? = null,
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val pushStatus by viewModel.pushStatus.collectAsStateWithLifecycle()
     val updateStatus by viewModel.updateStatus.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     SettingsEventEffect(onWriteLogs = viewModel::writeLogs, events = viewModel.events)
-    val permission =
-        rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.RequestPermission(),
-            onResult = viewModel::onNotificationPermission,
-        )
+    val onSetPush = rememberPushSwitch(viewModel)
     val actions =
-        remember(viewModel, context, permission, onOpenAutoScrobble, onOpenAccounts, onBack, onOpenFilters) {
+        remember(viewModel, onSetPush, onOpenAutoScrobble, onOpenAccounts, onBack, onOpenFilters, onOpenAdmin) {
             SettingsActions(
                 onSelectTheme = viewModel::selectTheme,
                 onSetAvatars = viewModel::setAvatarsShown,
                 onSetMedia = viewModel::setMediaShown,
-                onSetPush = { isEnabled ->
-                    if (isEnabled && needsNotificationPermission(context)) {
-                        permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    } else {
-                        viewModel.setPushEnabled(isEnabled)
-                    }
-                },
+                onSetPush = onSetPush,
                 onSetListensShown = viewModel::setListensShown,
                 onSetListenMaxAge = viewModel::setListenMaxAge,
                 onSetListenSourceShown = viewModel::setListenSourceShown,
@@ -63,6 +54,7 @@ public fun SettingsRoute(
                 onOpenAutoScrobble = onOpenAutoScrobble,
                 onBack = onBack,
                 onOpenFilters = onOpenFilters,
+                onOpenAdmin = onOpenAdmin,
                 onOpenAccounts = onOpenAccounts,
                 onSetUpdateCheck = viewModel::setUpdateCheckEnabled,
                 onCheckForUpdates = viewModel::checkForUpdates,
@@ -77,6 +69,29 @@ public fun SettingsRoute(
         modifier = modifier,
         updateStatus = updateStatus,
     )
+}
+
+/**
+ * What the push switch does through [viewModel]: turning push on first asks for the notification permission
+ * where Android needs it.
+ */
+@Composable
+private fun rememberPushSwitch(viewModel: SettingsViewModel): (Boolean) -> Unit {
+    val context = LocalContext.current
+    val permission =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.RequestPermission(),
+            onResult = viewModel::onNotificationPermission,
+        )
+    return remember(viewModel, context, permission) {
+        { isEnabled ->
+            if (isEnabled && needsNotificationPermission(context)) {
+                permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                viewModel.setPushEnabled(isEnabled)
+            }
+        }
+    }
 }
 
 /**

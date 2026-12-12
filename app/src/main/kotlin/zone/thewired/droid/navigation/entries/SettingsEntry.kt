@@ -8,6 +8,7 @@ import androidx.navigation3.runtime.NavKey
 import zone.thewired.droid.feature.settings.SettingsRoute
 import zone.thewired.droid.feature.settings.SettingsViewModel
 import zone.thewired.droid.navigation.Accounts
+import zone.thewired.droid.navigation.AdminHome
 import zone.thewired.droid.navigation.AutoScrobbleSettings
 import zone.thewired.droid.navigation.Filters
 import zone.thewired.droid.navigation.Navigator
@@ -16,9 +17,10 @@ import zone.thewired.droid.navigation.Settings
 /**
  * Registers the Settings destination: the settings screen of `feature/settings`. Its view model comes
  * from Hilt, inside the destination's own view model scope, unless a [factory] is given;
- * tests pass a factory of fakes. The auto-scrobble settings, the accounts screen and the content filters open
- * through [navigator].
- * [activeAccount] is the `storageKey` of the active account, whose filters the settings open; null hides that button.
+ * tests pass a factory of fakes. The auto-scrobble settings, the accounts screen, the content filters and the
+ * admin panel open through [navigator].
+ * [activeAccount] is the `storageKey` of the active account, whose filters and admin panel the settings open; null
+ * hides those buttons.
  */
 internal fun EntryProviderScope<NavKey>.settingsEntry(
     navigator: Navigator,
@@ -35,6 +37,10 @@ internal fun EntryProviderScope<NavKey>.settingsEntry(
             onOpenFilters =
                 activeAccount?.let { account ->
                     { navigator.open(Filters(account = account)) }
+                },
+            onOpenAdmin =
+                activeAccount?.let { account ->
+                    { navigator.open(AdminHome(account = account)) }
                 },
         )
     }

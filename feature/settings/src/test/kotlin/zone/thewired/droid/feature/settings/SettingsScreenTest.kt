@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.settings
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -31,7 +32,10 @@ import zone.thewired.droid.core.datastore.ListenAgeUnit
 import zone.thewired.droid.core.designsystem.component.TextScaleFrame
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.push.PushStatus
+import zone.thewired.droid.core.ui.account.LocalAccountCapabilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -68,7 +72,10 @@ class SettingsScreenTest {
         }
     }
 
-    private fun actions(onOpenFilters: (() -> Unit)? = null): SettingsActions =
+    private fun actions(
+        onOpenFilters: (() -> Unit)? = null,
+        onOpenAdmin: (() -> Unit)? = null,
+    ): SettingsActions =
         SettingsActions(
             onSelectTheme = { selectedThemes += it },
             onSetAvatars = { avatarChoices += it },
@@ -82,6 +89,7 @@ class SettingsScreenTest {
             onOpenAutoScrobble = { autoScrobbleOpens++ },
             onBack = { backs++ },
             onOpenFilters = onOpenFilters,
+            onOpenAdmin = onOpenAdmin,
             onOpenAccounts = { accountsOpens++ },
             onSetTextScale = { textScales += it },
         )
@@ -114,6 +122,44 @@ class SettingsScreenTest {
     fun `hides the content filters without an active account`() {
         show()
         compose.onNodeWithContentDescription("content filters").assertDoesNotExist()
+    }
+
+    /** Shows the settings to an account with [capability], with [onOpenAdmin] as the way to the admin panel. */
+    private fun showAs(
+        capability: Capability,
+        onOpenAdmin: (() -> Unit)?,
+    ) {
+        compose.setContent {
+            WiredTheme {
+                CompositionLocalProvider(LocalAccountCapabilities provides Capabilities(setOf(capability))) {
+                    SettingsScreen(
+                        settings = AppSettings(),
+                        pushStatus = PushStatus.Off,
+                        actions = actions(onOpenAdmin = onOpenAdmin),
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `offers the admin panel to staff`() {
+        var opened = 0
+        showAs(Capability.AdminReports, onOpenAdmin = { opened++ })
+        compose.onNodeWithText("[server admin]").performScrollTo().performClick()
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun `hides the admin panel from an ordinary account`() {
+        showAs(Capability.Polls, onOpenAdmin = {})
+        compose.onNodeWithText("[server admin]").assertDoesNotExist()
+    }
+
+    @Test
+    fun `hides the admin panel without an active account`() {
+        showAs(Capability.AdminReports, onOpenAdmin = null)
+        compose.onNodeWithText("[server admin]").assertDoesNotExist()
     }
 
     @Test

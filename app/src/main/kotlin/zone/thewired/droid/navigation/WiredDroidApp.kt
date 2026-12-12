@@ -23,6 +23,7 @@ import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.push.PushTarget
 import zone.thewired.droid.navigation.entries.accountsEntry
+import zone.thewired.droid.navigation.entries.adminEntries
 import zone.thewired.droid.navigation.entries.autoScrobbleSettingsEntry
 import zone.thewired.droid.navigation.entries.bookmarksEntry
 import zone.thewired.droid.navigation.entries.chatEntry
@@ -329,6 +330,7 @@ private fun EntryProviderScope<NavKey>.shellEntries(
     accountsEntry(navigator, dependencies.settingsViewModelFactory)
     filtersEntry(navigator, dependencies.filtersViewModelFactory, handle = accountHandle)
     filterEditorEntry(navigator, dependencies.filterEditorViewModelFactory)
+    adminEntries(navigator, handle = accountHandle)
     autoScrobbleSettingsEntry(dependencies.autoScrobbleSettingsViewModelFactory)
     mediaEntry(navigator, dependencies.mediaViewModelFactory, accountHandle)
 }
