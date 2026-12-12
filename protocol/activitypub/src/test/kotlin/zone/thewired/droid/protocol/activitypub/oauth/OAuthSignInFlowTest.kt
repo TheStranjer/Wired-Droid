@@ -130,7 +130,7 @@ class OAuthSignInFlowTest {
                 mapOf(
                     "client_name" to listOf("Wired Droid"),
                     "redirect_uris" to listOf(redirect),
-                    "scopes" to listOf("read write follow push"),
+                    "scopes" to listOf("read write follow push admin:read admin:write"),
                     "website" to listOf("https://github.com/TheStranjer/Wired-Droid"),
                 )
             assertEquals(expectedForm, formOf(requests.single()))
@@ -145,7 +145,7 @@ class OAuthSignInFlowTest {
                     "response_type" to listOf("code"),
                     "client_id" to listOf("cid"),
                     "redirect_uri" to listOf(redirect),
-                    "scope" to listOf("read write follow push"),
+                    "scope" to listOf("read write follow push admin:read admin:write"),
                     "state" to listOf(state),
                     "code_challenge" to listOf(challenge),
                     "code_challenge_method" to listOf("S256"),
@@ -194,7 +194,7 @@ class OAuthSignInFlowTest {
                     "client_secret" to listOf("csecret"),
                     "redirect_uri" to listOf(redirect),
                     "code_verifier" to listOf("verifier"),
-                    "scope" to listOf("read write follow push"),
+                    "scope" to listOf("read write follow push admin:read admin:write"),
                 )
             assertEquals(expectedForm, formOf(tokenRequest))
             assertEquals("https://x.test/api/v1/accounts/verify_credentials", verifyRequest.url.toString())
