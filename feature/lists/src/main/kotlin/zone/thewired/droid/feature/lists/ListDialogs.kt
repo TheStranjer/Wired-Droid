@@ -2,7 +2,6 @@ package zone.thewired.droid.feature.lists
 
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -10,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.PromptHeader
+import zone.thewired.droid.core.designsystem.component.WiredAlertDialog
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.protocol.session.TimelineList
 
@@ -53,7 +53,7 @@ private fun RenameDialog(
     onDismiss: () -> Unit,
 ) {
     val title = rememberTextFieldState(list.title)
-    AlertDialog(
+    WiredAlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
             BracketButton(
@@ -79,7 +79,7 @@ private fun DeleteDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    WiredAlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { BracketButton(label = stringResource(R.string.lists_delete), onClick = onConfirm) },
         dismissButton = { BracketButton(label = stringResource(R.string.lists_keep), onClick = onDismiss) },

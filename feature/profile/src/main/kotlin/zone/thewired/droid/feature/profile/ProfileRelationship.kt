@@ -4,8 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.GlyphButton
 import zone.thewired.droid.core.designsystem.component.PromptHeader
+import zone.thewired.droid.core.designsystem.component.WiredAlertDialog
+import zone.thewired.droid.core.designsystem.component.WiredDropdownMenu
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Relationship
 
@@ -175,8 +175,8 @@ private fun RelationshipMenu(
         onDismiss()
         onChoose(choice)
     }
-    DropdownMenu(
-        expanded = isOpen,
+    WiredDropdownMenu(
+        isExpanded = isOpen,
         onDismissRequest = onDismiss,
         modifier = modifier,
         containerColor = WiredTheme.colors.barBackground,
@@ -233,7 +233,7 @@ private fun UnfollowDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    AlertDialog(
+    WiredAlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { BracketButton(label = stringResource(R.string.profile_unfollow), onClick = onConfirm) },
         modifier = modifier,
@@ -257,7 +257,7 @@ private fun BlockDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    AlertDialog(
+    WiredAlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { BracketButton(label = stringResource(R.string.profile_block), onClick = onConfirm) },
         modifier = modifier,
