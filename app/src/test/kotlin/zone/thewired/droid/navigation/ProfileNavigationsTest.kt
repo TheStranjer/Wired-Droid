@@ -5,6 +5,7 @@ import zone.thewired.droid.feature.profile.FollowListKind
 import zone.thewired.droid.navigation.entries.profileNavigation
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 
 class ProfileNavigationsTest {
     private val home = Home("account")
@@ -47,5 +48,11 @@ class ProfileNavigationsTest {
     fun `opens the listens of a profile as the account`() {
         navigation.onOpenListens("9")
         assertEquals(listOf(home, ListenHistory(account = "account", accountId = "9")), backStack)
+    }
+
+    @Test
+    fun `moderate opens the account's admin page`() {
+        assertNotNull(navigation.onModerate).invoke("9")
+        assertEquals(listOf(home, AdminUserPage(account = "account", userId = "9")), backStack)
     }
 }

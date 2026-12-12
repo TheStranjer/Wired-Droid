@@ -16,4 +16,6 @@ public data class ProfileNavigation(
     val onOpenListens: (accountId: String) -> Unit,
     /** Opens the followers or the follows of the account with this id. */
     val onOpenFollowList: (accountId: String, kind: FollowListKind) -> Unit,
+    /** Opens the admin page of the account with this id, for staff; null when the app offers none. */
+    val onModerate: ((accountId: String) -> Unit)? = null,
 )

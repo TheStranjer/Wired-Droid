@@ -57,6 +57,7 @@
     <string name="profile_unmute">unmute</string>
     <string name="profile_block">block</string>
     <string name="profile_unblock">unblock</string>
+    <string name="profile_moderate">moderate</string>
     <string name="profile_block_title">block %1$s?</string>
     <string name="profile_block_body">they can’t follow you or see your posts, and you won’t see theirs.</string>
     <string name="profile_block_cancel">cancel block</string>

@@ -37,6 +37,7 @@ import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.core.ui.account.LocalAccountCapabilities
 import zone.thewired.droid.core.ui.post.PostNavigation
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -73,6 +74,7 @@ class ProfileRouteTest {
             onMention = { went += "mention $it" },
             onOpenListens = { went += "listens $it" },
             onOpenFollowList = { id, kind -> went += "list $id $kind" },
+            onModerate = { opened += it },
         )
 
     private fun newStore() =
@@ -104,7 +106,10 @@ class ProfileRouteTest {
                 }
             }
         compose.setContent {
-            CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+            CompositionLocalProvider(
+                LocalUriHandler provides uriHandler,
+                LocalAccountCapabilities provides session.capabilities,
+            ) {
                 WiredTheme {
                     ProfileRoute(
                         account = key.storageKey,
@@ -324,6 +329,15 @@ class ProfileRouteTest {
         compose.onNodeWithText("[all listens]").performScrollTo().performClick()
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { went.isNotEmpty() }
         assertEquals(listOf("listens 7"), went)
+    }
+
+    @Test
+    fun `moderate opens the account's admin page`() {
+        session = FakeAccountSession(account = key, capabilities = Capabilities(setOf(Capability.AdminUsers)))
+        show()
+        compose.onNodeWithText("[moderate]").performScrollTo().performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { opened.isNotEmpty() }
+        assertEquals(listOf("7"), opened)
     }
 
     @Test
