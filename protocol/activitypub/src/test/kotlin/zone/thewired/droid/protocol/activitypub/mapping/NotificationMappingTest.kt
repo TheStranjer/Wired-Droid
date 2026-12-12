@@ -182,6 +182,33 @@ class NotificationMappingTest {
     }
 
     @Test
+    fun `strips the colons around a custom reaction's shortcode`() {
+        val url = "https://poster.place/client/emoji/anime/jahy_smug.gif"
+        assertEquals(
+            Reaction(emoji = "jahy_smug", url = url, count = 1, isMine = false),
+            entity("pleroma:emoji_reaction", emoji = ":jahy_smug:", emojiUrl = url)
+                .toNotification(SAMPLE_HOST)
+                .reaction,
+        )
+    }
+
+    @Test
+    fun `keeps a unicode reaction as sent`() {
+        assertEquals(
+            Reaction(emoji = "❤️", url = null, count = 1, isMine = false),
+            entity("pleroma:emoji_reaction", emoji = "❤️").toNotification(SAMPLE_HOST).reaction,
+        )
+    }
+
+    @Test
+    fun `keeps the colons of a shortcode that has no image`() {
+        assertEquals(
+            Reaction(emoji = ":blobcat:", url = null, count = 1, isMine = false),
+            entity("pleroma:emoji_reaction", emoji = ":blobcat:").toNotification(SAMPLE_HOST).reaction,
+        )
+    }
+
+    @Test
     fun `leaves the reaction unset without an emoji`() {
         assertNull(entity("emoji_reaction").toNotification(SAMPLE_HOST).reaction)
     }

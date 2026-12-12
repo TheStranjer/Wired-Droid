@@ -43,6 +43,22 @@ internal fun NotificationEntity.toNotification(localHost: String): Notification 
         createdAt = parseInstantOrEpoch(createdAt),
         account = account.toAuthor(localHost),
         post = status?.toPost(localHost),
-        reaction = emoji?.let { Reaction(emoji = it, url = emojiUrl, count = 1, isMine = false) },
+        reaction = notificationReaction(emoji = emoji, url = emojiUrl, count = 1),
         isSeen = pleroma?.isSeen,
     )
+
+/**
+ * The reaction a notification names, or null when the server sent no [emoji]. A custom emoji (one with an
+ * image [url]) arrives from Pleroma-dialect servers wrapped in colons, `:blobcat:`; they are stripped so
+ * [Reaction.emoji] holds the bare shortcode, as it does for reactions on posts. A Unicode emoji, which has no
+ * [url], is kept as sent. [count] is how many reactions the notification stands for.
+ */
+internal fun notificationReaction(
+    emoji: String?,
+    url: String?,
+    count: Int,
+): Reaction? {
+    val raw = emoji ?: return null
+    val shortcode = if (url == null) raw else raw.removeSurrounding(delimiter = ":")
+    return Reaction(emoji = shortcode, url = url, count = count, isMine = false)
+}
