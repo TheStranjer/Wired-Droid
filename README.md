@@ -54,7 +54,7 @@ Debug builds install as `zone.thewired.droid.debug`, next to a release install.
 | Module | What it holds |
 |---|---|
 | `app/` | the application: Activity, navigation, dependency injection |
-| `feature/*` | one module per screen or flow: `signin`, `timeline`, `thread`, `profile`, `search`, `notifications`, `dms`, `compose`, `lists`, `media`, `settings`, `scrobble`, `autoscrobble` |
+| `feature/*` | one module per screen or flow: `signin`, `timeline`, `thread`, `profile`, `search`, `notifications`, `dms`, `compose`, `lists`, `media`, `settings`, `scrobble`, `autoscrobble`, `admin` |
 | `core/model/` | protocol-neutral types |
 | `core/protocol/` | the protocol interface, the registry and capabilities |
 | `core/data/` | repositories, account sessions and paging |
