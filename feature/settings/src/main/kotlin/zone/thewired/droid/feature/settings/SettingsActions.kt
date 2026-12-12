@@ -28,6 +28,8 @@ public data class SettingsActions(
     val onBack: () -> Unit,
     /** Opens the content filters of the active account, or null when no account is active. */
     val onOpenFilters: (() -> Unit)? = null,
+    /** Opens the active account's Connected timeline weights, or null where its server has none. */
+    val onOpenConnected: (() -> Unit)? = null,
     /** Opens the admin panel of the active account, or null when no account is active. */
     val onOpenAdmin: (() -> Unit)? = null,
     /** Opens the accounts screen. */

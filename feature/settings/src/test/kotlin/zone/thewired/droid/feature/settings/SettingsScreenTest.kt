@@ -74,6 +74,7 @@ class SettingsScreenTest {
 
     private fun actions(
         onOpenFilters: (() -> Unit)? = null,
+        onOpenConnected: (() -> Unit)? = null,
         onOpenAdmin: (() -> Unit)? = null,
     ): SettingsActions =
         SettingsActions(
@@ -89,6 +90,7 @@ class SettingsScreenTest {
             onOpenAutoScrobble = { autoScrobbleOpens++ },
             onBack = { backs++ },
             onOpenFilters = onOpenFilters,
+            onOpenConnected = onOpenConnected,
             onOpenAdmin = onOpenAdmin,
             onOpenAccounts = { accountsOpens++ },
             onSetTextScale = { textScales += it },
@@ -122,6 +124,28 @@ class SettingsScreenTest {
     fun `hides the content filters without an active account`() {
         show()
         compose.onNodeWithContentDescription("content filters").assertDoesNotExist()
+    }
+
+    @Test
+    fun `offers the connected timeline weights where the server has them`() {
+        var opened = 0
+        compose.setContent {
+            WiredTheme {
+                SettingsScreen(
+                    settings = AppSettings(),
+                    pushStatus = PushStatus.Off,
+                    actions = actions(onOpenConnected = { opened++ }),
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("connected timeline").performScrollTo().performClick()
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun `hides the connected timeline weights elsewhere`() {
+        show()
+        compose.onNodeWithContentDescription("connected timeline").assertDoesNotExist()
     }
 
     /** Shows the settings to an account with [capability], with [onOpenAdmin] as the way to the admin panel. */

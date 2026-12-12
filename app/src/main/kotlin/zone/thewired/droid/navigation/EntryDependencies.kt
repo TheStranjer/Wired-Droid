@@ -33,6 +33,8 @@ internal data class EntryDependencies(
     val filtersViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the view model of the filter editor, or null to let Hilt do it. */
     val filterEditorViewModelFactory: ViewModelProvider.Factory?,
+    /** Builds the view model of the Connected weights, or null to let Hilt do it. */
+    val connectedWeightsViewModelFactory: ViewModelProvider.Factory? = null,
     /** Builds the sign-in view model, or null to let Hilt do it. */
     val signInViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the view model of a timeline, or null to let Hilt do it. */
