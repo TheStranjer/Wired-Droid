@@ -143,6 +143,28 @@ class DataStoreAppSettingsRepositoryTest {
         }
 
     @Test
+    fun `the text size defaults to the system's`() =
+        runTest {
+            assertEquals(100, openRepository().settings.first().textScalePercent)
+        }
+
+    @Test
+    fun `the text size is updated and read back`() =
+        runTest {
+            val repository = openRepository()
+            repository.update { it.copy(textScalePercent = 130) }
+            assertEquals(130, repository.settings.first().textScalePercent)
+        }
+
+    @Test
+    fun `an out-of-range text size reads as the nearest end`() =
+        runTest {
+            val repository = openRepository()
+            repository.update { it.copy(textScalePercent = 300) }
+            assertEquals(200, repository.settings.first().textScalePercent)
+        }
+
+    @Test
     fun `two updates in a row compose`() =
         runTest {
             val repository = openRepository()

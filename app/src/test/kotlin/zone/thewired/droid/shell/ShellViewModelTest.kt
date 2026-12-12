@@ -176,6 +176,15 @@ class ShellViewModelTest {
         }
 
     @Test
+    fun `passes the text size on as a multiplier`() =
+        runTest(dispatcher) {
+            settings.current.value = AppSettings(textScalePercent = 150)
+            val viewModel = viewModel()
+            subscribe(viewModel)
+            assertEquals(1.5f, viewModel.state.value.textScale)
+        }
+
+    @Test
     fun `follows the active account`() =
         runTest(dispatcher) {
             val viewModel = viewModel()

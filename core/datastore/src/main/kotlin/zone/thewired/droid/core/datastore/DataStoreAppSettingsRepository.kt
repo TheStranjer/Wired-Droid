@@ -30,6 +30,7 @@ public class DataStoreAppSettingsRepository(
             preferences[LISTEN_MAX_AGE_UNIT] = updated.listenMaxAgeUnit.name
             preferences[LISTEN_SOURCE_SHOWN] = updated.isListenSourceShown
             preferences[UPDATE_CHECK_ENABLED] = updated.isUpdateCheckEnabled
+            preferences[TEXT_SCALE_PERCENT] = updated.textScalePercent
             preferences.setOrRemove(ACTIVE_ACCOUNT, updated.activeAccount)
             preferences.setOrRemove(SKIPPED_UPDATE_CODE, updated.skippedUpdateCode)
             preferences.setOrRemove(LAST_UPDATE_CHECK, updated.lastUpdateCheckMillis)
@@ -64,8 +65,12 @@ public class DataStoreAppSettingsRepository(
             isUpdateCheckEnabled = this[UPDATE_CHECK_ENABLED] ?: defaults.isUpdateCheckEnabled,
             skippedUpdateCode = this[SKIPPED_UPDATE_CODE],
             lastUpdateCheckMillis = this[LAST_UPDATE_CHECK],
+            textScalePercent = textScalePercent(fallback = defaults.textScalePercent),
         )
     }
+
+    /** The stored text size moved onto an allowed step, or [fallback] when none is stored. */
+    private fun Preferences.textScalePercent(fallback: Int): Int = TextScale.clamp(this[TEXT_SCALE_PERCENT] ?: fallback)
 
     /** The stored unit of the listen age, or null when none is stored or its name is unknown. */
     private fun Preferences.listenAgeUnit(): ListenAgeUnit? {
@@ -109,5 +114,8 @@ public class DataStoreAppSettingsRepository(
 
         /** The key of [AppSettings.lastUpdateCheckMillis]. */
         val LAST_UPDATE_CHECK = longPreferencesKey("last_update_check")
+
+        /** The key of [AppSettings.textScalePercent]. */
+        val TEXT_SCALE_PERCENT = intPreferencesKey("text_scale_percent")
     }
 }

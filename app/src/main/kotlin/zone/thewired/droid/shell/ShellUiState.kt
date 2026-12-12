@@ -23,4 +23,6 @@ data class ShellUiState(
     val signedOut: StoredAccount? = null,
     /** The last known unread notification count of each account; an account that is missing has none known. */
     val unreadByAccount: Map<AccountKey, Int> = emptyMap(),
+    /** The app's own text size as a multiplier of the system's (1.0 is the system's). */
+    val textScale: Float = 1f,
 )

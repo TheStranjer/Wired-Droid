@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.flow.MutableStateFlow
+import zone.thewired.droid.core.designsystem.component.TextScaleFrame
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.di.RefreshEntryPoint
 import zone.thewired.droid.feature.autoscrobble.ListenPromptHost
@@ -59,22 +60,24 @@ class MainActivity : ComponentActivity() {
             val target by pushTarget.current.collectAsStateWithLifecycle()
             var isWriting by rememberSaveable { mutableStateOf(false) }
             WiredTheme(state.themeName) {
-                WiredDroidApp(
-                    state = state,
-                    onSwitchAccount = viewModel::switchTo,
-                    onSignOut = viewModel::signOut,
-                    onRefreshUnread = viewModel::refreshUnread,
-                    sharedLink = link,
-                    onSharedLinkOpen = { sharedLink.value = null },
-                    onPostPublish = viewModel::onPostPublished,
-                    pushTarget = target,
-                    onPushTargetOpen = pushTarget::opened,
-                    onWritingChange = { isWriting = it },
-                    navigationTracker = viewModel.navigationTracker,
-                    placeSync = placeSync,
-                )
-                ListenPromptHost(isPaused = isWriting)
-                UpdatePromptHost()
+                TextScaleFrame(scale = state.textScale) {
+                    WiredDroidApp(
+                        state = state,
+                        onSwitchAccount = viewModel::switchTo,
+                        onSignOut = viewModel::signOut,
+                        onRefreshUnread = viewModel::refreshUnread,
+                        sharedLink = link,
+                        onSharedLinkOpen = { sharedLink.value = null },
+                        onPostPublish = viewModel::onPostPublished,
+                        pushTarget = target,
+                        onPushTargetOpen = pushTarget::opened,
+                        onWritingChange = { isWriting = it },
+                        navigationTracker = viewModel.navigationTracker,
+                        placeSync = placeSync,
+                    )
+                    ListenPromptHost(isPaused = isWriting)
+                    UpdatePromptHost()
+                }
             }
         }
     }
