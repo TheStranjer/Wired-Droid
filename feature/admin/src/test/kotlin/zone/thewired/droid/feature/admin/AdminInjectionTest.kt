@@ -1,0 +1,67 @@
+package zone.thewired.droid.feature.admin
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
+import dagger.hilt.android.testing.HiltTestApplication
+import dagger.hilt.components.SingletonComponent
+import org.junit.Before
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.logging.LogSink
+import zone.thewired.droid.core.protocol.ProtocolRegistry
+import zone.thewired.droid.core.protocol.admin.AdminReportState
+import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.feature.admin.reports.ReportsViewModel
+import javax.inject.Inject
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** Tests that Hilt can provide what the admin view models ask for. */
+@HiltAndroidTest
+@RunWith(AndroidJUnit4::class)
+@Config(application = HiltTestApplication::class)
+class AdminInjectionTest {
+    /** Builds the Hilt component for the test. */
+    @get:Rule
+    val hilt = HiltAndroidRule(this)
+
+    /** The sessions Hilt provides. */
+    @Inject
+    lateinit var sessions: SessionProvider
+
+    /** The log Hilt provides. */
+    @Inject
+    lateinit var log: LogSink
+
+    /** Fills in the injected properties. */
+    @Before
+    fun setUp() {
+        hilt.inject()
+    }
+
+    @Test
+    fun `hilt provides what the view models need`() {
+        val account = SampleData.accountKey().storageKey
+        val reports = ReportsViewModel(account = account, sessions = sessions, log = log)
+        assertEquals(AdminReportState.Open, reports.filter.value)
+    }
+
+    /** What the app module provides and the library modules do not: the protocol registry and the log. */
+    @Module
+    @InstallIn(SingletonComponent::class)
+    object AppProvidedModule {
+        /** A registry with no protocols. */
+        @Provides
+        fun registry(): ProtocolRegistry = ProtocolRegistry(emptySet())
+
+        /** A log that keeps nothing. */
+        @Provides
+        fun logSink(): LogSink = LogSink { _, _, _ -> }
+    }
+}
