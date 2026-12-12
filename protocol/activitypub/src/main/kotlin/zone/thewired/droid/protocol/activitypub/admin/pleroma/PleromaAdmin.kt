@@ -1,6 +1,7 @@
 package zone.thewired.droid.protocol.activitypub.admin.pleroma
 
 import zone.thewired.droid.core.protocol.admin.AdminReportsApi
+import zone.thewired.droid.core.protocol.admin.AdminUsersApi
 import zone.thewired.droid.core.protocol.admin.StaffRole
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.map
@@ -16,6 +17,8 @@ internal class PleromaAdmin(
     localHost: String,
 ) : FamilyAdmin {
     override val reports: AdminReportsApi = PleromaAdminReports(api = api, localHost = localHost)
+
+    override val users: AdminUsersApi = PleromaAdminUsers(api = api, localHost = localHost)
 
     override suspend fun role(): Outcome<StaffRole> =
         api.get<PleromaOwnAccountEntity>(path = VERIFY_CREDENTIALS_PATH).map { it.body.pleroma.toStaffRole() }

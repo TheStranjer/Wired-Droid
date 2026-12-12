@@ -14,9 +14,12 @@ import zone.thewired.droid.core.model.Reaction
 import zone.thewired.droid.core.model.Scrobble
 import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.model.Visibility
+import zone.thewired.droid.core.protocol.admin.AdminPolicy
 import zone.thewired.droid.core.protocol.admin.AdminReport
 import zone.thewired.droid.core.protocol.admin.AdminReportState
 import zone.thewired.droid.core.protocol.admin.AdminUser
+import zone.thewired.droid.core.protocol.admin.AdminUserAction
+import zone.thewired.droid.core.protocol.admin.AdminUserDetail
 import kotlin.time.Instant
 
 /** Fully populated model values, so every test starts from the same realistic data. */
@@ -107,6 +110,14 @@ public object SampleData {
             policies = emptySet(),
             registrationReason = null,
             createdAt = Instant.fromEpochSeconds(epochSeconds = CREATED_AT_SECONDS),
+        )
+
+    /** [adminUser] [id] with the actions a deactivatable local account offers and every policy. */
+    public fun adminUserDetail(id: String = "2"): AdminUserDetail =
+        AdminUserDetail(
+            user = adminUser(id = id),
+            actions = listOf(AdminUserAction.Deactivate, AdminUserAction.GrantModerator, AdminUserAction.Delete),
+            policies = AdminPolicy.entries,
         )
 
     /** An open report [id] against [adminUser] "9", filed by [adminUser] "2", about one post. */
