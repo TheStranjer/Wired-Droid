@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  English source text. Prism translates this file into the other locales
+  (decision 10); never edit a values-xx/strings.xml by hand.
+-->
+<resources>
+    <string name="admin_home_title">server admin</string>
+    <string name="admin_home_sections">sections</string>
+    <string name="admin_home_empty">nothing to administer here.</string>
+    <string name="admin_home_hint">if a section says access was refused, sign out of this account and sign in again: accounts signed in before this version did not ask for admin access.</string>
+    <string name="admin_section_reports">reports</string>
+    <string name="admin_section_users">users</string>
+    <string name="admin_section_config">instance config</string>
+    <string name="admin_section_emoji_packs">emoji packs</string>
+    <string name="admin_section_announcements">announcements</string>
+    <string name="admin_section_frontends">frontends</string>
+    <string name="admin_section_relays">relays</string>
+    <string name="admin_section_stats">stats</string>
+    <string name="admin_section_moderation_log">moderation log</string>
+</resources>
