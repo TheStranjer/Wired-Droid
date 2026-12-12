@@ -15,4 +15,5 @@
     <string name="banner_dismiss">dismiss</string>
     <string name="header_back">back</string>
     <string name="count_badge_overflow">%1$d+</string>
+    <string name="text_scale_readout">text %1$d%%</string>
 </resources>

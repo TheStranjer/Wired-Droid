@@ -15,12 +15,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.flow.MutableStateFlow
+import zone.thewired.droid.core.datastore.TextScale
 import zone.thewired.droid.core.designsystem.component.TextScaleFrame
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.di.RefreshEntryPoint
 import zone.thewired.droid.feature.autoscrobble.ListenPromptHost
 import zone.thewired.droid.feature.settings.UpdatePromptHost
 import zone.thewired.droid.navigation.WiredDroidApp
+import zone.thewired.droid.navigation.isShowingMedia
 import zone.thewired.droid.push.PendingPushTarget
 import zone.thewired.droid.shell.ShellViewModel
 import zone.thewired.droid.shell.sharedLink
@@ -59,8 +61,13 @@ class MainActivity : ComponentActivity() {
             val link by sharedLink.collectAsStateWithLifecycle()
             val target by pushTarget.current.collectAsStateWithLifecycle()
             var isWriting by rememberSaveable { mutableStateOf(false) }
+            val navigation by viewModel.navigationTracker.snapshot.collectAsStateWithLifecycle()
             WiredTheme(state.themeName) {
-                TextScaleFrame(scale = state.textScale) {
+                TextScaleFrame(
+                    scale = state.textScale,
+                    snapScale = if (navigation.isShowingMedia()) null else TextScale::snapScale,
+                    onPinchEnd = viewModel::setTextScale,
+                ) {
                     WiredDroidApp(
                         state = state,
                         onSwitchAccount = viewModel::switchTo,

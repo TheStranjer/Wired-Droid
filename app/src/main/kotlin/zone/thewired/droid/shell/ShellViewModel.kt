@@ -24,6 +24,7 @@ import zone.thewired.droid.core.data.refresh.RefreshSignal
 import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.data.signout.AccountSignOut
 import zone.thewired.droid.core.datastore.AppSettingsRepository
+import zone.thewired.droid.core.datastore.TextScale
 import zone.thewired.droid.core.datastore.textScale
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.model.AccountKey
@@ -38,7 +39,8 @@ class ShellViewModel
     @Inject
     constructor(
         private val accounts: AccountRepository,
-        settings: AppSettingsRepository,
+        /** Where the app settings are kept. */
+        private val settings: AppSettingsRepository,
         emojiLoader: AccountEmojis,
         private val unread: UnreadNotifications,
         authState: AccountAuthState,
@@ -118,6 +120,11 @@ class ShellViewModel
         /** Makes [key] the active account. */
         fun switchTo(key: AccountKey) {
             viewModelScope.launch { accounts.setActive(key) }
+        }
+
+        /** Stores [scale], snapped to a step and kept in range, as the app's own text size. */
+        fun setTextScale(scale: Float) {
+            viewModelScope.launch { settings.update { it.copy(textScalePercent = TextScale.percentOf(scale)) } }
         }
 
         /**

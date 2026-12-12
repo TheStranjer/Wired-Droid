@@ -85,4 +85,20 @@ class NavigationSnapshotTest {
     fun `a send in flight is in the middle`() {
         assertEquals(true, atHome.copy(isSendInFlight = true).isInTheMiddle())
     }
+
+    @Test
+    fun `shows media when the viewer tops the selected tab`() {
+        assertEquals(true, atHome.pushed(Media(account, "1", 0)).isShowingMedia())
+    }
+
+    @Test
+    fun `shows no media at the Home root`() {
+        assertEquals(false, atHome.isShowingMedia())
+    }
+
+    @Test
+    fun `shows no media when another tab is selected`() {
+        val elsewhere = atHome.pushed(Media(account, "1", 0)).copy(selectedTab = Tab.Notifications)
+        assertEquals(false, elsewhere.isShowingMedia())
+    }
 }

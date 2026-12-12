@@ -25,3 +25,6 @@ fun NavigationSnapshot.isInTheMiddle(): Boolean {
     val isAtHomeRoot = selectedTab == Tab.Home && stacks[Tab.Home]?.singleOrNull() is Home
     return !isAtHomeRoot || isDialogOpen || hasUnsentText || isSendInFlight
 }
+
+/** Whether the selected tab shows the full-screen media viewer, where a pinch zooms the picture. */
+fun NavigationSnapshot.isShowingMedia(): Boolean = stacks[selectedTab]?.lastOrNull() is Media
