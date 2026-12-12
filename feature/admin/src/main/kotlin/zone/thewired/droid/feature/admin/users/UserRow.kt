@@ -50,7 +50,7 @@ internal fun UserRow(
 }
 
 /** The labels of the badges [user] has earned, in the order they show. */
-private fun badges(user: AdminUser): List<Int> =
+internal fun badges(user: AdminUser): List<Int> =
     listOfNotNull(
         R.string.admin_user_badge_admin.takeIf { user.isAdmin },
         R.string.admin_user_badge_moderator.takeIf { user.isModerator },
