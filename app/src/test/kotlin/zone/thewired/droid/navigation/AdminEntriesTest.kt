@@ -10,6 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -57,14 +59,26 @@ class AdminEntriesTest {
     /** The capabilities of the account the screens are shown for; a test may change them while they show. */
     private var held by mutableStateOf(setOf(Capability.AdminReports))
 
-    /** The session the admin screens read: a server with one open report. */
+    /** The session the admin screens read: a server with one open report and one account. */
     private val session =
         FakeAccountSession(TestDoubles.account("1").key).apply {
             admin.reports.reports = { _, _ ->
                 Outcome.Success(Page(listOf(SampleData.adminReport("1")), null, null))
             }
             admin.reports.report = { Outcome.Success(SampleData.adminReport("1")) }
+            admin.users.users = { _, _ ->
+                Outcome.Success(Page(listOf(SampleData.adminUser("2")), null, null))
+            }
+            admin.users.user = { Outcome.Success(SampleData.adminUserDetail("2")) }
         }
+
+    /** The handle of the sample account, as the users list shows it. */
+    private val userHandle =
+        SampleData
+            .adminUser("2")
+            .author
+            .handle
+            .toString()
 
     /** The handle of the account the sample report is about, as the list shows it. */
     private val targetHandle =
@@ -103,6 +117,8 @@ class AdminEntriesTest {
                                     adminEntries(navigator, handle = HANDLE, destinations = destinations)
                                 }
                                 entry<SectionProbe> { key -> Text("probe ${key.account}") }
+                                // Stands in for the profile, which has its own tests.
+                                entry<Profile> { key -> Text("profile ${key.accountId}") }
                             },
                     )
                 }
@@ -184,6 +200,47 @@ class AdminEntriesTest {
         compose.onNodeWithText("> handle it").assertDoesNotExist()
         compose.onNodeWithText("[closed]").assertIsDisplayed()
         awaitText(targetHandle)
+    }
+
+    /** The app's own users section leads to the server's accounts. */
+    @Test
+    fun `the users section opens the users list`() {
+        held = setOf(Capability.AdminUsers)
+        showEntries(AdminHome(account = session.account.storageKey), destinations = null)
+        compose.onNodeWithText("[users]").performClick()
+        awaitText(userHandle)
+    }
+
+    /** A tap on an account's row opens its admin page, and back returns to the list. */
+    @Test
+    fun `an account opens from the users list and goes back`() {
+        showEntries(AdminUsers(account = session.account.storageKey), destinations = null)
+        awaitText(userHandle)
+        compose.onNodeWithText(userHandle).performClick()
+        awaitText("> actions")
+        compose.onNodeWithContentDescription("back").performClick()
+        compose.onNodeWithText("> actions").assertDoesNotExist()
+        awaitText(userHandle)
+    }
+
+    /** A tap on the reported account opens that account's admin page. */
+    @Test
+    fun `a report's reported account opens its admin page`() {
+        session.admin.users.user = { Outcome.Success(SampleData.adminUserDetail("9")) }
+        showEntries(AdminReportPage(account = session.account.storageKey, reportId = "1"), destinations = null)
+        awaitText("> handle it")
+        // The reported posts name their author too; the reported account's row comes first.
+        compose.onAllNodesWithText(targetHandle).onFirst().performClick()
+        awaitText("admin name: user9")
+    }
+
+    /** A tap on an account page's account row opens its public profile. */
+    @Test
+    fun `an account page opens the public profile`() {
+        showEntries(AdminUserPage(account = session.account.storageKey, userId = "2"), destinations = null)
+        awaitText(userHandle)
+        compose.onNodeWithText(userHandle).performClick()
+        compose.onNodeWithText("profile 2").assertIsDisplayed()
     }
 
     /** A stand-in for a section's destination, which shows the account it was opened for. */

@@ -7,6 +7,8 @@ import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.feature.admin.reports.ReportViewModel
 import zone.thewired.droid.feature.admin.reports.ReportsViewModel
+import zone.thewired.droid.feature.admin.users.UserViewModel
+import zone.thewired.droid.feature.admin.users.UsersViewModel
 import zone.thewired.droid.navigation.entries.AdminFactories
 
 /** View model factories of the admin screens over fakes, for navigation tests. */
@@ -33,6 +35,27 @@ internal object AdminTestDoubles {
                         ReportViewModel(
                             account = session.account.storageKey,
                             reportId = "1",
+                            sessions = SessionProvider { session },
+                            log = log,
+                        )
+                    }
+                },
+            users =
+                viewModelFactory {
+                    initializer {
+                        UsersViewModel(
+                            account = session.account.storageKey,
+                            sessions = SessionProvider { session },
+                            log = log,
+                        )
+                    }
+                },
+            user =
+                viewModelFactory {
+                    initializer {
+                        UserViewModel(
+                            account = session.account.storageKey,
+                            userId = "2",
                             sessions = SessionProvider { session },
                             log = log,
                         )
