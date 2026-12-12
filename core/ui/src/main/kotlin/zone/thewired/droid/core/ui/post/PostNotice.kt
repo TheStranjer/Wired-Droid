@@ -25,4 +25,7 @@ public enum class PostNotice(
 
     /** The post was unpinned from the reader's profile. */
     Unpinned(R.string.post_unpinned),
+
+    /** The server was asked for fewer posts like the one hidden. */
+    ShownLess(R.string.post_shown_less),
 }

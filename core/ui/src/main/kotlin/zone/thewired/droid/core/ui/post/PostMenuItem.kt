@@ -19,6 +19,9 @@ internal enum class PostMenuItem(
     /** Opens the post's address in the browser. */
     OpenInBrowser(R.string.post_open_in_browser),
 
+    /** Asks for fewer posts like this one in the Connected timeline, and hides it. */
+    ShowLess(R.string.post_show_less_like_this),
+
     /** Opens the composer to edit the post. */
     Edit(R.string.post_edit),
 
@@ -42,9 +45,9 @@ internal enum class PostMenuItem(
 }
 
 /**
- * The overflow entries that apply to [post], in menu order: those for its address, if it has one, then those
- * that depend on [isOwn], which says whether the active account wrote it. [canEdit] says whether the account's
- * server edits posts.
+ * The overflow entries that apply to [post], in menu order: those for its address, if it has one, then show
+ * less, for a post the Connected timeline picked, then those that depend on [isOwn], which says whether the
+ * active account wrote it. [canEdit] says whether the account's server edits posts.
  */
 internal fun postMenuItems(
     post: Post,
@@ -56,6 +59,9 @@ internal fun postMenuItems(
             add(PostMenuItem.CopyLink)
             add(PostMenuItem.Share)
             add(PostMenuItem.OpenInBrowser)
+        }
+        if (post.connectedReasons.isNotEmpty()) {
+            add(PostMenuItem.ShowLess)
         }
         if (isOwn) {
             addAll(ownItems(post = post, canEdit = canEdit))

@@ -30,6 +30,7 @@ class PostMenuHandlerTest {
     private val session = FakeAccountSession(key)
     private val post = SampleData.post("1")
     private val sent = mutableListOf<PostNavigationEvent>()
+    private val hidden = mutableListOf<String>()
     private val signedOut = listOf<PostNavigationEvent>(PostNavigationEvent.ShowError(SessionError.Unauthorized))
     private val relationship =
         Relationship(
@@ -62,6 +63,7 @@ class PostMenuHandlerTest {
                 scope = backgroundScope,
                 log = diagnostics.log,
                 send = { sent += it },
+                hide = { hidden += it },
             )
         handler.handle(post = shown, action = action)
         runCurrent()
@@ -213,6 +215,35 @@ class PostMenuHandlerTest {
             delete(store = newStore(), open = { null }, action = PostMenuAction.TogglePin)
             assertEquals(signedOut, sent)
             assertEquals(emptyList<String>(), session.interactions.calls)
+        }
+
+    @Test
+    fun `show less asks the server, hides the post and says so`() =
+        runTest {
+            session.discovery.showLess = { Outcome.Success(Unit) }
+            delete(store = newStore(), action = PostMenuAction.ShowLess)
+            assertEquals(listOf("showLess 1"), session.discovery.calls)
+            assertEquals(listOf("1"), hidden)
+            assertEquals(listOf<PostNavigationEvent>(PostNavigationEvent.Notice(PostNotice.ShownLess)), sent)
+            assertTrue("show less done" in breadcrumbs())
+        }
+
+    @Test
+    fun `a failed show less keeps the post and shows why`() =
+        runTest {
+            session.discovery.showLess = { Outcome.Failure(SessionError.NotFound) }
+            delete(store = newStore(), action = PostMenuAction.ShowLess)
+            assertEquals(emptyList<String>(), hidden)
+            assertEquals(listOf<PostNavigationEvent>(PostNavigationEvent.ShowError(SessionError.NotFound)), sent)
+            assertTrue("show less failed: NotFound" in breadcrumbs())
+        }
+
+    @Test
+    fun `show less without a session counts as signed out`() =
+        runTest {
+            delete(store = newStore(), open = { null }, action = PostMenuAction.ShowLess)
+            assertEquals(signedOut, sent)
+            assertEquals(emptyList<String>(), hidden)
         }
 
     @Test

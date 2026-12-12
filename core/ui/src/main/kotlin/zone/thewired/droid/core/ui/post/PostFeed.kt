@@ -3,8 +3,11 @@ package zone.thewired.droid.core.ui.post
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.interactions.PostChange
 import zone.thewired.droid.core.data.interactions.PostStore
@@ -61,6 +64,12 @@ public class PostFeed(
     /** The ids of the account's deleted posts, to drop from the list; empty without an account. */
     public val deleted: Flow<Set<String>> = account?.let { store.deleted(it) } ?: flowOf(emptySet())
 
+    /** The ids of the posts the reader asked to see less like, hidden from this list until [clearHidden]. */
+    private val hiddenIds = MutableStateFlow<Set<String>>(emptySet())
+
+    /** The ids of the posts to leave out of the list on screen because the reader asked to see less like them. */
+    public val hidden: StateFlow<Set<String>> = hiddenIds.asStateFlow()
+
     /** Carries out what the overflow menu asks. */
     private val menu =
         PostMenuHandler(
@@ -70,6 +79,7 @@ public class PostFeed(
             scope = scope,
             log = log,
             send = send,
+            hide = { postId -> hiddenIds.update { it + postId } },
         )
 
     init {
@@ -93,6 +103,11 @@ public class PostFeed(
     /** Takes [fresh], posts just loaded from the server, so they replace settled local changes. */
     public fun reconcile(fresh: List<Post>) {
         account?.let { store.reconcile(account = it, fresh = fresh) }
+    }
+
+    /** Shows every hidden post again, for when the list on screen changes to another timeline. */
+    public fun clearHidden() {
+        hiddenIds.value = emptySet()
     }
 
     /** Does what [action] asks on [post]: changes go to the store, the rest becomes an event. */

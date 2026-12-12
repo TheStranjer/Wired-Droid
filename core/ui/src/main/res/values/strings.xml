@@ -44,6 +44,8 @@
     <string name="post_share">share</string>
     <string name="post_open_in_browser">open in browser</string>
     <string name="post_link_copied">link copied</string>
+    <string name="post_show_less_like_this">show less like this</string>
+    <string name="post_shown_less">you’ll see less like this</string>
     <string name="post_delete">delete</string>
     <string name="post_delete_title">delete this post?</string>
     <string name="post_delete_body">it is removed from your profile and from the servers that have it. this can’t be undone.</string>

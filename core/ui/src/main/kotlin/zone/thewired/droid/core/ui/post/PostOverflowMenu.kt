@@ -181,6 +181,10 @@ private fun rememberMenuPerformer(
                 uriHandler.openUri(url)
             }
 
+            PostMenuItem.ShowLess -> {
+                onAction(PostMenuAction.ShowLess)
+            }
+
             PostMenuItem.Edit -> {
                 onAction(PostAction.Edit)
             }

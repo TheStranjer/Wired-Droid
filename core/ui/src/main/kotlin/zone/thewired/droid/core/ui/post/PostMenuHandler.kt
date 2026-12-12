@@ -9,6 +9,7 @@ import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.AccountSession
+import zone.thewired.droid.core.protocol.session.DiscoveryApi
 import zone.thewired.droid.core.protocol.session.InteractionApi
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.ProfileApi
@@ -22,8 +23,8 @@ private const val LOG_TAG = "PostMenu"
  * Carries out what a post's overflow menu asks, for [account] through its [session]: deleting goes to the
  * server and then to [store], so every list drops the post; pinning and unpinning go to the server, whose
  * answer [store] shows in every list; muting and blocking its author go to the server only, which leaves their
- * posts out from the next load; a report goes to the server too. The outcome goes to [send] as a notice or an
- * error.
+ * posts out from the next load; a report goes to the server too. Show less goes to the server, then [hide]
+ * drops the post from the list on screen. The outcome goes to [send] as a notice or an error.
  */
 internal class PostMenuHandler(
     /** The account the posts are read as, or null when its key did not parse. */
@@ -38,6 +39,8 @@ internal class PostMenuHandler(
     private val log: LogSink,
     /** Hands an event to the screen. */
     private val send: (PostNavigationEvent) -> Unit,
+    /** Hides the post with this id from the list on screen. */
+    private val hide: (String) -> Unit,
 ) {
     /** Does what [action] asks on [post]. */
     fun handle(
@@ -61,6 +64,10 @@ internal class PostMenuHandler(
                 askProfiles(notice = PostNotice.AuthorBlocked) {
                     it.setBlocking(accountId = post.author.id, block = true)
                 }
+            }
+
+            PostMenuAction.ShowLess -> {
+                showLess(post)
             }
 
             is PostMenuAction.Report -> {
@@ -169,6 +176,39 @@ internal class PostMenuHandler(
 
             is Outcome.Failure -> {
                 debug("pin change failed: ${outcome.error}")
+                send(PostNavigationEvent.ShowError(outcome.error))
+            }
+        }
+    }
+
+    /** Asks for fewer posts like [post]; without a session the reader counts as signed out. */
+    private fun showLess(post: Post) {
+        scope.launch {
+            debug("show less requested")
+            val discovery = session()?.discovery
+            if (discovery == null) {
+                debug("show less skipped: no session")
+                send(PostNavigationEvent.ShowError(SessionError.Unauthorized))
+            } else {
+                showLessOnServer(discovery = discovery, postId = post.id)
+            }
+        }
+    }
+
+    /** Tells the server to show less like the post [postId], then hides it and says how it went. */
+    private suspend fun showLessOnServer(
+        discovery: DiscoveryApi,
+        postId: String,
+    ) {
+        when (val outcome = discovery.showLess(postId)) {
+            is Outcome.Success -> {
+                hide(postId)
+                debug("show less done")
+                send(PostNavigationEvent.Notice(PostNotice.ShownLess))
+            }
+
+            is Outcome.Failure -> {
+                debug("show less failed: ${outcome.error}")
                 send(PostNavigationEvent.ShowError(outcome.error))
             }
         }

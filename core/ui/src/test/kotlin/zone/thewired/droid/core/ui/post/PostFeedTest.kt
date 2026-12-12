@@ -220,6 +220,17 @@ class PostFeedTest {
         }
 
     @Test
+    fun `hides a post the reader sees less of until cleared`() =
+        runTest {
+            session.discovery.showLess = { Outcome.Success(Unit) }
+            val feed = newFeed()
+            tap(feed, PostMenuAction.ShowLess)
+            assertEquals(setOf(post.id), feed.hidden.value)
+            feed.clearHidden()
+            assertEquals(emptySet<String>(), feed.hidden.value)
+        }
+
+    @Test
     fun `shows the account's deletions`() =
         runTest {
             val store =

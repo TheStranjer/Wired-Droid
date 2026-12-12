@@ -98,6 +98,9 @@ public sealed interface PostMenuAction : PostAction {
     /** Blocks the post's author; the reader has already confirmed. */
     public data object BlockAuthor : PostMenuAction
 
+    /** Asks the server for fewer posts like this one in the Connected timeline, and hides it from the list. */
+    public data object ShowLess : PostMenuAction
+
     /**
      * Reports the post and its author to the moderators, with the reader's [comment]; [isForwarded] also tells
      * the author's server.

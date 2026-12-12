@@ -1,5 +1,6 @@
 package zone.thewired.droid.core.ui.post
 
+import zone.thewired.droid.core.model.ConnectedReason
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Visibility
 import zone.thewired.droid.core.testing.SampleData
@@ -103,6 +104,18 @@ class PostMenuItemTest {
     @Test
     fun `no edit for a post with a poll`() {
         assertFalse(PostMenuItem.Edit in postMenuItems(post = post, isOwn = true, canEdit = true))
+    }
+
+    @Test
+    fun `a post the Connected timeline picked offers show less after its address`() {
+        val picked = post.copy(connectedReasons = listOf(ConnectedReason.Followed))
+
+        assertEquals(linkEntries + PostMenuItem.ShowLess + authorEntries, offered(picked, isOwn = false))
+    }
+
+    @Test
+    fun `other posts offer no show less`() {
+        assertFalse(PostMenuItem.ShowLess in offered(isOwn = false))
     }
 
     @Test
