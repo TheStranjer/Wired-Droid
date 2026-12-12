@@ -47,6 +47,7 @@ dependencies {
     implementation(projects.core.trackinfo)
     implementation(projects.core.update)
     implementation(projects.core.ui)
+    implementation(projects.feature.admin)
     implementation(projects.feature.autoscrobble)
     implementation(projects.feature.compose)
     implementation(projects.feature.dms)

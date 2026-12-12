@@ -41,7 +41,9 @@ import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.logging.LogBuffer
 import zone.thewired.droid.core.logging.LogLevel
+import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.ui.account.LocalAccountCapabilities
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakeAccountRepository
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakePushSwitch
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakeSettingsRepository
@@ -102,6 +104,8 @@ class SettingsRouteTest {
     private fun show(
         onOpenFilters: (() -> Unit)? = null,
         picker: ActivityResultRegistryOwner? = null,
+        onOpenAdmin: (() -> Unit)? = null,
+        capabilities: Capabilities = Capabilities.NONE,
     ) {
         compose.setContent {
             val base = LocalContext.current
@@ -110,6 +114,7 @@ class SettingsRouteTest {
             CompositionLocalProvider(
                 LocalContext provides recording,
                 LocalActivityResultRegistryOwner provides results,
+                LocalAccountCapabilities provides capabilities,
             ) {
                 WiredTheme {
                     SettingsRoute(
@@ -118,6 +123,7 @@ class SettingsRouteTest {
                         onOpenAccounts = { accountsOpens++ },
                         onBack = {},
                         onOpenFilters = onOpenFilters,
+                        onOpenAdmin = onOpenAdmin,
                     )
                 }
             }
@@ -129,6 +135,15 @@ class SettingsRouteTest {
         var opened = 0
         show(onOpenFilters = { opened++ })
         compose.onNodeWithContentDescription("content filters").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun `the admin button opens the admin panel`() {
+        var opened = 0
+        show(onOpenAdmin = { opened++ }, capabilities = Capabilities(setOf(Capability.AdminReports)))
+        compose.onNodeWithText("[server admin]").performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(1, opened)
     }
