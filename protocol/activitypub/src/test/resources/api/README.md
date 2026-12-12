@@ -78,3 +78,7 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `admin/report-mastodon.json`: an open Mastodon admin report: a local reporter, a limited remote target and one reported status.
 - `admin/report-mastodon-resolved.json`: the same report acted on and assigned to the moderator `mod`.
 - `admin/reports-mastodon.json`: those two reports as one page.
+- `connected-weights.json`: the reader's Connected weights with every key changed from the defaults except `social_proof` and `replies`.
+- `trends-tags-mastodon.json`: the `GET /api/v1/trends/tags` answer in Mastodon's shape: two tags with a day or two of `history`.
+- `trends-tags-wired.json`: the same two tags from Wired, which always sends seven days of `history`.
+- `followed-tags.json`: a `GET /api/v1/followed_tags` answer of two followed tags, one without `history`.
