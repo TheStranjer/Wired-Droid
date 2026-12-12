@@ -30,6 +30,7 @@ import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.CustomEmoji
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.protocol.admin.StaffRole
 import zone.thewired.droid.navigation.NavigationTracker
 import javax.inject.Inject
 
@@ -41,7 +42,7 @@ class ShellViewModel
         private val accounts: AccountRepository,
         /** Where the app settings are kept. */
         private val settings: AppSettingsRepository,
-        emojiLoader: AccountEmojis,
+        loaders: AccountLoaders,
         private val unread: UnreadNotifications,
         authState: AccountAuthState,
         /** Where published posts are announced. */
@@ -68,8 +69,23 @@ class ShellViewModel
             accounts.activeAccount
                 .map { it?.key }
                 .distinctUntilChanged()
-                .mapLatest { key -> key?.let { emojiLoader.load(it) }.orEmpty() }
+                .mapLatest { key -> key?.let { loaders.emojis.load(it) }.orEmpty() }
                 .onStart { emit(emptyList()) }
+
+        /**
+         * The active account's staff role with the account it belongs to, loaded again when the account or its
+         * capabilities change (a server check can add admin capabilities); none until then.
+         */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        private val staffRole: Flow<Pair<AccountKey?, StaffRole>> =
+            accounts.activeAccount
+                .distinctUntilChanged { old, new -> old?.key == new?.key && old?.capabilities == new?.capabilities }
+                .mapLatest { account -> account?.let { it.key to loaders.staffRoles.load(it) } ?: NO_ROLE }
+                .onStart { emit(NO_ROLE) }
+
+        /** The active account's custom emoji and staff role, as one flow, since `combine` takes five at most. */
+        private val accountExtras: Flow<Pair<List<CustomEmoji>, Pair<AccountKey?, StaffRole>>> =
+            combine(emojis, staffRole) { loaded, role -> loaded to role }
 
         /** The active account's unread notifications; 0 without an account. */
         @OptIn(ExperimentalCoroutinesApi::class)
@@ -90,9 +106,11 @@ class ShellViewModel
                 flow = accountsAndSignedOut,
                 flow2 = accounts.activeAccount,
                 flow3 = settings.settings,
-                flow4 = emojis,
+                flow4 = accountExtras,
                 flow5 = unreadCounts,
-                transform = { (list, signedOut), active, current, loaded, (unseen, byAccount) ->
+                transform = { (list, signedOut), active, current, (loaded, role), (unseen, byAccount) ->
+                    // A role still held for the account switched away from never counts for the new one.
+                    val (roleOwner, ownedRole) = role
                     ShellUiState(
                         themeName = themeNamed(current.themeId),
                         accounts = list,
@@ -103,6 +121,7 @@ class ShellViewModel
                         signedOut = signedOut,
                         unreadByAccount = byAccount,
                         textScale = current.textScale,
+                        staffRole = ownedRole.takeIf { roleOwner == active?.key } ?: StaffRole.NONE,
                     )
                 },
             ).stateIn(
@@ -154,6 +173,9 @@ class ShellViewModel
         private companion object {
             /** How long the state stays hot after the last collector leaves, so a rotation does not reload it. */
             const val STOP_TIMEOUT_MILLIS = 5_000L
+
+            /** The staff role before any account's is loaded, and without an account: nobody's, and none. */
+            val NO_ROLE: Pair<AccountKey?, StaffRole> = null to StaffRole.NONE
 
             /** The theme whose lowercase name is [id]; the default theme when there is none. */
             fun themeNamed(id: String): ThemeName =

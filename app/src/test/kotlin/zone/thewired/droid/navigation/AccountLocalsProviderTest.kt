@@ -15,6 +15,8 @@ import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.model.CustomEmoji
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.protocol.admin.StaffPermission
+import zone.thewired.droid.core.protocol.admin.StaffRole
 import zone.thewired.droid.core.protocol.has
 import zone.thewired.droid.core.ui.account.LocalAccountCapabilities
 import zone.thewired.droid.core.ui.account.LocalActiveAccountId
@@ -49,6 +51,35 @@ class AccountLocalsProviderTest {
                 Text("id=${LocalActiveAccountId.current ?: "none"}")
             }
         }
+    }
+
+    /** Shows which admin capabilities a screen would see under [state]. */
+    private fun probeAdmin(state: ShellUiState) {
+        compose.setContent {
+            AccountLocalsProvider(state = state) {
+                val hasReports = LocalAccountCapabilities.current.has(Capability.AdminReports)
+                val hasConfig = LocalAccountCapabilities.current.has(Capability.AdminConfig)
+                Text("reports=$hasReports config=$hasConfig")
+            }
+        }
+    }
+
+    /** A state whose active account is on a server with the report and config admin capabilities. */
+    private fun adminState(): ShellUiState {
+        val features = setOf(Capability.AdminReports, Capability.AdminConfig)
+        return shellState(listOf(account("1").copy(capabilities = Capabilities(features))))
+    }
+
+    @Test
+    fun `hides the admin capabilities the staff role lacks`() {
+        probeAdmin(adminState().copy(staffRole = StaffRole(setOf(StaffPermission.ManageReports))))
+        compose.onNodeWithText("reports=true config=false").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an ordinary account has no admin capability`() {
+        probeAdmin(adminState())
+        compose.onNodeWithText("reports=false config=false").assertIsDisplayed()
     }
 
     @Test
