@@ -1,9 +1,9 @@
 package zone.thewired.droid.feature.timeline
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.component.PromptHeader
 import zone.thewired.droid.core.protocol.session.TimelineKind
@@ -13,10 +13,10 @@ internal val HEADER_PADDING = 12.dp
 
 /**
  * The top of the list: buttons to switch between home, local, federated and the reader's lists with the
- * shown one highlighted, in a row that scrolls sideways when it is too wide, or, for a hashtag or the
- * bookmarks, the tag or "bookmarks" as a heading, since those timelines cannot be switched. [lists] are
- * the reader's lists, offered after the three timelines. [onOpenLists], when not null, adds a button that
- * opens the lists' management.
+ * shown one highlighted and, under them, the shown timeline's path (`> home/local`), the buttons in a row
+ * that scrolls sideways when it is too wide, or, for a hashtag or the bookmarks, the tag or "bookmarks" as
+ * a heading alone, since those timelines cannot be switched. [lists] are the reader's lists, offered after
+ * the three timelines. [onOpenLists], when not null, adds a button that opens the lists' management.
  */
 @Composable
 internal fun TimelineHeader(
@@ -28,25 +28,24 @@ internal fun TimelineHeader(
 ) {
     when (kind) {
         is TimelineKind.Hashtag -> {
-            PromptHeader(title = "#${kind.name}", modifier = modifier.padding(horizontal = HEADER_PADDING))
+            PromptHeader(title = kind.headerTitle(), modifier = modifier.padding(horizontal = HEADER_PADDING))
         }
 
         TimelineKind.Bookmarks -> {
-            PromptHeader(
-                title = stringResource(R.string.timeline_bookmarks),
-                modifier = modifier.padding(horizontal = HEADER_PADDING),
-            )
+            PromptHeader(title = kind.headerTitle(), modifier = modifier.padding(horizontal = HEADER_PADDING))
         }
 
         // Named one by one: detekt rejects `else` over a sealed type.
         TimelineKind.Home, TimelineKind.Local, TimelineKind.Federated, is TimelineKind.List -> {
-            SwitcherRow(
-                kind = kind,
-                onSelectKind = onSelectKind,
-                lists = lists,
-                onOpenLists = onOpenLists,
-                modifier = modifier,
-            )
+            Column(modifier = modifier) {
+                SwitcherRow(
+                    kind = kind,
+                    onSelectKind = onSelectKind,
+                    lists = lists,
+                    onOpenLists = onOpenLists,
+                )
+                PromptHeader(title = kind.headerTitle(), modifier = Modifier.padding(horizontal = HEADER_PADDING))
+            }
         }
     }
 }

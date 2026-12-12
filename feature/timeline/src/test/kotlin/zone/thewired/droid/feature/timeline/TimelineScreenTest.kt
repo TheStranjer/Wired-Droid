@@ -162,6 +162,30 @@ class TimelineScreenTest {
     }
 
     @Test
+    fun `names home as the root of the path`() {
+        show()
+        compose.onNodeWithText("> home").assertIsDisplayed()
+    }
+
+    @Test
+    fun `names local under home`() {
+        show(kind = TimelineKind.Local)
+        compose.onNodeWithText("> home/local").assertIsDisplayed()
+    }
+
+    @Test
+    fun `names the fediverse under home`() {
+        show(kind = TimelineKind.Federated)
+        compose.onNodeWithText("> home/fediverse").assertIsDisplayed()
+    }
+
+    @Test
+    fun `names a list under home`() {
+        show(kind = TimelineKind.List("7", "friends"), lists = twoLists)
+        compose.onNodeWithText("> home/friends").assertIsDisplayed()
+    }
+
+    @Test
     fun `marks the shown kind`() {
         show(kind = TimelineKind.Federated)
         compose.onNodeWithContentDescription("home").assertIsNotSelected()
