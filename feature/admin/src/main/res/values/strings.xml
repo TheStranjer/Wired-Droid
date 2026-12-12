@@ -17,4 +17,18 @@
     <string name="admin_section_relays">relays</string>
     <string name="admin_section_stats">stats</string>
     <string name="admin_section_moderation_log">moderation log</string>
+    <string name="admin_reports_filter_open">open</string>
+    <string name="admin_reports_filter_resolved">resolved</string>
+    <string name="admin_reports_filter_closed">closed</string>
+    <string name="admin_reports_filter_all">all</string>
+    <string name="admin_reports_empty">no reports here. quiet day.</string>
+    <string name="admin_reports_by">reported by %1$s</string>
+    <string name="admin_reports_open">open report on %1$s</string>
+    <plurals name="admin_reports_posts">
+        <item quantity="one">%1$d post</item>
+        <item quantity="other">%1$d posts</item>
+    </plurals>
+    <string name="admin_report_state_open">[open]</string>
+    <string name="admin_report_state_resolved">[resolved]</string>
+    <string name="admin_report_state_closed">[closed]</string>
 </resources>
