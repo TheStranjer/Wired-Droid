@@ -1,7 +1,6 @@
 package zone.thewired.droid.protocol.activitypub.mapping
 
 import zone.thewired.droid.core.model.Author
-import zone.thewired.droid.core.model.Reaction
 import zone.thewired.droid.core.protocol.session.NotificationGroup
 import zone.thewired.droid.protocol.activitypub.api.entity.GroupedNotificationsEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.NotificationGroupEntity
@@ -28,5 +27,5 @@ private fun NotificationGroupEntity.toGroup(
         latestAt = parseInstantOrEpoch(latestPageNotificationAt),
         accounts = sampleAccountIds.mapNotNull(authors::get),
         post = statusId?.let(posts::get)?.toPost(localHost),
-        reaction = emoji?.let { Reaction(emoji = it, url = emojiUrl, count = notificationsCount, isMine = false) },
+        reaction = notificationReaction(emoji = emoji, url = emojiUrl, count = notificationsCount),
     )
