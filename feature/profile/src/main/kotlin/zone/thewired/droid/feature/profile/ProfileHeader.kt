@@ -45,8 +45,8 @@ internal fun rememberRichContent(
 
 /**
  * The top of the profile screen for [state]: a note while it loads, the failure with a retry button,
- * or the header image, the names, the bio, the fields, the counts, the relationship line and the row of
- * action glyphs.
+ * or the header image, the names, the bio, the fields, the counts, the relationship line, the row of
+ * action glyphs and, for staff on another account, the `[moderate]` button.
  */
 @Composable
 internal fun ProfileHeader(
@@ -129,6 +129,7 @@ private fun ProfileLoaded(
                 )
             }
             ProfileActionRow(state = state, actions = actions)
+            ProfileModerateButton(isSelf = state.isSelf, onModerate = actions.onModerate)
         }
         HorizontalDivider(color = WiredTheme.colors.borderIdle)
     }

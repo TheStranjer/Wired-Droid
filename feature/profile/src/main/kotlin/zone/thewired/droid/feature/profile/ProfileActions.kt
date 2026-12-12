@@ -33,4 +33,6 @@ internal data class ProfileActions(
     val onSelectFilter: (AccountPostsFilter) -> Unit,
     /** Follows a link of the bio or of a field. */
     val onLinkClick: (RichLink) -> Unit,
+    /** Opens the account's admin page, or null when there is none to open. */
+    val onModerate: (() -> Unit)? = null,
 )
