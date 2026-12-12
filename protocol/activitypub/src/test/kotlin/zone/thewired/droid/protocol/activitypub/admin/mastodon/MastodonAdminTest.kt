@@ -14,7 +14,9 @@ import kotlin.test.assertEquals
 class MastodonAdminTest {
     /** The role read from a `verify_credentials` answer of [body]. */
     private suspend fun roleOf(body: String): Outcome<StaffRole> =
-        MastodonAdmin(api = MockApi(mapOf(VERIFY_CREDENTIALS_PATH to MockAnswer(body))).client).role()
+        MockApi(mapOf(VERIFY_CREDENTIALS_PATH to MockAnswer(body)))
+            .let { MastodonAdmin(api = it.client, localHost = "example.social") }
+            .role()
 
     /** The body of the fixture [name]. */
     private fun fixture(name: String): String = Fixtures.read("api/admin/$name.json")

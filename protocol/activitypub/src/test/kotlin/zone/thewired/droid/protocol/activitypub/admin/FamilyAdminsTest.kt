@@ -6,6 +6,7 @@ import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.testing.Fixtures
 import zone.thewired.droid.protocol.activitypub.BackendFamily
 import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdmin
+import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdminReports
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdmin
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminReports
 import zone.thewired.droid.protocol.activitypub.admin.wired.WiredAdmin
@@ -28,10 +29,10 @@ class FamilyAdminsTest {
     }
 
     @Test
-    fun `mastodon has no admin reports yet`() {
+    fun `mastodon reads reports through its own api`() {
         val api = MockApi(emptyMap()).client
 
-        assertEquals(UnsupportedAdminReports, familyAdminFor(BackendFamily.Mastodon, api, "example.social").reports)
+        assertIs<MastodonAdminReports>(familyAdminFor(BackendFamily.Mastodon, api, "example.social").reports)
     }
 
     @Test

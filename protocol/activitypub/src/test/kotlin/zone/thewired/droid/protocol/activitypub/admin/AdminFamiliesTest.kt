@@ -8,6 +8,8 @@ import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.protocol.activitypub.BackendFamily
+import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdminReports
+import zone.thewired.droid.protocol.activitypub.session.MockServer.MockApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -18,7 +20,8 @@ class AdminFamiliesTest {
 
     /** A family admin API that only says nobody is staff. */
     private class RecordingAdmin : FamilyAdmin {
-        override val reports: AdminReportsApi = UnsupportedAdminReports
+        override val reports: AdminReportsApi =
+            MastodonAdminReports(api = MockApi(emptyMap()).client, localHost = "example.social")
 
         override suspend fun role() = Outcome.Success(StaffRole.NONE)
     }
