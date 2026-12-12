@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.ErrorBanner
 import zone.thewired.droid.core.designsystem.component.PromptHeader
+import zone.thewired.droid.core.designsystem.component.WiredAlertDialog
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.ui.post.label
@@ -50,7 +50,7 @@ internal fun ReplyVisibilityDialog(
     actions: ReplyRecoveryActions,
     modifier: Modifier = Modifier,
 ) {
-    AlertDialog(
+    WiredAlertDialog(
         // Tapping outside or going back keeps the reply followers only.
         onDismissRequest = actions.onKeepFollowersOnly,
         // The choices are all in the body, one per line.

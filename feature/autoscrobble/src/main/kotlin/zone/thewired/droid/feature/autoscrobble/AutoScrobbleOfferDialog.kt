@@ -3,7 +3,6 @@ package zone.thewired.droid.feature.autoscrobble
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.PromptHeader
+import zone.thewired.droid.core.designsystem.component.WiredAlertDialog
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 
 /** The pop-up that asks whether to auto-scrobble, then for which accounts, as [state] says, through [actions]. */
@@ -20,7 +20,7 @@ internal fun AutoScrobbleOfferDialog(
     actions: AutoScrobbleOfferActions,
     modifier: Modifier = Modifier,
 ) {
-    AlertDialog(
+    WiredAlertDialog(
         onDismissRequest = actions.onDismiss,
         confirmButton = {
             if (state.isChoosingAccounts) {

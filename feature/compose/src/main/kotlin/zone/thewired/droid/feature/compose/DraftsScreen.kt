@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +25,7 @@ import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.PromptHeader
 import zone.thewired.droid.core.designsystem.component.RelativeTime
 import zone.thewired.droid.core.designsystem.component.ScreenHeader
+import zone.thewired.droid.core.designsystem.component.WiredAlertDialog
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import kotlin.time.Instant
 
@@ -136,7 +136,7 @@ private fun DeleteDraftDialog(
     actions: DraftsActions,
     modifier: Modifier = Modifier,
 ) {
-    AlertDialog(
+    WiredAlertDialog(
         onDismissRequest = actions.onCancelDelete,
         confirmButton = {
             BracketButton(label = stringResource(R.string.drafts_delete), onClick = actions.onConfirmDelete)

@@ -1,7 +1,6 @@
 package zone.thewired.droid.feature.scrobble
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -14,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import zone.thewired.droid.core.designsystem.component.GlyphButton
+import zone.thewired.droid.core.designsystem.component.WiredDropdownMenu
 import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Visibility
@@ -58,7 +58,7 @@ internal fun ScrobbleVisibilityPicker(
     var isOpen by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
         GlyphButton(glyph = visibility.glyph(), label = visibility.label(), onClick = { isOpen = true })
-        DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
+        WiredDropdownMenu(isExpanded = isOpen, onDismissRequest = { isOpen = false }) {
             SCROBBLE_VISIBILITIES.forEach { option ->
                 val color = if (option == visibility) WiredTheme.colors.accent else WiredTheme.colors.foreground
                 DropdownMenuItem(

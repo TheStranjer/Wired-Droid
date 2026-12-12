@@ -1,7 +1,6 @@
 package zone.thewired.droid.feature.compose
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -14,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import zone.thewired.droid.core.designsystem.component.BracketButton
+import zone.thewired.droid.core.designsystem.component.WiredDropdownMenu
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.protocol.ServerLimits
 
@@ -50,7 +50,7 @@ internal fun PollDurationPicker(
     var isOpen by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
         BracketButton(label = durationLabel(durationSeconds), onClick = { isOpen = true })
-        DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
+        WiredDropdownMenu(isExpanded = isOpen, onDismissRequest = { isOpen = false }) {
             limits.pollDurations().forEach { choice ->
                 val color = if (choice == durationSeconds) WiredTheme.colors.accent else WiredTheme.colors.foreground
                 val label = durationLabel(choice)

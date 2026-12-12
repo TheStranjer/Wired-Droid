@@ -1,7 +1,6 @@
 package zone.thewired.droid.feature.compose
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -14,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import zone.thewired.droid.core.designsystem.component.GlyphButton
+import zone.thewired.droid.core.designsystem.component.WiredDropdownMenu
 import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 
@@ -47,7 +47,7 @@ internal fun LanguagePicker(
             onClick = { isOpen = true },
             isActive = state.language != null,
         )
-        DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
+        WiredDropdownMenu(isExpanded = isOpen, onDismissRequest = { isOpen = false }) {
             LanguageOption(
                 label = stringResource(R.string.compose_language_automatic),
                 isChosen = state.language == null,
