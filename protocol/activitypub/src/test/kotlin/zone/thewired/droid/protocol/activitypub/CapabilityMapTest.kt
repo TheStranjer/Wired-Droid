@@ -105,6 +105,33 @@ class CapabilityMapTest {
         assertFalse(has(BackendFamily.Mastodon, Capability.AdminModerationLog))
     }
 
+    @Test
+    fun `a Wired server that advertises the Connected timeline has it and trending posts`() {
+        val features = setOf("wired:connected_timeline")
+        assertTrue(has(family = BackendFamily.Wired, capability = Capability.ConnectedTimeline, features = features))
+        assertTrue(has(family = BackendFamily.Wired, capability = Capability.TrendingPosts, features = features))
+    }
+
+    @Test
+    fun `a Wired server without the Connected timeline has neither`() {
+        assertFalse(has(BackendFamily.Wired, Capability.ConnectedTimeline))
+        assertFalse(has(BackendFamily.Wired, Capability.TrendingPosts))
+    }
+
+    @Test
+    fun `Pleroma and Akkoma have no trending posts`() {
+        assertFalse(has(BackendFamily.Pleroma, Capability.TrendingPosts))
+        assertFalse(has(BackendFamily.Akkoma, Capability.TrendingPosts))
+    }
+
+    @Test
+    fun `every supported Mastodon has trending posts but no Connected timeline`() {
+        val capabilities =
+            CapabilityMap.capabilitiesOf(BackendFamily.Mastodon, SoftwareVersion(4, 2, 0), emptySet())
+        assertTrue(capabilities.has(Capability.TrendingPosts))
+        assertFalse(capabilities.has(Capability.ConnectedTimeline))
+    }
+
     private fun hasFilterGroups(family: BackendFamily): Boolean = has(family, Capability.FilterGroups)
 
     private fun has(

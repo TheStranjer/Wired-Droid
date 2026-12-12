@@ -36,7 +36,9 @@ internal fun TimelineHeader(
         }
 
         // Named one by one: detekt rejects `else` over a sealed type.
-        TimelineKind.Home, TimelineKind.Local, TimelineKind.Federated, is TimelineKind.List -> {
+        TimelineKind.Home, TimelineKind.Local, TimelineKind.Federated, TimelineKind.Connected,
+        TimelineKind.Trending, is TimelineKind.List,
+        -> {
             Column(modifier = modifier) {
                 SwitcherRow(
                     kind = kind,

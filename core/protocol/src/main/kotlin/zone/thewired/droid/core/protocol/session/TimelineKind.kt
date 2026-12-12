@@ -16,6 +16,12 @@ public sealed interface TimelineKind {
     /** The posts the user bookmarked. */
     public data object Bookmarks : TimelineKind
 
+    /** The server's ranked discovery timeline for the reader: posts it thinks the reader will want, with reasons. */
+    public data object Connected : TimelineKind
+
+    /** The posts trending on the reader's server. */
+    public data object Trending : TimelineKind
+
     /** The posts with one hashtag. */
     public data class Hashtag(
         /** The hashtag, without the leading `#`. */

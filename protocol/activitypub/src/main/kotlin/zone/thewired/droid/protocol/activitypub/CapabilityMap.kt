@@ -21,6 +21,7 @@ internal object CapabilityMap {
             "mastodon_api_grouped_notifications" to Capability.GroupedNotifications,
             "pleroma_explicit_addressing" to Capability.ExplicitAddressing,
             "wired:scrobble_source" to Capability.ScrobbleSource,
+            "wired:connected_timeline" to Capability.ConnectedTimeline,
             "wired:peer_crawl" to Capability.AdminPeerCrawl,
         )
 
@@ -55,6 +56,7 @@ internal object CapabilityMap {
             Capability.HomeMarker,
             Capability.AdminReports,
             Capability.AdminUsers,
+            Capability.TrendingPosts,
         )
 
     /** Wired has these on top of the Pleroma dialect, whose other servers mark only notifications. */
@@ -90,7 +92,8 @@ internal object CapabilityMap {
         val advertised = features.mapNotNull { PLEROMA_FEATURES[it] }.toSet()
         val extra = if (family == BackendFamily.Wired) WIRED_ALWAYS else emptySet()
         val listens = if (family in SCROBBLING_FAMILIES) setOf(Capability.Scrobbles) else emptySet()
-        return Capabilities(advertised + PLEROMA_ALWAYS + PLEROMA_ADMIN + extra + listens)
+        val trending = if (Capability.ConnectedTimeline in advertised) setOf(Capability.TrendingPosts) else emptySet()
+        return Capabilities(advertised + PLEROMA_ALWAYS + PLEROMA_ADMIN + extra + listens + trending)
     }
 
     private fun mastodon(version: SoftwareVersion?): Capabilities =
