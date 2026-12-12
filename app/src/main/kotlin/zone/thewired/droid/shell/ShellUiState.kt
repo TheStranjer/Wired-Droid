@@ -4,6 +4,7 @@ import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.CustomEmoji
+import zone.thewired.droid.core.protocol.admin.StaffRole
 
 /** Everything the app's chrome needs to draw itself. */
 data class ShellUiState(
@@ -25,4 +26,6 @@ data class ShellUiState(
     val unreadByAccount: Map<AccountKey, Int> = emptyMap(),
     /** The app's own text size as a multiplier of the system's (1.0 is the system's). */
     val textScale: Float = 1f,
+    /** What the active account may do as staff; none until loaded and for an ordinary account. */
+    val staffRole: StaffRole = StaffRole.NONE,
 )

@@ -2,6 +2,7 @@ package zone.thewired.droid.shell
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -26,7 +27,10 @@ import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.CustomEmoji
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.ProtocolRegistry
+import zone.thewired.droid.core.protocol.admin.StaffRole
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
@@ -75,14 +79,18 @@ class ShellViewModelTest {
         return ShellViewModel(
             accounts = accounts,
             settings = settings,
-            emojiLoader =
-                AccountEmojis(
-                    sessions =
-                        SessionProvider { key ->
-                            asked += key
-                            sessionsByAccount[key]
-                        },
-                    log = diagnostics.log,
+            loaders =
+                AccountLoaders(
+                    emojis =
+                        AccountEmojis(
+                            sessions =
+                                SessionProvider { key ->
+                                    asked += key
+                                    sessionsByAccount[key]
+                                },
+                            log = diagnostics.log,
+                        ),
+                    staffRoles = AccountStaffRoles(sessions = unreadSessions, log = diagnostics.log),
                 ),
             unread =
                 UnreadNotifications(
@@ -136,6 +144,16 @@ class ShellViewModelTest {
         val session = FakeAccountSession(account = key)
         session.emojis.customEmojis = { answer }
         sessionsByAccount[key] = session
+    }
+
+    /** Makes alice, the active account, an administrator of a server with an admin capability. */
+    private fun signInStaff() {
+        val staff = alice.copy(capabilities = Capabilities(setOf(Capability.AdminReports)))
+        accounts.accounts.value = listOf(staff, bob)
+        accounts.activeAccount.value = staff
+        val session = FakeAccountSession(account = alice.key)
+        session.admin.role = { Outcome.Success(StaffRole.ALL) }
+        sessionsByAccount[alice.key] = session
     }
 
     /** Starts collecting the view model's state, as a screen would, and lets the first values arrive. */
@@ -404,6 +422,42 @@ class ShellViewModelTest {
             authState.clear(bob.key)
             runCurrent()
             assertNull(viewModel.state.value.signedOut)
+        }
+
+    @Test
+    fun `loads the active staff account's role`() =
+        runTest(dispatcher) {
+            signInStaff()
+            val viewModel = viewModel()
+            subscribe(viewModel)
+            assertEquals(StaffRole.ALL, viewModel.state.value.staffRole)
+        }
+
+    @Test
+    fun `an ordinary account has no staff role`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            subscribe(viewModel)
+            assertEquals(StaffRole.NONE, viewModel.state.value.staffRole)
+        }
+
+    @Test
+    fun `a staff role is not carried over while the next account's role loads`() =
+        runTest(dispatcher) {
+            signInStaff()
+            val session = FakeAccountSession(account = bob.key)
+            session.admin.role = { awaitCancellation() }
+            sessionsByAccount[bob.key] = session
+            val viewModel = viewModel()
+            subscribe(viewModel)
+            accounts.activeAccount.value = bob.copy(capabilities = Capabilities(setOf(Capability.AdminReports)))
+            runCurrent()
+            assertEquals(
+                bob.key,
+                viewModel.state.value.active
+                    ?.key,
+            )
+            assertEquals(StaffRole.NONE, viewModel.state.value.staffRole)
         }
 
     @Test
