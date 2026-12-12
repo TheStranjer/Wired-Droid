@@ -58,13 +58,16 @@ public class PostStore(
     public fun overrides(account: AccountKey): StateFlow<Map<String, Post>> =
         states.stateOf(account).overrides.asStateFlow()
 
-    /** [post] with [account]'s local change laid over it, keeping the row's own boost wrapper. */
+    /**
+     * [post] with [account]'s local change laid over it, keeping the row's own boost wrapper and the row's
+     * reasons.
+     */
     public fun apply(
         account: AccountKey,
         post: Post,
     ): Post {
         val changes = states.stateOf(account).overrides.value
-        return changes[post.id]?.copy(boost = post.boost) ?: post
+        return changes[post.id]?.copy(boost = post.boost, connectedReasons = post.connectedReasons) ?: post
     }
 
     /**

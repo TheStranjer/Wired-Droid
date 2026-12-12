@@ -17,6 +17,7 @@ import zone.thewired.droid.core.data.TestDoubles.account
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Boost
+import zone.thewired.droid.core.model.ConnectedReason
 import zone.thewired.droid.core.model.Poll
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.Reaction
@@ -145,6 +146,17 @@ class PostStoreTest {
             assertEquals(true, store.apply(key, row).isFavourited)
             assertEquals(boost, store.apply(key, row).boost)
             assertEquals(boost, store.current().boost)
+        }
+
+    @Test
+    fun `keeps the row's connected reasons`() =
+        runTest {
+            val row = post.copy(connectedReasons = listOf(ConnectedReason.Followed))
+            api.setFavourite = { _, _ -> Outcome.Success(post.copy(isFavourited = true)) }
+            val store = newStore()
+            val _ = store.toggleFavourite(key, row)
+            assertEquals(true, store.apply(key, row).isFavourited)
+            assertEquals(listOf(ConnectedReason.Followed), store.apply(key, row).connectedReasons)
         }
 
     @Test
