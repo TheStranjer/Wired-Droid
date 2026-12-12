@@ -15,6 +15,7 @@ dependencies {
     api(libs.androidx.paging.common)
     api(libs.androidx.paging.compose)
     api(libs.compose.foundation)
+    api(libs.compose.material3)
     api(libs.compose.runtime)
     api(libs.compose.ui)
     api(libs.kotlinx.coroutines.core)
@@ -25,7 +26,6 @@ dependencies {
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
-    implementation(libs.compose.material3)
     implementation(libs.compose.ui.text)
     implementation(libs.compose.ui.unit)
 

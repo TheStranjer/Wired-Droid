@@ -31,4 +31,27 @@
     <string name="admin_report_state_open">[open]</string>
     <string name="admin_report_state_resolved">[resolved]</string>
     <string name="admin_report_state_closed">[closed]</string>
+    <string name="admin_report_title">report</string>
+    <string name="admin_report_target">reported account</string>
+    <string name="admin_report_reporter">filed by</string>
+    <string name="admin_report_comment">what they wrote</string>
+    <string name="admin_report_no_comment">they wrote nothing.</string>
+    <string name="admin_report_posts">reported posts</string>
+    <string name="admin_report_actions">handle it</string>
+    <string name="admin_report_resolve">resolve</string>
+    <string name="admin_report_close">close without action</string>
+    <string name="admin_report_reopen">reopen</string>
+    <string name="admin_report_assign">assign to me</string>
+    <string name="admin_report_unassign">unassign</string>
+    <string name="admin_report_assigned">assigned to %1$s</string>
+    <string name="admin_report_unassigned">nobody has it yet</string>
+    <string name="admin_report_notes">moderator notes</string>
+    <string name="admin_report_no_notes">no notes yet.</string>
+    <string name="admin_report_note_field">new note</string>
+    <string name="admin_report_note_add">add note</string>
+    <string name="admin_report_note_delete">delete note</string>
+    <string name="admin_report_note_delete_title">delete this note?</string>
+    <string name="admin_report_note_delete_body">the other moderators will no longer see it.</string>
+    <string name="admin_report_cancel">never mind</string>
+    <string name="admin_report_retry">retry</string>
 </resources>
