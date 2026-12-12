@@ -20,6 +20,7 @@ import zone.thewired.droid.core.protocol.admin.AdminUserQuery
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.feature.admin.reports.ReportViewModel
 import zone.thewired.droid.feature.admin.reports.ReportsViewModel
+import zone.thewired.droid.feature.admin.users.UserViewModel
 import zone.thewired.droid.feature.admin.users.UsersViewModel
 import javax.inject.Inject
 import kotlin.test.Test
@@ -58,6 +59,8 @@ class AdminInjectionTest {
         assertNull(report.state.value.report)
         val users = UsersViewModel(account = account, sessions = sessions, log = log)
         assertEquals(AdminUserQuery(), users.query.value)
+        val user = UserViewModel(account = account, userId = "2", sessions = sessions, log = log)
+        assertNull(user.state.value.detail)
     }
 
     /** What the app module provides and the library modules do not: the protocol registry and the log. */
