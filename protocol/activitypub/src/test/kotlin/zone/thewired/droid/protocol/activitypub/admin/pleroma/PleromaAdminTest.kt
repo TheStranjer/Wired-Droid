@@ -20,14 +20,18 @@ class PleromaAdminTest {
 
     /** The role read from the fixture [name]. */
     private suspend fun roleOf(name: String): Outcome<StaffRole> =
-        PleromaAdmin(api = server(MockAnswer(Fixtures.read("api/admin/$name.json"))).client).role()
+        roleOn(server(MockAnswer(Fixtures.read("api/admin/$name.json"))))
+
+    /** The role read from the server [mock]. */
+    private suspend fun roleOn(mock: MockApi): Outcome<StaffRole> =
+        PleromaAdmin(api = mock.client, localHost = "example.social").role()
 
     @Test
     fun `an admin may do everything`() =
         runTest {
             val mock = server(MockAnswer(Fixtures.read("api/admin/own-pleroma-admin.json")))
 
-            assertEquals(Outcome.Success(StaffRole.ALL), PleromaAdmin(api = mock.client).role())
+            assertEquals(Outcome.Success(StaffRole.ALL), roleOn(mock))
             assertEquals(HttpMethod.Get, mock.requests.single().method)
             assertEquals("/api/v1/accounts/verify_credentials", mock.path())
         }
@@ -68,7 +72,7 @@ class PleromaAdminTest {
         runTest {
             val mock = server(MockAnswer("""{"id":"3","username":"ann","acct":"ann"}"""))
 
-            assertEquals(Outcome.Success(StaffRole.NONE), PleromaAdmin(api = mock.client).role())
+            assertEquals(Outcome.Success(StaffRole.NONE), roleOn(mock))
         }
 
     @Test
@@ -76,6 +80,6 @@ class PleromaAdminTest {
         runTest {
             val mock = server(MockAnswer(body = "", status = HttpStatusCode.Forbidden))
 
-            assertEquals(Outcome.Failure(SessionError.Forbidden), PleromaAdmin(api = mock.client).role())
+            assertEquals(Outcome.Failure(SessionError.Forbidden), roleOn(mock))
         }
 }
