@@ -7,6 +7,7 @@ import zone.thewired.droid.core.testing.Fixtures
 import zone.thewired.droid.protocol.activitypub.BackendFamily
 import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdmin
 import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdminReports
+import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdminUsers
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdmin
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminReports
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminUsers
@@ -42,7 +43,7 @@ class FamilyAdminsTest {
 
         assertIs<PleromaAdminUsers>(familyAdminFor(BackendFamily.Wired, api, "example.social").users)
         assertIs<PleromaAdminUsers>(familyAdminFor(BackendFamily.Pleroma, api, "example.social").users)
-        assertIs<UnsupportedAdminUsers>(familyAdminFor(BackendFamily.Mastodon, api, "example.social").users)
+        assertIs<MastodonAdminUsers>(familyAdminFor(BackendFamily.Mastodon, api, "example.social").users)
     }
 
     @Test
