@@ -16,6 +16,7 @@ import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.datastore.AppSettingsRepository
 import zone.thewired.droid.core.datastore.ListenAgeUnit
+import zone.thewired.droid.core.datastore.TextScale
 import zone.thewired.droid.core.logging.LogBuffer
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.push.PushStatus
@@ -146,6 +147,11 @@ public fun SettingsViewModel.onNotificationPermission(isGranted: Boolean) {
 /** Turns the daily check for updates on or off. */
 public fun SettingsViewModel.setUpdateCheckEnabled(isEnabled: Boolean) {
     viewModelScope.update(repository = repository) { it.copy(isUpdateCheckEnabled = isEnabled) }
+}
+
+/** Sets the app's own text size to [percent], rounded to a step and kept in range. */
+public fun SettingsViewModel.setTextScalePercent(percent: Int) {
+    viewModelScope.update(repository = repository) { it.copy(textScalePercent = TextScale.clamp(percent)) }
 }
 
 /** Checks for a newer release now. */

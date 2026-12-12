@@ -36,4 +36,6 @@ public data class SettingsActions(
     val onCheckForUpdates: () -> Unit = {},
     /** Downloads and installs the release that is out. */
     val onInstallUpdate: () -> Unit = {},
+    /** Sets the app's own text size to this percent. */
+    val onSetTextScale: (Int) -> Unit = {},
 )
