@@ -9,6 +9,7 @@ import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdmin
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdmin
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminReports
 import zone.thewired.droid.protocol.activitypub.admin.wired.WiredAdmin
+import zone.thewired.droid.protocol.activitypub.admin.wired.WiredAdminReports
 import zone.thewired.droid.protocol.activitypub.session.MockServer.MockAnswer
 import zone.thewired.droid.protocol.activitypub.session.MockServer.MockApi
 import kotlin.test.Test
@@ -34,10 +35,11 @@ class FamilyAdminsTest {
     }
 
     @Test
-    fun `wired reads reports as the pleroma dialect does`() {
+    fun `wired assigns reports, pleroma does not`() {
         val api = MockApi(emptyMap()).client
 
-        assertIs<PleromaAdminReports>(familyAdminFor(BackendFamily.Wired, api, "example.social").reports)
+        assertIs<WiredAdminReports>(familyAdminFor(BackendFamily.Wired, api, "example.social").reports)
+        assertIs<PleromaAdminReports>(familyAdminFor(BackendFamily.Pleroma, api, "example.social").reports)
     }
 
     @Test
@@ -46,6 +48,8 @@ class FamilyAdminsTest {
             val answer = MockAnswer(Fixtures.read("api/admin/own-pleroma-admin.json"))
             val mock = MockApi(mapOf(VERIFY_CREDENTIALS_PATH to answer))
 
-            assertEquals(Outcome.Success(StaffRole.ALL), WiredAdmin(PleromaAdmin(mock.client, "example.social")).role())
+            val wired = WiredAdmin(PleromaAdmin(mock.client, "example.social"), mock.client)
+
+            assertEquals(Outcome.Success(StaffRole.ALL), wired.role())
         }
 }

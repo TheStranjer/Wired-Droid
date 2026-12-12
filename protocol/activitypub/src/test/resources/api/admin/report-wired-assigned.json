@@ -1,0 +1,90 @@
+{
+  "id": "1",
+  "state": "open",
+  "account": {
+    "id": "9",
+    "email": null,
+    "avatar": "https://bad.example/a.png",
+    "nickname": "spam@bad.example",
+    "display_name": "Spam Bot",
+    "is_active": true,
+    "local": false,
+    "roles": {
+      "admin": false,
+      "moderator": false
+    },
+    "tags": [
+      "mrf_tag:media-strip"
+    ],
+    "is_confirmed": true,
+    "is_approved": true,
+    "is_suggested": false,
+    "url": "https://bad.example/users/spam",
+    "registration_reason": null,
+    "actor_type": "Service",
+    "created_at": "2026-11-01T10:00:00.000Z"
+  },
+  "actor": {
+    "id": "2",
+    "email": "ann@example.social",
+    "avatar": "https://example.social/ann.png",
+    "nickname": "ann",
+    "display_name": "Ann",
+    "is_active": true,
+    "local": true,
+    "roles": {
+      "admin": false,
+      "moderator": false
+    },
+    "tags": [],
+    "is_confirmed": true,
+    "is_approved": true,
+    "is_suggested": false,
+    "url": "https://example.social/users/ann",
+    "registration_reason": "hi",
+    "actor_type": "Person",
+    "created_at": "2026-10-01T10:00:00.000Z"
+  },
+  "assigned_account": {
+    "id": "5",
+    "nickname": "mod",
+    "display_name": "Mod",
+    "avatar": "https://example.social/mod.png",
+    "is_active": true,
+    "local": true,
+    "roles": {
+      "admin": false,
+      "moderator": true
+    },
+    "tags": [],
+    "is_confirmed": true,
+    "is_approved": true,
+    "is_suggested": false,
+    "url": "https://example.social/users/mod",
+    "actor_type": "Person",
+    "created_at": "2026-09-01T10:00:00.000Z"
+  },
+  "content": "spam",
+  "created_at": "2026-11-03T10:00:00.000Z",
+  "statuses": [
+    {
+      "id": "50",
+      "created_at": "2026-11-02T10:00:00.000Z",
+      "account": {
+        "id": "9",
+        "username": "spam",
+        "acct": "spam@bad.example"
+      },
+      "content": "<p>buy now</p>",
+      "visibility": "public"
+    }
+  ],
+  "notes": [
+    {
+      "id": "n1",
+      "user_id": "1",
+      "content": "checked the thread",
+      "created_at": "2026-11-03T11:00:00.000Z"
+    }
+  ]
+}

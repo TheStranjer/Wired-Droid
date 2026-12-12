@@ -1,10 +1,19 @@
 package zone.thewired.droid.protocol.activitypub.admin.wired
 
+import zone.thewired.droid.core.protocol.admin.AdminReportsApi
 import zone.thewired.droid.protocol.activitypub.admin.FamilyAdmin
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdmin
+import zone.thewired.droid.protocol.activitypub.api.ApiClient
 
-/** Wired's admin API: the Pleroma dialect's, plus what only Wired has (added by later areas as overrides). */
+/**
+ * Wired's admin API: the Pleroma dialect's ([pleroma]), with Wired's own additions overriding single members.
+ * Today: reports can be assigned to a moderator.
+ */
 internal class WiredAdmin(
     /** The Pleroma-dialect admin API underneath. */
-    pleroma: PleromaAdmin,
-) : FamilyAdmin by pleroma
+    private val pleroma: PleromaAdmin,
+    /** Calls the server, for what only Wired has. */
+    api: ApiClient,
+) : FamilyAdmin by pleroma {
+    override val reports: AdminReportsApi = WiredAdminReports(dialect = pleroma.reports, api = api)
+}

@@ -13,7 +13,7 @@ internal fun familyAdminFor(
     localHost: String,
 ): FamilyAdmin =
     when (family) {
-        BackendFamily.Wired -> WiredAdmin(pleroma = PleromaAdmin(api = api, localHost = localHost))
+        BackendFamily.Wired -> WiredAdmin(pleroma = PleromaAdmin(api = api, localHost = localHost), api = api)
         BackendFamily.Pleroma, BackendFamily.Akkoma -> PleromaAdmin(api = api, localHost = localHost)
         BackendFamily.Mastodon -> MastodonAdmin(api = api)
     }
