@@ -141,4 +141,18 @@
     <string name="accounts_defaults_loading">loading…</string>
     <string name="accounts_defaults_unknown">this server does not share its posting defaults</string>
     <string name="accounts_defaults_failed">that change could not be saved; try again</string>
+    <string name="connected_weights_title">connected</string>
+    <string name="connected_weights_intro">How your connected timeline ranks posts. Changes apply the next time it loads from the top.</string>
+    <string name="connected_weights_unsupported">this server has no connected timeline</string>
+    <string name="connected_weights_reset">reset to defaults</string>
+    <string name="connected_weight_affinity">people you interact with</string>
+    <string name="connected_weight_social_proof">what people you follow engage with</string>
+    <string name="connected_weight_velocity">what is taking off right now</string>
+    <string name="connected_weight_tag_affinity">tags you follow and use</string>
+    <string name="connected_weight_replies">replies and quotes</string>
+    <string name="connected_weight_exploration">posts picked to show you something new</string>
+    <string name="connected_weight_out_of_network">posts from accounts you don’t follow</string>
+    <string name="connected_weight_multiplier">×%1$.1f</string>
+    <!-- The same number as the text size's, so it is translated once. -->
+    <string name="connected_weight_percent" translatable="false">@string/settings_text_percent</string>
 </resources>
