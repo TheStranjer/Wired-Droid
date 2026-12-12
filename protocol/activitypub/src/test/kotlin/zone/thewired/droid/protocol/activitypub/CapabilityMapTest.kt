@@ -9,6 +9,20 @@ import kotlin.test.assertTrue
 class CapabilityMapTest {
     private val sourceFeatures = setOf("wired:scrobble_source")
 
+    private val pleromaAdmin =
+        listOf(
+            Capability.AdminReports,
+            Capability.AdminUsers,
+            Capability.AdminPosts,
+            Capability.AdminConfig,
+            Capability.AdminEmojiPacks,
+            Capability.AdminAnnouncements,
+            Capability.AdminFrontends,
+            Capability.AdminRelays,
+            Capability.AdminStats,
+            Capability.AdminModerationLog,
+        )
+
     @Test
     fun `a server that names no post formats cannot take markdown`() {
         val capabilities =
@@ -65,6 +79,30 @@ class CapabilityMapTest {
     @Test
     fun `pleroma does not keep a listen's source app`() {
         assertFalse(has(family = BackendFamily.Pleroma, capability = Capability.ScrobbleSource))
+    }
+
+    @Test
+    fun `every pleroma-dialect family has the admin capabilities`() {
+        val families = listOf(BackendFamily.Wired, BackendFamily.Pleroma, BackendFamily.Akkoma)
+        families.forEach { family ->
+            pleromaAdmin.forEach { assertTrue(has(family, it), "$family lacks $it") }
+            assertFalse(has(family, Capability.AdminPeerCrawl))
+        }
+    }
+
+    @Test
+    fun `wired tunes its peer crawl only when it advertises it`() {
+        val features = setOf("wired:peer_crawl")
+        assertTrue(has(family = BackendFamily.Wired, capability = Capability.AdminPeerCrawl, features = features))
+    }
+
+    @Test
+    fun `mastodon has the report and account admin capabilities only`() {
+        assertTrue(has(BackendFamily.Mastodon, Capability.AdminReports))
+        assertTrue(has(BackendFamily.Mastodon, Capability.AdminUsers))
+        assertFalse(has(BackendFamily.Mastodon, Capability.AdminPosts))
+        assertFalse(has(BackendFamily.Mastodon, Capability.AdminConfig))
+        assertFalse(has(BackendFamily.Mastodon, Capability.AdminModerationLog))
     }
 
     private fun hasFilterGroups(family: BackendFamily): Boolean = has(family, Capability.FilterGroups)

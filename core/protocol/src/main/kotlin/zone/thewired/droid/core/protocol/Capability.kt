@@ -61,4 +61,37 @@ public enum class Capability {
      * clients.
      */
     HomeMarker,
+
+    /** Reading and handling reports, for staff. */
+    AdminReports,
+
+    /** Listing accounts and acting on them, for staff. */
+    AdminUsers,
+
+    /** Changing or deleting other people's posts, for staff. */
+    AdminPosts,
+
+    /** Changing the server's configuration, for staff. */
+    AdminConfig,
+
+    /** Managing custom emoji packs, for staff. */
+    AdminEmojiPacks,
+
+    /** Writing the server's announcements, for staff. */
+    AdminAnnouncements,
+
+    /** Installing and picking web frontends, for staff. */
+    AdminFrontends,
+
+    /** Following relays, for staff. */
+    AdminRelays,
+
+    /** Reading the server's statistics, for staff. */
+    AdminStats,
+
+    /** Reading the moderation log, for staff. */
+    AdminModerationLog,
+
+    /** Tuning how the server discovers its peers, for staff. */
+    AdminPeerCrawl,
 }

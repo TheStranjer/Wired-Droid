@@ -21,10 +21,26 @@ internal object CapabilityMap {
             "mastodon_api_grouped_notifications" to Capability.GroupedNotifications,
             "pleroma_explicit_addressing" to Capability.ExplicitAddressing,
             "wired:scrobble_source" to Capability.ScrobbleSource,
+            "wired:peer_crawl" to Capability.AdminPeerCrawl,
         )
 
     /** Every Pleroma-dialect server has these, advertised or not. */
     private val PLEROMA_ALWAYS = setOf(Capability.LocalOnlyPosts, Capability.SettingsStore)
+
+    /** Every Pleroma-dialect server has the Pleroma admin API; the account's role decides what it may use. */
+    private val PLEROMA_ADMIN =
+        setOf(
+            Capability.AdminReports,
+            Capability.AdminUsers,
+            Capability.AdminPosts,
+            Capability.AdminConfig,
+            Capability.AdminEmojiPacks,
+            Capability.AdminAnnouncements,
+            Capability.AdminFrontends,
+            Capability.AdminRelays,
+            Capability.AdminStats,
+            Capability.AdminModerationLog,
+        )
 
     /** The Pleroma-dialect servers that keep listens; Akkoma removed scrobbling. */
     private val SCROBBLING_FAMILIES = setOf(BackendFamily.Wired, BackendFamily.Pleroma)
@@ -37,6 +53,8 @@ internal object CapabilityMap {
             Capability.Streaming,
             Capability.FilterGroups,
             Capability.HomeMarker,
+            Capability.AdminReports,
+            Capability.AdminUsers,
         )
 
     /** Wired has these on top of the Pleroma dialect, whose other servers mark only notifications. */
@@ -72,7 +90,7 @@ internal object CapabilityMap {
         val advertised = features.mapNotNull { PLEROMA_FEATURES[it] }.toSet()
         val extra = if (family == BackendFamily.Wired) WIRED_ALWAYS else emptySet()
         val listens = if (family in SCROBBLING_FAMILIES) setOf(Capability.Scrobbles) else emptySet()
-        return Capabilities(advertised + PLEROMA_ALWAYS + extra + listens)
+        return Capabilities(advertised + PLEROMA_ALWAYS + PLEROMA_ADMIN + extra + listens)
     }
 
     private fun mastodon(version: SoftwareVersion?): Capabilities =
