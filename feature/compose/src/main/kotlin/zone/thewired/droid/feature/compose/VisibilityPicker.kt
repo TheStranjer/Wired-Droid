@@ -1,7 +1,6 @@
 package zone.thewired.droid.feature.compose
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -14,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import zone.thewired.droid.core.designsystem.component.GlyphButton
+import zone.thewired.droid.core.designsystem.component.WiredDropdownMenu
 import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Visibility
@@ -55,7 +55,7 @@ internal fun VisibilityPicker(
     var isOpen by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
         GlyphButton(glyph = state.visibility.glyph(), label = state.visibility.label(), onClick = { isOpen = true })
-        DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
+        WiredDropdownMenu(isExpanded = isOpen, onDismissRequest = { isOpen = false }) {
             state.availableVisibilities.forEach { option ->
                 val color = if (option == state.visibility) WiredTheme.colors.accent else WiredTheme.colors.foreground
                 DropdownMenuItem(
