@@ -24,6 +24,7 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `context.json`: a thread with two ancestors and one descendant.
 - `search.json`: search results with one account, one status and two hashtags.
 - `timeline-home.json`: a home timeline of three statuses: a local one by `ada`, an unlisted favourited one by `bob@social.example`, and a boost by `ada` of a status by `grace@social.example`.
+- `timeline-connected-wired.json`: a Connected timeline page of three statuses, each with a `wired.connected.reasons` block: social proof (3), a tag and trending on another server; an unknown kind `hologram`, followed and new author; exploration, trending with a null domain and affinity.
 - `quote-wired.json`: a status quoting another, with both Mastodon's `quote` (state `accepted`) and the Pleroma block's `quote`, `quote_id`, `quote_url`, `quote_visible` and `quotes_count`.
 - `quote-mastodon.json`: a status with only Mastodon's `quote` (state `accepted` with a `quoted_status`) and the top-level `quotes_count`.
 - `quote-pleroma.json`: a status with only the `pleroma` block's quote keys, including its `quotes_count`.

@@ -76,6 +76,11 @@ public data class Post(
      * post: the app adds it where the account's server keeps listens.
      */
     val authorListen: Scrobble? = null,
+    /**
+     * Why the server's ranked discovery timeline picked the post, strongest first, at most three; empty on every
+     * other timeline.
+     */
+    val connectedReasons: List<ConnectedReason> = emptyList(),
 ) {
     /** A key unique per timeline row, since the same post can appear once on its own and once boosted. */
     val timelineKey: String
