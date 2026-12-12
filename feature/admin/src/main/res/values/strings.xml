@@ -54,4 +54,19 @@
     <string name="admin_report_note_delete_body">the other moderators will no longer see it.</string>
     <string name="admin_report_cancel">never mind</string>
     <string name="admin_report_retry">retry</string>
+    <string name="admin_users_search">search accounts</string>
+    <string name="admin_users_search_button">search</string>
+    <string name="admin_users_origin_local">local</string>
+    <string name="admin_users_origin_remote">remote</string>
+    <string name="admin_users_status_active">active</string>
+    <string name="admin_users_status_pending">pending</string>
+    <string name="admin_users_status_deactivated">deactivated</string>
+    <string name="admin_users_role_admins">admins</string>
+    <string name="admin_users_role_moderators">moderators</string>
+    <string name="admin_users_empty">no accounts match.</string>
+    <string name="admin_user_badge_admin">[admin]</string>
+    <string name="admin_user_badge_moderator">[moderator]</string>
+    <string name="admin_user_badge_inactive">[deactivated]</string>
+    <string name="admin_user_badge_pending">[pending]</string>
+    <string name="admin_user_badge_limited">[limited]</string>
 </resources>

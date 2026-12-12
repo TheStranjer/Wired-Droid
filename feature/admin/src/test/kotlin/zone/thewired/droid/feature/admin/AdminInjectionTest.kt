@@ -16,9 +16,11 @@ import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.core.protocol.admin.AdminReportState
+import zone.thewired.droid.core.protocol.admin.AdminUserQuery
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.feature.admin.reports.ReportViewModel
 import zone.thewired.droid.feature.admin.reports.ReportsViewModel
+import zone.thewired.droid.feature.admin.users.UsersViewModel
 import javax.inject.Inject
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -54,6 +56,8 @@ class AdminInjectionTest {
         assertEquals(AdminReportState.Open, reports.filter.value)
         val report = ReportViewModel(account = account, reportId = "1", sessions = sessions, log = log)
         assertNull(report.state.value.report)
+        val users = UsersViewModel(account = account, sessions = sessions, log = log)
+        assertEquals(AdminUserQuery(), users.query.value)
     }
 
     /** What the app module provides and the library modules do not: the protocol registry and the log. */
