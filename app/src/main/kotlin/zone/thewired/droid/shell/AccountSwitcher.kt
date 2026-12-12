@@ -1,7 +1,6 @@
 package zone.thewired.droid.shell
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -14,6 +13,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import zone.thewired.droid.R
 import zone.thewired.droid.core.data.StoredAccount
+import zone.thewired.droid.core.designsystem.component.WiredDropdownMenu
 import zone.thewired.droid.core.designsystem.overlay.OverlayPresence
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.navigation.Accounts
@@ -47,7 +47,7 @@ fun AccountSwitcher(
         if (menu.isOpen) actions.onRefreshUnread()
     }
     if (menu.isOpen) OverlayPresence()
-    DropdownMenu(expanded = menu.isOpen, onDismissRequest = menu.onDismiss, modifier = modifier) {
+    WiredDropdownMenu(isExpanded = menu.isOpen, onDismissRequest = menu.onDismiss, modifier = modifier) {
         state.accounts.forEach { account ->
             val isCurrent = account.key == state.active?.key
             SwitcherItem(

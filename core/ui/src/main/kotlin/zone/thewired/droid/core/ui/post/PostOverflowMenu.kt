@@ -3,7 +3,6 @@ package zone.thewired.droid.core.ui.post
 import android.content.ClipData
 import android.content.Intent
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,6 +20,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.designsystem.component.GlyphButton
+import zone.thewired.droid.core.designsystem.component.WiredDropdownMenu
 import zone.thewired.droid.core.designsystem.icon.Glyph
 import zone.thewired.droid.core.designsystem.overlay.OverlayPresence
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
@@ -61,8 +61,8 @@ internal fun PostOverflowMenu(
             onClick = { isOpen = true },
         )
         if (isOpen) OverlayPresence()
-        DropdownMenu(
-            expanded = isOpen,
+        WiredDropdownMenu(
+            isExpanded = isOpen,
             onDismissRequest = { isOpen = false },
             containerColor = WiredTheme.colors.barBackground,
         ) {

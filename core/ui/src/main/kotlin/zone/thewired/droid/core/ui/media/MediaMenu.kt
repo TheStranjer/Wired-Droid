@@ -1,7 +1,6 @@
 package zone.thewired.droid.core.ui.media
 
 import android.content.ClipData
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -13,6 +12,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.launch
+import zone.thewired.droid.core.designsystem.component.WiredDropdownMenu
 import zone.thewired.droid.core.designsystem.overlay.OverlayPresence
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.MediaAttachment
@@ -37,7 +37,7 @@ public fun MediaMenu(
     val scope = rememberCoroutineScope()
     val copied = stringResource(R.string.media_menu_link_copied)
     if (isOpen) OverlayPresence()
-    DropdownMenu(expanded = isOpen, onDismissRequest = onDismiss, modifier = modifier) {
+    WiredDropdownMenu(isExpanded = isOpen, onDismissRequest = onDismiss, modifier = modifier) {
         MediaMenuEntry(
             label = stringResource(R.string.media_menu_save),
             onClick = {
