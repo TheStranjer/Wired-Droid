@@ -44,7 +44,7 @@ internal class ActivityPubSession(
             families =
                 AdminFamilies(
                     lookup = { NodeInfoClient(http).family(account.server) },
-                    build = { family -> familyAdminFor(family = family, api = api) },
+                    build = { family -> familyAdminFor(family = family, api = api, localHost = account.server.host) },
                     log = api.log,
                 ),
         )

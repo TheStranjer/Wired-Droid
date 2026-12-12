@@ -71,3 +71,6 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `admin/own-mastodon-admin.json`: the `verify_credentials` answer of a Mastodon owner, whose `role` has the administrator bit.
 - `admin/own-mastodon-moderator.json`: the same for a moderator, with permission bits `1116`.
 - `admin/own-mastodon-user.json`: the same for an ordinary account, whose only bit (`invite_users`) grants no staff permission.
+- `admin/report-pleroma.json`: an open report in Wired's account shape, with one reported status and one note without an author.
+- `admin/report-pleroma-merged.json`: the same report as Pleroma sends it, with Mastodon account keys merged in and the note's `user`.
+- `admin/reports-pleroma.json`: the first page of 21 reports: that report and a closed copy of it.

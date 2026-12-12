@@ -2,6 +2,7 @@ package zone.thewired.droid.protocol.activitypub.admin
 
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
+import zone.thewired.droid.core.protocol.admin.AdminReportsApi
 import zone.thewired.droid.core.protocol.admin.StaffRole
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.testing.FailureDiagnostics
@@ -16,6 +17,8 @@ class ActivityPubAdminTest {
 
     /** A family admin API whose account is an administrator. */
     private class RecordingAdmin : FamilyAdmin {
+        override val reports: AdminReportsApi = UnsupportedAdminReports
+
         override suspend fun role() = Outcome.Success(StaffRole.ALL)
     }
 

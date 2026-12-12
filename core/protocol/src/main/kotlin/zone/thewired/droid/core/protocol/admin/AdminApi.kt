@@ -7,6 +7,9 @@ import zone.thewired.droid.core.protocol.session.Outcome
  * admin capability; a call the server cannot answer fails with `SessionError.Unsupported`.
  */
 public interface AdminApi {
+    /** Reports, for moderators. */
+    public val reports: AdminReportsApi
+
     /** The account's staff role on its server; [StaffRole.NONE] for an ordinary account. */
     public suspend fun role(): Outcome<StaffRole>
 }

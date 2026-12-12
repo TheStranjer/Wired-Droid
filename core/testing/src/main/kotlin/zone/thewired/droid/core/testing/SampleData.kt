@@ -14,6 +14,9 @@ import zone.thewired.droid.core.model.Reaction
 import zone.thewired.droid.core.model.Scrobble
 import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.model.Visibility
+import zone.thewired.droid.core.protocol.admin.AdminReport
+import zone.thewired.droid.core.protocol.admin.AdminReportState
+import zone.thewired.droid.core.protocol.admin.AdminUser
 import kotlin.time.Instant
 
 /** Fully populated model values, so every test starts from the same realistic data. */
@@ -82,6 +85,44 @@ public object SampleData {
             lengthMillis = SCROBBLE_LENGTH_MILLIS,
             externalLink = null,
             createdAt = Instant.fromEpochSeconds(epochSeconds = CREATED_AT_SECONDS),
+        )
+
+    /** A local account as staff see it, with the server id [id]. */
+    public fun adminUser(id: String = "2"): AdminUser =
+        AdminUser(
+            id = id,
+            nickname = "user$id",
+            author = author(id = id),
+            email = "user$id@example.social",
+            isLocal = true,
+            isActive = true,
+            isConfirmed = true,
+            isApproved = true,
+            isSuggested = false,
+            isAdmin = false,
+            isModerator = false,
+            isSilenced = false,
+            isLoginDisabled = false,
+            isSensitized = false,
+            policies = emptySet(),
+            registrationReason = null,
+            createdAt = Instant.fromEpochSeconds(epochSeconds = CREATED_AT_SECONDS),
+        )
+
+    /** An open report [id] against [adminUser] "9", filed by [adminUser] "2", about one post. */
+    public fun adminReport(id: String = "1"): AdminReport =
+        AdminReport(
+            id = id,
+            state = AdminReportState.Open,
+            target = adminUser(id = "9"),
+            reporter = adminUser(id = "2"),
+            comment = "spam",
+            createdAt = Instant.fromEpochSeconds(epochSeconds = CREATED_AT_SECONDS),
+            posts = listOf(post(id = "50", author = author(id = "9"))),
+            notes = emptyList(),
+            assignee = null,
+            isAssignable = true,
+            hasNoteSupport = true,
         )
 
     /** The key of a signed-in account on `example.com`, with the user id `1`. */
