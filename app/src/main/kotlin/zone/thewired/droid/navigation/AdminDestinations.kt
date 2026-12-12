@@ -15,3 +15,19 @@ data class AdminHome(
     /** The `storageKey` of the account whose server is administered. */
     override val account: String,
 ) : AdminDestination
+
+/** The reports of the server of the account whose `storageKey` is [account]. */
+@Serializable
+data class AdminReports(
+    /** The `storageKey` of the account whose server's reports these are. */
+    override val account: String,
+) : AdminDestination
+
+/** One report, [reportId], of the server of the account whose `storageKey` is [account]. */
+@Serializable
+data class AdminReportPage(
+    /** The `storageKey` of the account. */
+    override val account: String,
+    /** The server's id for the report. */
+    val reportId: String,
+) : AdminDestination

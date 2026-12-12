@@ -1,0 +1,42 @@
+package zone.thewired.droid.navigation
+
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.logging.LogSink
+import zone.thewired.droid.core.protocol.session.AccountSession
+import zone.thewired.droid.feature.admin.reports.ReportViewModel
+import zone.thewired.droid.feature.admin.reports.ReportsViewModel
+import zone.thewired.droid.navigation.entries.AdminFactories
+
+/** View model factories of the admin screens over fakes, for navigation tests. */
+internal object AdminTestDoubles {
+    /** Factories whose view models read [session] and log to [log]. */
+    fun factories(
+        session: AccountSession,
+        log: LogSink,
+    ): AdminFactories =
+        AdminFactories(
+            reports =
+                viewModelFactory {
+                    initializer {
+                        ReportsViewModel(
+                            account = session.account.storageKey,
+                            sessions = SessionProvider { session },
+                            log = log,
+                        )
+                    }
+                },
+            report =
+                viewModelFactory {
+                    initializer {
+                        ReportViewModel(
+                            account = session.account.storageKey,
+                            reportId = "1",
+                            sessions = SessionProvider { session },
+                            log = log,
+                        )
+                    }
+                },
+        )
+}

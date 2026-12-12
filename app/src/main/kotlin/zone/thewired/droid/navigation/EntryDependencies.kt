@@ -2,6 +2,7 @@ package zone.thewired.droid.navigation
 
 import androidx.lifecycle.ViewModelProvider
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.navigation.entries.AdminFactories
 import zone.thewired.droid.place.ReadingPlaceSync
 import zone.thewired.droid.signin.BrowserLauncher
 
@@ -58,6 +59,8 @@ internal data class EntryDependencies(
     val listMembersViewModelFactory: ViewModelProvider.Factory?,
     /** Builds the follow requests' view model, or null to let Hilt do it. */
     val followRequestsViewModelFactory: ViewModelProvider.Factory? = null,
+    /** Builds the admin screens' view models, or Hilt does where a factory is null. */
+    val admin: AdminFactories = AdminFactories(),
     /** Told where the reader is and what they have going on. */
     val tracker: NavigationTracker,
     /** Asks about a place read on another device; null asks nothing. */
