@@ -1,9 +1,9 @@
 package zone.thewired.droid.core.protocol.session
 
 /**
- * The areas of a session that read and write posts.
+ * The areas of a session that read and write posts, with the [CurationAreas] that shape what is read.
  */
-public interface ContentAreas {
+public interface ContentAreas : CurationAreas {
     /** Reading timelines and threads. */
     public val timelines: TimelineApi
 
@@ -27,10 +27,4 @@ public interface ContentAreas {
 
     /** Posting and listing what the account listened to. */
     public val scrobbles: ScrobbleApi
-
-    /** The reader's content filters. */
-    public val filters: FilterApi
-
-    /** The reader's lists of accounts. */
-    public val lists: ListApi
 }
