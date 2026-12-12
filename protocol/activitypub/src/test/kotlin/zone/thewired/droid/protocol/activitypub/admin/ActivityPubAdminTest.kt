@@ -2,12 +2,14 @@ package zone.thewired.droid.protocol.activitypub.admin
 
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
+import zone.thewired.droid.core.protocol.admin.AdminPostsApi
 import zone.thewired.droid.core.protocol.admin.AdminReportsApi
 import zone.thewired.droid.core.protocol.admin.AdminUsersApi
 import zone.thewired.droid.core.protocol.admin.StaffRole
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.protocol.activitypub.BackendFamily
+import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdminPosts
 import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdminReports
 import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdminUsers
 import zone.thewired.droid.protocol.activitypub.session.MockServer.MockApi
@@ -26,6 +28,8 @@ class ActivityPubAdminTest {
 
         override val users: AdminUsersApi =
             MastodonAdminUsers(api = MockApi(emptyMap()).client, localHost = "example.social")
+
+        override val posts: AdminPostsApi = MastodonAdminPosts
 
         override suspend fun role() = Outcome.Success(StaffRole.ALL)
     }

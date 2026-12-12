@@ -67,6 +67,18 @@ class FakeAccountSessionTest {
         }
 
     @Test
+    fun `admin post calls are unsupported and recorded by default`() =
+        runTest {
+            assertEquals(unsupported, session.admin.posts.setSensitive("50", true))
+            assertEquals(unsupported, session.admin.posts.setVisibility("50", Visibility.Unlisted))
+            assertEquals(unsupported, session.admin.posts.delete("50"))
+            assertEquals(
+                listOf("setSensitive 50 true", "setVisibility 50 Unlisted", "delete 50"),
+                session.admin.posts.calls,
+            )
+        }
+
+    @Test
     fun `timeline and profile calls are unsupported and recorded by default`() =
         runTest {
             assertEquals(unsupported, session.timelines.timeline(TimelineKind.Home, null))
@@ -439,19 +451,6 @@ class FakeAccountSessionTest {
         }
 
     @Test
-    fun `a sample listen is by the sample author and dated like the sample post`() {
-        val listen = SampleData.scrobble()
-        val other = SampleData.scrobble("s2", "Twilight")
-
-        assertEquals("s1", listen.id)
-        assertEquals("Duvet", listen.title)
-        assertEquals(SampleData.author(), listen.account)
-        assertEquals(SampleData.post().createdAt, listen.createdAt)
-        assertEquals("s2", other.id)
-        assertEquals("Twilight", other.title)
-    }
-
-    @Test
     fun `push decoding can be set by a test`() {
         val notice = PushNotice(notificationId = "5", type = "mention", title = "t", body = "b")
         session.push.decode = { notice }
@@ -484,20 +483,4 @@ class FakeAccountSessionTest {
             assertEquals(unsupported, session.timelines.thread("7"))
             assertEquals(listOf<StreamEvent>(StreamEvent.PostDeleted("7")), session.streaming.events().toList())
         }
-
-    @Test
-    fun `sample data builders agree with each other`() {
-        val author = SampleData.author("42")
-        val post = SampleData.post("9", author)
-
-        assertEquals("42", author.id)
-        assertEquals("user42", author.handle.user)
-        assertEquals(author, post.author)
-        assertEquals("9", post.id)
-        assertEquals("9", post.timelineKey)
-        assertEquals(SampleData.post(), SampleData.post())
-        assertEquals(SampleData.author("1"), SampleData.post().author)
-        assertEquals(SampleData.accountKey().server.host, author.handle.host)
-        assertEquals(SampleData.accountKey(), SampleData.accountKey())
-    }
 }

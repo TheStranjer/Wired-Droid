@@ -1,5 +1,6 @@
 package zone.thewired.droid.protocol.activitypub.admin.mastodon
 
+import zone.thewired.droid.core.protocol.admin.AdminPostsApi
 import zone.thewired.droid.core.protocol.admin.AdminReportsApi
 import zone.thewired.droid.core.protocol.admin.AdminUsersApi
 import zone.thewired.droid.core.protocol.admin.StaffRole
@@ -19,6 +20,8 @@ internal class MastodonAdmin(
     override val reports: AdminReportsApi = MastodonAdminReports(api = api, localHost = localHost)
 
     override val users: AdminUsersApi = MastodonAdminUsers(api = api, localHost = localHost)
+
+    override val posts: AdminPostsApi = MastodonAdminPosts
 
     override suspend fun role(): Outcome<StaffRole> =
         api.get<MastodonOwnAccountEntity>(path = VERIFY_CREDENTIALS_PATH).map { it.body.role.toStaffRole() }
