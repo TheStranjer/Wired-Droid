@@ -22,7 +22,7 @@ import java.io.OutputStream
  * [onOpenAutoScrobble] is called when the person asks for the auto-scrobble settings, [onOpenAccounts]
  * when they ask to manage the accounts, and [onBack] leaves the settings. [onOpenFilters] opens the active
  * account's content filters; null hides the button. [onOpenAdmin] opens the active account's admin panel; null
- * hides the button.
+ * hides the button. [onOpenConnectedTimeline] opens the active account's Connected weights; null hides the button.
  */
 @Composable
 public fun SettingsRoute(
@@ -33,6 +33,7 @@ public fun SettingsRoute(
     modifier: Modifier = Modifier,
     onOpenFilters: (() -> Unit)? = null,
     onOpenAdmin: (() -> Unit)? = null,
+    onOpenConnectedTimeline: (() -> Unit)? = null,
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val pushStatus by viewModel.pushStatus.collectAsStateWithLifecycle()
@@ -40,7 +41,16 @@ public fun SettingsRoute(
     SettingsEventEffect(onWriteLogs = viewModel::writeLogs, events = viewModel.events)
     val onSetPush = rememberPushSwitch(viewModel)
     val actions =
-        remember(viewModel, onSetPush, onOpenAutoScrobble, onOpenAccounts, onBack, onOpenFilters, onOpenAdmin) {
+        remember(
+            viewModel,
+            onSetPush,
+            onOpenAutoScrobble,
+            onOpenAccounts,
+            onBack,
+            onOpenFilters,
+            onOpenAdmin,
+            onOpenConnectedTimeline,
+        ) {
             SettingsActions(
                 onSelectTheme = viewModel::selectTheme,
                 onSetAvatars = viewModel::setAvatarsShown,
@@ -54,6 +64,7 @@ public fun SettingsRoute(
                 onOpenAutoScrobble = onOpenAutoScrobble,
                 onBack = onBack,
                 onOpenFilters = onOpenFilters,
+                onOpenConnected = onOpenConnectedTimeline,
                 onOpenAdmin = onOpenAdmin,
                 onOpenAccounts = onOpenAccounts,
                 onSetUpdateCheck = viewModel::setUpdateCheckEnabled,

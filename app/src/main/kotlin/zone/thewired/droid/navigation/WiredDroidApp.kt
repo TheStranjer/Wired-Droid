@@ -28,6 +28,7 @@ import zone.thewired.droid.navigation.entries.autoScrobbleSettingsEntry
 import zone.thewired.droid.navigation.entries.bookmarksEntry
 import zone.thewired.droid.navigation.entries.chatEntry
 import zone.thewired.droid.navigation.entries.composeEntry
+import zone.thewired.droid.navigation.entries.connectedWeightsEntry
 import zone.thewired.droid.navigation.entries.directMessagesEntry
 import zone.thewired.droid.navigation.entries.draftsEntry
 import zone.thewired.droid.navigation.entries.editProfileEntry
@@ -64,7 +65,7 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * whenever the active account changes. While [ShellUiState.isLoading] it shows only the background.
  * [composeViewModelFactory], [draftsViewModelFactory], [settingsViewModelFactory],
  * [autoScrobbleSettingsViewModelFactory], [filtersViewModelFactory], [filterEditorViewModelFactory],
- * [signInViewModelFactory], [timelineViewModelFactory], [searchViewModelFactory],
+ * [connectedWeightsViewModelFactory], [signInViewModelFactory], [timelineViewModelFactory], [searchViewModelFactory],
  * [messagesViewModelFactory], [chatViewModelFactory], [mediaViewModelFactory],
  * [threadViewModelFactory], [notificationsViewModelFactory], [profileViewModelFactory],
  * [engagementViewModelFactory], [scrobbleViewModelFactory], [autoScrobbleOfferViewModelFactory],
@@ -106,6 +107,7 @@ fun WiredDroidApp(
     autoScrobbleSettingsViewModelFactory: ViewModelProvider.Factory? = null,
     filtersViewModelFactory: ViewModelProvider.Factory? = null,
     filterEditorViewModelFactory: ViewModelProvider.Factory? = null,
+    connectedWeightsViewModelFactory: ViewModelProvider.Factory? = null,
     signInViewModelFactory: ViewModelProvider.Factory? = null,
     mediaViewModelFactory: ViewModelProvider.Factory? = null,
     timelineViewModelFactory: ViewModelProvider.Factory? = null,
@@ -144,6 +146,7 @@ fun WiredDroidApp(
                     autoScrobbleSettingsViewModelFactory = autoScrobbleSettingsViewModelFactory,
                     filtersViewModelFactory = filtersViewModelFactory,
                     filterEditorViewModelFactory = filterEditorViewModelFactory,
+                    connectedWeightsViewModelFactory = connectedWeightsViewModelFactory,
                     signInViewModelFactory = signInViewModelFactory,
                     mediaViewModelFactory = mediaViewModelFactory,
                     timelineViewModelFactory = timelineViewModelFactory,
@@ -330,6 +333,7 @@ private fun EntryProviderScope<NavKey>.shellEntries(
     accountsEntry(navigator, dependencies.settingsViewModelFactory)
     filtersEntry(navigator, dependencies.filtersViewModelFactory, handle = accountHandle)
     filterEditorEntry(navigator, dependencies.filterEditorViewModelFactory)
+    connectedWeightsEntry(navigator, dependencies.connectedWeightsViewModelFactory, handle = accountHandle)
     adminEntries(navigator, handle = accountHandle, factories = dependencies.admin)
     autoScrobbleSettingsEntry(dependencies.autoScrobbleSettingsViewModelFactory)
     mediaEntry(navigator, dependencies.mediaViewModelFactory, accountHandle)

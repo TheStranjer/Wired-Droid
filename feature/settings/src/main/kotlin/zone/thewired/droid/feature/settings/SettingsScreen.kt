@@ -69,6 +69,9 @@ public fun SettingsScreen(
         actions.onOpenFilters?.let {
             BracketButton(label = stringResource(R.string.settings_filters), onClick = it)
         }
+        actions.onOpenConnected?.let {
+            BracketButton(label = stringResource(R.string.settings_connected), onClick = it)
+        }
         PushSection(isEnabled = settings.isPushEnabled, status = pushStatus, onSetPush = actions.onSetPush)
         PromptHeader(title = stringResource(R.string.settings_listening))
         ListenDisplaySection(

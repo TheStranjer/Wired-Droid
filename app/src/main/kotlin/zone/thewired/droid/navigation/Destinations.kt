@@ -161,6 +161,13 @@ data class FilterEditor(
     val filterId: String? = null,
 ) : NavKey
 
+/** The Connected timeline weights of an account, opened from Settings. */
+@Serializable
+data class ConnectedWeights(
+    /** The `storageKey` of the account. */
+    val account: String,
+) : NavKey
+
 /** One attachment of a post, shown full screen. */
 @Serializable
 data class Media(

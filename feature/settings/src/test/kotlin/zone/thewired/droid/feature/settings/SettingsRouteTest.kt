@@ -106,6 +106,7 @@ class SettingsRouteTest {
         picker: ActivityResultRegistryOwner? = null,
         onOpenAdmin: (() -> Unit)? = null,
         capabilities: Capabilities = Capabilities.NONE,
+        onOpenConnected: (() -> Unit)? = null,
     ) {
         compose.setContent {
             val base = LocalContext.current
@@ -124,6 +125,7 @@ class SettingsRouteTest {
                         onBack = {},
                         onOpenFilters = onOpenFilters,
                         onOpenAdmin = onOpenAdmin,
+                        onOpenConnectedTimeline = onOpenConnected,
                     )
                 }
             }
@@ -135,6 +137,15 @@ class SettingsRouteTest {
         var opened = 0
         show(onOpenFilters = { opened++ })
         compose.onNodeWithContentDescription("content filters").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun `passes the connected timeline button through`() {
+        var opened = 0
+        show(onOpenConnected = { opened++ })
+        compose.onNodeWithContentDescription("connected timeline").performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(1, opened)
     }
