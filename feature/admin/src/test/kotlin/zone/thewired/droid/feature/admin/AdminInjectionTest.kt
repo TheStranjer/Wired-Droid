@@ -17,10 +17,12 @@ import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.core.protocol.admin.AdminReportState
 import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.feature.admin.reports.ReportViewModel
 import zone.thewired.droid.feature.admin.reports.ReportsViewModel
 import javax.inject.Inject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** Tests that Hilt can provide what the admin view models ask for. */
 @HiltAndroidTest
@@ -50,6 +52,8 @@ class AdminInjectionTest {
         val account = SampleData.accountKey().storageKey
         val reports = ReportsViewModel(account = account, sessions = sessions, log = log)
         assertEquals(AdminReportState.Open, reports.filter.value)
+        val report = ReportViewModel(account = account, reportId = "1", sessions = sessions, log = log)
+        assertNull(report.state.value.report)
     }
 
     /** What the app module provides and the library modules do not: the protocol registry and the log. */
