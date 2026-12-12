@@ -12,7 +12,8 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
  * A Material 3 [ModalBottomSheet] on the bar background whose [content] keeps the app's text size.
  *
  * The sheet draws in its own window, which Compose gives the system's [LocalDensity]; this gives [content] the
- * density from where it is called. Use it instead of [ModalBottomSheet] everywhere outside this module.
+ * density from where it is called. Use it instead of [ModalBottomSheet] everywhere outside this module. The
+ * architecture tests enforce that.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
