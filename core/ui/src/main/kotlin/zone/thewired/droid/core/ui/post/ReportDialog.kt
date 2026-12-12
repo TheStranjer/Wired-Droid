@@ -12,7 +12,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -32,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.PromptHeader
+import zone.thewired.droid.core.designsystem.component.WiredAlertDialog
 import zone.thewired.droid.core.designsystem.overlay.OverlayPresence
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
@@ -60,7 +60,7 @@ internal fun ReportDialog(
     val comment = rememberTextFieldState()
     var isForwarded by rememberSaveable { mutableStateOf(false) }
     OverlayPresence()
-    AlertDialog(
+    WiredAlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
             BracketButton(

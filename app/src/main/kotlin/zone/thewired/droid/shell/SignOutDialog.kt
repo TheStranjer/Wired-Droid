@@ -1,6 +1,5 @@
 package zone.thewired.droid.shell
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -10,6 +9,7 @@ import zone.thewired.droid.R
 import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.PromptHeader
+import zone.thewired.droid.core.designsystem.component.WiredAlertDialog
 import zone.thewired.droid.core.designsystem.overlay.OverlayPresence
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 
@@ -22,7 +22,7 @@ internal fun SignOutDialog(
     modifier: Modifier = Modifier,
 ) {
     OverlayPresence()
-    AlertDialog(
+    WiredAlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { BracketButton(label = stringResource(R.string.account_sign_out), onClick = onConfirm) },
         modifier = modifier,

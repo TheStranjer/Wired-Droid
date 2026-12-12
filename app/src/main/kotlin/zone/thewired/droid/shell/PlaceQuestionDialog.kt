@@ -1,12 +1,12 @@
 package zone.thewired.droid.shell
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.PromptHeader
+import zone.thewired.droid.core.designsystem.component.WiredAlertDialog
 import zone.thewired.droid.core.designsystem.overlay.OverlayPresence
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
@@ -27,7 +27,7 @@ internal fun PlaceQuestionDialog(
 ) {
     OverlayPresence()
     val wording = placeQuestionWording(post = post, clock = clock)
-    AlertDialog(
+    WiredAlertDialog(
         onDismissRequest = onStay,
         confirmButton = { BracketButton(label = wording.go, onClick = onGo) },
         modifier = modifier,

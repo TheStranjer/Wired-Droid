@@ -13,9 +13,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -36,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import zone.thewired.droid.core.designsystem.component.PromptHeader
+import zone.thewired.droid.core.designsystem.component.WiredModalBottomSheet
 import zone.thewired.droid.core.designsystem.overlay.OverlayPresence
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.ui.R
@@ -49,7 +48,6 @@ private val SHEET_PADDING = 16.dp
  * grouped by category, and common Unicode emoji. [isCustomAllowed] false hides custom emoji, for servers
  * that only react with Unicode. [onPick] gets the choice; [onDismiss] closes without one.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 public fun EmojiPickerSheet(
     onPick: (EmojiChoice) -> Unit,
@@ -58,11 +56,7 @@ public fun EmojiPickerSheet(
     isCustomAllowed: Boolean = true,
 ) {
     OverlayPresence()
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        modifier = modifier,
-        containerColor = WiredTheme.colors.barBackground,
-    ) {
+    WiredModalBottomSheet(onDismissRequest = onDismiss, modifier = modifier) {
         EmojiPickerContent(isCustomAllowed = isCustomAllowed, onPick = onPick)
     }
 }
