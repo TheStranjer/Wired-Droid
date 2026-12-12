@@ -1,0 +1,17 @@
+package zone.thewired.droid.protocol.activitypub.admin.pleroma
+
+import zone.thewired.droid.core.protocol.admin.StaffRole
+import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.map
+import zone.thewired.droid.protocol.activitypub.admin.FamilyAdmin
+import zone.thewired.droid.protocol.activitypub.admin.VERIFY_CREDENTIALS_PATH
+import zone.thewired.droid.protocol.activitypub.api.ApiClient
+
+/** The Pleroma-dialect admin API (Pleroma and Akkoma, and Wired underneath its own additions). */
+internal class PleromaAdmin(
+    /** Calls the server. */
+    private val api: ApiClient,
+) : FamilyAdmin {
+    override suspend fun role(): Outcome<StaffRole> =
+        api.get<PleromaOwnAccountEntity>(path = VERIFY_CREDENTIALS_PATH).map { it.body.pleroma.toStaffRole() }
+}

@@ -1,0 +1,20 @@
+package zone.thewired.droid.core.testing.session
+
+import zone.thewired.droid.core.protocol.admin.AdminApi
+import zone.thewired.droid.core.protocol.admin.StaffRole
+import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.testing.session.FakeDefaults.UNSUPPORTED
+
+/** An [AdminApi] whose answers a test sets and whose calls it can read back. */
+public class FakeAdminApi : AdminApi {
+    /** Every call so far, e.g. `role`. */
+    public val calls: MutableList<String> = mutableListOf()
+
+    /** The answer to [role]. */
+    public var role: suspend () -> Outcome<StaffRole> = { UNSUPPORTED }
+
+    override suspend fun role(): Outcome<StaffRole> {
+        calls += "role"
+        return role.invoke()
+    }
+}

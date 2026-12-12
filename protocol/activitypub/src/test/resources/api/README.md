@@ -64,3 +64,10 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `follow-requests-empty.json`: the empty answer of a Pleroma-dialect or Wired server with no request waiting, as recorded from a real server.
 - `status-source.json`: the `GET /api/v1/statuses/:id/source` answer in Mastodon's shape: `id`, the typed `text` and `spoiler_text`.
 - `status-source-pleroma.json`: the same in the Pleroma dialect's shape, which adds `content_type`.
+- `admin/own-pleroma-admin.json`: the `verify_credentials` answer of a Pleroma-dialect administrator, with the role fields of its `pleroma` block.
+- `admin/own-pleroma-moderator.json`: the same for a moderator on a server that names no `privileges`.
+- `admin/own-pleroma-privileges.json`: the same moderator with a `privileges` list, one of them unknown.
+- `admin/own-pleroma-user.json`: the same for an ordinary account.
+- `admin/own-mastodon-admin.json`: the `verify_credentials` answer of a Mastodon owner, whose `role` has the administrator bit.
+- `admin/own-mastodon-moderator.json`: the same for a moderator, with permission bits `1116`.
+- `admin/own-mastodon-user.json`: the same for an ordinary account, whose only bit (`invite_users`) grants no staff permission.
