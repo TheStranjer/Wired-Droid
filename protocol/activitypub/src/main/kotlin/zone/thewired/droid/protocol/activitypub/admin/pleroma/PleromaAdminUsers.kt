@@ -1,5 +1,10 @@
 package zone.thewired.droid.protocol.activitypub.admin.pleroma
 
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.HttpMethod
+import io.ktor.http.content.TextContent
+import kotlinx.serialization.json.JsonObject
 import zone.thewired.droid.core.protocol.admin.AdminPolicy
 import zone.thewired.droid.core.protocol.admin.AdminUser
 import zone.thewired.droid.core.protocol.admin.AdminUserAction
@@ -14,7 +19,10 @@ import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.map
 import zone.thewired.droid.protocol.activitypub.admin.PLEROMA_ADMIN_ROOT
+import zone.thewired.droid.protocol.activitypub.admin.andThen
 import zone.thewired.droid.protocol.activitypub.api.ApiClient
+import zone.thewired.droid.protocol.activitypub.api.Response
+import zone.thewired.droid.protocol.activitypub.api.decodeBody
 import zone.thewired.droid.protocol.activitypub.api.withCursor
 import zone.thewired.droid.protocol.activitypub.session.UNSUPPORTED
 
@@ -56,13 +64,32 @@ internal class PleromaAdminUsers(
     override suspend fun perform(
         user: AdminUser,
         action: AdminUserAction,
-    ): Outcome<AdminUserDetail?> = UNSUPPORTED
+    ): Outcome<AdminUserDetail?> {
+        val call = PLEROMA_USER_CALLS[action] ?: return UNSUPPORTED
+        val sent = send(method = call.method, path = "$USERS_PATH${call.path}", body = call.body(user.nickname))
+        return if (action == AdminUserAction.Delete) sent.map { null } else sent.andThen { user(user.id) }
+    }
 
     override suspend fun setPolicy(
         user: AdminUser,
         policy: AdminPolicy,
         isOn: Boolean,
-    ): Outcome<AdminUserDetail> = UNSUPPORTED
+    ): Outcome<AdminUserDetail> {
+        val tag = PLEROMA_POLICY_TAGS.getValue(policy)
+        val body = JsonObject(mapOf("nicknames" to jsonListOf(user.nickname), "tags" to jsonListOf(tag)))
+        val method = if (isOn) HttpMethod.Put else HttpMethod.Delete
+        return send(method = method, path = "$USERS_PATH/tag", body = body).andThen { user(user.id) }
+    }
+
+    /** Sends [body] as JSON to [path] with [method], ignoring the answer's body. */
+    private suspend fun send(
+        method: HttpMethod,
+        path: String,
+        body: JsonObject,
+    ): Outcome<Response<Unit>> =
+        api.execute(method = method, path = path, decode = { decodeBody<Unit>(it) }) {
+            setBody(TextContent(text = body.toString(), contentType = ContentType.Application.Json))
+        }
 }
 
 /** The query parameters that ask for the first page of what this query lists. */
