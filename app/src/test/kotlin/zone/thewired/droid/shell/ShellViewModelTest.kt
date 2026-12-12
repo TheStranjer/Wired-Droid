@@ -185,6 +185,14 @@ class ShellViewModelTest {
         }
 
     @Test
+    fun `stores a pinched text size snapped to a step`() =
+        runTest(dispatcher) {
+            viewModel().setTextScale(1.234f)
+            runCurrent()
+            assertEquals(125, settings.current.value.textScalePercent)
+        }
+
+    @Test
     fun `follows the active account`() =
         runTest(dispatcher) {
             val viewModel = viewModel()
