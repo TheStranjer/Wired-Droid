@@ -45,6 +45,7 @@ private val DIVIDER_THICKNESS = 1.dp
  * the media, the poll, the link card, the quoted post, the action buttons and the reactions. The
  * whole card is tappable ([PostAction.OpenThread]); every other tap is reported
  * through [onAction] and the screen decides what happens.
+ * A post the Connected timeline picked starts with why.
  *
  * [now] is a parameter so the caller decides when ages tick. Set
  * [areAvatarsShown] or [isMediaShown] to false to honour the reader's
@@ -104,6 +105,7 @@ private fun PostCardContent(
             modifier = Modifier.padding(CARD_PADDING),
             verticalArrangement = Arrangement.spacedBy(CARD_GAP),
         ) {
+            ConnectedReasonLine(reasons = ConnectedReasons(post.connectedReasons))
             post.boost?.let { boost ->
                 BoostLine(booster = boost.by, onClick = { onAction(PostAction.OpenAuthor(boost.by)) })
             }
