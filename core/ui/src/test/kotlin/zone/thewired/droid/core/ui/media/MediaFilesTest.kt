@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import zone.thewired.droid.core.model.MediaType
+import zone.thewired.droid.core.ui.media.MediaTestDoubles.FakeDownloadQueue
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals

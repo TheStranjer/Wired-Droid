@@ -72,6 +72,7 @@ dependencies {
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.coil)
     implementation(libs.coil.network.okhttp)
+    implementation(libs.coil.gif)
     implementation(libs.ktor.client.okhttp)
     implementation(libs.okhttp)
     implementation(libs.unifiedpush.connector) {
