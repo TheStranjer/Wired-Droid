@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Base64
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import coil3.gif.AnimatedImageDecoder
 import coil3.request.ErrorResult
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
@@ -18,6 +19,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -40,6 +42,12 @@ class ImageModuleTest {
             val request = ImageRequest.Builder(context).data("https://example.test/missing.png").build()
             assertIs<ErrorResult>(loader.execute(request))
         }
+
+    @Test
+    fun `plays animated images with the platform's animated decoder`() {
+        val loader = ImageModule.imageLoader(context, clientAnswering(code = 200))
+        assertTrue(loader.components.decoderFactories.any { it is AnimatedImageDecoder.Factory })
+    }
 
     private fun clientAnswering(code: Int): OkHttpClient {
         val answer =

@@ -2,6 +2,7 @@ package zone.thewired.droid.di
 
 import android.content.Context
 import coil3.ImageLoader
+import coil3.gif.AnimatedImageDecoder
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import dagger.Module
 import dagger.Provides
@@ -15,15 +16,23 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object ImageModule {
-    /** Coil's image loader, fetching over the app's shared OkHttp client. */
+    /**
+     * Coil's image loader, fetching over the app's shared OkHttp client and playing animated GIF and WebP
+     * images (custom emoji above all).
+     */
     @Provides
     @Singleton
     fun imageLoader(
         @ApplicationContext context: Context,
         okHttp: OkHttpClient,
-    ): ImageLoader =
-        ImageLoader
-            .Builder(context)
-            .components { add(OkHttpNetworkFetcherFactory(callFactory = { okHttp })) }
-            .build()
+    ): ImageLoader {
+        val builder =
+            ImageLoader
+                .Builder(context)
+                .components {
+                    add(OkHttpNetworkFetcherFactory(callFactory = { okHttp }))
+                    add(AnimatedImageDecoder.Factory())
+                }
+        return builder.build()
+    }
 }
