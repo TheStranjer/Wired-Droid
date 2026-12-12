@@ -1,0 +1,60 @@
+package zone.thewired.droid.core.testing.session
+
+import zone.thewired.droid.core.protocol.session.ConnectedWeights
+import zone.thewired.droid.core.protocol.session.DiscoveryApi
+import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.testing.session.FakeDefaults.UNSUPPORTED
+
+/** A [DiscoveryApi] whose answers a test sets and whose calls it can read back. */
+public class FakeDiscoveryApi : DiscoveryApi {
+    /** Every call so far, e.g. `followTag lain`. */
+    public val calls: MutableList<String> = mutableListOf()
+
+    /** The answer to [showLess]. */
+    public var showLess: suspend (String) -> Outcome<Unit> = { UNSUPPORTED }
+
+    /** The answer to [connectedWeights]. */
+    public var connectedWeights: suspend () -> Outcome<ConnectedWeights> = { UNSUPPORTED }
+
+    /** The answer to [saveConnectedWeights]. */
+    public var saveConnectedWeights: suspend (ConnectedWeights) -> Outcome<ConnectedWeights> = { UNSUPPORTED }
+
+    /** The answer to [trendingTags]. */
+    public var trendingTags: suspend () -> Outcome<List<String>> = { UNSUPPORTED }
+
+    /** The answer to [followedTags]. */
+    public var followedTags: suspend () -> Outcome<List<String>> = { UNSUPPORTED }
+
+    /** The answer to [followTag]. */
+    public var followTag: suspend (String) -> Outcome<Unit> = { UNSUPPORTED }
+
+    override suspend fun showLess(postId: String): Outcome<Unit> {
+        calls += "showLess $postId"
+        return showLess.invoke(postId)
+    }
+
+    override suspend fun connectedWeights(): Outcome<ConnectedWeights> {
+        calls += "connectedWeights"
+        return connectedWeights.invoke()
+    }
+
+    override suspend fun saveConnectedWeights(weights: ConnectedWeights): Outcome<ConnectedWeights> {
+        calls += "saveConnectedWeights"
+        return saveConnectedWeights.invoke(weights)
+    }
+
+    override suspend fun trendingTags(): Outcome<List<String>> {
+        calls += "trendingTags"
+        return trendingTags.invoke()
+    }
+
+    override suspend fun followedTags(): Outcome<List<String>> {
+        calls += "followedTags"
+        return followedTags.invoke()
+    }
+
+    override suspend fun followTag(name: String): Outcome<Unit> {
+        calls += "followTag $name"
+        return followTag.invoke(name)
+    }
+}

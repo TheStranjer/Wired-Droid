@@ -12,6 +12,7 @@ import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.admin.AdminApi
+import zone.thewired.droid.core.protocol.session.DiscoveryApi
 import zone.thewired.droid.core.protocol.session.FilterApi
 import zone.thewired.droid.core.protocol.session.ListApi
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -64,6 +65,12 @@ class ActivityPubSessionTest {
     fun `lists go through the lists endpoints`() {
         val lists: ListApi = session.lists
         assertIs<ActivityPubLists>(lists)
+    }
+
+    @Test
+    fun `discovery goes through the discovery endpoints`() {
+        val discovery: DiscoveryApi = session.discovery
+        assertIs<ActivityPubDiscovery>(discovery)
     }
 
     @Test
