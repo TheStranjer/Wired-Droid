@@ -34,8 +34,6 @@ import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
-import zone.thewired.droid.core.protocol.Capability
-import zone.thewired.droid.core.protocol.has
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -145,24 +143,26 @@ public class TimelineViewModel
         /** What the screen should do once, such as opening a thread; each event arrives once. */
         public val events: Flow<PostNavigationEvent> = eventChannel.receiveAsFlow()
 
-        /** The posts of the shown timeline, with the local changes applied and the deleted posts left out. */
+        /**
+         * The posts of the shown timeline, with the local changes applied and the deleted and hidden posts left
+         * out.
+         */
         @OptIn(ExperimentalCoroutinesApi::class)
         public val posts: Flow<PagingData<Post>> =
             combine(
                 flow = shownKind.flatMapLatest { shown -> pages(shown) }.cachedIn(viewModelScope),
                 flow2 = feed.overrides,
                 flow3 = feed.deleted,
-            ) { data, _, deleted -> data.filter { it.id !in deleted }.map(feed::overlay) }
+                flow4 = feed.hidden,
+            ) { data, _, deleted, hidden ->
+                data.filter { it.id !in deleted && it.id !in hidden }.map(feed::overlay)
+            }
 
         init {
             viewModelScope.launch {
                 shownKind.liveEvents(accountKey, sources.hub).collect { stateFlow.countNewPost(it) }
             }
-            viewModelScope.launch {
-                val isAvailable = sessionLookup.await()?.run { capabilities.has(Capability.Scrobbles) } == true
-                stateFlow.update { it.copy(isScrobbleAvailable = isAvailable) }
-                debug("scrobbles available: $isAvailable")
-            }
+            viewModelScope.launch { stateFlow.loadAbilities(session = sessionLookup, debug = ::debug) }
             accountKey?.let { key ->
                 viewModelScope.launch { signals.signals.collect { onSignal(it, key) } }
                 // Deletions arrive through the feed, from the live updates and from every screen of the account.
@@ -175,7 +175,10 @@ public class TimelineViewModel
             }
         }
 
-        /** Shows [kind], when both it and the shown timeline are home, local, federated or a list. */
+        /**
+         * Shows [kind], when both it and the shown timeline are home, local, federated, a discovery timeline or a
+         * list.
+         */
         public fun selectKind(kind: TimelineKind) {
             val previous = stateFlow.value.kind
             stateFlow.update { shown ->
@@ -185,7 +188,10 @@ public class TimelineViewModel
                     shown
                 }
             }
-            if (stateFlow.value.kind != previous) debug("timeline switched to ${stateFlow.value.kind}")
+            if (stateFlow.value.kind != previous) {
+                debug("timeline switched to ${stateFlow.value.kind}")
+                feed.clearHidden()
+            }
         }
 
         /** Forgets the count of new posts and asks the screen to load the list again. */
@@ -271,6 +277,10 @@ public class TimelineViewModel
             }
             val outcome = session.timelines.timeline(shown, cursor).also { debug(it.describe()) }
             if (outcome is Outcome.Success) feed.reconcile(outcome.value.items)
+            if (cursor != null && outcome.isSnapshotExpired()) {
+                debug("paging snapshot expired, loading from the top")
+                refreshChannel.trySend(Unit)
+            }
             return outcome
         }
 

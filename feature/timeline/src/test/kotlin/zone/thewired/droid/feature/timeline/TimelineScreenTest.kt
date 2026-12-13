@@ -92,6 +92,7 @@ class TimelineScreenTest {
         lists: List<TimelineList> = emptyList(),
         mediatorRefresh: LoadState? = null,
         onOpenLists: (() -> Unit)? = null,
+        discovery: TimelineKind? = null,
     ) {
         val states = loadStates(refresh)
         val data = PagingData.from(posts, states, mediatorLoadStates = mediatorRefresh?.let { loadStates(it) })
@@ -108,6 +109,7 @@ class TimelineScreenTest {
                                 newCount = newCount,
                                 isScrobbleAvailable = isScrobbleAvailable,
                                 lists = lists,
+                                discovery = discovery,
                             ),
                         posts = items,
                         now = TimelineFixtures.now,
@@ -195,6 +197,49 @@ class TimelineScreenTest {
     fun `names trending under home`() {
         show(kind = TimelineKind.Trending)
         compose.onNodeWithText("> home/trending").assertIsDisplayed()
+    }
+
+    @Test
+    fun `offers connected right after home`() {
+        show(discovery = TimelineKind.Connected)
+        compose.onNodeWithContentDescription("connected").assertIsDisplayed()
+        val home = compose.onNodeWithContentDescription("home").getBoundsInRoot()
+        val connected = compose.onNodeWithContentDescription("connected").getBoundsInRoot()
+        val local = compose.onNodeWithContentDescription("local").getBoundsInRoot()
+        assertTrue(home.left < connected.left && connected.left < local.left)
+        compose.onNodeWithContentDescription("connected").performClick()
+        assertEquals(listOf<TimelineKind>(TimelineKind.Connected), selected)
+    }
+
+    @Test
+    fun `offers trending where there is no connected`() {
+        show(discovery = TimelineKind.Trending)
+        compose.onNodeWithContentDescription("trending").assertIsDisplayed()
+    }
+
+    @Test
+    fun `offers no discovery timeline when the server has none`() {
+        show()
+        compose.onNodeWithContentDescription("connected").assertDoesNotExist()
+        compose.onNodeWithContentDescription("trending").assertDoesNotExist()
+    }
+
+    @Test
+    fun `an empty connected timeline says everyone is connected`() {
+        show(
+            kind = TimelineKind.Connected,
+            posts = emptyList(),
+            refresh = LoadState.NotLoading(endOfPaginationReached = true),
+            discovery = TimelineKind.Connected,
+        )
+        compose.onNodeWithText("everyone is connected.").assertIsDisplayed()
+        compose.onNodeWithText("nothing here yet").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the switcher on connected`() {
+        show(kind = TimelineKind.Connected, discovery = TimelineKind.Connected)
+        compose.onRoot().captureRoboImage()
     }
 
     @Test

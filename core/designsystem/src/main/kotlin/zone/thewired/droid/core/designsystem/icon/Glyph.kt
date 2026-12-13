@@ -166,4 +166,10 @@ public enum class Glyph(
 
     /** Save a file to the device: an arrow dropping into a tray. */
     Download(R.drawable.ic_download),
+
+    /** The server's ranked discovery timeline: three nodes wired together in a triangle. */
+    Connected(R.drawable.ic_connected),
+
+    /** The server's trending posts: a rising zigzag ending in an arrowhead. */
+    Trending(R.drawable.ic_trending),
 }

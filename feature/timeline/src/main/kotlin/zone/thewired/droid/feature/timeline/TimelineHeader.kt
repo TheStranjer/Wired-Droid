@@ -16,7 +16,8 @@ internal val HEADER_PADDING = 12.dp
  * shown one highlighted and, under them, the shown timeline's path (`> home/local`), the buttons in a row
  * that scrolls sideways when it is too wide, or, for a hashtag or the bookmarks, the tag or "bookmarks" as
  * a heading alone, since those timelines cannot be switched. [lists] are the reader's lists, offered after
- * the three timelines. [onOpenLists], when not null, adds a button that opens the lists' management.
+ * the timelines. [onOpenLists], when not null, adds a button that opens the lists' management. [discovery],
+ * the discovery timeline the server offers, comes right after home.
  */
 @Composable
 internal fun TimelineHeader(
@@ -25,6 +26,7 @@ internal fun TimelineHeader(
     lists: SwitcherLists,
     onOpenLists: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    discovery: TimelineKind? = null,
 ) {
     when (kind) {
         is TimelineKind.Hashtag -> {
@@ -45,6 +47,7 @@ internal fun TimelineHeader(
                     onSelectKind = onSelectKind,
                     lists = lists,
                     onOpenLists = onOpenLists,
+                    discovery = discovery,
                 )
                 PromptHeader(title = kind.headerTitle(), modifier = Modifier.padding(horizontal = HEADER_PADDING))
             }

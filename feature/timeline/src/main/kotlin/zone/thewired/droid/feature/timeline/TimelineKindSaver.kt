@@ -3,9 +3,15 @@ package zone.thewired.droid.feature.timeline
 import androidx.compose.runtime.saveable.Saver
 import zone.thewired.droid.core.protocol.session.TimelineKind
 
-/** The saved name of home, local and federated. */
+/** The saved name of home, local, federated and the discovery timelines. */
 private val SAVED_NAMES: Map<TimelineKind, String> =
-    mapOf(TimelineKind.Home to "home", TimelineKind.Local to "local", TimelineKind.Federated to "federated")
+    mapOf(
+        TimelineKind.Home to "home",
+        TimelineKind.Local to "local",
+        TimelineKind.Federated to "federated",
+        TimelineKind.Connected to "connected",
+        TimelineKind.Trending to "trending",
+    )
 
 /** What the saved form of a list starts with. */
 private const val LIST_NAME = "list"
@@ -17,9 +23,9 @@ private const val SEPARATOR = '\n'
 private const val LIST_FIELDS = 3
 
 /**
- * Saves which switchable timeline (home, local, federated or a list) is shown, so it survives leaving
- * the screen and the process being killed. Other kinds are not saved: they are fixed by the screen's
- * destination.
+ * Saves which switchable timeline (home, local, federated, a discovery timeline or a list) is shown, so it
+ * survives leaving the screen and the process being killed. Other kinds are not saved: they are fixed by the
+ * screen's destination.
  */
 internal val timelineKindSaver: Saver<TimelineKind, String> =
     Saver(
