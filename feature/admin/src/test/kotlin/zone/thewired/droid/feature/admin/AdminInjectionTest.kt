@@ -19,6 +19,8 @@ import zone.thewired.droid.core.protocol.admin.AdminReportState
 import zone.thewired.droid.core.protocol.admin.AdminUserQuery
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.feature.admin.config.ConfigViewModel
+import zone.thewired.droid.feature.admin.emoji.EmojiPacksUiState
+import zone.thewired.droid.feature.admin.emoji.EmojiPacksViewModel
 import zone.thewired.droid.feature.admin.reports.ReportViewModel
 import zone.thewired.droid.feature.admin.reports.ReportsViewModel
 import zone.thewired.droid.feature.admin.users.UserViewModel
@@ -64,6 +66,8 @@ class AdminInjectionTest {
         assertNull(user.state.value.detail)
         val config = ConfigViewModel(account = account, sessions = sessions, log = log)
         assertNull(config.state.value.snapshot)
+        val emojiPacks = EmojiPacksViewModel(account = account, sessions = sessions, log = log)
+        assertEquals(EmojiPacksUiState(), emojiPacks.state.value)
     }
 
     /** What the app module provides and the library modules do not: the protocol registry and the log. */
