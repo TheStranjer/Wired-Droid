@@ -71,6 +71,16 @@ class ConnectedWeightsScreenTest {
     }
 
     @Test
+    fun `shows a slider for content and visual likeness`() {
+        showWeights()
+        val labels = listOf("posts whose words are like what you like", "posts whose pictures are like what you like")
+        labels.forEach { label ->
+            compose.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithContentDescription(label).performScrollTo().assertIsDisplayed()
+        }
+    }
+
+    @Test
     fun `moving a slider previews and letting go saves`() {
         showWeights()
         compose

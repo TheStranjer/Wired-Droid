@@ -28,6 +28,8 @@ class ActivityPubDiscoveryTest {
             replies = 1.0,
             exploration = 0.3,
             outOfNetwork = 0.6,
+            content = 1.2,
+            visual = 0.8,
         )
 
     private fun fixture(name: String): String = Fixtures.read("api/$name.json")
@@ -69,6 +71,24 @@ class ActivityPubDiscoveryTest {
         }
 
     @Test
+    fun `reads the content and visual weights`() =
+        runTest {
+            val (_, api) = discovery(mapOf(WEIGHTS to MockAnswer(fixture("connected-weights"))))
+            val weights = assertIs<Outcome.Success<ConnectedWeights>>(api.connectedWeights()).value
+            assertEquals(1.2, weights.content)
+            assertEquals(0.8, weights.visual)
+        }
+
+    @Test
+    fun `a server without likeness weights reads them as the default`() =
+        runTest {
+            val (_, api) = discovery(mapOf(WEIGHTS to MockAnswer(fixture("connected-weights-early"))))
+            val weights = assertIs<Outcome.Success<ConnectedWeights>>(api.connectedWeights()).value
+            assertEquals(1.0, weights.content)
+            assertEquals(1.0, weights.visual)
+        }
+
+    @Test
     fun `saves every weight and keeps the server's answer`() =
         runTest {
             val (server, api) = discovery(mapOf(WEIGHTS to MockAnswer(fixture("connected-weights"))))
@@ -77,7 +97,7 @@ class ActivityPubDiscoveryTest {
             assertEquals(HttpMethod.Put, request.method)
             val expected =
                 """{"affinity":1.0,"social_proof":1.0,"velocity":1.0,"tag_affinity":1.0,""" +
-                    """"replies":1.0,"exploration":0.2,"out_of_network":0.7}"""
+                    """"replies":1.0,"exploration":0.2,"out_of_network":0.7,"content":1.0,"visual":1.0}"""
             assertEquals(
                 ApiJson.parseToJsonElement(expected),
                 ApiJson.parseToJsonElement(assertIs<TextContent>(request.body).text),
