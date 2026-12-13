@@ -85,6 +85,8 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `admin/users-mastodon.json`: the two accounts of `report-mastodon.json`, the local `ann` and the limited remote `spam`, as one page.
 - `admin/status-moderated.json`: the reported status of the report fixtures after a moderator marked it sensitive and made it unlisted.
 - `connected-weights.json`: the reader's Connected weights with every key changed from the defaults except `social_proof` and `replies`.
+- `connected-preferences.json`: the reader's Connected preferences with consent `learning` and the language filter on for `en` and `ja`.
+- `connected-preferences-unchosen.json`: the preferences of a reader who never chose: a null consent, the filter off and `de`.
 - `trends-tags-mastodon.json`: the `GET /api/v1/trends/tags` answer in Mastodon's shape: two tags with a day or two of `history`.
 - `trends-tags-wired.json`: the same two tags from Wired, which always sends seven days of `history`.
 - `followed-tags.json`: a `GET /api/v1/followed_tags` answer of two followed tags, one without `history`.

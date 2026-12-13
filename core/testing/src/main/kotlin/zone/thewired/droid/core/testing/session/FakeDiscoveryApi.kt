@@ -1,5 +1,7 @@
 package zone.thewired.droid.core.testing.session
 
+import zone.thewired.droid.core.protocol.session.ConnectedPreferences
+import zone.thewired.droid.core.protocol.session.ConnectedPreferencesChange
 import zone.thewired.droid.core.protocol.session.ConnectedWeights
 import zone.thewired.droid.core.protocol.session.DiscoveryApi
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -18,6 +20,13 @@ public class FakeDiscoveryApi : DiscoveryApi {
 
     /** The answer to [saveConnectedWeights]. */
     public var saveConnectedWeights: suspend (ConnectedWeights) -> Outcome<ConnectedWeights> = { UNSUPPORTED }
+
+    /** The answer to [connectedPreferences]. */
+    public var connectedPreferences: suspend () -> Outcome<ConnectedPreferences> = { UNSUPPORTED }
+
+    /** The answer to [saveConnectedPreferences]. */
+    public var saveConnectedPreferences: suspend (ConnectedPreferencesChange) -> Outcome<ConnectedPreferences> =
+        { UNSUPPORTED }
 
     /** The answer to [trendingTags]. */
     public var trendingTags: suspend () -> Outcome<List<String>> = { UNSUPPORTED }
@@ -41,6 +50,16 @@ public class FakeDiscoveryApi : DiscoveryApi {
     override suspend fun saveConnectedWeights(weights: ConnectedWeights): Outcome<ConnectedWeights> {
         calls += "saveConnectedWeights"
         return saveConnectedWeights.invoke(weights)
+    }
+
+    override suspend fun connectedPreferences(): Outcome<ConnectedPreferences> {
+        calls += "connectedPreferences"
+        return connectedPreferences.invoke()
+    }
+
+    override suspend fun saveConnectedPreferences(change: ConnectedPreferencesChange): Outcome<ConnectedPreferences> {
+        calls += "saveConnectedPreferences"
+        return saveConnectedPreferences.invoke(change)
     }
 
     override suspend fun trendingTags(): Outcome<List<String>> {
