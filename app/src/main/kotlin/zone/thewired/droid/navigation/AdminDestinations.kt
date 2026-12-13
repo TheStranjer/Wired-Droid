@@ -54,3 +54,26 @@ data class AdminUserPage(
     /** The server's id for the account shown. */
     val userId: String,
 ) : AdminDestination
+
+/** The emoji packs of the server of the account whose `storageKey` is [account]. */
+@Serializable
+data class AdminEmojiPacks(
+    /** The `storageKey` of the account. */
+    override val account: String,
+) : AdminDestination
+
+/** The emoji pack [pack] of the server of the account whose `storageKey` is [account]. */
+@Serializable
+data class AdminEmojiPackPage(
+    /** The `storageKey` of the account. */
+    override val account: String,
+    /** The pack's name. */
+    val pack: String,
+) : AdminDestination
+
+/** Where the admin of the account whose `storageKey` is [account] gets packs from elsewhere. */
+@Serializable
+data class AdminEmojiRemote(
+    /** The `storageKey` of the account. */
+    override val account: String,
+) : AdminDestination

@@ -7,6 +7,10 @@ import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.feature.admin.config.ConfigViewModel
+import zone.thewired.droid.feature.admin.emoji.AdminFileReader
+import zone.thewired.droid.feature.admin.emoji.EmojiPackViewModel
+import zone.thewired.droid.feature.admin.emoji.EmojiPacksViewModel
+import zone.thewired.droid.feature.admin.emoji.EmojiRemoteViewModel
 import zone.thewired.droid.feature.admin.reports.ReportViewModel
 import zone.thewired.droid.feature.admin.reports.ReportsViewModel
 import zone.thewired.droid.feature.admin.users.UserViewModel
@@ -15,6 +19,9 @@ import zone.thewired.droid.navigation.entries.AdminFactories
 
 /** View model factories of the admin screens over fakes, for navigation tests. */
 internal object AdminTestDoubles {
+    /** A reader that reads nothing; the navigation tests pick no files. */
+    private val FILE_READER = AdminFileReader { null }
+
     /** Factories whose view models read [session] and log to [log]. */
     fun factories(
         session: AccountSession,
@@ -64,7 +71,58 @@ internal object AdminTestDoubles {
                     }
                 },
             config = config(session, log),
+            emojiPacks = emojiPacks(session, log),
+            emojiPack = emojiPack(session, log),
+            emojiRemote = emojiRemote(session, log),
         )
+
+    /** The emoji packs list's factory, whose view model reads [session] and logs to [log]. */
+    private fun emojiPacks(
+        session: AccountSession,
+        log: LogSink,
+    ): ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                EmojiPacksViewModel(
+                    account = session.account.storageKey,
+                    sessions = SessionProvider { session },
+                    log = log,
+                )
+            }
+        }
+
+    /** The factory of the pack "blobs", whose view model reads [session] and logs to [log]. */
+    private fun emojiPack(
+        session: AccountSession,
+        log: LogSink,
+    ): ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                EmojiPackViewModel(
+                    account = session.account.storageKey,
+                    packName = "blobs",
+                    sessions = SessionProvider { session },
+                    reader = FILE_READER,
+                    log = log,
+                )
+            }
+        }
+
+    /** The get-packs screen's factory, whose view model reads [session] and logs to [log]. */
+    private fun emojiRemote(
+        session: AccountSession,
+        log: LogSink,
+    ): ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                EmojiRemoteViewModel(
+                    account = session.account.storageKey,
+                    sessions = SessionProvider { session },
+                    reader = FILE_READER,
+                    log = log,
+                )
+            }
+        }
 
     /** The config screen's factory, whose view model reads [session] and logs to [log]. */
     private fun config(
