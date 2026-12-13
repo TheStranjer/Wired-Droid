@@ -17,6 +17,7 @@ import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdmin
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminAnnouncements
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminConfig
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminEmojiPacks
+import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminFrontends
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminPosts
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminReports
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminUsers
@@ -147,4 +148,14 @@ class FamilyAdminsTest {
 
             assertEquals(Outcome.Success(StaffRole.ALL), wired.role())
         }
+
+    @Test
+    fun `pleroma and akkoma manage frontends and wired and mastodon do not`() {
+        val api = MockApi(emptyMap()).client
+
+        assertIs<PleromaAdminFrontends>(familyAdminFor(BackendFamily.Pleroma, api, "example.social").frontends)
+        assertIs<PleromaAdminFrontends>(familyAdminFor(BackendFamily.Akkoma, api, "example.social").frontends)
+        assertSame(UnsupportedAdminFrontends, familyAdminFor(BackendFamily.Wired, api, "example.social").frontends)
+        assertSame(UnsupportedAdminFrontends, familyAdminFor(BackendFamily.Mastodon, api, "example.social").frontends)
+    }
 }

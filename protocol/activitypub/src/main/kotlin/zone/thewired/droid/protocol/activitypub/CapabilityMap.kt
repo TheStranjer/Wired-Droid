@@ -28,7 +28,10 @@ internal object CapabilityMap {
     /** Every Pleroma-dialect server has these, advertised or not. */
     private val PLEROMA_ALWAYS = setOf(Capability.LocalOnlyPosts, Capability.SettingsStore)
 
-    /** Every Pleroma-dialect server has the Pleroma admin API; the account's role decides what it may use. */
+    /**
+     * Every Pleroma-dialect server has the Pleroma admin API; the account's role decides what it may use.
+     * Frontends are granted apart: Wired hosts none.
+     */
     private val PLEROMA_ADMIN =
         setOf(
             Capability.AdminReports,
@@ -37,7 +40,6 @@ internal object CapabilityMap {
             Capability.AdminConfig,
             Capability.AdminEmojiPacks,
             Capability.AdminAnnouncements,
-            Capability.AdminFrontends,
             Capability.AdminRelays,
             Capability.AdminStats,
             Capability.AdminModerationLog,
@@ -45,6 +47,9 @@ internal object CapabilityMap {
 
     /** The Pleroma-dialect servers that keep listens; Akkoma removed scrobbling. */
     private val SCROBBLING_FAMILIES = setOf(BackendFamily.Wired, BackendFamily.Pleroma)
+
+    /** The Pleroma-dialect servers that install web frontends; Wired hosts none. */
+    private val FRONTEND_FAMILIES = setOf(BackendFamily.Pleroma, BackendFamily.Akkoma)
 
     /** Every supported Mastodon has these. */
     private val MASTODON_ALWAYS =
@@ -93,7 +98,8 @@ internal object CapabilityMap {
         val extra = if (family == BackendFamily.Wired) WIRED_ALWAYS else emptySet()
         val listens = if (family in SCROBBLING_FAMILIES) setOf(Capability.Scrobbles) else emptySet()
         val trending = if (Capability.ConnectedTimeline in advertised) setOf(Capability.TrendingPosts) else emptySet()
-        return Capabilities(advertised + PLEROMA_ALWAYS + PLEROMA_ADMIN + extra + listens + trending)
+        val frontends = if (family in FRONTEND_FAMILIES) setOf(Capability.AdminFrontends) else emptySet()
+        return Capabilities(advertised + PLEROMA_ALWAYS + PLEROMA_ADMIN + extra + listens + trending + frontends)
     }
 
     private fun mastodon(version: SoftwareVersion?): Capabilities =

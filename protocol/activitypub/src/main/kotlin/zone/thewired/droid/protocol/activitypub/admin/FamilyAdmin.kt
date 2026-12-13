@@ -3,6 +3,7 @@ package zone.thewired.droid.protocol.activitypub.admin
 import zone.thewired.droid.core.protocol.admin.AdminAnnouncementsApi
 import zone.thewired.droid.core.protocol.admin.AdminConfigApi
 import zone.thewired.droid.core.protocol.admin.AdminEmojiPacksApi
+import zone.thewired.droid.core.protocol.admin.AdminFrontendsApi
 import zone.thewired.droid.core.protocol.admin.AdminPostsApi
 import zone.thewired.droid.core.protocol.admin.AdminReportsApi
 import zone.thewired.droid.core.protocol.admin.AdminUsersApi
@@ -28,6 +29,9 @@ internal interface FamilyAdmin {
 
     /** Announcements to every user. */
     val announcements: AdminAnnouncementsApi
+
+    /** The web frontends the server installs and serves. */
+    val frontends: AdminFrontendsApi
 
     /** The signed-in account's staff role. */
     suspend fun role(): Outcome<StaffRole>

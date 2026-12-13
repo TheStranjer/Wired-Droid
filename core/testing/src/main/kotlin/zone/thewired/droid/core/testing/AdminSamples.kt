@@ -3,6 +3,7 @@ package zone.thewired.droid.core.testing
 import zone.thewired.droid.core.protocol.admin.AdminAnnouncement
 import zone.thewired.droid.core.protocol.admin.AdminEmojiPack
 import zone.thewired.droid.core.protocol.admin.AdminEmojiPackMetadata
+import zone.thewired.droid.core.protocol.admin.AdminFrontend
 import zone.thewired.droid.core.protocol.admin.AdminPackEmoji
 import kotlin.time.Instant
 
@@ -43,5 +44,18 @@ public object AdminSamples {
             endsAt = null,
             isAllDay = false,
             publishedAt = Instant.parse("2026-12-20T10:00:00Z"),
+        )
+
+    /** The frontend [name], installed at "stable" when [isInstalled]. */
+    public fun frontend(
+        name: String = "admin-fe",
+        isInstalled: Boolean = true,
+    ): AdminFrontend =
+        AdminFrontend(
+            name = name,
+            ref = "stable",
+            repository = "https://git.example/$name",
+            isInstalled = isInstalled,
+            installedRefs = if (isInstalled) listOf("stable") else emptyList(),
         )
 }

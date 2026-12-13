@@ -5,6 +5,7 @@ import org.junit.Rule
 import zone.thewired.droid.core.protocol.admin.AdminAnnouncementsApi
 import zone.thewired.droid.core.protocol.admin.AdminConfigApi
 import zone.thewired.droid.core.protocol.admin.AdminEmojiPacksApi
+import zone.thewired.droid.core.protocol.admin.AdminFrontendsApi
 import zone.thewired.droid.core.protocol.admin.AdminPostsApi
 import zone.thewired.droid.core.protocol.admin.AdminReportsApi
 import zone.thewired.droid.core.protocol.admin.AdminUsersApi
@@ -39,6 +40,8 @@ class ActivityPubAdminTest {
         override val emojiPacks: AdminEmojiPacksApi = UnsupportedAdminEmojiPacks
 
         override val announcements: AdminAnnouncementsApi = UnsupportedAdminAnnouncements
+
+        override val frontends: AdminFrontendsApi = UnsupportedAdminFrontends
 
         override suspend fun role() = Outcome.Success(StaffRole.ALL)
     }

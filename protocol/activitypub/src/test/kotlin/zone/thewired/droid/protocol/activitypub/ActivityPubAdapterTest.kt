@@ -88,7 +88,6 @@ class ActivityPubAdapterTest {
                         Capability.AdminConfig,
                         Capability.AdminEmojiPacks,
                         Capability.AdminAnnouncements,
-                        Capability.AdminFrontends,
                         Capability.AdminRelays,
                         Capability.AdminStats,
                         Capability.AdminModerationLog,
