@@ -17,6 +17,7 @@ private val STAFF_PERMISSIONS: Map<Capability, StaffPermission> =
         Capability.AdminStats to StaffPermission.ViewStats,
         Capability.AdminModerationLog to StaffPermission.ViewModerationLog,
         Capability.AdminPeerCrawl to StaffPermission.ManageConfig,
+        Capability.AdminConnected to StaffPermission.ManageConfig,
     )
 
 /** The permission this capability needs, or null when everyone may use it. */
