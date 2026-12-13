@@ -13,6 +13,7 @@ import zone.thewired.droid.feature.admin.emoji.AdminFileReader
 import zone.thewired.droid.feature.admin.emoji.EmojiPackViewModel
 import zone.thewired.droid.feature.admin.emoji.EmojiPacksViewModel
 import zone.thewired.droid.feature.admin.emoji.EmojiRemoteViewModel
+import zone.thewired.droid.feature.admin.frontends.FrontendsViewModel
 import zone.thewired.droid.feature.admin.reports.ReportViewModel
 import zone.thewired.droid.feature.admin.reports.ReportsViewModel
 import zone.thewired.droid.feature.admin.users.UserViewModel
@@ -79,7 +80,23 @@ internal object AdminTestDoubles {
             emojiRemote = emojiRemote(session, log),
             announcements = announcements(session, log),
             announcement = announcement(session, log),
+            frontends = frontends(session, log),
         )
+
+    /** The frontends screen's factory, whose view model reads [session] and logs to [log]. */
+    private fun frontends(
+        session: AccountSession,
+        log: LogSink,
+    ): ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                FrontendsViewModel(
+                    account = session.account.storageKey,
+                    sessions = SessionProvider { session },
+                    log = log,
+                )
+            }
+        }
 
     /** The announcements list's factory, whose view model reads [session] and logs to [log]. */
     private fun announcements(
