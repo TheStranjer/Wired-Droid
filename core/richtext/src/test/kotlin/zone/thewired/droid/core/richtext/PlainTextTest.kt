@@ -1,0 +1,60 @@
+package zone.thewired.droid.core.richtext
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** Tests the shared plain-text flattener of rich-text nodes. */
+class PlainTextTest {
+    /** A paragraph adds nothing around or between its children. */
+    @Test
+    fun `a paragraph is its children's text`() {
+        val paragraph =
+            RichNode.Paragraph(
+                listOf(RichNode.Text("a "), RichNode.Mention("https://x.example/@lain", "@lain")),
+            )
+
+        assertEquals("a @lain", paragraph.plainText())
+    }
+
+    /** A forced break stays a break. */
+    @Test
+    fun `a line break is a newline`() {
+        val paragraph =
+            RichNode.Paragraph(listOf(RichNode.Text("a"), RichNode.LineBreak, RichNode.Text("b")))
+
+        assertEquals("a\nb", paragraph.plainText())
+    }
+
+    /** The address of a link is left out. */
+    @Test
+    fun `a link shows its children`() {
+        val link =
+            RichNode.Link(
+                "https://e.example",
+                listOf(RichNode.Text("the "), RichNode.Emoji("blobcat", "https://e.example/b.png")),
+            )
+
+        assertEquals("the :blobcat:", link.plainText())
+    }
+
+    /** Hashtags and emoji are written the way they are typed. */
+    @Test
+    fun `a hashtag gets its hash and an emoji its colons`() {
+        assertEquals("#wired", RichNode.Hashtag("wired", "https://x.example/tags/wired").plainText())
+        assertEquals(":blobcat:", RichNode.Emoji("blobcat", "u").plainText())
+    }
+
+    /** A list is joined by the separator, and an empty one is empty. */
+    @Test
+    fun `blocks are joined by a newline unless told otherwise`() {
+        val blocks =
+            listOf(
+                RichNode.Paragraph(listOf(RichNode.Text("one"))),
+                RichNode.Paragraph(listOf(RichNode.Text("two"))),
+            )
+
+        assertEquals("one\ntwo", blocks.plainText())
+        assertEquals("one two", blocks.plainText(separator = " "))
+        assertEquals("", emptyList<RichNode>().plainText())
+    }
+}

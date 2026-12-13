@@ -3,7 +3,7 @@ package zone.thewired.droid.core.richtext
 /** The mark that ends an excerpt that was cut off. */
 private const val CUT_MARK = "…"
 
-/** The space that stands for a paragraph or a line break when nodes become one line of text. */
+/** The space that every run of whitespace collapses into. */
 private const val SEPARATOR = " "
 
 /** Runs of whitespace, which an excerpt collapses into one space. */
@@ -24,23 +24,8 @@ public object PlainExcerpt {
         contentWarning: String,
         emojis: Map<String, String>,
     ): String {
-        val text = contentWarning.ifBlank { RichTextParser.parse(html, emojis).flatten() }
+        val text = contentWarning.ifBlank { RichTextParser.parse(html, emojis).plainText() }
         val collapsed = text.replace(WHITESPACE, SEPARATOR).trim()
         return if (collapsed.length > LENGTH) collapsed.take(LENGTH).trimEnd() + CUT_MARK else collapsed
     }
 }
-
-/** The plain text of these nodes: paragraphs and line breaks become spaces, links show what they say. */
-private fun List<RichNode>.flatten(): String = joinToString(separator = "") { it.flatten() }
-
-/** The plain text of this node. */
-private fun RichNode.flatten(): String =
-    when (this) {
-        is RichNode.Paragraph -> children.flatten() + SEPARATOR
-        RichNode.LineBreak -> SEPARATOR
-        is RichNode.Text -> text
-        is RichNode.Link -> children.flatten()
-        is RichNode.Mention -> text
-        is RichNode.Hashtag -> "#$name"
-        is RichNode.Emoji -> ":$shortcode:"
-    }

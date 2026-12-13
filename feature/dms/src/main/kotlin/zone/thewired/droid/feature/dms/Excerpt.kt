@@ -1,7 +1,7 @@
 package zone.thewired.droid.feature.dms
 
-import zone.thewired.droid.core.richtext.RichNode
 import zone.thewired.droid.core.richtext.RichTextParser
+import zone.thewired.droid.core.richtext.plainText
 
 /** The most characters of a message that a list row shows. */
 internal const val EXCERPT_LENGTH: Int = 100
@@ -17,21 +17,9 @@ internal fun excerptOf(
     val text =
         RichTextParser
             .parse(html, emojis)
-            .joinToString(separator = " ") { it.plainText() }
+            .plainText(separator = " ")
             .split(Regex("""\s+"""))
             .filter { it.isNotEmpty() }
             .joinToString(separator = " ")
     return if (text.length <= EXCERPT_LENGTH) text else text.take(EXCERPT_LENGTH - ELLIPSIS.length) + ELLIPSIS
 }
-
-/** The text this node shows; line breaks and paragraph ends become spaces. */
-private fun RichNode.plainText(): String =
-    when (this) {
-        is RichNode.Paragraph -> children.joinToString(separator = "") { it.plainText() }
-        RichNode.LineBreak -> " "
-        is RichNode.Text -> text
-        is RichNode.Link -> children.joinToString(separator = "") { it.plainText() }
-        is RichNode.Mention -> text
-        is RichNode.Hashtag -> "#$name"
-        is RichNode.Emoji -> ":$shortcode:"
-    }
