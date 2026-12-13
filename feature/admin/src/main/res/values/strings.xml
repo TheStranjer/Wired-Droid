@@ -520,4 +520,17 @@
     <string name="admin_relay_unfollow_title">unfollow %1$s?</string>
     <string name="admin_relay_unfollow_body">posts from it stop arriving.</string>
     <string name="admin_relay_force">even if the relay does not answer</string>
+    <string name="admin_stats_posts">posts on this server</string>
+    <string name="admin_stats_period">last 30 days</string>
+    <string name="admin_stats_empty">this server shares no stats.</string>
+    <string name="admin_stats_refresh">refresh</string>
+    <string name="admin_stat_public_posts">public</string>
+    <string name="admin_stat_unlisted_posts">unlisted</string>
+    <string name="admin_stat_followers_posts">followers only</string>
+    <string name="admin_stat_direct_posts">direct</string>
+    <string name="admin_stat_active_users">active users</string>
+    <string name="admin_stat_new_users">new sign-ups</string>
+    <string name="admin_stat_interactions">interactions</string>
+    <string name="admin_stat_opened_reports">reports filed</string>
+    <string name="admin_stat_resolved_reports">reports resolved</string>
 </resources>
