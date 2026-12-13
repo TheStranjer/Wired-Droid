@@ -14,6 +14,12 @@ public interface DiscoveryApi {
     /** Saves [weights] as the reader's Connected ranking weights and gives back what the server kept. */
     public suspend fun saveConnectedWeights(weights: ConnectedWeights): Outcome<ConnectedWeights>
 
+    /** The reader's Connected preferences. */
+    public suspend fun connectedPreferences(): Outcome<ConnectedPreferences>
+
+    /** Saves [change] to the reader's Connected preferences and gives back all of them as the server kept them. */
+    public suspend fun saveConnectedPreferences(change: ConnectedPreferencesChange): Outcome<ConnectedPreferences>
+
     /** The names of the tags trending on the server, most trending first, without `#`. */
     public suspend fun trendingTags(): Outcome<List<String>>
 

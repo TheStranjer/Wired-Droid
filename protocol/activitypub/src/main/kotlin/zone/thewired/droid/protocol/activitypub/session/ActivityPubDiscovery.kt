@@ -6,14 +6,18 @@ import kotlinx.serialization.json.put
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.has
+import zone.thewired.droid.core.protocol.session.ConnectedPreferences
+import zone.thewired.droid.core.protocol.session.ConnectedPreferencesChange
 import zone.thewired.droid.core.protocol.session.ConnectedWeights
 import zone.thewired.droid.core.protocol.session.DiscoveryApi
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.map
 import zone.thewired.droid.protocol.activitypub.api.ApiClient
+import zone.thewired.droid.protocol.activitypub.api.entity.ConnectedPreferencesEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.ConnectedWeightsEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.TagEntity
+import zone.thewired.droid.protocol.activitypub.mapping.toConnectedPreferences
 import zone.thewired.droid.protocol.activitypub.mapping.toConnectedWeights
 import zone.thewired.droid.protocol.activitypub.mapping.toJson
 
@@ -55,6 +59,20 @@ internal class ActivityPubDiscovery(
         return api
             .putJson<ConnectedWeightsEntity>(path = "$CONNECTED_PATH/weights", body = weights.toJson())
             .map { it.body.toConnectedWeights() }
+    }
+
+    override suspend fun connectedPreferences(): Outcome<ConnectedPreferences> {
+        if (!capabilities.has(Capability.ConnectedTimeline)) return NO_CONNECTED
+        return api
+            .get<ConnectedPreferencesEntity>(path = "$CONNECTED_PATH/preferences")
+            .map { it.body.toConnectedPreferences() }
+    }
+
+    override suspend fun saveConnectedPreferences(change: ConnectedPreferencesChange): Outcome<ConnectedPreferences> {
+        if (!capabilities.has(Capability.ConnectedTimeline)) return NO_CONNECTED
+        return api
+            .putJson<ConnectedPreferencesEntity>(path = "$CONNECTED_PATH/preferences", body = change.toJson())
+            .map { it.body.toConnectedPreferences() }
     }
 
     override suspend fun trendingTags(): Outcome<List<String>> {

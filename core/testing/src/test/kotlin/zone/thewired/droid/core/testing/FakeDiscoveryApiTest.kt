@@ -1,6 +1,9 @@
 package zone.thewired.droid.core.testing
 
 import kotlinx.coroutines.test.runTest
+import zone.thewired.droid.core.protocol.session.ConnectedConsent
+import zone.thewired.droid.core.protocol.session.ConnectedPreferences
+import zone.thewired.droid.core.protocol.session.ConnectedPreferencesChange
 import zone.thewired.droid.core.protocol.session.ConnectedWeights
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
@@ -51,5 +54,32 @@ class FakeDiscoveryApiTest {
             assertEquals(Outcome.Success(listOf("frieren")), discovery.trendingTags())
             assertEquals(Outcome.Success(listOf("synthwave")), discovery.followedTags())
             assertEquals(Outcome.Success(Unit), discovery.followTag("lain"))
+        }
+
+    @Test
+    fun `the Connected preferences answer what the test set and record the calls`() =
+        runTest {
+            val change = ConnectedPreferencesChange(consent = ConnectedConsent.Learning)
+            assertEquals(unsupported, discovery.connectedPreferences())
+            assertEquals(unsupported, discovery.saveConnectedPreferences(change))
+
+            val preferences = ConnectedPreferences(consent = null)
+            discovery.connectedPreferences = { Outcome.Success(preferences) }
+            discovery.saveConnectedPreferences = { Outcome.Success(preferences.copy(consent = it.consent)) }
+
+            assertEquals(Outcome.Success(preferences), discovery.connectedPreferences())
+            assertEquals(
+                Outcome.Success(preferences.copy(consent = ConnectedConsent.Learning)),
+                discovery.saveConnectedPreferences(change),
+            )
+            assertEquals(
+                listOf(
+                    "connectedPreferences",
+                    "saveConnectedPreferences",
+                    "connectedPreferences",
+                    "saveConnectedPreferences",
+                ),
+                discovery.calls,
+            )
         }
 }
