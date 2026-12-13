@@ -6,6 +6,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.session.AccountSession
+import zone.thewired.droid.feature.admin.announcements.AnnouncementEditorViewModel
+import zone.thewired.droid.feature.admin.announcements.AnnouncementsViewModel
 import zone.thewired.droid.feature.admin.config.ConfigViewModel
 import zone.thewired.droid.feature.admin.emoji.AdminFileReader
 import zone.thewired.droid.feature.admin.emoji.EmojiPackViewModel
@@ -16,6 +18,7 @@ import zone.thewired.droid.feature.admin.reports.ReportsViewModel
 import zone.thewired.droid.feature.admin.users.UserViewModel
 import zone.thewired.droid.feature.admin.users.UsersViewModel
 import zone.thewired.droid.navigation.entries.AdminFactories
+import java.time.ZoneId
 
 /** View model factories of the admin screens over fakes, for navigation tests. */
 internal object AdminTestDoubles {
@@ -74,7 +77,45 @@ internal object AdminTestDoubles {
             emojiPacks = emojiPacks(session, log),
             emojiPack = emojiPack(session, log),
             emojiRemote = emojiRemote(session, log),
+            announcements = announcements(session, log),
+            announcement = announcement(session, log),
         )
+
+    /** The announcements list's factory, whose view model reads [session] and logs to [log]. */
+    private fun announcements(
+        session: AccountSession,
+        log: LogSink,
+    ): ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                AnnouncementsViewModel(
+                    account = session.account.storageKey,
+                    sessions = SessionProvider { session },
+                    log = log,
+                )
+            }
+        }
+
+    /**
+     * The factory of the editor of [announcementId] (null: a new announcement), whose view model reads [session]
+     * and logs to [log].
+     */
+    fun announcement(
+        session: AccountSession,
+        log: LogSink,
+        announcementId: String? = null,
+    ): ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                AnnouncementEditorViewModel(
+                    account = session.account.storageKey,
+                    announcementId = announcementId,
+                    sessions = SessionProvider { session },
+                    zone = ZoneId.of("UTC"),
+                    log = log,
+                )
+            }
+        }
 
     /** The emoji packs list's factory, whose view model reads [session] and logs to [log]. */
     private fun emojiPacks(
