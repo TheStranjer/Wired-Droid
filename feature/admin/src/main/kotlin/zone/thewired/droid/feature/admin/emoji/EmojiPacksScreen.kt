@@ -30,8 +30,6 @@ import zone.thewired.droid.core.designsystem.component.ErrorBanner
 import zone.thewired.droid.core.designsystem.component.ScreenHeader
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.protocol.admin.AdminEmojiPack
-import zone.thewired.droid.core.protocol.session.SessionError
-import zone.thewired.droid.core.ui.post.label
 import zone.thewired.droid.core.ui.post.pagedListFooter
 import zone.thewired.droid.feature.admin.R
 
@@ -114,13 +112,6 @@ private fun PackButtons(
             BracketButton(label = stringResource(R.string.admin_emoji_get_packs), onClick = it)
         }
     }
-}
-
-/** What to say about this error: the server's own words when it gave some, else the error's short name. */
-@Composable
-private fun SessionError.reason(): String {
-    val words = (this as? SessionError.Server)?.message.orEmpty()
-    return words.ifBlank { label() }
 }
 
 /** Says the server read its emoji again; tapping it calls [onDismiss]. */

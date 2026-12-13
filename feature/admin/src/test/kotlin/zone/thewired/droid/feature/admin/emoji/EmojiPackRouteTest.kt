@@ -1,12 +1,7 @@
 package zone.thewired.droid.feature.admin.emoji
 
-import android.app.Activity
-import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.LocalActivityResultRegistryOwner
-import androidx.activity.result.ActivityResultRegistry
-import androidx.activity.result.ActivityResultRegistryOwner
-import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -14,7 +9,6 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import androidx.core.app.ActivityOptionsCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -99,26 +93,6 @@ class EmojiPackRouteTest {
         }
         compose.waitUntilAtLeastOneExists(hasText(":blob:"), timeoutMillis = WAIT_MILLIS)
     }
-
-    /** An owner whose registry answers every launch of a picker with the image at [uri], or with a cancel. */
-    private fun pickerOwner(uri: Uri?): ActivityResultRegistryOwner =
-        object : ActivityResultRegistryOwner {
-            override val activityResultRegistry: ActivityResultRegistry =
-                object : ActivityResultRegistry() {
-                    override fun <I : Any?, O : Any?> onLaunch(
-                        requestCode: Int,
-                        contract: ActivityResultContract<I, O>,
-                        input: I,
-                        options: ActivityOptionsCompat?,
-                    ) {
-                        if (uri == null) {
-                            dispatchResult(requestCode, Activity.RESULT_CANCELED, null)
-                        } else {
-                            dispatchResult(requestCode, Activity.RESULT_OK, Intent().apply { data = uri })
-                        }
-                    }
-                }
-        }
 
     /** Types a shortcode and asks for an image. */
     private fun pick() {
