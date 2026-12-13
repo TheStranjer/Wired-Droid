@@ -69,4 +69,12 @@ class ConfigFieldsTest {
         )
         assertEquals(26, JobQueueConfigField.entries.count { it.kind == ConfigKind.Whole })
     }
+
+    @Test
+    fun `peer crawl fields keep their kinds`() {
+        assertEquals(6, PeerCrawlConfigField.entries.size)
+        assertEquals(ConfigKind.Flag, PeerCrawlConfigField.Enabled.kind)
+        assertEquals(ConfigKind.Decimal, PeerCrawlConfigField.RefreshSampleRatio.kind)
+        assertEquals(4, PeerCrawlConfigField.entries.count { it.kind == ConfigKind.Whole })
+    }
 }

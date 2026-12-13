@@ -481,4 +481,11 @@
     <string name="admin_announcement_all_day">[all day]</string>
     <string name="admin_announcement_delete_title">delete this announcement?</string>
     <string name="admin_announcement_delete_body">nobody sees it any more.</string>
+    <string name="admin_config_tab_crawl">connected crawl</string>
+    <string name="admin_config_crawl_enabled">crawl other servers for the connected feed</string>
+    <string name="admin_config_crawl_budget">fetches per hour (0 to 10000)</string>
+    <string name="admin_config_crawl_frontier">servers waiting to be crawled (0 to 100000)</string>
+    <string name="admin_config_crawl_trends">trending posts taken from each server (0 to 40)</string>
+    <string name="admin_config_crawl_refresh_budget">re-fetches of known posts per hour (0 to 10000)</string>
+    <string name="admin_config_crawl_refresh_ratio">share of known posts re-fetched each round (0 to 1)</string>
 </resources>
