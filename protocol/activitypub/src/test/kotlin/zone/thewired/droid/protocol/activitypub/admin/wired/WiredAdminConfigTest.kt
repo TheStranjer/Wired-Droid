@@ -1,0 +1,118 @@
+package zone.thewired.droid.protocol.activitypub.admin.wired
+
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import zone.thewired.droid.core.protocol.admin.AdminConfigSnapshot
+import zone.thewired.droid.core.protocol.admin.ConfigValue
+import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.session.valueOrNull
+import zone.thewired.droid.core.testing.Fixtures
+import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminConfig
+import zone.thewired.droid.protocol.activitypub.admin.pleroma.TEST_FIELDS
+import zone.thewired.droid.protocol.activitypub.admin.pleroma.TestField
+import zone.thewired.droid.protocol.activitypub.session.MockServer.MockAnswer
+import zone.thewired.droid.protocol.activitypub.session.MockServer.MockApi
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+/** Where the config is read and written. */
+private const val CONFIG = "/api/v1/pleroma/admin/config"
+
+class WiredAdminConfigTest {
+    @Test
+    fun `a domain with its reason is sent as a plain pair`() =
+        runTest {
+            val mock = answering("config-wired.json")
+            val reject =
+                ConfigValue.Items(
+                    listOf(
+                        ConfigValue.Tuple(listOf(ConfigValue.Text("spam.example"), ConfigValue.Text("spam"))),
+                        ConfigValue.Text("bad.example"),
+                    ),
+                )
+
+            val snapshot = configOf(mock).save(mapOf(TestField.Reject to reject)).snapshot()
+
+            assertFalse(snapshot.isRebootNeeded)
+            assertEquals(
+                json(
+                    """{"configs":[{"group":":pleroma","key":":mrf_simple",""" +
+                        """"value":[{"tuple":[":reject",[["spam.example","spam"],"bad.example"]]}]}]}""",
+                ),
+                json(assertIs<TextContent>(mock.requests.first().body).text),
+            )
+        }
+
+    @Test
+    fun `wired's plain pairs read as a domain with its reason`() =
+        runTest {
+            val snapshot = configOf(answering("config-wired.json")).config().snapshot()
+
+            assertEquals(
+                ConfigValue.Items(
+                    listOf(
+                        ConfigValue.Items(listOf(ConfigValue.Text("spam.example"), ConfigValue.Text("spam"))),
+                        ConfigValue.Text("bad.example"),
+                    ),
+                ),
+                snapshot.value(TestField.Reject),
+            )
+            assertEquals(ConfigValue.Decimal(0.1), snapshot.value(TestField.Ratio))
+            assertEquals(ConfigValue.Text("Wired"), snapshot.value(TestField.Name))
+            assertTrue(snapshot.settings[TestField.Name]?.isStored == true)
+            assertFalse(TestField.Missing in snapshot.settings)
+        }
+
+    @Test
+    fun `a key wired does not allow is a server error`() =
+        runTest {
+            val mock = answering("config-not-allowed-wired.json", HttpStatusCode.BadRequest)
+
+            assertEquals(
+                Outcome.Failure(SessionError.Server(400, "Config not allowed: :pleroma/:media_proxy")),
+                configOf(mock).config(),
+            )
+        }
+
+    @Test
+    fun `a value wired rejects carries its message`() =
+        runTest {
+            val mock = answering("config-invalid-wired.json", HttpStatusCode.UnprocessableEntity)
+
+            assertEquals(
+                Outcome.Failure(SessionError.Server(422, "hourly_budget must be an integer between 0 and 10000")),
+                configOf(mock).save(mapOf(TestField.Name to ConfigValue.Text("x"))),
+            )
+        }
+
+    /** The config API over [mock] as Wired spells it, with the test fields. */
+    private fun configOf(mock: MockApi): PleromaAdminConfig =
+        PleromaAdminConfig(
+            api = mock.client,
+            codec = WIRED_CONFIG_CODEC,
+            fields = TEST_FIELDS,
+            isPathRequired = true,
+        )
+
+    /** A server answering the config path with the fixture [name] and [status]. */
+    private fun answering(
+        name: String,
+        status: HttpStatusCode = HttpStatusCode.OK,
+    ): MockApi = MockApi(mapOf(CONFIG to MockAnswer(Fixtures.read("api/admin/$name"), status)))
+
+    /** The snapshot of a call that worked. */
+    private fun Outcome<AdminConfigSnapshot>.snapshot(): AdminConfigSnapshot = valueOrNull() ?: error("failed: $this")
+
+    /** The value the snapshot holds for [field]. */
+    private fun AdminConfigSnapshot.value(field: TestField): ConfigValue = settings[field]?.value ?: error("no $field")
+
+    /** [text] parsed. */
+    private fun json(text: String): JsonElement = Json.parseToJsonElement(text)
+}

@@ -1,0 +1,5 @@
+{"configs":[
+ {"group":":pleroma","key":":instance","value":[{"tuple":[":name","Wired"]},{"tuple":[":registrations_open",true]},{"tuple":[":limit",5000]}],"db":[":name"]},
+ {"group":":pleroma","key":":mrf_simple","value":[{"tuple":[":reject",[["spam.example","spam"],"bad.example"]]}],"db":[":reject"]},
+ {"group":":wired","key":":peer_crawl","value":[{"tuple":[":enabled",true]},{"tuple":[":hourly_budget",120]},{"tuple":[":refresh_sample_ratio",0.1]}],"db":[]}
+],"need_reboot":false}
