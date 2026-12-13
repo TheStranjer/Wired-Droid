@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.connected.ConnectedPreferencesRepository
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.session.ConnectedWeights
@@ -51,7 +52,12 @@ class ConnectedWeightsViewModelTest {
     }
 
     private fun newViewModel(sessions: SessionProvider = SessionProvider { session }) =
-        ConnectedWeightsViewModel(account = key.storageKey, sessions = sessions, log = diagnostics.log)
+        ConnectedWeightsViewModel(
+            account = key.storageKey,
+            sessions = sessions,
+            connected = ConnectedPreferencesRepository(sessions = sessions, log = diagnostics.log),
+            log = diagnostics.log,
+        )
 
     private fun isLogged(message: String): Boolean = diagnostics.log.entries.any { it.message == message }
 
@@ -62,7 +68,7 @@ class ConnectedWeightsViewModelTest {
             assertEquals(ConnectedWeightsUiState(), viewModel.state.value)
             runCurrent()
             assertEquals(ConnectedWeightsUiState(isLoading = false, weights = weights), viewModel.state.value)
-            assertEquals(listOf("connectedWeights"), session.discovery.calls)
+            assertEquals(listOf("connectedPreferences", "connectedWeights"), session.discovery.calls.sorted())
             assertTrue(isLogged("weights arrived"))
         }
 
@@ -73,7 +79,7 @@ class ConnectedWeightsViewModelTest {
             val viewModel = newViewModel(SessionProvider { plain })
             runCurrent()
             assertEquals(ConnectedWeightsUiState(isLoading = false, isSupported = false), viewModel.state.value)
-            assertEquals(emptyList(), plain.discovery.calls)
+            assertEquals(listOf("connectedPreferences"), plain.discovery.calls)
             assertTrue(isLogged("weights skipped: no connected timeline"))
         }
 
@@ -111,7 +117,7 @@ class ConnectedWeightsViewModelTest {
                 viewModel.state.value.weights
                     ?.velocity,
             )
-            assertEquals(listOf("connectedWeights"), session.discovery.calls)
+            assertEquals(listOf("connectedPreferences", "connectedWeights"), session.discovery.calls.sorted())
         }
 
     @Test
@@ -164,7 +170,7 @@ class ConnectedWeightsViewModelTest {
             viewModel.save()
             viewModel.reset()
             runCurrent()
-            assertEquals(emptyList(), plain.discovery.calls)
+            assertEquals(listOf("connectedPreferences"), plain.discovery.calls)
             assertNull(viewModel.state.value.weights)
         }
 }

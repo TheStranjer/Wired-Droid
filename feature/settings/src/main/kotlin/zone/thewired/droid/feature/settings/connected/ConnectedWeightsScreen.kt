@@ -74,6 +74,9 @@ private fun WeightsBody(
         state.error?.let {
             ErrorBanner(message = it.label(), onRetry = actions.onRetry, onDismiss = actions.onDismissError)
         }
+        if (state.isSupported && state.preferences != null) {
+            ConnectedPreferencesSection(preferences = state.preferences, actions = actions)
+        }
         when {
             state.isLoading -> Note(text = stringResource(R.string.accounts_defaults_loading))
             !state.isSupported -> Note(text = stringResource(R.string.connected_weights_unsupported))

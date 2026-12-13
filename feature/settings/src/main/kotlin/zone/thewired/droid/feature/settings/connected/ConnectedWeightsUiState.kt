@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.settings.connected
 
+import zone.thewired.droid.core.protocol.session.ConnectedPreferences
 import zone.thewired.droid.core.protocol.session.ConnectedWeights
 import zone.thewired.droid.core.protocol.session.SessionError
 
@@ -13,4 +14,6 @@ public data class ConnectedWeightsUiState(
     val weights: ConnectedWeights? = null,
     /** Why the last load or save failed, or null when it did not. */
     val error: SessionError? = null,
+    /** The reader's Connected preferences, or null until they load. */
+    val preferences: ConnectedPreferences? = null,
 )

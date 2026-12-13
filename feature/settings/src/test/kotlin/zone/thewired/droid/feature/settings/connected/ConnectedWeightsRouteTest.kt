@@ -2,7 +2,9 @@ package zone.thewired.droid.feature.settings.connected
 
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -11,9 +13,13 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.connected.ConnectedPreferencesRepository
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.protocol.session.ConnectedConsent
+import zone.thewired.droid.core.protocol.session.ConnectedPreferences
+import zone.thewired.droid.core.protocol.session.ConnectedPreferencesChange
 import zone.thewired.droid.core.protocol.session.ConnectedWeights
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.testing.FakeAccountSession
@@ -35,6 +41,7 @@ class ConnectedWeightsRouteTest {
                 ConnectedWeightsViewModel(
                     account = key.storageKey,
                     sessions = SessionProvider { session },
+                    connected = ConnectedPreferencesRepository(sessions = { session }, log = compose.log),
                     log = compose.log,
                 )
             }
@@ -52,6 +59,35 @@ class ConnectedWeightsRouteTest {
         compose.waitUntilAtLeastOneExists(hasText("×1.5"), timeoutMillis = WAIT_MILLIS)
         compose.onNodeWithContentDescription("back").performClick()
         assertEquals(1, backs)
+    }
+
+    /** The route hands the consent choices and the language switch to the view model. */
+    @Test
+    fun `choosing a consent and switching the filter save them`() {
+        val saved = mutableListOf<ConnectedPreferencesChange>()
+        val kept = ConnectedPreferences(ConnectedConsent.Learning)
+        session.discovery.connectedWeights = { Outcome.Success(ConnectedWeights()) }
+        session.discovery.connectedPreferences = { Outcome.Success(kept) }
+        session.discovery.saveConnectedPreferences = { change ->
+            saved += change
+            Outcome.Success(kept)
+        }
+        compose.setContent {
+            WiredTheme {
+                ConnectedWeightsRoute(account = key.storageKey, onBack = {}, viewModelFactory = factory)
+            }
+        }
+        compose.waitUntilAtLeastOneExists(hasText("only show posts in my languages"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("off").performScrollTo().performClick()
+        compose.onNodeWithText("only show posts in my languages").performScrollTo().performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { saved.size == 2 }
+        assertEquals(
+            listOf(
+                ConnectedPreferencesChange(consent = ConnectedConsent.Off),
+                ConnectedPreferencesChange(isLanguageFilterOn = false),
+            ),
+            saved,
+        )
     }
 }
 

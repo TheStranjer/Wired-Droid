@@ -10,6 +10,8 @@ import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.protocol.session.ConnectedConsent
+import zone.thewired.droid.core.protocol.session.ConnectedPreferences
 import zone.thewired.droid.core.protocol.session.ConnectedWeights
 import kotlin.test.Test
 
@@ -20,7 +22,13 @@ class ConnectedWeightsScreenshotTest {
     @get:Rule
     val compose = WiredComposeRule()
 
-    private val loaded = ConnectedWeightsUiState(isLoading = false, weights = ConnectedWeights())
+    /** The screen of a reader whose weights and preferences arrived. */
+    private val loaded =
+        ConnectedWeightsUiState(
+            isLoading = false,
+            weights = ConnectedWeights(),
+            preferences = ConnectedPreferences(ConnectedConsent.Learning, true, listOf("en", "ja")),
+        )
 
     private fun capture(
         state: ConnectedWeightsUiState,
@@ -52,4 +60,8 @@ class ConnectedWeightsScreenshotTest {
     @Test
     fun `a server without the connected timeline`() =
         capture(ConnectedWeightsUiState(isLoading = false, isSupported = false))
+
+    @Test
+    fun `draws Connected turned off`() =
+        capture(loaded.copy(preferences = ConnectedPreferences(ConnectedConsent.Off, false, listOf("en"))))
 }

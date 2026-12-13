@@ -14,9 +14,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.connected.ConnectedPreferencesRepository
 import zone.thewired.droid.core.data.sessionFor
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
+import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.has
 import zone.thewired.droid.core.protocol.session.AccountSession
@@ -41,6 +43,7 @@ public class ConnectedWeightsViewModel
     constructor(
         @Assisted account: String,
         sessions: SessionProvider,
+        connected: ConnectedPreferencesRepository,
         /** Where the view model writes what it is doing, for failure reports. */
         private val log: LogSink,
     ) : ViewModel() {
@@ -63,8 +66,19 @@ public class ConnectedWeightsViewModel
         /** The weights the server last kept, to go back to when a save fails. */
         private var saved: ConnectedWeights? = null
 
+        /** Reads and changes the account's Connected preferences, shown above the weights. */
+        internal val preferencesEditor =
+            ConnectedPreferencesEditor(
+                account = AccountKey.parse(account),
+                repository = connected,
+                state = mutableState,
+                scope = viewModelScope,
+                debug = ::debug,
+            )
+
         init {
             load()
+            preferencesEditor.start()
         }
 
         /** Asks the server for the weights, on opening the screen and again after a failure. */

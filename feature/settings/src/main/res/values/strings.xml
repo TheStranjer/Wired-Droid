@@ -156,4 +156,17 @@
     <string name="connected_weight_multiplier">×%1$.1f</string>
     <!-- The same number as the text size's, so it is translated once. -->
     <string name="connected_weight_percent" translatable="false">@string/settings_text_percent</string>
+    <string name="connected_consent_title">how much connected may learn</string>
+    <string name="connected_consent_off">off</string>
+    <string name="connected_consent_off_body">connected is hidden.</string>
+    <string name="connected_consent_connected">ranked for me</string>
+    <string name="connected_consent_connected_body">by your weights and by likeness; nothing about your reading is kept.</string>
+    <string name="connected_consent_learning">learning</string>
+    <string name="connected_consent_learning_body">also learns from what you are shown and read; kept 30 days.</string>
+    <string name="connected_consent_device">on this phone</string>
+    <string name="connected_consent_device_body">ranked on your phone; the server keeps nothing about your reading.</string>
+    <string name="connected_consent_off_note">connected is off. your weights are kept for when you turn it back on.</string>
+    <string name="connected_languages_title">languages</string>
+    <string name="connected_language_filter">only show posts in my languages</string>
+    <string name="connected_languages_kept">keeps: %1$s</string>
 </resources>
