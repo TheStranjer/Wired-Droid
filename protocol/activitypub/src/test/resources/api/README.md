@@ -97,3 +97,5 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `admin/config-wired.json`: a `GET /api/v1/pleroma/admin/config` answer shaped like WiredBE's for its whitelisted keys, with a domain and its reason as a plain pair.
 - `admin/config-not-allowed-wired.json`: WiredBE's 400 body for a key outside its whitelist.
 - `admin/config-invalid-wired.json`: WiredBE's 422 body for a value it rejects.
+- `admin/emoji-packs.json`: a `GET /api/v1/pleroma/emoji/packs` answer of two packs, one empty with a space in its name, shaped like Pleroma's `PleromaAPI.EmojiPackController`.
+- `admin/emoji-pack.json`: a `GET /api/v1/pleroma/emoji/pack` answer with a fallback archive and the first two of 32 emoji, shaped like Pleroma's `PleromaAPI.EmojiPackController`.

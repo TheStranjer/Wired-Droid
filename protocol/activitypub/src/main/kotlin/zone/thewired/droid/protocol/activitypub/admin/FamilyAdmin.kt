@@ -1,6 +1,7 @@
 package zone.thewired.droid.protocol.activitypub.admin
 
 import zone.thewired.droid.core.protocol.admin.AdminConfigApi
+import zone.thewired.droid.core.protocol.admin.AdminEmojiPacksApi
 import zone.thewired.droid.core.protocol.admin.AdminPostsApi
 import zone.thewired.droid.core.protocol.admin.AdminReportsApi
 import zone.thewired.droid.core.protocol.admin.AdminUsersApi
@@ -20,6 +21,9 @@ internal interface FamilyAdmin {
 
     /** The family's config API. */
     val config: AdminConfigApi
+
+    /** Custom emoji packs. */
+    val emojiPacks: AdminEmojiPacksApi
 
     /** The signed-in account's staff role. */
     suspend fun role(): Outcome<StaffRole>

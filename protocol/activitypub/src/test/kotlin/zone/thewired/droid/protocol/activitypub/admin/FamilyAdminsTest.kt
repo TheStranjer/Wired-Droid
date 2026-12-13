@@ -15,6 +15,7 @@ import zone.thewired.droid.protocol.activitypub.admin.pleroma.DIALECT_CONFIG_FIE
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.DialectConfigCodec
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdmin
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminConfig
+import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminEmojiPacks
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminPosts
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminReports
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminUsers
@@ -101,6 +102,18 @@ class FamilyAdminsTest {
         val api = MockApi(emptyMap()).client
 
         assertSame(UnsupportedAdminConfig, familyAdminFor(BackendFamily.Mastodon, api, "example.social").config)
+    }
+
+    @Test
+    fun `wired and pleroma manage emoji packs and mastodon does not`() {
+        val api = MockApi(emptyMap()).client
+
+        assertIs<PleromaAdminEmojiPacks>(familyAdminFor(BackendFamily.Wired, api, "example.social").emojiPacks)
+        assertIs<PleromaAdminEmojiPacks>(familyAdminFor(BackendFamily.Pleroma, api, "example.social").emojiPacks)
+        assertSame(
+            UnsupportedAdminEmojiPacks,
+            familyAdminFor(BackendFamily.Mastodon, api, "example.social").emojiPacks,
+        )
     }
 
     @Test

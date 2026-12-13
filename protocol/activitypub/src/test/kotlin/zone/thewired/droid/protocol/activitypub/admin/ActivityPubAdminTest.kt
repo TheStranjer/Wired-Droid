@@ -3,6 +3,7 @@ package zone.thewired.droid.protocol.activitypub.admin
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import zone.thewired.droid.core.protocol.admin.AdminConfigApi
+import zone.thewired.droid.core.protocol.admin.AdminEmojiPacksApi
 import zone.thewired.droid.core.protocol.admin.AdminPostsApi
 import zone.thewired.droid.core.protocol.admin.AdminReportsApi
 import zone.thewired.droid.core.protocol.admin.AdminUsersApi
@@ -33,6 +34,8 @@ class ActivityPubAdminTest {
         override val posts: AdminPostsApi = MastodonAdminPosts
 
         override val config: AdminConfigApi = UnsupportedAdminConfig
+
+        override val emojiPacks: AdminEmojiPacksApi = UnsupportedAdminEmojiPacks
 
         override suspend fun role() = Outcome.Success(StaffRole.ALL)
     }
