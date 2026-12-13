@@ -21,6 +21,11 @@
     <string name="timeline_connected">connected</string>
     <string name="timeline_trending">trending</string>
     <string name="timeline_connected_empty">everyone is connected.</string>
+    <string name="timeline_interests_title">pick a few interests</string>
+    <string name="timeline_interests_body">Posts with the tags you follow show up more in connected.</string>
+    <string name="timeline_interests_follow">follow these</string>
+    <string name="timeline_interests_skip">skip</string>
+    <string name="timeline_interests_tag">#%1$s</string>
     <string name="timeline_place_too_far">Your place is further back than the last 200 posts.</string>
     <string name="timeline_place_question_title">You read further on another device</string>
     <string name="timeline_place_question_post">Go to %1$s’s post from %2$s?</string>

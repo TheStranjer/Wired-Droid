@@ -15,6 +15,8 @@ public data class TimelineUiState(
     val lists: List<TimelineList> = emptyList(),
     /** The discovery timeline the server offers in the switcher, Connected or trending, or null when it offers none. */
     val discovery: TimelineKind? = null,
+    /** The interest picker to show on the Connected timeline, or null when there is none to show. */
+    val interests: InterestPickerState? = null,
     /**
      * The post to bring to the top of the screen once, when the home timeline opens or the app moves the reader
      * there; null when there is none.

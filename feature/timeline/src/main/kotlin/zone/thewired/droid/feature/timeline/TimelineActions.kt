@@ -20,4 +20,10 @@ internal data class TimelineActions(
     val onScrobble: () -> Unit,
     /** Opens the management of the reader's lists, or null where none is offered. */
     val onOpenLists: (() -> Unit)? = null,
+    /** Picks or unpicks a tag in the interest picker. */
+    val onToggleInterest: (String) -> Unit = {},
+    /** Follows the tags picked in the interest picker. */
+    val onFollowInterests: () -> Unit = {},
+    /** Hides the interest picker. */
+    val onSkipInterests: () -> Unit = {},
 )

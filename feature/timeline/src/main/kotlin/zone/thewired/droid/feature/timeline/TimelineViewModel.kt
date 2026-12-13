@@ -130,6 +130,17 @@ public class TimelineViewModel
                 send = { eventChannel.trySend(it) },
             )
 
+        /** The interest picker offered on the Connected timeline; `TimelineViewModelInterests.kt` drives it. */
+        internal val interests =
+            InterestPicker(
+                state = stateFlow,
+                session = sessionLookup,
+                scope = viewModelScope,
+                debug = ::debug,
+                onFollowed = { refreshChannel.trySend(Unit) },
+                onError = { eventChannel.trySend(PostNavigationEvent.ShowError(it)) },
+            )
+
         /** Each item asks the screen to load the list again, as [showNew] does. */
         public val refreshRequests: Flow<Unit> = refreshChannel.receiveAsFlow()
 
@@ -163,6 +174,7 @@ public class TimelineViewModel
                 shownKind.liveEvents(accountKey, sources.hub).collect { stateFlow.countNewPost(it) }
             }
             viewModelScope.launch { stateFlow.loadAbilities(session = sessionLookup, debug = ::debug) }
+            viewModelScope.launch { shownKind.collect { if (it == TimelineKind.Connected) interests.offer() } }
             accountKey?.let { key ->
                 viewModelScope.launch { signals.signals.collect { onSignal(it, key) } }
                 // Deletions arrive through the feed, from the live updates and from every screen of the account.

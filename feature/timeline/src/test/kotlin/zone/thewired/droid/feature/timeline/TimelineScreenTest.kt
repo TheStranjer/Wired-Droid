@@ -93,6 +93,7 @@ class TimelineScreenTest {
         mediatorRefresh: LoadState? = null,
         onOpenLists: (() -> Unit)? = null,
         discovery: TimelineKind? = null,
+        interests: InterestPickerState? = null,
     ) {
         val states = loadStates(refresh)
         val data = PagingData.from(posts, states, mediatorLoadStates = mediatorRefresh?.let { loadStates(it) })
@@ -110,6 +111,7 @@ class TimelineScreenTest {
                                 isScrobbleAvailable = isScrobbleAvailable,
                                 lists = lists,
                                 discovery = discovery,
+                                interests = interests,
                             ),
                         posts = items,
                         now = TimelineFixtures.now,
@@ -240,6 +242,18 @@ class TimelineScreenTest {
     fun `the switcher on connected`() {
         show(kind = TimelineKind.Connected, discovery = TimelineKind.Connected)
         compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun `shows the interest picker on connected`() {
+        show(kind = TimelineKind.Connected, interests = InterestPickerState(tags = listOf("lain")))
+        compose.onNodeWithText("> pick a few interests").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows no interest picker elsewhere`() {
+        show(kind = TimelineKind.Home, interests = InterestPickerState(tags = listOf("lain")))
+        compose.onNodeWithText("> pick a few interests").assertDoesNotExist()
     }
 
     @Test
