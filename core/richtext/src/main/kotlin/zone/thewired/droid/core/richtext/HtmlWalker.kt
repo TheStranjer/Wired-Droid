@@ -8,6 +8,21 @@ import zone.thewired.droid.core.richtext.RichNode.Link
 import zone.thewired.droid.core.richtext.RichNode.Mention
 import zone.thewired.droid.core.richtext.RichNode.Text
 
+/** The class of a mention link. */
+private const val MENTION_CLASS = "mention"
+
+/** The class of a hashtag link. */
+private const val HASHTAG_CLASS = "hashtag"
+
+/** The class of the wrapper around a mention link. */
+private const val CARD_CLASS = "h-card"
+
+/** The `rel` value of a hashtag link. */
+private const val TAG_REL = "tag"
+
+/** Whitespace between the values of an attribute. */
+private val SPACES = Regex("""\s+""")
+
 /**
  * Walks a parsed HTML tree and feeds what it keeps to a [RichTextBuilder].
  *
@@ -20,6 +35,9 @@ internal class HtmlWalker(
     private val builder: RichTextBuilder,
     private val isQuoteFallbackHidden: Boolean,
 ) {
+    /** The lists open around the element being walked, innermost last. */
+    private val openLists = mutableListOf<OpenList>()
+
     /** Walks the children of [parent], which sits [depth] elements below the body. */
     fun walkChildren(
         parent: Element,
@@ -46,8 +64,29 @@ internal class HtmlWalker(
     ) {
         if (isQuoteFallbackHidden && element.hasClass(QUOTE_FALLBACK_CLASS)) return
         val name = element.normalName()
+        if (name in STRUCTURE_TAGS) walkStructure(name, element, depth) else walkInline(name, element, depth)
+    }
+
+    /** A block-level element: a list, a list item or a paragraph-like block. */
+    private fun walkStructure(
+        name: String,
+        element: Element,
+        depth: Int,
+    ) {
+        when (name) {
+            in LIST_TAGS -> walkList(element, depth)
+            LIST_ITEM_TAG -> walkListItem(element, depth)
+            else -> walkBlock(element, depth)
+        }
+    }
+
+    /** An element inside a block, or one that is dropped. */
+    private fun walkInline(
+        name: String,
+        element: Element,
+        depth: Int,
+    ) {
         when {
-            name in BLOCK_TAGS -> walkBlock(element, depth)
             name == LINE_BREAK_TAG -> builder.addLineBreak()
             name == ANCHOR_TAG -> walkAnchor(element, depth)
             name == SPAN_TAG -> walkSpan(element, depth)
@@ -66,6 +105,32 @@ internal class HtmlWalker(
         builder.endParagraph()
     }
 
+    /** A `ul` or `ol`, whose items an `ol` numbers from its `start` attribute (1 when missing or not a number). */
+    private fun walkList(
+        list: Element,
+        depth: Int,
+    ) {
+        val isOrdered = list.normalName() == ORDERED_LIST_TAG
+        openLists += OpenList(isOrdered = isOrdered, next = list.attr(START_ATTRIBUTE).trim().toIntOrNull() ?: 1)
+        walkBlock(list, depth)
+        openLists.removeAt(openLists.lastIndex)
+    }
+
+    /** An `li`: an item of the innermost open list, or a plain paragraph outside any list. */
+    private fun walkListItem(
+        item: Element,
+        depth: Int,
+    ) {
+        val list = openLists.lastOrNull()
+        if (list == null) {
+            walkBlock(item, depth)
+            return
+        }
+        builder.startListItem(depth = openLists.size, marker = list.nextMarker())
+        walkChildren(item, depth + 1)
+        builder.finishListItem()
+    }
+
     /** A link, mention or hashtag when the `href` is a web address, otherwise just its content. */
     private fun walkAnchor(
         anchor: Element,
@@ -74,8 +139,8 @@ internal class HtmlWalker(
         val href = anchor.attr("href").trim()
         when {
             !WEB_URL.containsMatchIn(href) -> walkChildren(anchor, depth + 1)
-            isHashtag(anchor) -> builder.addNode(Hashtag(name = anchor.text().removePrefix("#"), url = href))
-            isMention(anchor) -> builder.addNode(Mention(url = href, text = anchor.text()))
+            anchor.isHashtag() -> builder.addNode(Hashtag(name = anchor.text().removePrefix("#"), url = href))
+            anchor.isMention() -> builder.addNode(Mention(url = href, text = anchor.text()))
             else -> builder.addNode(Link(url = href, children = builder.collect { walkChildren(anchor, depth + 1) }))
         }
     }
@@ -89,14 +154,6 @@ internal class HtmlWalker(
         walkChildren(span, depth + 1)
         if (span.hasClass(ELLIPSIS_CLASS)) builder.addNode(Text(text = ELLIPSIS))
     }
-
-    /** Whether [anchor] points at a hashtag. */
-    private fun isHashtag(anchor: Element): Boolean =
-        anchor.hasClass(HASHTAG_CLASS) || TAG_REL in anchor.attr("rel").lowercase().split(SPACES)
-
-    /** Whether [anchor] points at an account. */
-    private fun isMention(anchor: Element): Boolean =
-        anchor.hasClass(MENTION_CLASS) || anchor.parents().any { it.hasClass(CARD_CLASS) }
 
     private companion object {
         /** How many elements may nest before the rest is dropped, so hostile HTML cannot exhaust the stack. */
@@ -120,23 +177,26 @@ internal class HtmlWalker(
         /** The class of the element a quote post puts its fallback line, the address of the quoted post, in. */
         const val QUOTE_FALLBACK_CLASS = "quote-inline"
 
-        /** The class of a mention link. */
-        const val MENTION_CLASS = "mention"
-
-        /** The class of a hashtag link. */
-        const val HASHTAG_CLASS = "hashtag"
-
-        /** The class of the wrapper around a mention link. */
-        const val CARD_CLASS = "h-card"
-
-        /** The `rel` value of a hashtag link. */
-        const val TAG_REL = "tag"
-
         /** What a shortened URL ends with. */
         const val ELLIPSIS = "…"
 
+        /** The tag of an ordered list. */
+        const val ORDERED_LIST_TAG = "ol"
+
+        /** The tag of a list item. */
+        const val LIST_ITEM_TAG = "li"
+
+        /** The attribute holding the number an ordered list starts at. */
+        const val START_ATTRIBUTE = "start"
+
         /** Elements that become paragraphs of their own. */
-        val BLOCK_TAGS = setOf("p", "li", "blockquote", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6")
+        val BLOCK_TAGS = setOf("p", "blockquote", "h1", "h2", "h3", "h4", "h5", "h6")
+
+        /** Elements that hold list items. */
+        val LIST_TAGS = setOf("ul", "ol")
+
+        /** Elements that shape the blocks of a post. */
+        val STRUCTURE_TAGS = BLOCK_TAGS + LIST_TAGS + LIST_ITEM_TAG
 
         /** Elements whose text keeps its whitespace. */
         val PREFORMATTED_TAGS = setOf("pre", "code")
@@ -146,8 +206,11 @@ internal class HtmlWalker(
 
         /** A web address, which is the only kind of link that is kept. */
         val WEB_URL = Regex("^https?://", RegexOption.IGNORE_CASE)
-
-        /** Whitespace between the values of an attribute. */
-        val SPACES = Regex("""\s+""")
     }
 }
+
+/** Whether this link points at a hashtag. */
+private fun Element.isHashtag(): Boolean = hasClass(HASHTAG_CLASS) || TAG_REL in attr("rel").lowercase().split(SPACES)
+
+/** Whether this link points at an account. */
+private fun Element.isMention(): Boolean = hasClass(MENTION_CLASS) || parents().any { it.hasClass(CARD_CLASS) }

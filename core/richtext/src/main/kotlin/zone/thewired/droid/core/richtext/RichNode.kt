@@ -2,9 +2,19 @@ package zone.thewired.droid.core.richtext
 
 /** One node of the safe rich-text tree that post HTML is parsed into. */
 public sealed interface RichNode {
-    /** A block of inline content, such as a post paragraph or a list item. */
+    /** A block of inline content, such as a post paragraph. */
     public data class Paragraph(
         /** The inline nodes of the paragraph, in order. */
+        val children: List<RichNode>,
+    ) : RichNode
+
+    /** One item of a list: inline content behind a marker, [depth] lists deep (1 for a top-level list). */
+    public data class ListItem(
+        /** How many lists the item sits in; 1 for an item of a top-level list. */
+        val depth: Int,
+        /** The bullet or number before the item. */
+        val marker: ListMarker,
+        /** The inline nodes of the item, in order. */
         val children: List<RichNode>,
     ) : RichNode
 

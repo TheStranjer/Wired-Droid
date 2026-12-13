@@ -5,11 +5,13 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.runner.RunWith
+import zone.thewired.droid.core.richtext.ListMarker
 import zone.thewired.droid.core.richtext.RichNode
 import zone.thewired.droid.core.richtext.RichNode.Emoji
 import zone.thewired.droid.core.richtext.RichNode.Hashtag
 import zone.thewired.droid.core.richtext.RichNode.LineBreak
 import zone.thewired.droid.core.richtext.RichNode.Link
+import zone.thewired.droid.core.richtext.RichNode.ListItem
 import zone.thewired.droid.core.richtext.RichNode.Mention
 import zone.thewired.droid.core.richtext.RichNode.Paragraph
 import zone.thewired.droid.core.richtext.RichNode.Text
@@ -46,6 +48,49 @@ class BuildRichTextTest {
         val (text, _) = build(Paragraph(listOf(Text("one"))), Paragraph(listOf(Text("two"))))
 
         assertEquals("one\n\ntwo", text.text)
+    }
+
+    @Test
+    fun `list items show their marker, one per line`() {
+        val (bullets, _) =
+            build(
+                ListItem(1, ListMarker.Bullet, listOf(Text("a"))),
+                ListItem(1, ListMarker.Bullet, listOf(Text("b"))),
+            )
+        val (numbers, _) =
+            build(
+                ListItem(1, ListMarker.Number(3), listOf(Text("a"))),
+                ListItem(1, ListMarker.Number(4), listOf(Text("b"))),
+            )
+
+        assertEquals("• a\n• b", bullets.text)
+        assertEquals("3. a\n4. b", numbers.text)
+    }
+
+    @Test
+    fun `a list item is set off from a paragraph by a blank line`() {
+        val (text, _) =
+            build(
+                Paragraph(listOf(Text("p"))),
+                ListItem(1, ListMarker.Bullet, listOf(Text("a"))),
+                Paragraph(listOf(Text("q"))),
+            )
+
+        assertEquals(listOf("p", "", "• a", "", "q"), text.text.lines())
+    }
+
+    @Test
+    fun `a link inside a list item stays clickable`() {
+        val link = Link("https://x.example/a", listOf(Text("page")))
+
+        val (text, _) = build(ListItem(1, ListMarker.Bullet, listOf(link)))
+
+        assertEquals("• page", text.text)
+        val annotation = linksIn(text).single()
+        assertEquals(2, annotation.start)
+        assertEquals(6, annotation.end)
+        annotation.click()
+        assertEquals(listOf<RichLink>(RichLink.Url("https://x.example/a")), clicks)
     }
 
     @Test

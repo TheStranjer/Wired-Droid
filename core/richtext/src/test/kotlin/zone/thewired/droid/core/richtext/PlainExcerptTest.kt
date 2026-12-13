@@ -24,6 +24,11 @@ class PlainExcerptTest {
     }
 
     @Test
+    fun `reads a list as its items' text`() {
+        assertEquals("one two", excerpt("<ul><li>one</li><li>two</li></ul>"))
+    }
+
+    @Test
     fun `keeps a text that fits whole`() {
         val text = "a".repeat(PlainExcerpt.LENGTH)
         assertEquals(text, excerpt("<p>$text</p>"))

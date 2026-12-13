@@ -8,14 +8,21 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withLink
+import zone.thewired.droid.core.richtext.ListMarker
 import zone.thewired.droid.core.richtext.RichNode
 import zone.thewired.droid.core.richtext.plainText
 
-/** What separates two paragraphs: one blank line. */
+/** What separates two blocks: one blank line. */
 private const val PARAGRAPH_BREAK = "\n\n"
 
-/** What a [RichNode.LineBreak] turns into. */
+/** What a [RichNode.LineBreak] turns into, and what separates two list items. */
 private const val LINE_BREAK = "\n"
+
+/** What stands before an item of an unordered list. */
+private const val BULLET = "• "
+
+/** What follows the number of an item of an ordered list. */
+private const val NUMBER_SUFFIX = ". "
 
 /** The prefix of the inline content id of an emoji, followed by its shortcode. */
 internal const val EMOJI_ID_PREFIX = "emoji:"
@@ -37,8 +44,7 @@ internal fun buildRichText(
     val text =
         buildAnnotatedString {
             nodes.forEachIndexed { index, node ->
-                val isBlockBoundary = node is RichNode.Paragraph || nodes.getOrNull(index - 1) is RichNode.Paragraph
-                if (index > 0 && isBlockBoundary) append(PARAGRAPH_BREAK)
+                nodes.getOrNull(index - 1)?.let { append(separatorBetween(previous = it, node = node)) }
                 appendNode(node = node, linkColor = linkColor, onLinkClick = onLinkClick, emojis = emojis)
             }
         }
@@ -54,9 +60,12 @@ private fun AnnotatedString.Builder.appendNode(
 ) {
     when (node) {
         is RichNode.Paragraph -> {
-            node.children.forEach {
-                appendNode(node = it, linkColor = linkColor, onLinkClick = onLinkClick, emojis = emojis)
-            }
+            appendNodes(nodes = node.children, linkColor = linkColor, onLinkClick = onLinkClick, emojis = emojis)
+        }
+
+        is RichNode.ListItem -> {
+            append(node.marker.prefix())
+            appendNodes(nodes = node.children, linkColor = linkColor, onLinkClick = onLinkClick, emojis = emojis)
         }
 
         RichNode.LineBreak -> {
@@ -100,6 +109,37 @@ private fun AnnotatedString.Builder.appendNode(
         }
     }
 }
+
+/** Appends each of [nodes] with nothing between them, recording emoji in [emojis]. */
+private fun AnnotatedString.Builder.appendNodes(
+    nodes: List<RichNode>,
+    linkColor: Color,
+    onLinkClick: (RichLink) -> Unit,
+    emojis: MutableMap<String, String>,
+) {
+    nodes.forEach { appendNode(node = it, linkColor = linkColor, onLinkClick = onLinkClick, emojis = emojis) }
+}
+
+/** What goes between [previous] and [node]: a newline between two list items, a blank line around other blocks. */
+private fun separatorBetween(
+    previous: RichNode,
+    node: RichNode,
+): String =
+    when {
+        previous is RichNode.ListItem && node is RichNode.ListItem -> LINE_BREAK
+        previous.isBlock() || node.isBlock() -> PARAGRAPH_BREAK
+        else -> ""
+    }
+
+/** Whether this node is a block: a paragraph or a list item. */
+private fun RichNode.isBlock(): Boolean = this is RichNode.Paragraph || this is RichNode.ListItem
+
+/** What is written before the text of an item with this marker. */
+private fun ListMarker.prefix(): String =
+    when (this) {
+        ListMarker.Bullet -> BULLET
+        is ListMarker.Number -> "$value$NUMBER_SUFFIX"
+    }
 
 /** Appends [text] as a clickable span that reports [link] to [onLinkClick]. */
 private fun AnnotatedString.Builder.appendLink(

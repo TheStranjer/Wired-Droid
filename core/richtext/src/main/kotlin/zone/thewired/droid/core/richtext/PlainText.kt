@@ -4,12 +4,13 @@ package zone.thewired.droid.core.richtext
 private const val NEWLINE = "\n"
 
 /**
- * The text this node shows when images and styling are ignored: a paragraph is its children's text, a line break
- * a newline, a link its children's text, a mention its text, a hashtag `#name` and an emoji `:shortcode:`.
+ * The text this node shows when images and styling are ignored: a paragraph or list item is its children's text, a line
+ * break a newline, a link its children's text, a mention its text, a hashtag `#name` and an emoji `:shortcode:`.
  */
 public fun RichNode.plainText(): String =
     when (this) {
         is RichNode.Paragraph -> children.plainText(separator = "")
+        is RichNode.ListItem -> children.plainText(separator = "")
         RichNode.LineBreak -> NEWLINE
         is RichNode.Text -> text
         is RichNode.Link -> children.plainText(separator = "")

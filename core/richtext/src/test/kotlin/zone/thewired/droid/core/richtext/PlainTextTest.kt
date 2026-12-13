@@ -16,6 +16,15 @@ class PlainTextTest {
         assertEquals("a @lain", paragraph.plainText())
     }
 
+    /** The bullet or number of an item is not part of its text. */
+    @Test
+    fun `a list item is its children's text without the marker`() {
+        val item =
+            RichNode.ListItem(1, ListMarker.Number(3), listOf(RichNode.Text("a "), RichNode.Text("b")))
+
+        assertEquals("a b", item.plainText())
+    }
+
     /** A forced break stays a break. */
     @Test
     fun `a line break is a newline`() {
