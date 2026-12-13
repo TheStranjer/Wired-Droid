@@ -4,8 +4,10 @@ import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
 import zone.thewired.droid.core.richtext.RichNode.Hashtag
+import zone.thewired.droid.core.richtext.RichNode.Heading
 import zone.thewired.droid.core.richtext.RichNode.LineBreak
 import zone.thewired.droid.core.richtext.RichNode.Link
+import zone.thewired.droid.core.richtext.RichNode.ListItem
 import zone.thewired.droid.core.richtext.RichNode.Mention
 import zone.thewired.droid.core.richtext.RichNode.Text
 
@@ -68,17 +70,38 @@ internal class HtmlWalker(
         if (name in STRUCTURE_TAGS) walkStructure(name, element, depth) else walkInline(name, element, depth)
     }
 
-    /** A block-level element: a list, a list item, a quote or a paragraph-like block. */
+    /** A block-level element: a list, a list item, a quote, a heading, preformatted text or a paragraph. */
     private fun walkStructure(
         name: String,
         element: Element,
         depth: Int,
     ) {
         when (name) {
-            in LIST_TAGS -> walkList(element, depth)
-            LIST_ITEM_TAG -> walkListItem(element, depth)
-            QUOTE_TAG -> builder.quote { walkChildren(element, depth + 1) }
-            else -> walkBlock(element, depth)
+            in LIST_TAGS -> {
+                walkList(element, depth)
+            }
+
+            LIST_ITEM_TAG -> {
+                walkListItem(element, depth)
+            }
+
+            QUOTE_TAG -> {
+                builder.quote { walkChildren(element, depth + 1) }
+            }
+
+            in HEADING_TAGS -> {
+                builder.shapeBlock({ Heading(level = name.drop(n = 1).toInt(), children = it) }) {
+                    walkChildren(element, depth + 1)
+                }
+            }
+
+            PRE_TAG -> {
+                builder.codeBlock { walkChildren(element, depth + 1) }
+            }
+
+            else -> {
+                walkBlock(element, depth)
+            }
         }
     }
 
@@ -103,10 +126,6 @@ internal class HtmlWalker(
 
             name == CODE_TAG -> {
                 builder.preformatted { builder.styled(InlineStyle.Code) { walkChildren(element, depth + 1) } }
-            }
-
-            name == PRE_TAG -> {
-                builder.preformatted { walkChildren(element, depth + 1) }
             }
 
             else -> {
@@ -146,9 +165,11 @@ internal class HtmlWalker(
             walkBlock(item, depth)
             return
         }
-        builder.startListItem(depth = openLists.size, marker = list.nextMarker())
-        walkChildren(item, depth + 1)
-        builder.finishListItem()
+        val listDepth = openLists.size
+        val marker = list.nextMarker()
+        builder.shapeBlock({ ListItem(depth = listDepth, marker = marker, children = it) }) {
+            walkChildren(item, depth + 1)
+        }
     }
 
     /** A link, mention or hashtag when the `href` is a web address, otherwise just its content. */
@@ -210,7 +231,10 @@ internal class HtmlWalker(
         const val START_ATTRIBUTE = "start"
 
         /** Elements that become paragraphs of their own. */
-        val BLOCK_TAGS = setOf("p", "h1", "h2", "h3", "h4", "h5", "h6")
+        val BLOCK_TAGS = setOf("p")
+
+        /** Elements that become headings, each named `h` and its level. */
+        val HEADING_TAGS = setOf("h1", "h2", "h3", "h4", "h5", "h6")
 
         /** Elements that hold list items. */
         val LIST_TAGS = setOf("ul", "ol")
@@ -218,14 +242,14 @@ internal class HtmlWalker(
         /** The tag of a quoted passage. */
         const val QUOTE_TAG = "blockquote"
 
-        /** Elements that shape the blocks of a post. */
-        val STRUCTURE_TAGS = BLOCK_TAGS + LIST_TAGS + LIST_ITEM_TAG + QUOTE_TAG
-
         /** The tag of inline code, whose text keeps its whitespace. */
         const val CODE_TAG = "code"
 
         /** The tag of preformatted text, which keeps its whitespace. */
         const val PRE_TAG = "pre"
+
+        /** Elements that shape the blocks of a post. */
+        val STRUCTURE_TAGS = BLOCK_TAGS + LIST_TAGS + HEADING_TAGS + LIST_ITEM_TAG + QUOTE_TAG + PRE_TAG
 
         /** Formatting elements and the style each keeps. */
         private val STYLE_TAGS: Map<String, InlineStyle> =

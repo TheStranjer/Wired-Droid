@@ -39,6 +39,11 @@ class PlainExcerptTest {
     }
 
     @Test
+    fun `reads a heading and a code block as their text`() {
+        assertEquals("T a b", excerpt("<h1>T</h1><pre>a\n b</pre>"))
+    }
+
+    @Test
     fun `keeps a text that fits whole`() {
         val text = "a".repeat(PlainExcerpt.LENGTH)
         assertEquals(text, excerpt("<p>$text</p>"))

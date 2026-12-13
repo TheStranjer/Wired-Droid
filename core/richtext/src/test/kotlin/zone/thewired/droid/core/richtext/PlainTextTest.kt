@@ -72,6 +72,20 @@ class PlainTextTest {
         assertEquals("one\ntwo", quote.plainText())
     }
 
+    /** A heading reads as its words, without its level. */
+    @Test
+    fun `a heading is its children's text`() {
+        val heading = RichNode.Heading(3, listOf(RichNode.Text("a "), RichNode.Text("b")))
+
+        assertEquals("a b", heading.plainText())
+    }
+
+    /** A code block keeps its spaces and lines. */
+    @Test
+    fun `a code block is its text`() {
+        assertEquals("a  b\n c", RichNode.CodeBlock("a  b\n c").plainText())
+    }
+
     /** Hashtags and emoji are written the way they are typed. */
     @Test
     fun `a hashtag gets its hash and an emoji its colons`() {

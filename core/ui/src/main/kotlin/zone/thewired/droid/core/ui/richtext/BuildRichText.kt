@@ -23,6 +23,9 @@ private const val MARKER_HANG_SP = 14
 /** How far a quoted block's wrapped lines are set in past its first line, to clear the quote bar. */
 private const val QUOTE_BAR_HANG_SP = 12
 
+/** How far both the first and the wrapped lines of a code block are set in, in sp. */
+private const val CODE_INDENT_SP = 8
+
 /**
  * The deepest list or quote level that is indented further.
  *
@@ -38,7 +41,8 @@ internal const val EMOJI_ID_PREFIX = "emoji:"
  *
  * Links, mentions and hashtags become clickable link annotations coloured by
  * [styles]; each one calls [onLinkClick] with what was tapped. Styled runs
- * become span styles. The blocks of a quote are indented behind a bar. Emoji
+ * become span styles. The blocks of a quote are indented behind a bar, headings
+ * are bold and larger, and code blocks are set in the code face. Emoji
  * become inline content slots; the returned map holds the id of each slot and
  * the address of the image to draw there.
  */
@@ -80,7 +84,7 @@ private fun List<RichNode>.placed(quoteLevel: Int = 0): List<PlacedBlock> =
 /**
  * Appends the top-level [block] with [writer] and what separates it from [next].
  *
- * A list item or quoted block is a paragraph of its own. Its style takes in the
+ * A list item, heading, code block or quoted block is a paragraph of its own. Its style takes in the
  * first newline after it, because a paragraph ends just after a newline, never
  * in front of one.
  */
@@ -91,9 +95,10 @@ private fun AnnotatedString.Builder.appendTopLevel(
 ) {
     val separator = next?.let { separatorBetween(previous = block.node, node = it.node) }.orEmpty()
     val listDepth = (block.node as? RichNode.ListItem)?.depth ?: 0
+    val inset = if (block.node is RichNode.CodeBlock) CODE_INDENT_SP else 0
     with(writer) {
-        if (block.node is RichNode.ListItem || block.quoteLevel > 0) {
-            val indent = indentOf(quoteLevel = block.quoteLevel, listDepth = listDepth)
+        if (block.node.isStyledBlock() || block.quoteLevel > 0) {
+            val indent = indentOf(quoteLevel = block.quoteLevel, listDepth = listDepth, inset = inset)
             withStyle(ParagraphStyle(textIndent = indent)) {
                 appendPlaced(node = block.node, isQuoted = block.quoteLevel > 0)
                 append(separator.take(n = 1))
@@ -117,20 +122,25 @@ private fun separatorBetween(
         else -> ""
     }
 
-/** Whether this node is a block: a paragraph or a list item. */
-private fun RichNode.isBlock(): Boolean = this is RichNode.Paragraph || this is RichNode.ListItem
+/** Whether this node is a block: a paragraph or one with a style of its own. */
+private fun RichNode.isBlock(): Boolean = this is RichNode.Paragraph || isStyledBlock()
+
+/** Whether this node gets a paragraph style even outside a quote: a list item, heading or code block. */
+private fun RichNode.isStyledBlock(): Boolean =
+    this is RichNode.ListItem || this is RichNode.Heading || this is RichNode.CodeBlock
 
 /**
  * The indent of a block [quoteLevel] quotes deep and, for a list item, [listDepth] lists deep (0 otherwise), with
- * wrapped lines hanging past the quote bar and the list marker.
+ * wrapped lines hanging past the quote bar and the list marker, and every line set in by a further [inset] sp.
  */
 private fun indentOf(
     quoteLevel: Int,
     listDepth: Int,
+    inset: Int,
 ): TextIndent {
     val level = quoteLevel.coerceAtMost(MAX_INDENTED_DEPTH)
     val depth = listDepth.coerceAtMost(MAX_INDENTED_DEPTH)
-    val start = LIST_INDENT_SP * (level + (depth - 1).coerceAtLeast(0))
+    val start = inset + LIST_INDENT_SP * (level + (depth - 1).coerceAtLeast(0))
     val markerHang = if (depth > 0) MARKER_HANG_SP else 0
     val barHang = if (level > 0) QUOTE_BAR_HANG_SP else 0
     return TextIndent(firstLine = start.sp, restLine = (start + markerHang + barHang).sp)

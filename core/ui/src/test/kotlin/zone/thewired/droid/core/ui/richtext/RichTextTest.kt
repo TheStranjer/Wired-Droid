@@ -28,8 +28,10 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.richtext.InlineStyle
 import zone.thewired.droid.core.richtext.ListMarker
 import zone.thewired.droid.core.richtext.RichNode
+import zone.thewired.droid.core.richtext.RichNode.CodeBlock
 import zone.thewired.droid.core.richtext.RichNode.Emoji
 import zone.thewired.droid.core.richtext.RichNode.Hashtag
+import zone.thewired.droid.core.richtext.RichNode.Heading
 import zone.thewired.droid.core.richtext.RichNode.LineBreak
 import zone.thewired.droid.core.richtext.RichNode.Link
 import zone.thewired.droid.core.richtext.RichNode.ListItem
@@ -215,6 +217,39 @@ class RichTextTest {
                     quote(Paragraph(listOf(Text("the relay only drops packets after midnight, never before")))),
                     Paragraph(listOf(Text("and it did it again."))),
                 ),
+            ),
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h900dp")
+    fun `draws headings`() {
+        captureInEveryTheme(
+            listOf(
+                Heading(1, listOf(Text("The Wired"))),
+                Heading(2, listOf(Text("Layer 07"))),
+                Heading(3, listOf(Text("Protocols"))),
+                Paragraph(listOf(Text("Everyone is connected."))),
+            ),
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h900dp")
+    fun `draws a code block`() {
+        val code =
+            listOf(
+                "fun dial(host: String) {",
+                "    val line = open(host)",
+                "    if (line.isBusy) {",
+                "        retry(line, after = backoff(attempts = line.attempts, ceiling = MAXIMUM_WAIT_SECONDS))",
+                "    }",
+            ).joinToString(separator = "\n")
+        captureInEveryTheme(
+            listOf(
+                Paragraph(listOf(Text("The part that dials:"))),
+                CodeBlock(code),
+                Paragraph(listOf(Text("It never gives up."))),
             ),
         )
     }

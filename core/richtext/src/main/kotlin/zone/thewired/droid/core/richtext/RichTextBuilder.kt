@@ -1,8 +1,8 @@
 package zone.thewired.droid.core.richtext
 
+import zone.thewired.droid.core.richtext.RichNode.CodeBlock
 import zone.thewired.droid.core.richtext.RichNode.Emoji
 import zone.thewired.droid.core.richtext.RichNode.LineBreak
-import zone.thewired.droid.core.richtext.RichNode.ListItem
 import zone.thewired.droid.core.richtext.RichNode.Paragraph
 import zone.thewired.droid.core.richtext.RichNode.Quote
 import zone.thewired.droid.core.richtext.RichNode.Styled
@@ -18,8 +18,8 @@ private val WHITESPACE = Regex("""[ \t\n\r\f]+""")
 private val SHORTCODE = Regex(":([A-Za-z0-9_+.-]+):")
 
 /**
- * Collects inline nodes into paragraphs, list items and quotes, collapsing
- * whitespace the way HTML does and merging adjacent text.
+ * Collects inline nodes into paragraphs, list items, headings, code blocks and
+ * quotes, collapsing whitespace the way HTML does and merging adjacent text.
  */
 internal class RichTextBuilder(
     private val emojis: Map<String, String>,
@@ -42,11 +42,8 @@ internal class RichTextBuilder(
     /** Whether the next collapsible text would start with a space HTML would not show. */
     private var isAtSpace = true
 
-    /** How many lists deep the list item the open paragraph belongs to sits. */
-    private var itemDepth = 0
-
-    /** The marker of the list item the open paragraph belongs to, or null when it is a plain paragraph. */
-    private var itemMarker: ListMarker? = null
+    /** What the open paragraph becomes when it ends, such as a list item; null for a plain paragraph. */
+    private var openShape: ((List<RichNode>) -> RichNode)? = null
 
     /** Whether inline children are being collected, for a link or a styled run. */
     private val isCollecting: Boolean get() = lists.size > 1
@@ -58,22 +55,25 @@ internal class RichTextBuilder(
         collapsed.splitEmojis(emojis).forEach(::addNode)
     }
 
-    /** Ends the open paragraph; the next one is a list item [depth] lists deep behind [marker]. Ignored collecting. */
-    fun startListItem(
-        depth: Int,
-        marker: ListMarker,
+    /**
+     * Runs [block] with the first paragraph it makes turned into another block by [shape], such as a list item or
+     * a heading; inside collected children it just runs it.
+     */
+    fun shapeBlock(
+        shape: (List<RichNode>) -> RichNode,
+        block: () -> Unit,
     ) {
-        if (isCollecting) return
+        if (isCollecting) {
+            block()
+            return
+        }
         endParagraph()
-        itemDepth = depth
-        itemMarker = marker
-    }
-
-    /** Ends the open list item, so what follows is a plain paragraph again; ignored while collecting. */
-    fun finishListItem() {
-        if (isCollecting) return
+        // A shape still unused here belongs to the block around this one, which may have more content after it.
+        val outerShape = openShape
+        openShape = shape
+        block()
         endParagraph()
-        itemMarker = null
+        openShape = outerShape
     }
 
     /** Ends the open paragraph, if any, so the next inline content starts a new one. */
@@ -81,8 +81,9 @@ internal class RichTextBuilder(
         if (isCollecting) return
         current.trimTrailingSpace()
         if (current.isNotEmpty()) {
-            blocks += current.toList().toBlock(marker = itemMarker, depth = itemDepth)
-            itemMarker = null
+            val children = current.toList()
+            blocks += openShape?.invoke(children) ?: Paragraph(children = children)
+            openShape = null
         }
         current.clear()
         isAtSpace = true
@@ -102,11 +103,25 @@ internal class RichTextBuilder(
         if (quoted.isNotEmpty()) blocks += Quote(children = quoted)
     }
 
-    /** Runs [block], keeping the whitespace of the text it adds as is. */
-    fun preformatted(block: () -> Unit) {
+    /** Runs [block], keeping the whitespace of the text it adds as is, and returns what it returned. */
+    fun <T> preformatted(block: () -> T): T {
         preformattedDepth++
-        block()
-        preformattedDepth--
+        return block().also { preformattedDepth-- }
+    }
+
+    /**
+     * Runs [block] with whitespace kept and adds its text as one [RichNode.CodeBlock]; inside collected children
+     * it adds the text in place.
+     */
+    fun codeBlock(block: () -> Unit) {
+        if (isCollecting) {
+            preformatted(block)
+            return
+        }
+        endParagraph()
+        val text = preformatted { collect(block) }.plainText(separator = "").removePrefix("\n").removeSuffix("\n")
+        if (text.isNotEmpty()) blocks += CodeBlock(text = text)
+        isAtSpace = true
     }
 
     /** Runs [block] and adds what it added as one [RichNode.Styled] of [style]; nothing when it added nothing. */
@@ -139,7 +154,7 @@ internal class RichTextBuilder(
     fun addNode(node: RichNode) {
         if (node !is Text) {
             val isLineBreak = node == LineBreak
-            if (isLineBreak) current.trimTrailingSpace()
+            if (isLineBreak && preformattedDepth == 0) current.trimTrailingSpace()
             current.add(node)
             isAtSpace = isLineBreak
             return
@@ -155,14 +170,6 @@ internal class RichTextBuilder(
         isAtSpace = text.endsWith(SPACE)
     }
 }
-
-/** The block holding these nodes: a list item [depth] lists deep behind [marker], or a paragraph without one. */
-private fun List<RichNode>.toBlock(
-    marker: ListMarker?,
-    depth: Int,
-): RichNode =
-    marker?.let { ListItem(depth = depth, marker = it, children = this) }
-        ?: Paragraph(children = this)
 
 /** Drops a space that ends the last text of these nodes. */
 private fun MutableList<RichNode>.trimTrailingSpace() {
