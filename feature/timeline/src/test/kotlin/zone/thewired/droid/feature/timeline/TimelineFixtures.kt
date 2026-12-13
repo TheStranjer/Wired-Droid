@@ -3,8 +3,11 @@ package zone.thewired.droid.feature.timeline
 import androidx.paging.PagingData
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.paging.sessionPager
+import zone.thewired.droid.core.data.timeline.DefaultTimeline
+import zone.thewired.droid.core.data.timeline.DefaultTimelines
 import zone.thewired.droid.core.data.timeline.HandledMarkers
 import zone.thewired.droid.core.data.timeline.HomeMarkerSync
 import zone.thewired.droid.core.data.timeline.TimelineAnchors
@@ -32,6 +35,27 @@ internal object TimelineFixtures {
             version: Long,
         ) {
             versions[account] = version
+        }
+    }
+
+    /** Default timelines kept in memory: every account opens on [choice]; records what was synced. */
+    class FakeDefaultTimelines(
+        var choice: DefaultTimeline = DefaultTimeline.Home,
+    ) : DefaultTimelines {
+        /** The accounts whose choice was asked to be read from the server, in order. */
+        val syncs: MutableList<AccountKey> = mutableListOf()
+
+        override fun observe(account: AccountKey): Flow<DefaultTimeline> = flowOf(choice)
+
+        override suspend fun sync(account: AccountKey) {
+            syncs += account
+        }
+
+        override suspend fun set(
+            account: AccountKey,
+            choice: DefaultTimeline,
+        ) {
+            this.choice = choice
         }
     }
 

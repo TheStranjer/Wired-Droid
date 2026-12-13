@@ -17,6 +17,7 @@ import zone.thewired.droid.core.data.notifications.UnreadNotifications
 import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.data.signin.BeginResult
 import zone.thewired.droid.core.data.streaming.StreamHub
+import zone.thewired.droid.core.data.timeline.DefaultTimelines
 import zone.thewired.droid.core.data.timeline.HomeMarkerSync
 import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.datastore.AppSettingsRepository
@@ -166,13 +167,15 @@ internal object TestDoubles {
 
     /**
      * A factory of a timeline view model of the first test account that serves [posts] as the timeline [kind]
-     * and calls [onLoad] each time a page of it is asked for. The reading place is shared through [markers].
+     * and calls [onLoad] each time a page of it is asked for. The reading place is shared through [markers], and
+     * [defaults] says which timeline the account opens on.
      */
     fun timelineViewModelFactory(
         kind: TimelineKind = TimelineKind.Home,
         posts: List<Post> = listOf(timelinePost()),
         onLoad: () -> Unit = {},
         markers: HomeMarkerSync? = null,
+        defaults: DefaultTimelines = TimelineTestDoubles.FakeDefaultTimelines(),
     ): ViewModelProvider.Factory {
         val owner = account("1").key
         val session = FakeAccountSession(account = owner)
@@ -202,6 +205,7 @@ internal object TestDoubles {
                                 sessions = SessionProvider { session },
                                 log = LogSink { _, _, _ -> },
                             ),
+                        defaults = defaults,
                     ),
                 store = storeOf(session),
                 signals = RefreshSignals(LogSink { _, _, _ -> }),

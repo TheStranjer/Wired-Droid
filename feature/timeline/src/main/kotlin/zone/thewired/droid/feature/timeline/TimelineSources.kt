@@ -2,6 +2,7 @@ package zone.thewired.droid.feature.timeline
 
 import zone.thewired.droid.core.data.connected.ConnectedPreferencesRepository
 import zone.thewired.droid.core.data.streaming.StreamHub
+import zone.thewired.droid.core.data.timeline.DefaultTimelines
 import zone.thewired.droid.core.data.timeline.HomeMarkerSync
 import zone.thewired.droid.core.data.timeline.TimelineAnchors
 import zone.thewired.droid.core.data.timeline.TimelineCache
@@ -21,4 +22,6 @@ public data class TimelineSources
         public val markers: HomeMarkerSync,
         /** Every account's Connected preferences, shared with the settings. */
         public val connected: ConnectedPreferencesRepository,
+        /** Which timeline each account opens on. */
+        public val defaults: DefaultTimelines,
     )

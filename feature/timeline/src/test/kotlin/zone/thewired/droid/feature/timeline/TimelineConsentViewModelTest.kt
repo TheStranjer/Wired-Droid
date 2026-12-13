@@ -114,6 +114,7 @@ class TimelineConsentViewModelTest {
                     anchors = TimelineFixtures.RecordingTimelineAnchors(),
                     markers = TimelineFixtures.markerSync(sessions, hubScope, diagnostics.log),
                     connected = repository,
+                    defaults = TimelineFixtures.FakeDefaultTimelines(),
                 ),
             store = PostStore(sessions = sessions, scope = hubScope, log = diagnostics.log),
             signals = RefreshSignals(diagnostics.log),

@@ -91,6 +91,7 @@ class TimelineViewModelPlaceTest {
                     anchors = anchors,
                     markers = markers,
                     connected = ConnectedPreferencesRepository(sessions = sessions, log = diagnostics.log),
+                    defaults = TimelineFixtures.FakeDefaultTimelines(),
                 ),
             store = PostStore(sessions = sessions, scope = hubScope, log = diagnostics.log),
             signals = RefreshSignals(diagnostics.log),
@@ -304,6 +305,46 @@ class TimelineViewModelPlaceTest {
             viewModel.onTopPost("p5")
             advanceTimeBy(2.seconds)
             assertEquals(listOf(saved("p5")), saves(anchors))
+        }
+
+    @Test
+    fun `a saved place waits while another timeline is shown`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel(TimelineFixtures.RecordingTimelineAnchors(saved = "p5"))
+            viewModel.selectKind(TimelineKind.Local)
+            advanceUntilIdle()
+            assertNull(viewModel.state.value.restoreKey)
+            assertTrue(isLogged("saved place waits for home"))
+            viewModel.selectKind(TimelineKind.Home)
+            advanceUntilIdle()
+            assertEquals("p5", viewModel.state.value.restoreKey)
+            assertEquals(1, viewModel.state.value.listGeneration)
+        }
+
+    @Test
+    fun `a restored place is not offered again after a switch`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel(TimelineFixtures.RecordingTimelineAnchors(saved = "p5"))
+            advanceUntilIdle()
+            viewModel.onRestored()
+            viewModel.selectKind(TimelineKind.Local)
+            advanceUntilIdle()
+            viewModel.selectKind(TimelineKind.Home)
+            advanceUntilIdle()
+            assertNull(viewModel.state.value.restoreKey)
+            assertEquals(0, viewModel.state.value.listGeneration)
+        }
+
+    @Test
+    fun `a place read elsewhere replaces a saved place still waiting`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel(TimelineFixtures.RecordingTimelineAnchors(saved = "p5"))
+            viewModel.selectKind(TimelineKind.Local)
+            advanceUntilIdle()
+            requestJump()
+            advanceUntilIdle()
+            assertEquals(TimelineKind.Home, viewModel.state.value.kind)
+            assertEquals("500", viewModel.state.value.restoreKey)
         }
 
     @Test

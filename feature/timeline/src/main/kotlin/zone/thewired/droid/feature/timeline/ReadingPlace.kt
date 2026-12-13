@@ -2,9 +2,12 @@ package zone.thewired.droid.feature.timeline
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -53,6 +56,9 @@ internal class ReadingPlace(
     /** Whether the saved place has been looked up and, if there was one, brought back; reports wait until then. */
     private var isPlaceSettled = account == null || state.value.kind != TimelineKind.Home
 
+    /** Offers the saved place while home is shown, until the screen restores it or a jump replaces it. */
+    private var offering: Job? = null
+
     init {
         account?.let { key ->
             if (state.value.kind.isSwitchable()) scope.launch { restoreThenFollow(key) }
@@ -62,6 +68,7 @@ internal class ReadingPlace(
 
     /** The screen has brought the saved place back, or given up on it. */
     fun onRestored() {
+        offering?.cancel()
         state.update { it.copy(restoreKey = null) }
         isPlaceSettled = true
         debug("saved place restored")
@@ -97,8 +104,35 @@ internal class ReadingPlace(
         if (place == null) {
             isPlaceSettled = true
         } else {
-            state.update { it.copy(restoreKey = place, markerVersion = marker?.version) }
+            offering = scope.launch { offerOnHome(place = place, version = marker?.version) }
         }
+    }
+
+    /**
+     * Offers the screen [place], of the marker [version], while it shows home, and withdraws it while it shows
+     * another timeline, as the account may open on one. Coming back, the list starts anew, so the place is never
+     * looked for among that timeline's posts.
+     */
+    private suspend fun offerOnHome(
+        place: String,
+        version: Long?,
+    ) {
+        var isWithdrawn = false
+        state
+            .map { it.kind == TimelineKind.Home }
+            .distinctUntilChanged()
+            .collect { isHome ->
+                val isBack = isHome && isWithdrawn
+                state.update { shown ->
+                    shown.copy(
+                        restoreKey = place.takeIf { isHome },
+                        markerVersion = version,
+                        listGeneration = if (isBack) shown.listGeneration + 1 else shown.listGeneration,
+                    )
+                }
+                isWithdrawn = !isHome
+                if (isWithdrawn) debug("saved place waits for home")
+            }
     }
 
     /**
@@ -107,6 +141,7 @@ internal class ReadingPlace(
      */
     private fun goTo(jump: PlaceJump) {
         debug("going to the place read elsewhere, version ${jump.version}")
+        offering?.cancel()
         isPlaceSettled = false
         state.update { shown ->
             val isElsewhere = shown.kind != TimelineKind.Home

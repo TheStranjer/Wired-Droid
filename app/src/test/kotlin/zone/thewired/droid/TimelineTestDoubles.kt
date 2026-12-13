@@ -2,7 +2,10 @@ package zone.thewired.droid
 
 import androidx.paging.PagingData
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import zone.thewired.droid.core.data.paging.sessionPager
+import zone.thewired.droid.core.data.timeline.DefaultTimeline
+import zone.thewired.droid.core.data.timeline.DefaultTimelines
 import zone.thewired.droid.core.data.timeline.HandledMarkers
 import zone.thewired.droid.core.data.timeline.TimelineAnchors
 import zone.thewired.droid.core.data.timeline.TimelineCache
@@ -14,6 +17,22 @@ import zone.thewired.droid.core.protocol.session.Page
 
 /** Fakes of what the timeline reads, kept apart from [TestDoubles] to keep that file short. */
 internal object TimelineTestDoubles {
+    /** Default timelines kept in memory: every account opens on [choice]. */
+    class FakeDefaultTimelines(
+        var choice: DefaultTimeline = DefaultTimeline.Home,
+    ) : DefaultTimelines {
+        override fun observe(account: AccountKey): Flow<DefaultTimeline> = flowOf(choice)
+
+        override suspend fun sync(account: AccountKey) = Unit
+
+        override suspend fun set(
+            account: AccountKey,
+            choice: DefaultTimeline,
+        ) {
+            this.choice = choice
+        }
+    }
+
     /** A timeline cache that saves nothing: it pages straight from the server and records what it was told. */
     class PassThroughTimelineCache : TimelineCache {
         /** What the cache was asked, in order. */
