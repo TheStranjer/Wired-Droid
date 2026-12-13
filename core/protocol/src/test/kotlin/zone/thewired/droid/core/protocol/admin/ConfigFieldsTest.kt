@@ -59,4 +59,14 @@ class ConfigFieldsTest {
             MailerConfigField.entries + MonitoringConfigField.entries + OtherConfigField.entries
         assertEquals(fields.size, fields.map { it.kind }.size)
     }
+
+    @Test
+    fun `job queue fields keep their kinds`() {
+        assertEquals(27, JobQueueConfigField.entries.size)
+        assertEquals(
+            listOf(JobQueueConfigField.ReclaimMultiplier),
+            JobQueueConfigField.entries.filter { it.kind == ConfigKind.Decimal },
+        )
+        assertEquals(26, JobQueueConfigField.entries.count { it.kind == ConfigKind.Whole })
+    }
 }
