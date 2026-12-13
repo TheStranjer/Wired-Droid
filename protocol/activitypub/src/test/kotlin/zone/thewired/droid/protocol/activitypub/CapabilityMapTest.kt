@@ -17,7 +17,6 @@ class CapabilityMapTest {
             Capability.AdminConfig,
             Capability.AdminEmojiPacks,
             Capability.AdminAnnouncements,
-            Capability.AdminFrontends,
             Capability.AdminRelays,
             Capability.AdminStats,
             Capability.AdminModerationLog,
@@ -88,6 +87,17 @@ class CapabilityMapTest {
             pleromaAdmin.forEach { assertTrue(has(family, it), "$family lacks $it") }
             assertFalse(has(family, Capability.AdminPeerCrawl))
         }
+    }
+
+    @Test
+    fun `pleroma and akkoma manage frontends`() {
+        assertTrue(has(BackendFamily.Pleroma, Capability.AdminFrontends))
+        assertTrue(has(BackendFamily.Akkoma, Capability.AdminFrontends))
+    }
+
+    @Test
+    fun `wired manages no frontends`() {
+        assertFalse(has(BackendFamily.Wired, Capability.AdminFrontends))
     }
 
     @Test

@@ -103,6 +103,28 @@ class FakeAccountSessionTest {
         }
 
     @Test
+    fun `admin frontend calls are unsupported and recorded by default`() =
+        runTest {
+            val frontends = session.admin.frontends
+
+            assertEquals(unsupported, frontends.frontends())
+            assertEquals(unsupported, frontends.install("admin-fe", null))
+            assertEquals(unsupported, frontends.install("admin-fe", "develop"))
+            assertEquals(unsupported, frontends.makePrimary("pleroma-fe", "stable"))
+            assertEquals(
+                listOf(
+                    "frontends",
+                    "install admin-fe default",
+                    "install admin-fe develop",
+                    "makePrimary pleroma-fe stable",
+                ),
+                frontends.calls,
+            )
+            assertEquals(listOf("stable"), AdminSamples.frontend().installedRefs)
+            assertTrue(AdminSamples.frontend(isInstalled = false).installedRefs.isEmpty())
+        }
+
+    @Test
     fun `admin samples describe a shared pack and its emoji`() {
         assertTrue(AdminSamples.emojiPack().metadata.isShared)
         assertTrue(AdminSamples.packEmoji("x").url.endsWith("/emoji/blobs/x.png"))

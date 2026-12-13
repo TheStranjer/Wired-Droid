@@ -107,3 +107,4 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `admin/emoji-import.json`: the `GET /api/v1/pleroma/emoji/packs/import` answer naming two imported packs, shaped like Pleroma's `PleromaAPI.EmojiPackController`.
 - `admin/announcements.json`: a `GET /api/v1/pleroma/admin/announcements` answer of two announcements, the second without a `pleroma` block, shaped like Pleroma's `AdminAPI.AnnouncementController`.
 - `admin/announcement.json`: a `GET /api/v1/pleroma/admin/announcements/:id` answer, the first of `admin/announcements.json`.
+- `admin/frontends.json`: a `GET /api/v1/pleroma/admin/frontends` answer of two frontends, one installed and one not, shaped like Pleroma's `FrontendView`.

@@ -25,6 +25,9 @@ public interface AdminApi {
     /** The server's announcements, for admins. */
     public val announcements: AdminAnnouncementsApi
 
+    /** The server's web frontends, for admins. */
+    public val frontends: AdminFrontendsApi
+
     /** The account's staff role on its server; [StaffRole.NONE] for an ordinary account. */
     public suspend fun role(): Outcome<StaffRole>
 }

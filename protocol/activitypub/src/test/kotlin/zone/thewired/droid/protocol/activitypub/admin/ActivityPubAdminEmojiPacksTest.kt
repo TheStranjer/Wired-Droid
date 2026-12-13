@@ -6,6 +6,7 @@ import zone.thewired.droid.core.protocol.admin.AdminAnnouncementsApi
 import zone.thewired.droid.core.protocol.admin.AdminConfigApi
 import zone.thewired.droid.core.protocol.admin.AdminEmojiPackMetadata
 import zone.thewired.droid.core.protocol.admin.AdminEmojiPacksApi
+import zone.thewired.droid.core.protocol.admin.AdminFrontendsApi
 import zone.thewired.droid.core.protocol.admin.AdminPostsApi
 import zone.thewired.droid.core.protocol.admin.AdminReportsApi
 import zone.thewired.droid.core.protocol.admin.AdminUsersApi
@@ -43,6 +44,8 @@ class ActivityPubAdminEmojiPacksTest {
         override val config: AdminConfigApi = others.config
 
         override val announcements: AdminAnnouncementsApi = others.announcements
+
+        override val frontends: AdminFrontendsApi = others.frontends
 
         override suspend fun role() = Outcome.Success(StaffRole.ALL)
     }

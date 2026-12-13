@@ -1,0 +1,18 @@
+[
+  {
+    "name": "pleroma-fe",
+    "git": "https://git.pleroma.social/pleroma/pleroma-fe",
+    "build_url": "https://git.pleroma.social/pleroma/pleroma-fe/-/jobs/artifacts/${ref}/download?job=build",
+    "ref": "stable",
+    "installed": true,
+    "installed_refs": ["stable"]
+  },
+  {
+    "name": "admin-fe",
+    "git": "https://git.pleroma.social/pleroma/admin-fe",
+    "build_url": null,
+    "ref": "stable",
+    "installed": false,
+    "installed_refs": []
+  }
+]
