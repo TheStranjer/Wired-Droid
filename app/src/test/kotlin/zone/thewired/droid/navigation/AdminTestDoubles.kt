@@ -1,10 +1,12 @@
 package zone.thewired.droid.navigation
 
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.session.AccountSession
+import zone.thewired.droid.feature.admin.config.ConfigViewModel
 import zone.thewired.droid.feature.admin.reports.ReportViewModel
 import zone.thewired.droid.feature.admin.reports.ReportsViewModel
 import zone.thewired.droid.feature.admin.users.UserViewModel
@@ -61,5 +63,21 @@ internal object AdminTestDoubles {
                         )
                     }
                 },
+            config = config(session, log),
         )
+
+    /** The config screen's factory, whose view model reads [session] and logs to [log]. */
+    private fun config(
+        session: AccountSession,
+        log: LogSink,
+    ): ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                ConfigViewModel(
+                    account = session.account.storageKey,
+                    sessions = SessionProvider { session },
+                    log = log,
+                )
+            }
+        }
 }
