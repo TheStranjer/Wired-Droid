@@ -4,10 +4,14 @@ import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.sp
 import zone.thewired.droid.core.richtext.ListMarker
 import zone.thewired.droid.core.richtext.RichNode
 import zone.thewired.droid.core.richtext.plainText
@@ -23,6 +27,19 @@ private const val BULLET = "• "
 
 /** What follows the number of an item of an ordered list. */
 private const val NUMBER_SUFFIX = ". "
+
+/** How far each list level after the first is indented, in sp. */
+private const val LIST_INDENT_SP = 16
+
+/** How far the wrapped lines of a list item are set in past its first line, so they line up after the marker. */
+private const val MARKER_HANG_SP = 14
+
+/**
+ * The deepest list level that is indented further.
+ *
+ * Deeper levels line up with it, so hostile nesting stays readable.
+ */
+private const val MAX_INDENTED_DEPTH = 4
 
 /** The prefix of the inline content id of an emoji, followed by its shortcode. */
 internal const val EMOJI_ID_PREFIX = "emoji:"
@@ -44,11 +61,42 @@ internal fun buildRichText(
     val text =
         buildAnnotatedString {
             nodes.forEachIndexed { index, node ->
-                nodes.getOrNull(index - 1)?.let { append(separatorBetween(previous = it, node = node)) }
-                appendNode(node = node, linkColor = linkColor, onLinkClick = onLinkClick, emojis = emojis)
+                appendTopLevel(
+                    node = node,
+                    next = nodes.getOrNull(index + 1),
+                    linkColor = linkColor,
+                    onLinkClick = onLinkClick,
+                    emojis = emojis,
+                )
             }
         }
     return text to emojis
+}
+
+/**
+ * Appends the top-level [node] and what separates it from [next].
+ *
+ * A list item is a paragraph of its own. Its style takes in the first newline
+ * after it, because a paragraph ends just after a newline, never in front of one.
+ */
+private fun AnnotatedString.Builder.appendTopLevel(
+    node: RichNode,
+    next: RichNode?,
+    linkColor: Color,
+    onLinkClick: (RichLink) -> Unit,
+    emojis: MutableMap<String, String>,
+) {
+    val separator = next?.let { separatorBetween(previous = node, node = it) }.orEmpty()
+    if (node is RichNode.ListItem) {
+        withStyle(node.paragraphStyle()) {
+            appendNode(node = node, linkColor = linkColor, onLinkClick = onLinkClick, emojis = emojis)
+            append(separator.take(n = 1))
+        }
+        append(separator.drop(n = 1))
+    } else {
+        appendNode(node = node, linkColor = linkColor, onLinkClick = onLinkClick, emojis = emojis)
+        append(separator)
+    }
 }
 
 /** Appends [node] and everything inside it, recording emoji in [emojis]. */
@@ -64,7 +112,7 @@ private fun AnnotatedString.Builder.appendNode(
         }
 
         is RichNode.ListItem -> {
-            append(node.marker.prefix())
+            withStyle(SpanStyle(color = linkColor)) { append(node.marker.prefix()) }
             appendNodes(nodes = node.children, linkColor = linkColor, onLinkClick = onLinkClick, emojis = emojis)
         }
 
@@ -133,6 +181,12 @@ private fun separatorBetween(
 
 /** Whether this node is a block: a paragraph or a list item. */
 private fun RichNode.isBlock(): Boolean = this is RichNode.Paragraph || this is RichNode.ListItem
+
+/** The paragraph style of this list item: indented by its depth, wrapped lines hanging under its text. */
+private fun RichNode.ListItem.paragraphStyle(): ParagraphStyle {
+    val start = (depth.coerceAtMost(MAX_INDENTED_DEPTH) - 1) * LIST_INDENT_SP
+    return ParagraphStyle(textIndent = TextIndent(firstLine = start.sp, restLine = (start + MARKER_HANG_SP).sp))
+}
 
 /** What is written before the text of an item with this marker. */
 private fun ListMarker.prefix(): String =

@@ -3,6 +3,9 @@ package zone.thewired.droid.core.ui.richtext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.style.TextIndent
+import androidx.compose.ui.unit.sp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.runner.RunWith
 import zone.thewired.droid.core.richtext.ListMarker
@@ -26,6 +29,12 @@ class BuildRichTextTest {
 
     private fun build(vararg nodes: RichNode): Pair<AnnotatedString, Map<String, String>> =
         buildRichText(nodes.toList(), linkColor) { clicks += it }
+
+    /** A bullet item holding [text], [depth] lists deep. */
+    private fun bullet(
+        text: String,
+        depth: Int = 1,
+    ): ListItem = ListItem(depth, ListMarker.Bullet, listOf(Text(text)))
 
     private fun linksIn(text: AnnotatedString): List<AnnotatedString.Range<LinkAnnotation>> =
         text.getLinkAnnotations(0, text.length)
@@ -91,6 +100,54 @@ class BuildRichTextTest {
         assertEquals(6, annotation.end)
         annotation.click()
         assertEquals(listOf<RichLink>(RichLink.Url("https://x.example/a")), clicks)
+    }
+
+    @Test
+    fun `list items keep their plain text`() {
+        val (text, _) = build(bullet("a"), bullet("b"))
+
+        assertEquals("• a\n• b", text.text)
+    }
+
+    @Test
+    fun `each list item is a paragraph of its own ending after its newline`() {
+        val (text, _) = build(bullet("a"), bullet("b"))
+
+        assertEquals(listOf(0 to 4, 4 to 7), text.paragraphStyles.map { it.start to it.end })
+    }
+
+    @Test
+    fun `a nested item is indented one level further`() {
+        val (text, _) = build(bullet("a"), bullet("b", depth = 2))
+
+        assertEquals(
+            listOf(TextIndent(0.sp, 14.sp), TextIndent(16.sp, 30.sp)),
+            text.paragraphStyles.map { it.item.textIndent },
+        )
+    }
+
+    @Test
+    fun `indentation stops growing after four levels`() {
+        val (text, _) = build(bullet("a", depth = 9))
+
+        val style = text.paragraphStyles.single().item
+
+        assertEquals(TextIndent(48.sp, 62.sp), style.textIndent)
+    }
+
+    @Test
+    fun `a paragraph after a list keeps its blank line outside the item's style`() {
+        val (text, _) = build(bullet("a"), Paragraph(listOf(Text("q"))))
+
+        assertEquals("• a\n\nq", text.text)
+        assertEquals(listOf(0 to 4), text.paragraphStyles.map { it.start to it.end })
+    }
+
+    @Test
+    fun `the marker takes the link colour`() {
+        val (text, _) = build(bullet("a"))
+
+        assertEquals(listOf(AnnotatedString.Range(SpanStyle(color = Color.Red), 0, 2)), text.spanStyles)
     }
 
     @Test
