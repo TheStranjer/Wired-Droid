@@ -23,4 +23,17 @@ class ConfigFieldsTest {
         val fields: List<ConfigField> = AuthConfigField.entries + LimitConfigField.entries + RateConfigField.entries
         assertEquals(fields.size, fields.map { it.kind }.size)
     }
+
+    @Test
+    fun `post link upload and media proxy fields keep their kinds`() {
+        assertEquals(4, PostConfigField.entries.size)
+        assertEquals(6, LinkConfigField.entries.size)
+        assertEquals(15, UploadConfigField.entries.size)
+        assertEquals(17, MediaProxyConfigField.entries.size)
+        assertEquals(ConfigKind.PairList, MediaProxyConfigField.HttpHeaders.kind)
+        val fields: List<ConfigField> =
+            PostConfigField.entries + LinkConfigField.entries + UploadConfigField.entries +
+                MediaProxyConfigField.entries
+        assertEquals(fields.size, fields.map { it.kind }.size)
+    }
 }

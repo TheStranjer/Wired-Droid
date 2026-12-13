@@ -1,0 +1,14 @@
+{"configs":[
+ {"group":":pleroma","key":":instances_favicons","value":[{"tuple":[":enabled",false]}],"db":[]},
+ {"group":":pleroma","key":":instance","value":[{"tuple":[":allowed_post_formats",["text/plain","text/html","text/markdown","text/bbcode"]]},{"tuple":[":remote_post_retention_days",90]},{"tuple":[":skip_thread_containment",true]},{"tuple":[":attachment_links",false]},{"tuple":[":cleanup_attachments",false]}],"db":[]},
+ {"group":":pleroma","key":":rich_media","value":[{"tuple":[":enabled",true]},{"tuple":[":parsers",["Pleroma.Web.RichMedia.Parsers.OEmbed","Pleroma.Web.RichMedia.Parsers.TwitterCard"]]},{"tuple":[":timeout",5000]},{"tuple":[":ttl_setters",["Pleroma.Web.RichMedia.Parser.TTL.AwsSignedUrl"]]},{"tuple":[":ignore_tld",["local","localdomain","lan"]]},{"tuple":[":ignore_hosts",[]]}],"db":[]},
+ {"group":":pleroma","key":"Pleroma.Upload","value":[{"tuple":[":uploader","Pleroma.Uploaders.S3"]},{"tuple":[":link_name",false]},{"tuple":[":filename_display_max_length",30]},{"tuple":[":default_description",null]},{"tuple":[":base_url",null]}],"db":[":uploader"]},
+ {"group":":pleroma","key":"Pleroma.Uploaders.Local","value":[{"tuple":[":uploads","uploads"]}],"db":[]},
+ {"group":":pleroma","key":"Pleroma.Uploaders.IPFS","value":[{"tuple":[":get_gateway_url",null]},{"tuple":[":post_gateway_url",null]}],"db":[]},
+ {"group":":pleroma","key":"Pleroma.Uploaders.S3","value":[{"tuple":[":bucket","media"]},{"tuple":[":bucket_namespace",null]},{"tuple":[":streaming_enabled",true]},{"tuple":[":truncated_namespace",null]}],"db":[]},
+ {"group":":pleroma","key":"Pleroma.Uploaders.Uploader","value":[{"tuple":[":timeout",10000]}],"db":[]},
+ {"group":":pleroma","key":":media_proxy","value":[{"tuple":[":enabled",false]},{"tuple":[":base_url",null]},{"tuple":[":proxy_opts",[{"tuple":[":redirect_on_failure",false]},{"tuple":[":max_body_length",25000000]},{"tuple":[":max_read_duration",30000]}]]},{"tuple":[":whitelist",[]]},{"tuple":[":invalidation",[{"tuple":[":enabled",false]},{"tuple":[":provider","Pleroma.Web.MediaProxy.Invalidation.Script"]}]]}],"db":[]},
+ {"group":":pleroma","key":"Pleroma.Web.MediaProxy.Invalidation.Http","value":[{"tuple":[":method",":purge"]},{"tuple":[":headers",[]]}],"db":[]},
+ {"group":":pleroma","key":"Pleroma.Web.MediaProxy.Invalidation.Script","value":[{"tuple":[":script_path",null]},{"tuple":[":url_format",":compact"]}],"db":[]},
+ {"group":":pleroma","key":":media_preview_proxy","value":[{"tuple":[":enabled",false]},{"tuple":[":thumbnail_max_width",600]},{"tuple":[":thumbnail_max_height",600]},{"tuple":[":image_quality",85]},{"tuple":[":min_content_length",1048576]}],"db":[]}
+],"need_reboot":false}
