@@ -10,6 +10,7 @@ import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdminPost
 import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdminReports
 import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdminUsers
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdmin
+import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminConfig
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminPosts
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminReports
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminUsers
@@ -59,11 +60,18 @@ class FamilyAdminsTest {
     }
 
     @Test
-    fun `the dialect and mastodon have no config yet`() {
+    fun `the dialect's config talks to the config api`() {
         val api = MockApi(emptyMap()).client
 
-        assertSame(UnsupportedAdminConfig, familyAdminFor(BackendFamily.Wired, api, "example.social").config)
-        assertSame(UnsupportedAdminConfig, familyAdminFor(BackendFamily.Pleroma, api, "example.social").config)
+        assertIs<PleromaAdminConfig>(familyAdminFor(BackendFamily.Wired, api, "example.social").config)
+        assertIs<PleromaAdminConfig>(familyAdminFor(BackendFamily.Pleroma, api, "example.social").config)
+        assertIs<PleromaAdminConfig>(familyAdminFor(BackendFamily.Akkoma, api, "example.social").config)
+    }
+
+    @Test
+    fun `mastodon has no config`() {
+        val api = MockApi(emptyMap()).client
+
         assertSame(UnsupportedAdminConfig, familyAdminFor(BackendFamily.Mastodon, api, "example.social").config)
     }
 

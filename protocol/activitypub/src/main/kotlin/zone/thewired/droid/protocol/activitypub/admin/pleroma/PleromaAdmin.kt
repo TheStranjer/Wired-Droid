@@ -8,7 +8,6 @@ import zone.thewired.droid.core.protocol.admin.StaffRole
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.map
 import zone.thewired.droid.protocol.activitypub.admin.FamilyAdmin
-import zone.thewired.droid.protocol.activitypub.admin.UnsupportedAdminConfig
 import zone.thewired.droid.protocol.activitypub.admin.VERIFY_CREDENTIALS_PATH
 import zone.thewired.droid.protocol.activitypub.api.ApiClient
 
@@ -25,7 +24,13 @@ internal class PleromaAdmin(
 
     override val posts: AdminPostsApi = PleromaAdminPosts(api = api, localHost = localHost)
 
-    override val config: AdminConfigApi = UnsupportedAdminConfig
+    override val config: AdminConfigApi =
+        PleromaAdminConfig(
+            api = api,
+            codec = DialectConfigCodec.PLEROMA,
+            fields = DIALECT_CONFIG_FIELDS,
+            isPathRequired = false,
+        )
 
     override suspend fun role(): Outcome<StaffRole> =
         api.get<PleromaOwnAccountEntity>(path = VERIFY_CREDENTIALS_PATH).map { it.body.pleroma.toStaffRole() }

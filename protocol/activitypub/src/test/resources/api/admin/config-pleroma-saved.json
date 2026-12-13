@@ -1,0 +1,7 @@
+{"configs":[
+ {"group":":pleroma","key":":instance","value":[{"tuple":[":name","Hyperborea 2"]},{"tuple":[":registrations_open",false]},{"tuple":[":limit",5000]},{"tuple":[":languages",["en","de"]]}],"db":[":name",":registrations_open"]},
+ {"group":":pleroma","key":":rate_limit","value":[{"tuple":[":search",[{"tuple":[1000,10]},{"tuple":[1000,30]}]]}],"db":[]},
+ {"group":":pleroma","key":":mrf_simple","value":[{"tuple":[":reject",[{"tuple":["spam.example","spam"]},"bad.example"]]}],"db":[":reject"]},
+ {"group":":pleroma","key":"Pleroma.Upload","value":[{"tuple":[":uploader","Pleroma.Uploaders.Local"]}],"db":[]},
+ {"group":":pleroma","key":":media_proxy","value":[{"tuple":[":enabled",false]},{"tuple":[":proxy_opts",[{"tuple":[":redirect_on_failure",true]}]]}],"db":[]}
+],"need_reboot":true}
