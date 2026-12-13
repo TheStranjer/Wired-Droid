@@ -114,3 +114,10 @@ data class AdminStats(
     /** The `storageKey` of the account. */
     override val account: String,
 ) : AdminDestination
+
+/** The moderation log of the server of the account whose `storageKey` is [account]. */
+@Serializable
+data class AdminModerationLog(
+    /** The `storageKey` of the account. */
+    override val account: String,
+) : AdminDestination

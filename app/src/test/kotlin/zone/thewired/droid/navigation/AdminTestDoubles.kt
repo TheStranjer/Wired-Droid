@@ -14,6 +14,7 @@ import zone.thewired.droid.feature.admin.emoji.EmojiPackViewModel
 import zone.thewired.droid.feature.admin.emoji.EmojiPacksViewModel
 import zone.thewired.droid.feature.admin.emoji.EmojiRemoteViewModel
 import zone.thewired.droid.feature.admin.frontends.FrontendsViewModel
+import zone.thewired.droid.feature.admin.log.ModerationLogViewModel
 import zone.thewired.droid.feature.admin.relays.RelaysViewModel
 import zone.thewired.droid.feature.admin.reports.ReportViewModel
 import zone.thewired.droid.feature.admin.reports.ReportsViewModel
@@ -93,7 +94,23 @@ internal object AdminTestDoubles {
             frontends = frontends(session, log),
             relays = relays(session, log),
             stats = stats(session, log),
+            moderationLog = moderationLog(session, log),
         )
+
+    /** The moderation log screen's factory, whose view model reads [session] and logs to [log]. */
+    private fun moderationLog(
+        session: AccountSession,
+        log: LogSink,
+    ): ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                ModerationLogViewModel(
+                    account = session.account.storageKey,
+                    sessions = SessionProvider { session },
+                    log = log,
+                )
+            }
+        }
 
     /** The stats screen's factory, whose view model reads [session] and logs to [log]. */
     private fun stats(
