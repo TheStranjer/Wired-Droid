@@ -107,3 +107,10 @@ data class AdminRelays(
     /** The `storageKey` of the account. */
     override val account: String,
 ) : AdminDestination
+
+/** The numbers of the server of the account whose `storageKey` is [account]. */
+@Serializable
+data class AdminStats(
+    /** The `storageKey` of the account. */
+    override val account: String,
+) : AdminDestination
