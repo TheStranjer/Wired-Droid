@@ -100,3 +100,10 @@ data class AdminFrontends(
     /** The `storageKey` of the account. */
     override val account: String,
 ) : AdminDestination
+
+/** The relays the server of the account whose `storageKey` is [account] follows. */
+@Serializable
+data class AdminRelays(
+    /** The `storageKey` of the account. */
+    override val account: String,
+) : AdminDestination
