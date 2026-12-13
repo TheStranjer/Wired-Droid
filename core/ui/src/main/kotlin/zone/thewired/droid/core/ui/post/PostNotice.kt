@@ -28,4 +28,13 @@ public enum class PostNotice(
 
     /** The server was asked for fewer posts like the one hidden. */
     ShownLess(R.string.post_shown_less),
+
+    /** A moderator marked the post sensitive. */
+    Sensitized(R.string.post_moderated_sensitive),
+
+    /** A moderator unmarked the post. */
+    Unsensitized(R.string.post_moderated_unsensitive),
+
+    /** A moderator narrowed the post's visibility. */
+    VisibilityNarrowed(R.string.post_moderated_visibility),
 }

@@ -247,6 +247,14 @@ class PostMenuHandlerTest {
         }
 
     @Test
+    fun `moderation goes to the moderation handler`() =
+        runTest {
+            session.admin.posts.setSensitive = { _, _ -> Outcome.Success(post) }
+            delete(store = newStore(), action = PostModeration.SetSensitive(isSensitive = true))
+            assertEquals(listOf("setSensitive 1 true"), session.admin.posts.calls)
+        }
+
+    @Test
     fun `muting without a session shows as signed out`() =
         runTest {
             delete(store = newStore(), open = { null }, action = PostMenuAction.MuteAuthor)

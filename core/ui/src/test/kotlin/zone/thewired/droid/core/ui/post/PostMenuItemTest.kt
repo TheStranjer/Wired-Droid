@@ -7,12 +7,27 @@ import zone.thewired.droid.core.testing.SampleData
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class PostMenuItemTest {
     private val post = SampleData.post("1")
     private val linkEntries = listOf(PostMenuItem.CopyLink, PostMenuItem.Share, PostMenuItem.OpenInBrowser)
 
     private val authorEntries = listOf(PostMenuItem.MuteAuthor, PostMenuItem.BlockAuthor, PostMenuItem.Report)
+
+    /** A public post that is not marked sensitive. */
+    private val unmarked = post.copy(isSensitive = false, visibility = Visibility.Public)
+
+    /** Every moderator's entry. */
+    private val moderationEntries =
+        listOf(
+            PostMenuItem.ModerateSensitive,
+            PostMenuItem.ModerateUnsensitive,
+            PostMenuItem.ModerateUnlisted,
+            PostMenuItem.ModerateFollowersOnly,
+            PostMenuItem.ModerateDelete,
+        )
 
     /** The entries for [shown] on a server that does not edit posts. */
     private fun offered(
@@ -123,5 +138,74 @@ class PostMenuItemTest {
         val items = postMenuItems(post = post.copy(poll = null), isOwn = false, canEdit = true)
 
         assertFalse(PostMenuItem.Edit in items)
+    }
+
+    /** The entries a moderator gets for [shown]. */
+    private fun moderating(
+        shown: Post,
+        isOwn: Boolean = false,
+    ): List<PostMenuItem> = postMenuItems(post = shown, isOwn = isOwn, canEdit = false, canModerate = true)
+
+    @Test
+    fun `a moderator gets moderation entries on others' public posts`() {
+        val added =
+            listOf(
+                PostMenuItem.ModerateSensitive,
+                PostMenuItem.ModerateUnlisted,
+                PostMenuItem.ModerateFollowersOnly,
+                PostMenuItem.ModerateDelete,
+            )
+
+        assertEquals(linkEntries + authorEntries + added, moderating(unmarked))
+    }
+
+    @Test
+    fun `a sensitive unlisted post can be unmarked and made followers-only`() {
+        val added =
+            listOf(
+                PostMenuItem.ModerateUnsensitive,
+                PostMenuItem.ModerateFollowersOnly,
+                PostMenuItem.ModerateDelete,
+            )
+        val items = moderating(post.copy(isSensitive = true, visibility = Visibility.Unlisted))
+
+        assertEquals(linkEntries + authorEntries + added, items)
+    }
+
+    @Test
+    fun `a followers-only post can only be marked or deleted`() {
+        val added = listOf(PostMenuItem.ModerateSensitive, PostMenuItem.ModerateDelete)
+        val items = moderating(unmarked.copy(visibility = Visibility.FollowersOnly))
+
+        assertEquals(linkEntries + authorEntries + added, items)
+    }
+
+    @Test
+    fun `own posts have no moderation entries`() {
+        val items = moderating(unmarked, isOwn = true)
+
+        assertTrue(items.none { it in moderationEntries })
+    }
+
+    @Test
+    fun `no moderation entries without the capability`() {
+        val items = offered(unmarked, isOwn = false)
+
+        assertTrue(items.none { it in moderationEntries })
+    }
+
+    @Test
+    fun `every moderation entry carries its request and others carry none`() {
+        val expected =
+            listOf(
+                PostModeration.SetSensitive(isSensitive = true),
+                PostModeration.SetSensitive(isSensitive = false),
+                PostModeration.SetVisibility(visibility = Visibility.Unlisted),
+                PostModeration.SetVisibility(visibility = Visibility.FollowersOnly),
+                PostModeration.Delete,
+            )
+
+        assertEquals(expected, moderationEntries.map { it.moderation })
+        assertNull(PostMenuItem.Delete.moderation)
     }
 }

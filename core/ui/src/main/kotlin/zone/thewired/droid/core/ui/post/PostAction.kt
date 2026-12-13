@@ -2,6 +2,7 @@ package zone.thewired.droid.core.ui.post
 
 import zone.thewired.droid.core.model.Author
 import zone.thewired.droid.core.model.EngagementKind
+import zone.thewired.droid.core.model.Visibility
 import zone.thewired.droid.core.ui.richtext.RichLink
 
 /** Something the reader asked for on a post card; the screen decides what to do about it. */
@@ -111,4 +112,22 @@ public sealed interface PostMenuAction : PostAction {
         /** Whether the report also goes to the author's server. */
         val isForwarded: Boolean,
     ) : PostMenuAction
+}
+
+/** What a moderator asks of a post from its menu; [PostModerationHandler] carries it out. */
+public sealed interface PostModeration : PostMenuAction {
+    /** Marks the post sensitive ([isSensitive]) or not. */
+    public data class SetSensitive(
+        /** Whether the post is to be sensitive. */
+        val isSensitive: Boolean,
+    ) : PostModeration
+
+    /** Narrows the post to [visibility]. */
+    public data class SetVisibility(
+        /** The new visibility: unlisted or followers only. */
+        val visibility: Visibility,
+    ) : PostModeration
+
+    /** Deletes the post as a moderator; the reader has already confirmed. */
+    public data object Delete : PostModeration
 }

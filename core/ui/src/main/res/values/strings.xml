@@ -70,6 +70,16 @@
     <string name="post_report_forward">also send to %1$s</string>
     <string name="post_report_send">send</string>
     <string name="post_reported">report sent</string>
+    <string name="post_moderate_sensitive">mark sensitive (moderator)</string>
+    <string name="post_moderate_unsensitive">unmark sensitive (moderator)</string>
+    <string name="post_moderate_unlisted">make unlisted (moderator)</string>
+    <string name="post_moderate_followers">make followers-only (moderator)</string>
+    <string name="post_moderate_delete">delete (moderator)</string>
+    <string name="post_moderate_delete_title">delete this post as a moderator?</string>
+    <string name="post_moderate_delete_body">it is removed for everyone, without asking its author. this can’t be undone.</string>
+    <string name="post_moderated_sensitive">post marked sensitive</string>
+    <string name="post_moderated_unsensitive">post no longer marked sensitive</string>
+    <string name="post_moderated_visibility">post visibility narrowed</string>
     <string name="post_favourited_by">who favourited</string>
     <string name="post_who_boosted">who boosted</string>
     <string name="post_quoted_by">who quoted</string>

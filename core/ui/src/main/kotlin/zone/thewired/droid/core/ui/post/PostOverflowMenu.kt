@@ -39,7 +39,7 @@ private const val SHARED_TYPE = "text/plain"
  * [postMenuItems] for [post]. Copying, sharing and opening in the browser happen here. The rest goes to
  * [onAction]: muting another account's author and editing, pinning or unpinning an own post at once, blocking
  * them and deleting an own post once the reader has confirmed it, and reporting them once the reader has filled
- * in the report.
+ * in the report. So do a moderator's entries for other accounts' posts, deleting only once confirmed.
  */
 @Composable
 internal fun PostOverflowMenu(
@@ -48,8 +48,14 @@ internal fun PostOverflowMenu(
     modifier: Modifier = Modifier,
 ) {
     val hasEditing = LocalAccountCapabilities.current.has(Capability.Editing)
+    val isModerator = LocalAccountCapabilities.current.has(Capability.AdminPosts)
     val items =
-        postMenuItems(post = post, isOwn = post.author.id == LocalActiveAccountId.current, canEdit = hasEditing)
+        postMenuItems(
+            post = post,
+            isOwn = post.author.id == LocalActiveAccountId.current,
+            canEdit = hasEditing,
+            canModerate = isModerator,
+        )
     var isOpen by rememberSaveable { mutableStateOf(false) }
     var confirming by rememberSaveable { mutableStateOf<PostMenuItem?>(null) }
     val perform =
@@ -139,6 +145,15 @@ private fun PostMenuDialogs(
             onDismiss = onDismiss,
             modifier = modifier,
         )
+    } else if (confirming == PostMenuItem.ModerateDelete) {
+        PostConfirmDialog(
+            title = stringResource(R.string.post_moderate_delete_title),
+            body = stringResource(R.string.post_moderate_delete_body),
+            confirmLabel = stringResource(R.string.post_delete),
+            onConfirm = { confirm(PostModeration.Delete) },
+            onDismiss = onDismiss,
+            modifier = modifier,
+        )
     } else if (confirming == PostMenuItem.Report) {
         ReportDialog(
             post = post,
@@ -197,7 +212,15 @@ private fun rememberMenuPerformer(
                 onAction(PostMenuAction.TogglePin)
             }
 
-            PostMenuItem.Delete, PostMenuItem.BlockAuthor, PostMenuItem.Report -> {
+            PostMenuItem.ModerateSensitive,
+            PostMenuItem.ModerateUnsensitive,
+            PostMenuItem.ModerateUnlisted,
+            PostMenuItem.ModerateFollowersOnly,
+            -> {
+                item.moderation?.let(onAction)
+            }
+
+            PostMenuItem.Delete, PostMenuItem.BlockAuthor, PostMenuItem.Report, PostMenuItem.ModerateDelete -> {
                 onConfirm(item)
             }
         }
