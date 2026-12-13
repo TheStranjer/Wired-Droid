@@ -7,6 +7,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import zone.thewired.droid.core.protocol.admin.AdminConfigSnapshot
 import zone.thewired.droid.core.protocol.admin.ConfigValue
+import zone.thewired.droid.core.protocol.admin.InstanceConfigField
+import zone.thewired.droid.core.protocol.admin.RegistrationConfigField
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.valueOrNull
@@ -90,6 +92,24 @@ class WiredAdminConfigTest {
                 Outcome.Failure(SessionError.Server(422, "hourly_budget must be an integer between 0 and 10000")),
                 configOf(mock).save(mapOf(TestField.Name to ConfigValue.Text("x"))),
             )
+        }
+
+    @Test
+    fun `wired answers its instance fields`() =
+        runTest {
+            val config =
+                PleromaAdminConfig(
+                    api = answering("config-wired.json").client,
+                    codec = WIRED_CONFIG_CODEC,
+                    fields = WIRED_CONFIG_FIELDS,
+                    isPathRequired = true,
+                )
+
+            val settings = config.config().snapshot().settings
+
+            assertTrue(InstanceConfigField.Name in settings)
+            assertTrue(RegistrationConfigField.Open in settings)
+            assertFalse(InstanceConfigField.SignedOutLocalPosts in settings)
         }
 
     /** The config API over [mock] as Wired spells it, with the test fields. */
