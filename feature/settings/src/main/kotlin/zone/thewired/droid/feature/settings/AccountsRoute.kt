@@ -22,6 +22,7 @@ public fun AccountsRoute(
                 onAdd = onAddAccount,
                 onSetVisibility = viewModel::setDefaultVisibility,
                 onSetSensitive = viewModel::setDefaultSensitive,
+                onSetDefaultTimeline = viewModel::setDefaultTimeline,
             )
         }
     AccountsScreen(state = state, actions = actions, modifier = modifier)

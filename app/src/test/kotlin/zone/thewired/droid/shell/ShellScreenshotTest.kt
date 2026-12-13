@@ -136,7 +136,9 @@ class ShellScreenshotTest {
         captureScreenRoboImage()
     }
 
+    // Tall, so the button below the account's defaults is on screen.
     @Test
+    @Config(qualifiers = "h900dp")
     fun `manage accounts opens the accounts screen`() {
         show(shellState(listOf(account("1"))))
         openSwitcher()
@@ -145,7 +147,9 @@ class ShellScreenshotTest {
         compose.onNodeWithText("[add account]").assertIsDisplayed()
     }
 
+    // Tall, so the button below the account's defaults is on screen.
     @Test
+    @Config(qualifiers = "h900dp")
     fun `the settings open the accounts screen`() {
         show(shellState(listOf(account("1"))))
         openSwitcher()

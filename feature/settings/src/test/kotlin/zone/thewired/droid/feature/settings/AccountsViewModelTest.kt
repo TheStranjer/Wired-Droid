@@ -11,8 +11,11 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.timeline.DefaultTimeline
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Visibility
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.session.EditableProfile
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.PostingDefaults
@@ -20,6 +23,7 @@ import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakeAccountRepository
+import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakeDefaultTimelines
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.account
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.signOuts
 import kotlin.test.AfterTest
@@ -39,9 +43,10 @@ class AccountsViewModelTest {
     private val first = account("1")
     private val second = account("2")
     private val accounts = FakeAccountRepository(listOf(first, second))
-    private val firstSession = session(first.key, Visibility.Unlisted)
+    private var firstSession = session(first.key, Visibility.Unlisted)
     private val secondSession = session(second.key, Visibility.FollowersOnly)
     private var isSignedOut = false
+    private val timelines = FakeDefaultTimelines()
 
     @BeforeTest
     fun setUp() {
@@ -53,12 +58,16 @@ class AccountsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    /** A session of the account [key] whose posting defaults are [visibility], with sensitive media. */
+    /**
+     * A session of the account [key] on a server with [features], whose posting defaults are [visibility], with
+     * sensitive media.
+     */
     private fun session(
         key: AccountKey,
         visibility: Visibility?,
+        features: Set<Capability> = emptySet(),
     ): FakeAccountSession {
-        val session = FakeAccountSession(account = key)
+        val session = FakeAccountSession(account = key, capabilities = Capabilities(features))
         session.profiles.editableProfile = { profile(visibility) }
         session.profiles.updatePostingDefaults = { Outcome.Success(Unit) }
         return session
@@ -87,6 +96,7 @@ class AccountsViewModelTest {
                 SessionProvider { key ->
                     if (isSignedOut) null else listOf(firstSession, secondSession).first { it.account == key }
                 },
+            timelines = timelines,
             log = diagnostics.log,
         )
 
@@ -307,5 +317,82 @@ class AccountsViewModelTest {
             viewModel.setDefaultVisibility(Visibility.Direct)
             runCurrent()
             assertEquals(emptyList(), saves())
+        }
+
+    /** The timelines offered to the first account on a server with [features]. */
+    private fun TestScope.choicesWith(vararg features: Capability): List<DefaultTimeline> {
+        firstSession = session(first.key, Visibility.Unlisted, features.toSet())
+        return viewModel().state.value.timelineChoices
+    }
+
+    @Test
+    fun `shows the timeline the active account opens on`() =
+        runTest(dispatcher) {
+            timelines.set(first.key, DefaultTimeline.Federated)
+            assertEquals(DefaultTimeline.Federated, viewModel().state.value.defaultTimeline)
+        }
+
+    @Test
+    fun `offers Connected where the server ranks it`() =
+        runTest(dispatcher) {
+            val choices = choicesWith(Capability.ConnectedTimeline, Capability.TrendingPosts)
+            assertEquals(
+                listOf(
+                    DefaultTimeline.Home,
+                    DefaultTimeline.Local,
+                    DefaultTimeline.Federated,
+                    DefaultTimeline.Connected,
+                ),
+                choices,
+            )
+            assertTrue("discovery timeline offered: Connected" in breadcrumbs())
+        }
+
+    @Test
+    fun `offers trending where the server has only trends`() =
+        runTest(dispatcher) {
+            val choices = choicesWith(Capability.TrendingPosts)
+            assertEquals(
+                listOf(
+                    DefaultTimeline.Home,
+                    DefaultTimeline.Local,
+                    DefaultTimeline.Federated,
+                    DefaultTimeline.Trending,
+                ),
+                choices,
+            )
+        }
+
+    @Test
+    fun `offers only home, local and federated elsewhere`() =
+        runTest(dispatcher) {
+            assertEquals(
+                listOf(DefaultTimeline.Home, DefaultTimeline.Local, DefaultTimeline.Federated),
+                choicesWith(),
+            )
+            assertTrue("discovery timeline offered: none" in breadcrumbs())
+        }
+
+    @Test
+    fun `choosing a timeline keeps it for the active account`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            viewModel.setDefaultTimeline(DefaultTimeline.Local)
+            runCurrent()
+            assertEquals(listOf(first.key to DefaultTimeline.Local), timelines.kept)
+            assertEquals(DefaultTimeline.Local, viewModel.state.value.defaultTimeline)
+            assertTrue("default timeline requested: Local for https://example.social" in breadcrumbs())
+        }
+
+    @Test
+    fun `without an active account nothing is offered or kept`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel(FakeAccountRepository())
+            viewModel.setDefaultTimeline(DefaultTimeline.Local)
+            runCurrent()
+            assertEquals(emptyList(), viewModel.state.value.timelineChoices)
+            assertEquals(DefaultTimeline.Home, viewModel.state.value.defaultTimeline)
+            assertEquals(emptyList(), timelines.kept)
+            assertTrue("default timeline not kept: no active account" in breadcrumbs())
         }
 }

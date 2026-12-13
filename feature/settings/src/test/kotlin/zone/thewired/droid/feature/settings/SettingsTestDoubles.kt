@@ -3,12 +3,15 @@ package zone.thewired.droid.feature.settings
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.data.signout.AccountSignOut
+import zone.thewired.droid.core.data.timeline.DefaultTimeline
+import zone.thewired.droid.core.data.timeline.DefaultTimelines
 import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.datastore.AppSettingsRepository
 import zone.thewired.droid.core.datastore.TokenStore
@@ -171,6 +174,28 @@ internal object SettingsTestDoubles {
 
         override suspend fun setActive(key: AccountKey) {
             activeAccount.value = accounts.value.firstOrNull { it.key == key }
+        }
+    }
+
+    /** Default timelines kept in memory: every account opens on the last choice, [initial] until one is made. */
+    class FakeDefaultTimelines(
+        initial: DefaultTimeline = DefaultTimeline.Home,
+    ) : DefaultTimelines {
+        private val current = MutableStateFlow(initial)
+
+        /** The choices that were kept, each with its account, in order. */
+        val kept: MutableList<Pair<AccountKey, DefaultTimeline>> = mutableListOf()
+
+        override fun observe(account: AccountKey): Flow<DefaultTimeline> = current
+
+        override suspend fun sync(account: AccountKey) = Unit
+
+        override suspend fun set(
+            account: AccountKey,
+            choice: DefaultTimeline,
+        ) {
+            kept += account to choice
+            current.value = choice
         }
     }
 

@@ -3,12 +3,16 @@ package zone.thewired.droid.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -16,10 +20,15 @@ import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.signout.AccountSignOut
+import zone.thewired.droid.core.data.timeline.DefaultTimeline
+import zone.thewired.droid.core.data.timeline.DefaultTimelines
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Visibility
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.protocol.has
 import zone.thewired.droid.core.protocol.session.EditableProfile
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.PostingDefaults
@@ -33,7 +42,11 @@ private const val LOG_TAG = "AccountsViewModel"
 /** The answer for an account without a session, which counts as signed out. */
 private val SIGNED_OUT = Outcome.Failure(SessionError.Unauthorized)
 
-/** Lists the signed-in accounts, switches and signs them out, and edits the active one's posting defaults. */
+/** The timelines every account can open on, in order. */
+private val ALWAYS_OFFERED =
+    listOf(DefaultTimeline.Home, DefaultTimeline.Local, DefaultTimeline.Federated)
+
+/** Lists the signed-in accounts, switches and signs them out, and edits the active one's defaults. */
 @HiltViewModel
 public class AccountsViewModel
     @Inject
@@ -44,21 +57,37 @@ public class AccountsViewModel
         private val signOuts: AccountSignOut,
         /** Opens the active account's session for its posting defaults. */
         private val sessions: SessionProvider,
+        /** Which timeline each account opens on. */
+        private val timelines: DefaultTimelines,
         /** Receives the breadcrumbs. */
         private val log: LogSink,
     ) : ViewModel() {
         /** The active account's posting defaults as far as they are known. */
         private val defaults = MutableStateFlow(DefaultsState())
 
-        /** The accounts, the active one and its posting defaults. */
+        /** The timeline the active account opens on, following the active account. */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        private val opensOn: Flow<DefaultTimeline> =
+            accounts.activeAccount.flatMapLatest { active ->
+                active?.let { timelines.observe(it.key) } ?: flowOf(DefaultTimeline.Home)
+            }
+
+        /** The accounts, the active one and its defaults. */
         public val state: StateFlow<AccountsUiState> =
-            combine(accounts.accounts, accounts.activeAccount, defaults) { list, active, shown ->
+            combine(
+                flow = accounts.accounts,
+                flow2 = accounts.activeAccount,
+                flow3 = defaults,
+                flow4 = opensOn,
+            ) { list, active, shown, chosen ->
                 AccountsUiState(
                     accounts = list,
                     activeKey = active?.key,
                     postingDefaults = shown.postingDefaults,
                     isLoadingDefaults = shown.isLoading,
                     hasDefaultsSaveFailed = shown.hasSaveFailed,
+                    defaultTimeline = chosen,
+                    timelineChoices = active?.let { ALWAYS_OFFERED + listOfNotNull(shown.discovery) }.orEmpty(),
                 )
             }.stateIn(scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = AccountsUiState())
 
@@ -93,7 +122,21 @@ public class AccountsViewModel
             saveDefaults { it.copy(isSensitive = isSensitive) }
         }
 
-        /** Reads the posting defaults of the account [key] from its server; none without an account. */
+        /** Makes [choice] the timeline the active account opens on; nothing without an active account. */
+        public fun setDefaultTimeline(choice: DefaultTimeline) {
+            val key = state.value.activeKey
+            if (key == null) {
+                debug("default timeline not kept: no active account")
+                return
+            }
+            debug("default timeline requested: $choice for ${key.server.origin}")
+            viewModelScope.launch { timelines.set(account = key, choice = choice) }
+        }
+
+        /**
+         * Reads what the server of the account [key] offers to open on, and its posting defaults; none without
+         * an account.
+         */
         private suspend fun loadDefaults(key: AccountKey?) {
             if (key == null) {
                 defaults.value = DefaultsState()
@@ -101,9 +144,13 @@ public class AccountsViewModel
             }
             defaults.value = DefaultsState(account = key, isLoading = true)
             debug("defaults requested: ${key.server.origin}")
-            val outcome = sessions.session(key)?.run { profiles.editableProfile() } ?: SIGNED_OUT
+            val session = sessions.session(key)
+            val discovery = session?.run { capabilities.discoveryChoice() }
+            debug("discovery timeline offered: ${discovery?.name ?: "none"}")
+            defaults.update { it.copy(discovery = discovery) }
+            val outcome = session?.run { profiles.editableProfile() } ?: SIGNED_OUT
             val loaded = outcome.valueOrNull()?.toPostingDefaults()
-            defaults.value = DefaultsState(account = key, postingDefaults = loaded)
+            defaults.value = DefaultsState(account = key, postingDefaults = loaded, discovery = discovery)
             if (loaded == null) {
                 val reason = (outcome as? Outcome.Failure)?.run { error::class.simpleName }
                 debug("defaults unavailable: ${reason ?: "not said"}")
@@ -153,7 +200,15 @@ public class AccountsViewModel
         }
     }
 
-/** The posting defaults part of the screen's state. */
+/** The discovery timeline a server with these capabilities offers to open on, or null when it has none. */
+internal fun Capabilities.discoveryChoice(): DefaultTimeline? =
+    when {
+        has(Capability.ConnectedTimeline) -> DefaultTimeline.Connected
+        has(Capability.TrendingPosts) -> DefaultTimeline.Trending
+        else -> null
+    }
+
+/** The defaults part of the screen's state: what was read from the active account's server. */
 private data class DefaultsState(
     /** The account these belong to, so a change or a late failure never lands on another account. */
     val account: AccountKey? = null,
@@ -163,6 +218,8 @@ private data class DefaultsState(
     val isLoading: Boolean = false,
     /** Whether the last change could not be saved. */
     val hasSaveFailed: Boolean = false,
+    /** The discovery timeline the active account's server offers, or null. */
+    val discovery: DefaultTimeline? = null,
 )
 
 /** The posting defaults this profile states, or null when its server does not say who posts reach. */

@@ -68,7 +68,9 @@ class AccountsEntriesTest {
         compose.onNodeWithText("@user1@example.social").assertIsDisplayed()
     }
 
+    // Tall, so the button below the account's defaults is on screen.
     @Test
+    @Config(qualifiers = "h900dp")
     fun `the accounts screen opens sign in to add an account`() {
         showEntry(Accounts)
         compose.onNodeWithText("[add account]").performClick()

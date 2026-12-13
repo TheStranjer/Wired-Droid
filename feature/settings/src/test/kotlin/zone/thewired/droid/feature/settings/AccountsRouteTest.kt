@@ -16,12 +16,14 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.timeline.DefaultTimeline
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Visibility
 import zone.thewired.droid.core.protocol.session.EditableProfile
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakeAccountRepository
+import zone.thewired.droid.feature.settings.SettingsTestDoubles.FakeDefaultTimelines
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.account
 import zone.thewired.droid.feature.settings.SettingsTestDoubles.signOuts
 import kotlin.test.Test
@@ -30,7 +32,7 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w360dp-h900dp")
+@Config(qualifiers = "w360dp-h1400dp")
 class AccountsRouteTest {
     @get:Rule
     val compose = WiredComposeRule()
@@ -39,6 +41,7 @@ class AccountsRouteTest {
     private val second = account("2")
     private val accounts = FakeAccountRepository(listOf(first, second))
     private var adds = 0
+    private val timelines = FakeDefaultTimelines()
     private val session =
         FakeAccountSession(account = first.key).apply {
             profiles.editableProfile = {
@@ -63,6 +66,7 @@ class AccountsRouteTest {
             accounts = accounts,
             signOuts = signOuts(accounts = accounts, scope = scope, log = compose.log),
             sessions = SessionProvider { session },
+            timelines = timelines,
             log = compose.log,
         )
     }
@@ -109,6 +113,15 @@ class AccountsRouteTest {
         compose.onNodeWithText("mark media sensitive").performClick()
 
         compose.waitUntil { "posting defaults Public true" in session.profiles.calls }
+    }
+
+    @Test
+    fun `saves a chosen default timeline`() {
+        show()
+
+        compose.onNodeWithText("local timeline").performClick()
+
+        compose.waitUntil { timelines.kept == listOf(first.key to DefaultTimeline.Local) }
     }
 
     @Test

@@ -16,6 +16,7 @@ import org.robolectric.annotation.Config
 import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.signout.AccountSignOut
+import zone.thewired.droid.core.data.timeline.DefaultTimelines
 import zone.thewired.droid.core.datastore.AppSettingsRepository
 import zone.thewired.droid.core.logging.LogBuffer
 import zone.thewired.droid.core.logging.LogSink
@@ -67,6 +68,9 @@ class SettingsInjectionTest {
     @Inject
     lateinit var updates: UpdateCoordinator
 
+    @Inject
+    lateinit var timelines: DefaultTimelines
+
     @Before
     fun setUp() {
         hilt.inject()
@@ -79,6 +83,7 @@ class SettingsInjectionTest {
                 accounts = accounts,
                 signOuts = signOuts,
                 sessions = sessions,
+                timelines = timelines,
                 log = LogSink { _, _, _ -> },
             )
         val _ = assertNotNull(viewModel)

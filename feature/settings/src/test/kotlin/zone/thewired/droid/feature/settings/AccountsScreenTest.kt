@@ -26,6 +26,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
+import zone.thewired.droid.core.data.timeline.DefaultTimeline
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.AccountKey
@@ -38,7 +39,7 @@ import kotlin.test.assertEquals
 /** What the accounts screen draws and reports. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w360dp-h900dp")
+@Config(qualifiers = "w360dp-h1400dp")
 class AccountsScreenTest {
     @get:Rule
     val compose = WiredComposeRule()
@@ -50,12 +51,15 @@ class AccountsScreenTest {
     private var adds = 0
     private val visibilities = mutableListOf<Visibility>()
     private val sensitivities = mutableListOf<Boolean>()
+    private val timelines = mutableListOf<DefaultTimeline>()
     private var state by mutableStateOf(AccountsUiState(listOf(first, second), first.key))
     private val loaded =
         AccountsUiState(
             accounts = listOf(first, second),
             activeKey = first.key,
             postingDefaults = PostingDefaults(Visibility.Unlisted, true),
+            defaultTimeline = DefaultTimeline.Local,
+            timelineChoices = DefaultTimeline.entries - DefaultTimeline.Trending,
         )
 
     private fun show(theme: ThemeName = ThemeName.Wired) {
@@ -66,6 +70,7 @@ class AccountsScreenTest {
                 onAdd = { adds++ },
                 onSetVisibility = { visibilities += it },
                 onSetSensitive = { sensitivities += it },
+                onSetDefaultTimeline = { timelines += it },
             )
         compose.setContent {
             WiredTheme(theme) { AccountsScreen(state = state, actions = actions) }
@@ -255,6 +260,43 @@ class AccountsScreenTest {
         val labels = Visibility.entries.map { it.choiceLabel() }
 
         assertEquals(Visibility.entries.size, labels.toSet().size)
+    }
+
+    @Test
+    fun `the opens-on section marks the chosen timeline`() {
+        state = loaded
+        show()
+
+        compose.onNodeWithText("> opens on").assertIsDisplayed()
+        compose.onNodeWithText("local timeline").assertIsSelected()
+        compose.onNodeWithText("home timeline").assertIsNotSelected()
+        compose.onNodeWithText("federated timeline").assertIsNotSelected()
+        compose.onNodeWithText("connected timeline").assertIsNotSelected()
+        compose.onNodeWithText("trending timeline").assertDoesNotExist()
+    }
+
+    @Test
+    fun `tapping a timeline asks to open on it`() {
+        state = loaded
+        show()
+
+        compose.onNodeWithText("federated timeline").performClick()
+
+        assertEquals(listOf(DefaultTimeline.Federated), timelines)
+    }
+
+    @Test
+    fun `no choices show no opens-on section`() {
+        show()
+
+        compose.onNodeWithText("> opens on").assertDoesNotExist()
+    }
+
+    @Test
+    fun `every timeline has a label`() {
+        val labels = DefaultTimeline.entries.map { it.choiceLabel() }
+
+        assertEquals(DefaultTimeline.entries.size, labels.toSet().size)
     }
 
     @Test
