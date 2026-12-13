@@ -36,6 +36,7 @@ import zone.thewired.droid.feature.admin.emoji.EmojiPacksViewModel
 import zone.thewired.droid.feature.admin.emoji.EmojiRemoteUiState
 import zone.thewired.droid.feature.admin.emoji.EmojiRemoteViewModel
 import zone.thewired.droid.feature.admin.frontends.FrontendsViewModel
+import zone.thewired.droid.feature.admin.relays.RelaysViewModel
 import zone.thewired.droid.feature.admin.reports.ReportViewModel
 import zone.thewired.droid.feature.admin.reports.ReportsViewModel
 import zone.thewired.droid.feature.admin.users.UserViewModel
@@ -150,6 +151,13 @@ class AdminInjectionTest {
     fun `hilt provides what the frontends view model needs`() {
         val viewModel =
             FrontendsViewModel(account = SampleData.accountKey().storageKey, sessions = sessions, log = log)
+        assertTrue(viewModel.state.value.isLoading)
+    }
+
+    @Test
+    fun `hilt provides what the relays view model needs`() {
+        val viewModel =
+            RelaysViewModel(account = SampleData.accountKey().storageKey, sessions = sessions, log = log)
         assertTrue(viewModel.state.value.isLoading)
     }
 

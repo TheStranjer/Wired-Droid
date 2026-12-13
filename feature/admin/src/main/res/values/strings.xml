@@ -511,4 +511,13 @@
     <string name="admin_frontend_default_body">visitors of this server get it from now on.</string>
     <string name="admin_frontend_done_install">%1$s is installed.</string>
     <string name="admin_frontend_done_default">%1$s is the default now.</string>
+    <string name="admin_relays_empty">this server follows no relays.</string>
+    <string name="admin_relay_address">relay address, like https://relay.example/actor</string>
+    <string name="admin_relay_follow">follow</string>
+    <string name="admin_relay_accepted">[following]</string>
+    <string name="admin_relay_pending">[waiting for the relay]</string>
+    <string name="admin_relay_unfollow">unfollow</string>
+    <string name="admin_relay_unfollow_title">unfollow %1$s?</string>
+    <string name="admin_relay_unfollow_body">posts from it stop arriving.</string>
+    <string name="admin_relay_force">even if the relay does not answer</string>
 </resources>
