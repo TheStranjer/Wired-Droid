@@ -22,6 +22,9 @@ private const val BULLET = "• "
 /** What follows the number of an item of an ordered list. */
 private const val NUMBER_SUFFIX = ". "
 
+/** What stands before the first line of a quoted block. */
+private const val QUOTE_BAR = "│ "
+
 /**
  * Writes rich-text nodes into an [AnnotatedString], set in [styles].
  *
@@ -33,12 +36,23 @@ internal class RichTextWriter(
     private val onLinkClick: (RichLink) -> Unit,
     private val emojis: MutableMap<String, String>,
 ) {
+    /** Appends the block [node], behind the quote bar in the link colour when [isQuoted]. */
+    fun AnnotatedString.Builder.appendPlaced(
+        node: RichNode,
+        isQuoted: Boolean,
+    ) {
+        if (isQuoted) withStyle(SpanStyle(color = styles.linkColor)) { append(QUOTE_BAR) }
+        appendBlock(node)
+    }
+
     /** Appends [node] and everything inside it as a block; an inline node is written as it is. */
     fun AnnotatedString.Builder.appendBlock(node: RichNode) {
         when (node) {
             is RichNode.Paragraph -> appendChildren(node.children)
 
             is RichNode.ListItem -> appendListItem(node)
+
+            is RichNode.Quote -> appendChildren(node.children)
 
             RichNode.LineBreak,
             is RichNode.Text,
@@ -61,7 +75,7 @@ internal class RichTextWriter(
             is RichNode.Hashtag -> appendHashtag(node)
             is RichNode.Emoji -> appendEmoji(node)
             is RichNode.Styled -> appendStyled(node)
-            is RichNode.Paragraph, is RichNode.ListItem -> appendBlock(node)
+            is RichNode.Paragraph, is RichNode.ListItem, is RichNode.Quote -> appendBlock(node)
         }
     }
 

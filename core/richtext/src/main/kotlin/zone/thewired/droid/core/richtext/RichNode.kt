@@ -18,6 +18,12 @@ public sealed interface RichNode {
         val children: List<RichNode>,
     ) : RichNode
 
+    /** A quoted passage: the blocks it holds, which may be paragraphs, list items or quotes. */
+    public data class Quote(
+        /** The blocks of the quoted passage, in order. */
+        val children: List<RichNode>,
+    ) : RichNode
+
     /** A run of inline content set in one [InlineStyle]; runs nest, so their styles add up. */
     public data class Styled(
         /** How the run is set. */

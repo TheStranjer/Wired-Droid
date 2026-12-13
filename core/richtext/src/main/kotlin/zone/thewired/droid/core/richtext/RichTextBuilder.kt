@@ -4,6 +4,7 @@ import zone.thewired.droid.core.richtext.RichNode.Emoji
 import zone.thewired.droid.core.richtext.RichNode.LineBreak
 import zone.thewired.droid.core.richtext.RichNode.ListItem
 import zone.thewired.droid.core.richtext.RichNode.Paragraph
+import zone.thewired.droid.core.richtext.RichNode.Quote
 import zone.thewired.droid.core.richtext.RichNode.Styled
 import zone.thewired.droid.core.richtext.RichNode.Text
 
@@ -17,14 +18,17 @@ private val WHITESPACE = Regex("""[ \t\n\r\f]+""")
 private val SHORTCODE = Regex(":([A-Za-z0-9_+.-]+):")
 
 /**
- * Collects inline nodes into paragraphs and list items, collapsing whitespace
- * the way HTML does and merging adjacent text.
+ * Collects inline nodes into paragraphs, list items and quotes, collapsing
+ * whitespace the way HTML does and merging adjacent text.
  */
 internal class RichTextBuilder(
     private val emojis: Map<String, String>,
 ) {
-    /** The blocks finished so far. */
-    private val blocks = mutableListOf<RichNode>()
+    /** The blocks finished so far: those of the post, then those of each quote open inside it. */
+    private val blockLists = mutableListOf(mutableListOf<RichNode>())
+
+    /** The list finished blocks are added to: the post's, or the innermost open quote's. */
+    private val blocks: MutableList<RichNode> get() = blockLists.last()
 
     /** The open paragraph's nodes, then those of each link or styled run being collected inside it. */
     private val lists = mutableListOf(mutableListOf<RichNode>())
@@ -52,13 +56,6 @@ internal class RichTextBuilder(
         val isPreformatted = preformattedDepth > 0
         val collapsed = if (isPreformatted) text else text.collapsed()
         collapsed.splitEmojis(emojis).forEach(::addNode)
-    }
-
-    /** Adds a line break, after dropping the space before it. */
-    fun addLineBreak() {
-        current.trimTrailingSpace()
-        current.add(LineBreak)
-        isAtSpace = true
     }
 
     /** Ends the open paragraph; the next one is a list item [depth] lists deep behind [marker]. Ignored collecting. */
@@ -91,6 +88,20 @@ internal class RichTextBuilder(
         isAtSpace = true
     }
 
+    /** Runs [block] and adds the blocks it made as one [RichNode.Quote]; inside collected children it just runs it. */
+    fun quote(block: () -> Unit) {
+        if (isCollecting) {
+            block()
+            return
+        }
+        endParagraph()
+        blockLists.add(mutableListOf())
+        block()
+        endParagraph()
+        val quoted = blockLists.removeAt(blockLists.lastIndex)
+        if (quoted.isNotEmpty()) blocks += Quote(children = quoted)
+    }
+
     /** Runs [block], keeping the whitespace of the text it adds as is. */
     fun preformatted(block: () -> Unit) {
         preformattedDepth++
@@ -121,14 +132,16 @@ internal class RichTextBuilder(
     /** The finished tree. */
     fun finish(): List<RichNode> {
         endParagraph()
-        return blocks.toList()
+        return blockLists.first().toList()
     }
 
-    /** Adds [node], merging text into a text node before it and ignoring empty text. */
+    /** Adds [node]: text merges into a text node before it unless empty, a line break drops the space before it. */
     fun addNode(node: RichNode) {
         if (node !is Text) {
+            val isLineBreak = node == LineBreak
+            if (isLineBreak) current.trimTrailingSpace()
             current.add(node)
-            isAtSpace = false
+            isAtSpace = isLineBreak
             return
         }
         val text = if (isAtSpace && preformattedDepth == 0) node.text.removePrefix(SPACE) else node.text

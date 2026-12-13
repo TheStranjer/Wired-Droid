@@ -22,6 +22,7 @@ import zone.thewired.droid.core.richtext.RichNode.Link
 import zone.thewired.droid.core.richtext.RichNode.ListItem
 import zone.thewired.droid.core.richtext.RichNode.Mention
 import zone.thewired.droid.core.richtext.RichNode.Paragraph
+import zone.thewired.droid.core.richtext.RichNode.Quote
 import zone.thewired.droid.core.richtext.RichNode.Styled
 import zone.thewired.droid.core.richtext.RichNode.Text
 import kotlin.test.Test
@@ -43,6 +44,12 @@ class BuildRichTextTest {
         style: InlineStyle,
         vararg children: RichNode,
     ): Styled = Styled(style, children.toList())
+
+    /** A quote holding [children]. */
+    private fun quote(vararg children: RichNode): Quote = Quote(children.toList())
+
+    /** A paragraph holding [text]. */
+    private fun paragraph(text: String): Paragraph = Paragraph(listOf(Text(text)))
 
     /** A bullet item holding [text], [depth] lists deep. */
     private fun bullet(
@@ -165,6 +172,51 @@ class BuildRichTextTest {
     }
 
     @Test
+    fun `a quoted paragraph starts with the quote bar`() {
+        val (text, _) = build(quote(paragraph("q")))
+
+        assertEquals("│ q", text.text)
+        assertEquals(listOf(AnnotatedString.Range(SpanStyle(color = Color.Red), 0, 2)), text.spanStyles)
+        val style = text.paragraphStyles.single().item
+        assertEquals(TextIndent(16.sp, 28.sp), style.textIndent)
+    }
+
+    @Test
+    fun `quoted paragraphs are separated by a blank line`() {
+        val (text, _) = build(quote(paragraph("a"), paragraph("b")))
+
+        assertEquals("│ a\n\n│ b", text.text)
+        val first = text.paragraphStyles.first()
+        assertEquals(0 to 4, first.start to first.end)
+    }
+
+    @Test
+    fun `a list inside a quote indents on top of the quote`() {
+        val (text, _) = build(quote(bullet("a")))
+
+        assertEquals("│ • a", text.text)
+        val style = text.paragraphStyles.single().item
+        assertEquals(TextIndent(16.sp, 42.sp), style.textIndent)
+    }
+
+    @Test
+    fun `a nested quote goes one step further in`() {
+        val (text, _) = build(quote(quote(paragraph("a"))))
+
+        assertEquals("│ a", text.text)
+        val style = text.paragraphStyles.single().item
+        assertEquals(TextIndent(32.sp, 44.sp), style.textIndent)
+    }
+
+    @Test
+    fun `quote indentation stops growing after four levels`() {
+        val (text, _) = build(quote(quote(quote(quote(quote(paragraph("a")))))))
+
+        val style = text.paragraphStyles.single().item
+        assertEquals(TextIndent(64.sp, 76.sp), style.textIndent)
+    }
+
+    @Test
     fun `bold, italic, underline and strikethrough set their span style`() {
         val (text, _) =
             build(
@@ -216,9 +268,10 @@ class BuildRichTextTest {
 
     @Test
     fun `a block inside a styled run is written in place`() {
-        val (text, _) = build(Paragraph(listOf(styled(InlineStyle.Bold, Paragraph(listOf(Text("a"))), bullet("b")))))
+        val (text, _) =
+            build(Paragraph(listOf(styled(InlineStyle.Bold, paragraph("a"), bullet("b"), quote(paragraph("c"))))))
 
-        assertEquals("a• b", text.text)
+        assertEquals("a• bc", text.text)
     }
 
     @Test

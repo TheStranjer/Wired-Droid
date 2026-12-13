@@ -14,14 +14,17 @@ private const val PARAGRAPH_BREAK = "\n\n"
 /** What a [RichNode.LineBreak] turns into, and what separates two list items. */
 internal const val LINE_BREAK = "\n"
 
-/** How far each list level after the first is indented, in sp. */
+/** How far each quote level, and each list level after the first, is indented, in sp. */
 private const val LIST_INDENT_SP = 16
 
 /** How far the wrapped lines of a list item are set in past its first line, so they line up after the marker. */
 private const val MARKER_HANG_SP = 14
 
+/** How far a quoted block's wrapped lines are set in past its first line, to clear the quote bar. */
+private const val QUOTE_BAR_HANG_SP = 12
+
 /**
- * The deepest list level that is indented further.
+ * The deepest list or quote level that is indented further.
  *
  * Deeper levels line up with it, so hostile nesting stays readable.
  */
@@ -35,8 +38,9 @@ internal const val EMOJI_ID_PREFIX = "emoji:"
  *
  * Links, mentions and hashtags become clickable link annotations coloured by
  * [styles]; each one calls [onLinkClick] with what was tapped. Styled runs
- * become span styles. Emoji become inline content slots; the returned map holds
- * the id of each slot and the address of the image to draw there.
+ * become span styles. The blocks of a quote are indented behind a bar. Emoji
+ * become inline content slots; the returned map holds the id of each slot and
+ * the address of the image to draw there.
  */
 internal fun buildRichText(
     nodes: List<RichNode>,
@@ -45,36 +49,58 @@ internal fun buildRichText(
 ): Pair<AnnotatedString, Map<String, String>> {
     val emojis = linkedMapOf<String, String>()
     val writer = RichTextWriter(styles = styles, onLinkClick = onLinkClick, emojis = emojis)
+    val blocks = nodes.placed()
     val text =
         buildAnnotatedString {
-            nodes.forEachIndexed { index, node ->
-                appendTopLevel(node = node, next = nodes.getOrNull(index + 1), writer = writer)
+            blocks.forEachIndexed { index, block ->
+                appendTopLevel(block = block, next = blocks.getOrNull(index + 1), writer = writer)
             }
         }
     return text to emojis
 }
 
+/** A block to draw and where it sits. */
+private data class PlacedBlock(
+    /** The block itself, never a quote. */
+    val node: RichNode,
+    /** How many quotes the block sits in; 0 outside any. */
+    val quoteLevel: Int,
+)
+
+/** These top-level nodes as the blocks to draw, each with how many quotes it sits in; quotes themselves vanish. */
+private fun List<RichNode>.placed(quoteLevel: Int = 0): List<PlacedBlock> =
+    flatMap { node ->
+        if (node is RichNode.Quote) {
+            node.children.placed(quoteLevel + 1)
+        } else {
+            listOf(PlacedBlock(node, quoteLevel))
+        }
+    }
+
 /**
- * Appends the top-level [node] with [writer] and what separates it from [next].
+ * Appends the top-level [block] with [writer] and what separates it from [next].
  *
- * A list item is a paragraph of its own. Its style takes in the first newline
- * after it, because a paragraph ends just after a newline, never in front of one.
+ * A list item or quoted block is a paragraph of its own. Its style takes in the
+ * first newline after it, because a paragraph ends just after a newline, never
+ * in front of one.
  */
 private fun AnnotatedString.Builder.appendTopLevel(
-    node: RichNode,
-    next: RichNode?,
+    block: PlacedBlock,
+    next: PlacedBlock?,
     writer: RichTextWriter,
 ) {
-    val separator = next?.let { separatorBetween(previous = node, node = it) }.orEmpty()
+    val separator = next?.let { separatorBetween(previous = block.node, node = it.node) }.orEmpty()
+    val listDepth = (block.node as? RichNode.ListItem)?.depth ?: 0
     with(writer) {
-        if (node is RichNode.ListItem) {
-            withStyle(node.paragraphStyle()) {
-                appendBlock(node)
+        if (block.node is RichNode.ListItem || block.quoteLevel > 0) {
+            val indent = indentOf(quoteLevel = block.quoteLevel, listDepth = listDepth)
+            withStyle(ParagraphStyle(textIndent = indent)) {
+                appendPlaced(node = block.node, isQuoted = block.quoteLevel > 0)
                 append(separator.take(n = 1))
             }
             append(separator.drop(n = 1))
         } else {
-            appendBlock(node)
+            appendBlock(block.node)
             append(separator)
         }
     }
@@ -94,8 +120,18 @@ private fun separatorBetween(
 /** Whether this node is a block: a paragraph or a list item. */
 private fun RichNode.isBlock(): Boolean = this is RichNode.Paragraph || this is RichNode.ListItem
 
-/** The paragraph style of this list item: indented by its depth, wrapped lines hanging under its text. */
-private fun RichNode.ListItem.paragraphStyle(): ParagraphStyle {
-    val start = (depth.coerceAtMost(MAX_INDENTED_DEPTH) - 1) * LIST_INDENT_SP
-    return ParagraphStyle(textIndent = TextIndent(firstLine = start.sp, restLine = (start + MARKER_HANG_SP).sp))
+/**
+ * The indent of a block [quoteLevel] quotes deep and, for a list item, [listDepth] lists deep (0 otherwise), with
+ * wrapped lines hanging past the quote bar and the list marker.
+ */
+private fun indentOf(
+    quoteLevel: Int,
+    listDepth: Int,
+): TextIndent {
+    val level = quoteLevel.coerceAtMost(MAX_INDENTED_DEPTH)
+    val depth = listDepth.coerceAtMost(MAX_INDENTED_DEPTH)
+    val start = LIST_INDENT_SP * (level + (depth - 1).coerceAtLeast(0))
+    val markerHang = if (depth > 0) MARKER_HANG_SP else 0
+    val barHang = if (level > 0) QUOTE_BAR_HANG_SP else 0
+    return TextIndent(firstLine = start.sp, restLine = (start + markerHang + barHang).sp)
 }

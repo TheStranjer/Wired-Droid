@@ -58,6 +58,20 @@ class PlainTextTest {
         assertEquals("a b", run.plainText())
     }
 
+    /** A quoted passage reads as its blocks, without any mark of the quote. */
+    @Test
+    fun `a quote is its blocks' text, one per line`() {
+        val quote =
+            RichNode.Quote(
+                listOf(
+                    RichNode.Paragraph(listOf(RichNode.Text("one"))),
+                    RichNode.Quote(listOf(RichNode.Paragraph(listOf(RichNode.Text("two"))))),
+                ),
+            )
+
+        assertEquals("one\ntwo", quote.plainText())
+    }
+
     /** Hashtags and emoji are written the way they are typed. */
     @Test
     fun `a hashtag gets its hash and an emoji its colons`() {
