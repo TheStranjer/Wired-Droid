@@ -193,4 +193,18 @@
     <string name="admin_config_registrations_welcome_email_subject">welcome email subject</string>
     <string name="admin_config_registrations_welcome_email_body">welcome email body (html)</string>
     <string name="admin_config_registrations_blocked_domains">blocked email domains</string>
+    <string name="admin_emoji_new_pack">new pack</string>
+    <string name="admin_emoji_new_pack_title">new emoji pack</string>
+    <string name="admin_emoji_pack_name">pack name</string>
+    <string name="admin_emoji_create">create</string>
+    <string name="admin_emoji_reload">reload from disk</string>
+    <string name="admin_emoji_reloaded">the server read its emoji again.</string>
+    <string name="admin_emoji_get_packs">get packs</string>
+    <string name="admin_emoji_packs_empty">no emoji packs yet. make one, or get some from another server.</string>
+    <string name="admin_emoji_shared">[shared]</string>
+    <string name="admin_emoji_open_pack">open pack %1$s</string>
+    <plurals name="admin_emoji_count">
+        <item quantity="one">%1$d emoji</item>
+        <item quantity="other">%1$d emoji</item>
+    </plurals>
 </resources>
