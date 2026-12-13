@@ -5,6 +5,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -40,7 +41,8 @@ import zone.thewired.droid.core.ui.time.rememberNow
  * in saved state and survives the process being killed; switching starts the new one at the top. The reader's
  * lists load again whenever the screen comes back. The home timeline opens at the post that was at the top of the
  * screen when the reader left it. The view model comes from Hilt, with [account] and the shown kind as its
- * arguments, unless [viewModelFactory] is given; tests pass a factory of fakes.
+ * arguments, unless [viewModelFactory] is given; tests pass a factory of fakes. [startsOnDefault] says whether to
+ * open the account's default timeline the first time this screen is built.
  */
 @Composable
 public fun TimelineRoute(
@@ -49,6 +51,7 @@ public fun TimelineRoute(
     navigation: TimelineNavigation,
     modifier: Modifier = Modifier,
     viewModelFactory: ViewModelProvider.Factory? = null,
+    startsOnDefault: Boolean = false,
 ) {
     var savedKind by rememberSaveable(stateSaver = timelineKindSaver) { mutableStateOf(kind) }
     val create = { factory: TimelineViewModel.Factory -> factory.create(account, savedKind) }
@@ -61,6 +64,7 @@ public fun TimelineRoute(
     PostEventEffect(events = viewModel.events, navigation = navigation.post, snackbar = snackbar)
     viewModel.ListEffects(posts = posts, listState = listState, restoreKey = state.restoreKey, snackbar = snackbar)
     viewModel.ListsRefreshEffect()
+    viewModel.DefaultTimelineEffect(startsOnDefault)
     LaunchedEffect(state.kind) {
         if (state.kind != savedKind) {
             listState.scrollToItem(0)
@@ -149,6 +153,19 @@ private fun TimelineViewModel.ListsRefreshEffect() {
             isFirstResume = false
         } else {
             refreshLists()
+        }
+    }
+}
+
+/** Opens the account's default timeline, once for the screen, where [startsOnDefault]. */
+@Composable
+private fun TimelineViewModel.DefaultTimelineEffect(startsOnDefault: Boolean) {
+    // Saved, so a restored screen keeps the timeline the reader was on.
+    var isDefaultPending by rememberSaveable { mutableStateOf(startsOnDefault) }
+    SideEffect(key1 = this) {
+        if (isDefaultPending) {
+            isDefaultPending = false
+            openDefault()
         }
     }
 }

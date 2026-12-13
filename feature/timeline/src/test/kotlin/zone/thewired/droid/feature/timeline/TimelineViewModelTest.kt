@@ -92,6 +92,7 @@ class TimelineViewModelTest {
                 anchors = TimelineFixtures.RecordingTimelineAnchors(),
                 markers = TimelineFixtures.markerSync(sessions, hubScope, log),
                 connected = ConnectedPreferencesRepository(sessions = sessions, log = log),
+                defaults = TimelineFixtures.FakeDefaultTimelines(),
             ),
         store = store,
         signals = RefreshSignals(log),

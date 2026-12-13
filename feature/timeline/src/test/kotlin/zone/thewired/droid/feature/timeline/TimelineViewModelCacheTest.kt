@@ -86,6 +86,7 @@ class TimelineViewModelCacheTest {
                     anchors = TimelineFixtures.RecordingTimelineAnchors(),
                     markers = TimelineFixtures.markerSync(sessions, hubScope, diagnostics.log),
                     connected = ConnectedPreferencesRepository(sessions = sessions, log = diagnostics.log),
+                    defaults = TimelineFixtures.FakeDefaultTimelines(),
                 ),
             store = store,
             signals = RefreshSignals(diagnostics.log),

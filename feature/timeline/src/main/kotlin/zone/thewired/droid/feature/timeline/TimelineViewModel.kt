@@ -153,6 +153,18 @@ public class TimelineViewModel
                 onError = { eventChannel.trySend(PostNavigationEvent.ShowError(it)) },
             )
 
+        /** Opens the account's default timeline; `TimelineViewModelDefault.kt` drives it. */
+        internal val opener =
+            DefaultTimelineOpener(
+                account = accountKey,
+                defaults = sources.defaults,
+                connected = sources.connected,
+                state = stateFlow,
+                session = sessionLookup,
+                scope = viewModelScope,
+                debug = ::debug,
+            )
+
         /** Each item asks the screen to load the list again, as [showNew] does. */
         public val refreshRequests: Flow<Unit> = refreshChannel.receiveAsFlow()
 

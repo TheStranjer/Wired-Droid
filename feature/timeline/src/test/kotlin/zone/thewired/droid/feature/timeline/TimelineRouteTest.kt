@@ -48,6 +48,7 @@ import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.refresh.RefreshSignal
 import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.data.streaming.StreamHub
+import zone.thewired.droid.core.data.timeline.DefaultTimeline
 import zone.thewired.droid.core.data.timeline.PlaceJump
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
@@ -82,6 +83,9 @@ class TimelineRouteTest {
     private val stream = MutableSharedFlow<StreamEvent>(extraBufferCapacity = 8)
     private val hubScope = CoroutineScope(SupervisorJob())
     private val signals = RefreshSignals(compose.log)
+
+    /** The timeline each account opens on. */
+    private val defaults = TimelineFixtures.FakeDefaultTimelines()
 
     /** The view model of the timeline that [show] put on screen. */
     private lateinit var shown: TimelineViewModel
@@ -118,6 +122,7 @@ class TimelineRouteTest {
         awaitedText: String = "Hello timeline 1",
         setContent: (@Composable () -> Unit) -> Unit = { compose.setContent(it) },
         anchors: TimelineFixtures.RecordingTimelineAnchors = TimelineFixtures.RecordingTimelineAnchors(),
+        startsOnDefault: Boolean = false,
     ) {
         session.timelines.timeline = { _, _ -> Outcome.Success(Page(posts, next = null, previous = null)) }
         session.streaming.events = { stream }
@@ -133,6 +138,7 @@ class TimelineRouteTest {
                         anchors = anchors,
                         markers = markers,
                         connected = ConnectedPreferencesRepository(sessions = { session }, log = compose.log),
+                        defaults = defaults,
                     ),
                 store = PostStore(sessions = SessionProvider { session }, scope = hubScope, log = compose.log),
                 signals = signals,
@@ -154,6 +160,7 @@ class TimelineRouteTest {
                         kind = kind,
                         navigation = navigation,
                         viewModelFactory = viewModelFactory { initializer { viewModel } },
+                        startsOnDefault = startsOnDefault,
                     )
                 }
             }
@@ -292,6 +299,29 @@ class TimelineRouteTest {
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { "timeline Local null" in session.timelines.calls }
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithContentDescription("local").assertIsSelected()
+    }
+
+    @Test
+    fun `the home screen opens on the default timeline once`() {
+        defaults.choice = DefaultTimeline.Local
+        val restoration = StateRestorationTester(compose)
+        show(setContent = { restoration.setContent(it) }, startsOnDefault = true)
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { "timeline Local null" in session.timelines.calls }
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { defaults.syncs.isNotEmpty() }
+        compose.onNodeWithContentDescription("local").assertIsSelected()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("local").assertIsSelected()
+        assertEquals(listOf(key), defaults.syncs)
+    }
+
+    @Test
+    fun `a screen not asked to open a default stays on its timeline`() {
+        defaults.choice = DefaultTimeline.Local
+        show()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("home").assertIsSelected()
+        assertEquals(emptyList(), defaults.syncs)
     }
 
     /** Waits for the lists to be asked for a second time, and checks that it was only that often. */
