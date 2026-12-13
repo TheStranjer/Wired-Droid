@@ -9,6 +9,8 @@ import zone.thewired.droid.core.ui.R
 internal enum class PostMenuItem(
     /** The entry's label. */
     @param:StringRes val label: Int,
+    /** What a moderator's entry asks, or null for the reader's own entries. */
+    val moderation: PostModeration? = null,
 ) {
     /** Puts the post's address on the clipboard. */
     CopyLink(R.string.post_copy_link),
@@ -42,17 +44,46 @@ internal enum class PostMenuItem(
 
     /** Reports the post and its author, after asking why. */
     Report(R.string.post_report),
+
+    /** Marks the post sensitive, as a moderator. */
+    ModerateSensitive(
+        label = R.string.post_moderate_sensitive,
+        moderation = PostModeration.SetSensitive(isSensitive = true),
+    ),
+
+    /** Unmarks the post, as a moderator. */
+    ModerateUnsensitive(
+        label = R.string.post_moderate_unsensitive,
+        moderation = PostModeration.SetSensitive(isSensitive = false),
+    ),
+
+    /** Makes the post unlisted, as a moderator. */
+    ModerateUnlisted(
+        label = R.string.post_moderate_unlisted,
+        moderation = PostModeration.SetVisibility(visibility = Visibility.Unlisted),
+    ),
+
+    /** Makes the post followers-only, as a moderator. */
+    ModerateFollowersOnly(
+        label = R.string.post_moderate_followers,
+        moderation = PostModeration.SetVisibility(visibility = Visibility.FollowersOnly),
+    ),
+
+    /** Deletes the post as a moderator, after asking. */
+    ModerateDelete(label = R.string.post_moderate_delete, moderation = PostModeration.Delete),
 }
 
 /**
  * The overflow entries that apply to [post], in menu order: those for its address, if it has one, then show
  * less, for a post the Connected timeline picked, then those that depend on [isOwn], which says whether the
- * active account wrote it. [canEdit] says whether the account's server edits posts.
+ * active account wrote it. [canEdit] says whether the account's server edits posts, and [canModerate] whether
+ * the account may moderate other accounts' posts.
  */
 internal fun postMenuItems(
     post: Post,
     isOwn: Boolean,
     canEdit: Boolean,
+    canModerate: Boolean = false,
 ): List<PostMenuItem> =
     buildList {
         if (post.url != null) {
@@ -69,7 +100,22 @@ internal fun postMenuItems(
             add(PostMenuItem.MuteAuthor)
             add(PostMenuItem.BlockAuthor)
             add(PostMenuItem.Report)
+            if (canModerate) addAll(moderationItems(post))
         }
+    }
+
+/**
+ * A moderator's entries for another account's [post]: mark or unmark it sensitive, narrow a public post to
+ * unlisted, narrow a public or unlisted one to followers only, then delete.
+ */
+private fun moderationItems(post: Post): List<PostMenuItem> =
+    buildList {
+        add(if (post.isSensitive) PostMenuItem.ModerateUnsensitive else PostMenuItem.ModerateSensitive)
+        if (post.visibility == Visibility.Public) add(PostMenuItem.ModerateUnlisted)
+        if (post.visibility == Visibility.Public || post.visibility == Visibility.Unlisted) {
+            add(PostMenuItem.ModerateFollowersOnly)
+        }
+        add(PostMenuItem.ModerateDelete)
     }
 
 /**

@@ -24,7 +24,8 @@ private const val LOG_TAG = "PostMenu"
  * server and then to [store], so every list drops the post; pinning and unpinning go to the server, whose
  * answer [store] shows in every list; muting and blocking its author go to the server only, which leaves their
  * posts out from the next load; a report goes to the server too. Show less goes to the server, then [hide]
- * drops the post from the list on screen. The outcome goes to [send] as a notice or an error.
+ * drops the post from the list on screen. A moderator's requests go to [PostModerationHandler]. The outcome
+ * goes to [send] as a notice or an error.
  */
 internal class PostMenuHandler(
     /** The account the posts are read as, or null when its key did not parse. */
@@ -42,6 +43,17 @@ internal class PostMenuHandler(
     /** Hides the post with this id from the list on screen. */
     private val hide: (String) -> Unit,
 ) {
+    /** Carries out what a moderator asks. */
+    private val moderation =
+        PostModerationHandler(
+            account = account,
+            store = store,
+            session = session,
+            scope = scope,
+            log = log,
+            send = send,
+        )
+
     /** Does what [action] asks on [post]. */
     fun handle(
         post: Post,
@@ -79,6 +91,10 @@ internal class PostMenuHandler(
                         isForwarded = action.isForwarded,
                     )
                 }
+            }
+
+            is PostModeration -> {
+                moderation.handle(post = post, action = action)
             }
         }
     }
