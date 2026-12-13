@@ -1,7 +1,9 @@
 package zone.thewired.droid.core.richtext
 
+import zone.thewired.droid.core.richtext.RichNode.CodeBlock
 import zone.thewired.droid.core.richtext.RichNode.Emoji
 import zone.thewired.droid.core.richtext.RichNode.Hashtag
+import zone.thewired.droid.core.richtext.RichNode.Heading
 import zone.thewired.droid.core.richtext.RichNode.LineBreak
 import zone.thewired.droid.core.richtext.RichNode.Link
 import zone.thewired.droid.core.richtext.RichNode.ListItem
@@ -260,11 +262,8 @@ class RichTextParserTest {
             listOf(paragraph(Text("x "), styled(InlineStyle.Code, Text("a  b")), Text(" y"))),
             parse("<p>x   <code>a  b</code>  y</p>"),
         )
-        assertEquals(
-            listOf(paragraph(styled(InlineStyle.Code, Text("a  b\n  c")))),
-            parse("<pre><code>a  b\n  c</code></pre>"),
-        )
-        assertEquals(listOf(paragraph(Text("a  b"))), parse("<pre>a  b</pre>"))
+        assertEquals(listOf(CodeBlock("a  b\n  c")), parse("<pre><code>a  b\n  c</code></pre>"))
+        assertEquals(listOf(CodeBlock("a  b\n  c")), parse("<pre>a  b\n  c</pre>"))
     }
 
     @Test
@@ -310,10 +309,10 @@ class RichTextParserTest {
     }
 
     @Test
-    fun `turns headings into paragraphs and blockquotes into quotes`() {
+    fun `turns headings into headings and blockquotes into quotes`() {
         assertEquals(
             listOf(
-                paragraph(Text("Title")),
+                Heading(1, listOf(Text("Title"))),
                 item(1, ListMarker.Bullet, Text("one")),
                 item(1, ListMarker.Bullet, Text("two")),
                 quote(paragraph(Text("quote"))),

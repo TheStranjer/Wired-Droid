@@ -11,6 +11,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.em
 import zone.thewired.droid.core.richtext.InlineStyle
 import zone.thewired.droid.core.richtext.ListMarker
 import zone.thewired.droid.core.richtext.RichNode
@@ -24,6 +25,15 @@ private const val NUMBER_SUFFIX = ". "
 
 /** What stands before the first line of a quoted block. */
 private const val QUOTE_BAR = "│ "
+
+/** The deepest heading level set in the major size. */
+private const val MAJOR_HEADING_LEVELS = 2
+
+/** How large a major heading is, relative to the text around it. */
+private const val MAJOR_HEADING_SIZE = 1.25f
+
+/** How large any other heading is, relative to the text around it. */
+private const val MINOR_HEADING_SIZE = 1.1f
 
 /**
  * Writes rich-text nodes into an [AnnotatedString], set in [styles].
@@ -54,6 +64,10 @@ internal class RichTextWriter(
 
             is RichNode.Quote -> appendChildren(node.children)
 
+            is RichNode.Heading -> appendHeading(node, styles) { appendChildren(node.children) }
+
+            is RichNode.CodeBlock -> appendCodeBlock(node, styles)
+
             RichNode.LineBreak,
             is RichNode.Text,
             is RichNode.Link,
@@ -69,13 +83,25 @@ internal class RichTextWriter(
     fun AnnotatedString.Builder.appendInline(node: RichNode) {
         when (node) {
             RichNode.LineBreak -> append(LINE_BREAK)
+
             is RichNode.Text -> append(node.text)
+
             is RichNode.Link -> appendLink(text = node.plainText(), link = RichLink.Url(node.url))
+
             is RichNode.Mention -> appendMention(node)
+
             is RichNode.Hashtag -> appendHashtag(node)
+
             is RichNode.Emoji -> appendEmoji(node)
+
             is RichNode.Styled -> appendStyled(node)
-            is RichNode.Paragraph, is RichNode.ListItem, is RichNode.Quote -> appendBlock(node)
+
+            is RichNode.Paragraph,
+            is RichNode.ListItem,
+            is RichNode.Quote,
+            is RichNode.Heading,
+            is RichNode.CodeBlock,
+            -> appendBlock(node)
         }
     }
 
@@ -124,6 +150,26 @@ internal class RichTextWriter(
             ) { onLinkClick(link) }
         withLink(annotation) { append(text) }
     }
+}
+
+/** Appends [heading] in bold, the heading face and the size of its level; [content] writes its text. */
+internal fun AnnotatedString.Builder.appendHeading(
+    heading: RichNode.Heading,
+    styles: RichTextStyles,
+    content: AnnotatedString.Builder.() -> Unit,
+) {
+    val size = if (heading.level <= MAJOR_HEADING_LEVELS) MAJOR_HEADING_SIZE else MINOR_HEADING_SIZE
+    val style = SpanStyle(fontWeight = FontWeight.Bold, fontFamily = styles.headingFontFamily, fontSize = size.em)
+    withStyle(style) { content() }
+}
+
+/** Appends the text of [code] in the code face on the code background. */
+internal fun AnnotatedString.Builder.appendCodeBlock(
+    code: RichNode.CodeBlock,
+    styles: RichTextStyles,
+) {
+    val style = SpanStyle(fontFamily = styles.codeFontFamily, background = styles.codeBackground)
+    withStyle(style) { append(code.text) }
 }
 
 /** What is written before the text of an item with this marker. */

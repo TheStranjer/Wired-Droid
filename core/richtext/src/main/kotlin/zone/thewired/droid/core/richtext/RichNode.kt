@@ -24,6 +24,20 @@ public sealed interface RichNode {
         val children: List<RichNode>,
     ) : RichNode
 
+    /** A heading, [level] 1 to 6 as in `h1` to `h6`, of inline content. */
+    public data class Heading(
+        /** How deep the heading sits: 1 for the top one, 6 for the lowest. */
+        val level: Int,
+        /** The inline nodes of the heading, in order. */
+        val children: List<RichNode>,
+    ) : RichNode
+
+    /** A block of preformatted text, every space and line break kept; never markup. */
+    public data class CodeBlock(
+        /** The text of the block, lines separated by newlines. */
+        val text: String,
+    ) : RichNode
+
     /** A run of inline content set in one [InlineStyle]; runs nest, so their styles add up. */
     public data class Styled(
         /** How the run is set. */

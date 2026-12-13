@@ -9,14 +9,17 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextIndent
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.runner.RunWith
 import zone.thewired.droid.core.richtext.InlineStyle
 import zone.thewired.droid.core.richtext.ListMarker
 import zone.thewired.droid.core.richtext.RichNode
+import zone.thewired.droid.core.richtext.RichNode.CodeBlock
 import zone.thewired.droid.core.richtext.RichNode.Emoji
 import zone.thewired.droid.core.richtext.RichNode.Hashtag
+import zone.thewired.droid.core.richtext.RichNode.Heading
 import zone.thewired.droid.core.richtext.RichNode.LineBreak
 import zone.thewired.droid.core.richtext.RichNode.Link
 import zone.thewired.droid.core.richtext.RichNode.ListItem
@@ -34,7 +37,13 @@ class BuildRichTextTest {
     private val linkColor = Color.Red
     private val clicks = mutableListOf<RichLink>()
 
-    private val styles = RichTextStyles(linkColor = linkColor, codeFontFamily = FontFamily.Monospace)
+    private val styles =
+        RichTextStyles(
+            linkColor = linkColor,
+            codeFontFamily = FontFamily.Monospace,
+            headingFontFamily = FontFamily.Serif,
+            codeBackground = Color.Blue,
+        )
 
     private fun build(vararg nodes: RichNode): Pair<AnnotatedString, Map<String, String>> =
         buildRichText(nodes.toList(), styles) { clicks += it }
@@ -217,6 +226,48 @@ class BuildRichTextTest {
     }
 
     @Test
+    fun `a heading is bold and larger in the heading face`() {
+        val (major, _) = build(Heading(1, listOf(Text("T"))))
+        val (second, _) = build(Heading(2, listOf(Text("T"))))
+        val (minor, _) = build(Heading(4, listOf(Text("T"))))
+        val bold = SpanStyle(fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+
+        assertEquals("T", major.text)
+        assertEquals(listOf(AnnotatedString.Range(bold.copy(fontSize = 1.25.em), 0, 1)), major.spanStyles)
+        assertEquals(listOf(AnnotatedString.Range(bold.copy(fontSize = 1.25.em), 0, 1)), second.spanStyles)
+        assertEquals(listOf(AnnotatedString.Range(bold.copy(fontSize = 1.1.em), 0, 1)), minor.spanStyles)
+        val style = major.paragraphStyles.single().item
+        assertEquals(TextIndent(0.sp, 0.sp), style.textIndent)
+    }
+
+    @Test
+    fun `headings and code blocks are set off from their neighbours by a blank line`() {
+        val (text, _) = build(Heading(1, listOf(Text("T"))), paragraph("p"), CodeBlock("c"), bullet("b"))
+
+        assertEquals(listOf("T", "", "p", "", "c", "", "• b"), text.text.lines())
+    }
+
+    @Test
+    fun `a code block keeps its lines in the code face on the code background`() {
+        val (text, _) = build(CodeBlock("a\n  b"))
+
+        assertEquals("a\n  b", text.text)
+        val code = SpanStyle(fontFamily = FontFamily.Monospace, background = Color.Blue)
+        assertEquals(listOf(AnnotatedString.Range(code, 0, 5)), text.spanStyles)
+        val style = text.paragraphStyles.single().item
+        assertEquals(TextIndent(8.sp, 8.sp), style.textIndent)
+    }
+
+    @Test
+    fun `a quoted code block indents on top of the quote`() {
+        val (text, _) = build(quote(CodeBlock("x")))
+
+        assertEquals("│ x", text.text)
+        val style = text.paragraphStyles.single().item
+        assertEquals(TextIndent(24.sp, 36.sp), style.textIndent)
+    }
+
+    @Test
     fun `bold, italic, underline and strikethrough set their span style`() {
         val (text, _) =
             build(
@@ -269,9 +320,22 @@ class BuildRichTextTest {
     @Test
     fun `a block inside a styled run is written in place`() {
         val (text, _) =
-            build(Paragraph(listOf(styled(InlineStyle.Bold, paragraph("a"), bullet("b"), quote(paragraph("c"))))))
+            build(
+                Paragraph(
+                    listOf(
+                        styled(
+                            InlineStyle.Bold,
+                            paragraph("a"),
+                            bullet("b"),
+                            quote(paragraph("c")),
+                            Heading(1, listOf(Text("d"))),
+                            CodeBlock("e"),
+                        ),
+                    ),
+                ),
+            )
 
-        assertEquals("a• bc", text.text)
+        assertEquals("a• bcde", text.text)
     }
 
     @Test
