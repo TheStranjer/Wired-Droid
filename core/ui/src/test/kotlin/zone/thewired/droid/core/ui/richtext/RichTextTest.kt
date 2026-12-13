@@ -20,15 +20,18 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.richtext.ListMarker
 import zone.thewired.droid.core.richtext.RichNode
 import zone.thewired.droid.core.richtext.RichNode.Emoji
 import zone.thewired.droid.core.richtext.RichNode.Hashtag
 import zone.thewired.droid.core.richtext.RichNode.LineBreak
 import zone.thewired.droid.core.richtext.RichNode.Link
+import zone.thewired.droid.core.richtext.RichNode.ListItem
 import zone.thewired.droid.core.richtext.RichNode.Mention
 import zone.thewired.droid.core.richtext.RichNode.Paragraph
 import zone.thewired.droid.core.richtext.RichNode.Text
@@ -77,6 +80,87 @@ class RichTextTest {
         compose.onNodeWithText(text, substring = true).performFirstLinkClick {
             (it.item as? LinkAnnotation.Clickable)?.tag == tag
         }
+    }
+
+    /** Draws [nodes] once in every theme, one above the other, and captures the screenshot. */
+    private fun captureInEveryTheme(nodes: List<RichNode>) {
+        compose.setContent {
+            Column {
+                ThemeName.entries.forEach { theme ->
+                    WiredTheme(theme) {
+                        Box(Modifier.background(WiredTheme.colors.background).padding(16.dp)) {
+                            RichText(content = RichContent(nodes), onLinkClick = {})
+                        }
+                    }
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage()
+    }
+
+    /** A list item holding [text], [depth] lists deep behind [marker]. */
+    private fun item(
+        text: String,
+        depth: Int = 1,
+        marker: ListMarker = ListMarker.Bullet,
+    ): ListItem = ListItem(depth, marker, listOf(Text(text)))
+
+    @Test
+    @Config(qualifiers = "w360dp-h900dp")
+    fun `draws a flat bullet list`() {
+        captureInEveryTheme(
+            listOf(
+                Paragraph(listOf(Text("Things to pack:"))),
+                item("a modem"),
+                item("a spare cable"),
+                item("the good headphones"),
+            ),
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h900dp")
+    fun `draws a nested list`() {
+        captureInEveryTheme(
+            listOf(
+                item("protocols"),
+                item("the fediverse", depth = 2),
+                item("matrix", depth = 2),
+                item("servers"),
+            ),
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h900dp")
+    fun `draws an ordered list`() {
+        captureInEveryTheme(
+            listOf(
+                item("open the terminal", marker = ListMarker.Number(1)),
+                item("dial in", marker = ListMarker.Number(2)),
+                item("log off", marker = ListMarker.Number(10)),
+            ),
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h900dp")
+    fun `draws a long item that wraps`() {
+        captureInEveryTheme(
+            listOf(
+                ListItem(
+                    1,
+                    ListMarker.Bullet,
+                    listOf(
+                        Text("Ask "),
+                        Mention("https://x.example/@lain", "@lain"),
+                        Text(" why the old relay keeps dropping packets after midnight, then read "),
+                        Link("https://x.example/notes", listOf(Text("the notes from last week"))),
+                        Text(" before touching anything, because the fix is rarely where the error shows up."),
+                    ),
+                ),
+            ),
+        )
     }
 
     @Test
