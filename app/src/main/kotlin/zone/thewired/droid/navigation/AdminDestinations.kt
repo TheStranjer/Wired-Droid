@@ -93,3 +93,10 @@ data class AdminAnnouncementPage(
     /** The announcement edited, or null for a new one. */
     val announcementId: String? = null,
 ) : AdminDestination
+
+/** The web frontends of the server of the account whose `storageKey` is [account]. */
+@Serializable
+data class AdminFrontends(
+    /** The `storageKey` of the account. */
+    override val account: String,
+) : AdminDestination
