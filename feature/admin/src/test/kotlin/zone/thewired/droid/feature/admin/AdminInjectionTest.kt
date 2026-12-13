@@ -8,6 +8,12 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -19,6 +25,8 @@ import zone.thewired.droid.core.protocol.admin.AdminReportState
 import zone.thewired.droid.core.protocol.admin.AdminUserQuery
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.feature.admin.config.ConfigViewModel
+import zone.thewired.droid.feature.admin.emoji.AdminFileReader
+import zone.thewired.droid.feature.admin.emoji.EmojiPackViewModel
 import zone.thewired.droid.feature.admin.emoji.EmojiPacksUiState
 import zone.thewired.droid.feature.admin.emoji.EmojiPacksViewModel
 import zone.thewired.droid.feature.admin.reports.ReportViewModel
@@ -29,8 +37,10 @@ import javax.inject.Inject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Tests that Hilt can provide what the admin view models ask for. */
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 @Config(application = HiltTestApplication::class)
@@ -47,10 +57,22 @@ class AdminInjectionTest {
     @Inject
     lateinit var log: LogSink
 
+    /** The file reader Hilt provides. */
+    @Inject
+    lateinit var fileReader: AdminFileReader
+
     /** Fills in the injected properties. */
     @Before
     fun setUp() {
+        // The loads stay queued, so each view model is still loading when the test looks.
+        Dispatchers.setMain(StandardTestDispatcher())
         hilt.inject()
+    }
+
+    /** Puts the main dispatcher back. */
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
     }
 
     @Test
@@ -68,6 +90,19 @@ class AdminInjectionTest {
         assertNull(config.state.value.snapshot)
         val emojiPacks = EmojiPacksViewModel(account = account, sessions = sessions, log = log)
         assertEquals(EmojiPacksUiState(), emojiPacks.state.value)
+    }
+
+    @Test
+    fun `hilt provides what the emoji pack view model needs`() {
+        val viewModel =
+            EmojiPackViewModel(
+                account = SampleData.accountKey().storageKey,
+                packName = "blobs",
+                sessions = sessions,
+                reader = fileReader,
+                log = log,
+            )
+        assertTrue(viewModel.state.value.isLoading)
     }
 
     /** What the app module provides and the library modules do not: the protocol registry and the log. */
