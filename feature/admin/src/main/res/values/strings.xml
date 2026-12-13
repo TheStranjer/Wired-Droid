@@ -533,4 +533,8 @@
     <string name="admin_stat_interactions">interactions</string>
     <string name="admin_stat_opened_reports">reports filed</string>
     <string name="admin_stat_resolved_reports">reports resolved</string>
+    <string name="admin_log_search">search the log</string>
+    <string name="admin_log_empty">nothing logged yet.</string>
+    <string name="admin_log_no_match">nothing in the log matches.</string>
+    <string name="admin_log_by">by @%1$s</string>
 </resources>
