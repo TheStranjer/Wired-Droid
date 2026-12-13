@@ -111,4 +111,11 @@
     <string name="admin_user_policy_disable_remote">no followers from other servers</string>
     <string name="admin_user_policy_disable_any">no new followers</string>
     <string name="admin_user_policy_quarantine">posts kept on this server</string>
+    <string name="admin_config_changed">[changed]</string>
+    <string name="admin_config_reset">use default</string>
+    <string name="admin_config_not_a_number">that is not a number</string>
+    <string name="admin_config_show">show</string>
+    <string name="admin_config_hide">hide</string>
+    <string name="admin_config_unset">not set</string>
+    <string name="admin_config_unreadable">the app cannot edit a value of this shape; change it on the web.</string>
 </resources>
