@@ -1,8 +1,10 @@
 package zone.thewired.droid.core.testing
 
+import zone.thewired.droid.core.protocol.admin.AdminAnnouncement
 import zone.thewired.droid.core.protocol.admin.AdminEmojiPack
 import zone.thewired.droid.core.protocol.admin.AdminEmojiPackMetadata
 import zone.thewired.droid.core.protocol.admin.AdminPackEmoji
+import kotlin.time.Instant
 
 /** Sample admin data for tests of the admin screens. */
 public object AdminSamples {
@@ -30,5 +32,16 @@ public object AdminSamples {
             shortcode = shortcode,
             fileName = "$shortcode.png",
             url = "https://example.social/emoji/blobs/$shortcode.png",
+        )
+
+    /** An announcement [id] that starts on 2026-12-24 18:00 UTC and never ends. */
+    public fun announcement(id: String = "1"): AdminAnnouncement =
+        AdminAnnouncement(
+            id = id,
+            text = "Maintenance tonight",
+            startsAt = Instant.parse("2026-12-24T18:00:00Z"),
+            endsAt = null,
+            isAllDay = false,
+            publishedAt = Instant.parse("2026-12-20T10:00:00Z"),
         )
 }

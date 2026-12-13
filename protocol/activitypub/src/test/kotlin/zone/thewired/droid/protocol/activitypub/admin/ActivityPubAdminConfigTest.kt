@@ -2,6 +2,7 @@ package zone.thewired.droid.protocol.activitypub.admin
 
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
+import zone.thewired.droid.core.protocol.admin.AdminAnnouncementsApi
 import zone.thewired.droid.core.protocol.admin.AdminConfigApi
 import zone.thewired.droid.core.protocol.admin.AdminEmojiPacksApi
 import zone.thewired.droid.core.protocol.admin.AdminPostsApi
@@ -48,6 +49,8 @@ class ActivityPubAdminConfigTest {
         override val posts: AdminPostsApi = others.posts
 
         override val emojiPacks: AdminEmojiPacksApi = others.emojiPacks
+
+        override val announcements: AdminAnnouncementsApi = others.announcements
 
         override suspend fun role() = Outcome.Success(StaffRole.ALL)
     }

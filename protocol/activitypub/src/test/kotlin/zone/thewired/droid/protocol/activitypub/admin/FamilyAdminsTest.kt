@@ -14,6 +14,7 @@ import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdminUser
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.DIALECT_CONFIG_FIELDS
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.DialectConfigCodec
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdmin
+import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminAnnouncements
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminConfig
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminEmojiPacks
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminPosts
@@ -113,6 +114,18 @@ class FamilyAdminsTest {
         assertSame(
             UnsupportedAdminEmojiPacks,
             familyAdminFor(BackendFamily.Mastodon, api, "example.social").emojiPacks,
+        )
+    }
+
+    @Test
+    fun `wired and pleroma manage announcements and mastodon does not`() {
+        val api = MockApi(emptyMap()).client
+
+        assertIs<PleromaAdminAnnouncements>(familyAdminFor(BackendFamily.Wired, api, "example.social").announcements)
+        assertIs<PleromaAdminAnnouncements>(familyAdminFor(BackendFamily.Pleroma, api, "example.social").announcements)
+        assertSame(
+            UnsupportedAdminAnnouncements,
+            familyAdminFor(BackendFamily.Mastodon, api, "example.social").announcements,
         )
     }
 
