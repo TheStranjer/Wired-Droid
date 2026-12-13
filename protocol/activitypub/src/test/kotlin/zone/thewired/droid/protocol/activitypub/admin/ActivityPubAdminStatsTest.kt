@@ -6,6 +6,7 @@ import zone.thewired.droid.core.protocol.admin.AdminAnnouncementsApi
 import zone.thewired.droid.core.protocol.admin.AdminConfigApi
 import zone.thewired.droid.core.protocol.admin.AdminEmojiPacksApi
 import zone.thewired.droid.core.protocol.admin.AdminFrontendsApi
+import zone.thewired.droid.core.protocol.admin.AdminModerationLogApi
 import zone.thewired.droid.core.protocol.admin.AdminPostsApi
 import zone.thewired.droid.core.protocol.admin.AdminRelaysApi
 import zone.thewired.droid.core.protocol.admin.AdminReportsApi
@@ -49,6 +50,8 @@ class ActivityPubAdminStatsTest {
         override val frontends: AdminFrontendsApi = others.frontends
 
         override val relays: AdminRelaysApi = others.relays
+
+        override val moderationLog: AdminModerationLogApi = others.moderationLog
 
         override suspend fun role() = Outcome.Success(StaffRole.ALL)
     }

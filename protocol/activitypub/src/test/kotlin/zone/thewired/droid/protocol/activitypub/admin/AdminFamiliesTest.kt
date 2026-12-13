@@ -6,6 +6,7 @@ import zone.thewired.droid.core.protocol.admin.AdminAnnouncementsApi
 import zone.thewired.droid.core.protocol.admin.AdminConfigApi
 import zone.thewired.droid.core.protocol.admin.AdminEmojiPacksApi
 import zone.thewired.droid.core.protocol.admin.AdminFrontendsApi
+import zone.thewired.droid.core.protocol.admin.AdminModerationLogApi
 import zone.thewired.droid.core.protocol.admin.AdminPostsApi
 import zone.thewired.droid.core.protocol.admin.AdminRelaysApi
 import zone.thewired.droid.core.protocol.admin.AdminReportsApi
@@ -50,6 +51,8 @@ class AdminFamiliesTest {
         override val relays: AdminRelaysApi = UnsupportedAdminRelays
 
         override val stats: AdminStatsApi = FakeAdminStatsApi()
+
+        override val moderationLog: AdminModerationLogApi = UnsupportedAdminModerationLog
 
         override suspend fun role() = Outcome.Success(StaffRole.NONE)
     }
