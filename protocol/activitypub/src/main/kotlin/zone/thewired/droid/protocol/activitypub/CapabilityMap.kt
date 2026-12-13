@@ -23,6 +23,8 @@ internal object CapabilityMap {
             "wired:scrobble_source" to Capability.ScrobbleSource,
             "wired:connected_timeline" to Capability.ConnectedTimeline,
             "wired:peer_crawl" to Capability.AdminPeerCrawl,
+            "wired:trends" to Capability.TrendingPosts,
+            "wired:connected_settings" to Capability.AdminConnected,
         )
 
     /** Every Pleroma-dialect server has these, advertised or not. */
@@ -98,9 +100,8 @@ internal object CapabilityMap {
         val advertised = features.mapNotNull { PLEROMA_FEATURES[it] }.toSet()
         val extra = if (family == BackendFamily.Wired) WIRED_ALWAYS else emptySet()
         val listens = if (family in SCROBBLING_FAMILIES) setOf(Capability.Scrobbles) else emptySet()
-        val trending = if (Capability.ConnectedTimeline in advertised) setOf(Capability.TrendingPosts) else emptySet()
         val frontends = if (family in FRONTEND_FAMILIES) setOf(Capability.AdminFrontends) else emptySet()
-        return Capabilities(advertised + PLEROMA_ALWAYS + PLEROMA_ADMIN + extra + listens + trending + frontends)
+        return Capabilities(advertised + PLEROMA_ALWAYS + PLEROMA_ADMIN + extra + listens + frontends)
     }
 
     private fun mastodon(version: SoftwareVersion?): Capabilities =

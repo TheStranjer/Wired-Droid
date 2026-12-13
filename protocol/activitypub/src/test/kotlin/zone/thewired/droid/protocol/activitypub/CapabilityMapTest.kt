@@ -117,10 +117,23 @@ class CapabilityMapTest {
     }
 
     @Test
-    fun `a Wired server that advertises the Connected timeline has it and trending posts`() {
+    fun `the Connected timeline alone brings no trending posts`() {
         val features = setOf("wired:connected_timeline")
         assertTrue(has(family = BackendFamily.Wired, capability = Capability.ConnectedTimeline, features = features))
+        assertFalse(has(family = BackendFamily.Wired, capability = Capability.TrendingPosts, features = features))
+    }
+
+    @Test
+    fun `a Wired server that advertises trends has trending posts`() {
+        val features = setOf("wired:trends")
         assertTrue(has(family = BackendFamily.Wired, capability = Capability.TrendingPosts, features = features))
+    }
+
+    @Test
+    fun `a Wired server that advertises the Connected settings has the Connected admin`() {
+        val features = setOf("wired:connected_settings")
+        assertTrue(has(family = BackendFamily.Wired, capability = Capability.AdminConnected, features = features))
+        assertFalse(has(BackendFamily.Wired, Capability.AdminConnected))
     }
 
     @Test

@@ -28,6 +28,7 @@ class StaffAccessTest {
                 Capability.AdminStats to StaffPermission.ViewStats,
                 Capability.AdminModerationLog to StaffPermission.ViewModerationLog,
                 Capability.AdminPeerCrawl to StaffPermission.ManageConfig,
+                Capability.AdminConnected to StaffPermission.ManageConfig,
             )
         needed.forEach { (capability, permission) ->
             assertTrue(capability.isStaffOnly, "$capability is not staff only")
