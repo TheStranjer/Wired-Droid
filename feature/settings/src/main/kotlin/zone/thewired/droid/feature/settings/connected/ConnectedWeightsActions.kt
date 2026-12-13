@@ -1,5 +1,7 @@
 package zone.thewired.droid.feature.settings.connected
 
+import zone.thewired.droid.core.protocol.session.ConnectedConsent
+
 /** What the Connected weights screen can ask for. */
 internal data class ConnectedWeightsActions(
     /** Leaves the screen. */
@@ -14,4 +16,8 @@ internal data class ConnectedWeightsActions(
     val onRetry: () -> Unit,
     /** Hides the error. */
     val onDismissError: () -> Unit,
+    /** Saves how far the reader opts in to Connected. */
+    val onSetConsent: (ConnectedConsent) -> Unit = {},
+    /** Saves whether the language filter is on. */
+    val onSetLanguageFilter: (Boolean) -> Unit = {},
 )

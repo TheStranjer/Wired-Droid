@@ -2,6 +2,8 @@ package zone.thewired.droid.feature.settings.connected
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -15,6 +17,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.protocol.session.ConnectedConsent
+import zone.thewired.droid.core.protocol.session.ConnectedPreferences
 import zone.thewired.droid.core.protocol.session.ConnectedWeights
 import zone.thewired.droid.core.protocol.session.SessionError
 import kotlin.test.Test
@@ -40,6 +44,8 @@ class ConnectedWeightsScreenTest {
             onReset = { calls += "reset" },
             onRetry = { calls += "retry" },
             onDismissError = { calls += "dismiss" },
+            onSetConsent = { calls += "consent $it" },
+            onSetLanguageFilter = { calls += "filter $it" },
         )
 
     private fun show(state: ConnectedWeightsUiState = ConnectedWeightsUiState()) {
@@ -101,5 +107,59 @@ class ConnectedWeightsScreenTest {
         click("retry")
         click("dismiss")
         assertEquals(listOf("retry", "dismiss"), calls)
+    }
+
+    /** Shows the loaded screen of a reader who chose [consent], with the filter keeping two languages. */
+    private fun showPreferences(consent: ConnectedConsent? = ConnectedConsent.Learning) =
+        show(
+            ConnectedWeightsUiState(
+                isLoading = false,
+                weights = ConnectedWeights(),
+                preferences = ConnectedPreferences(consent, true, listOf("en", "ja")),
+            ),
+        )
+
+    @Test
+    fun `shows the consent choices with the reader's chosen`() {
+        showPreferences()
+        compose.onNodeWithText("> how much connected may learn").assertIsDisplayed()
+        compose.onNodeWithText("off").assertIsNotSelected()
+        compose.onNodeWithText("ranked for me").assertIsNotSelected()
+        compose.onNodeWithText("learning").assertIsSelected()
+        compose.onNodeWithText("on this phone").assertDoesNotExist()
+    }
+
+    @Test
+    fun `tapping a consent asks for it`() {
+        showPreferences()
+        compose.onNodeWithText("ranked for me").performClick()
+        assertEquals(listOf("consent Connected"), calls)
+    }
+
+    @Test
+    fun `turning Connected off says the weights are kept`() {
+        showPreferences(consent = ConnectedConsent.Off)
+        val note = "connected is off. your weights are kept for when you turn it back on."
+        compose.onNodeWithText(note).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `the language switch asks to change the filter`() {
+        showPreferences()
+        compose.onNodeWithText("only show posts in my languages").performScrollTo().performClick()
+        assertEquals(listOf("filter false"), calls)
+    }
+
+    @Test
+    fun `lists the languages the filter keeps`() {
+        showPreferences()
+        compose.onNodeWithText("keeps: en, ja").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `without preferences the section is left out`() {
+        showWeights()
+        compose.onNodeWithText("> how much connected may learn").assertDoesNotExist()
+        compose.onNodeWithText("only show posts in my languages").assertDoesNotExist()
     }
 }

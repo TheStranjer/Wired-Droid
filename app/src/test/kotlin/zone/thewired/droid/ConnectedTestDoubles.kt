@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.connected.ConnectedPreferencesRepository
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.session.ConnectedWeights
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -23,6 +24,7 @@ internal object ConnectedTestDoubles {
                 ConnectedWeightsViewModel(
                     account = session.account.storageKey,
                     sessions = SessionProvider { session },
+                    connected = ConnectedPreferencesRepository(sessions = { session }, log = log),
                     log = log,
                 )
             }
