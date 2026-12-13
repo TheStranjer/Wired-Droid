@@ -95,6 +95,7 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `admin/config-pleroma-media.json`: a `GET /api/v1/pleroma/admin/config` answer holding every setting of the posts, link previews, uploads and media proxy tabs, with values from the defaults of Pleroma 2.7's `config/config.exs` (S3 chosen as the uploader and stored).
 - `admin/config-pleroma-federation.json`: a `GET /api/v1/pleroma/admin/config` answer holding every setting of the federation, MRF and HTTP tabs, with values shaped like Pleroma 2.7's (a few servers, words and keys filled in, and the reject list stored).
 - `admin/config-wired-mrf.json`: WiredBE's answer for its MRF keys, with bare policy and action names and pairs as plain arrays.
+- `admin/config-pleroma-services.json`: a `GET /api/v1/pleroma/admin/config` answer for the mailer, monitoring and other tabs, with values shaped like Pleroma 2.7's (an SMTP relay filled in and stored); the mailer key leaves out the settings of other services.
 - `admin/config-pleroma-saved.json`: the same config after the instance was renamed to `Hyperborea 2`, with a restart needed.
 - `admin/config-file-only-pleroma.json`: the 400 body of a server with `configurable_from_database: false`.
 - `admin/config-descriptions-pleroma.json`: a `GET /api/v1/pleroma/admin/config/descriptions` answer describing the instance key and two of its subkeys.

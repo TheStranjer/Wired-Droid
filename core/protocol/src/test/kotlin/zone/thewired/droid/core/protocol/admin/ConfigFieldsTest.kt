@@ -48,4 +48,15 @@ class ConfigFieldsTest {
             FederationConfigField.entries + MrfConfigField.entries + HttpConfigField.entries
         assertEquals(fields.size, fields.map { it.kind }.size)
     }
+
+    @Test
+    fun `mailer monitoring and other fields keep their kinds`() {
+        assertEquals(21, MailerConfigField.entries.size)
+        assertEquals(7, MonitoringConfigField.entries.size)
+        assertEquals(10, OtherConfigField.entries.size)
+        assertEquals(ConfigKind.Secret, MailerConfigField.Password.kind)
+        val fields: List<ConfigField> =
+            MailerConfigField.entries + MonitoringConfigField.entries + OtherConfigField.entries
+        assertEquals(fields.size, fields.map { it.kind }.size)
+    }
 }
