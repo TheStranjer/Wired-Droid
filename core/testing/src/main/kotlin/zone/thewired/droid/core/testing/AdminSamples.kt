@@ -4,6 +4,7 @@ import zone.thewired.droid.core.protocol.admin.AdminAnnouncement
 import zone.thewired.droid.core.protocol.admin.AdminEmojiPack
 import zone.thewired.droid.core.protocol.admin.AdminEmojiPackMetadata
 import zone.thewired.droid.core.protocol.admin.AdminFrontend
+import zone.thewired.droid.core.protocol.admin.AdminLogEntry
 import zone.thewired.droid.core.protocol.admin.AdminPackEmoji
 import zone.thewired.droid.core.protocol.admin.AdminRelay
 import zone.thewired.droid.core.protocol.admin.AdminStat
@@ -74,5 +75,15 @@ public object AdminSamples {
             AdminStat(kind = AdminStatKind.PublicPosts, value = 120),
             AdminStat(kind = AdminStatKind.DirectPosts, value = 4),
             AdminStat(kind = AdminStatKind.ActiveUsers, value = 23),
+        )
+
+    /** A log entry [id]: the admin deactivated @spammer at 2025-12-12 12:00 UTC. */
+    public fun logEntry(id: String = "1"): AdminLogEntry =
+        AdminLogEntry(
+            id = id,
+            message = "@admin deactivated users: @spammer",
+            action = "deactivate",
+            actor = "admin",
+            time = Instant.fromEpochSeconds(epochSeconds = 1_765_540_800L),
         )
 }

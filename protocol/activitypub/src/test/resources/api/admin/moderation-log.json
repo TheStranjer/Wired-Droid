@@ -1,0 +1,21 @@
+{
+  "items": [
+    {
+      "id": 1043,
+      "data": {
+        "action": "deactivate",
+        "actor": {"id": "9", "nickname": "admin", "type": "user"},
+        "subject": [{"nickname": "spammer"}]
+      },
+      "time": 1765540800,
+      "message": "@admin deactivated users: @spammer"
+    },
+    {
+      "id": "0193f0c2-7b1e-7c3a-9b5d-2f1e0a1b2c3d",
+      "data": {"action": "relay_follow", "actor": {"nickname": "admin"}, "target": "https://relay.example/actor"},
+      "time": 1765537200,
+      "message": "@admin followed relay: https://relay.example/actor"
+    }
+  ],
+  "total": 2
+}

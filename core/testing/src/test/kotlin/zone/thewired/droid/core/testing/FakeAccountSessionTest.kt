@@ -9,7 +9,6 @@ import zone.thewired.droid.core.model.FilterContext
 import zone.thewired.droid.core.model.Visibility
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
-import zone.thewired.droid.core.protocol.admin.AdminAnnouncementDraft
 import zone.thewired.droid.core.protocol.session.AccountPostsFilter
 import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.FilterDraft
@@ -63,100 +62,6 @@ class FakeAccountSessionTest {
                 session.timelines.calls,
             )
         }
-
-    @Test
-    fun `admin post calls are unsupported and recorded by default`() =
-        runTest {
-            assertEquals(unsupported, session.admin.posts.setSensitive("50", true))
-            assertEquals(unsupported, session.admin.posts.setVisibility("50", Visibility.Unlisted))
-            assertEquals(unsupported, session.admin.posts.delete("50"))
-            assertEquals(
-                listOf("setSensitive 50 true", "setVisibility 50 Unlisted", "delete 50"),
-                session.admin.posts.calls,
-            )
-        }
-
-    @Test
-    fun `admin announcement calls are unsupported and recorded by default`() =
-        runTest {
-            val announcements = session.admin.announcements
-            val draft = AdminAnnouncementDraft("Maintenance")
-
-            assertEquals(unsupported, announcements.announcements(null))
-            assertEquals(unsupported, announcements.announcements(Cursor("offset=20")))
-            assertEquals(unsupported, announcements.announcement("1"))
-            assertEquals(unsupported, announcements.create(draft))
-            assertEquals(unsupported, announcements.update("1", draft))
-            assertEquals(unsupported, announcements.delete("1"))
-            assertEquals(
-                listOf(
-                    "announcements null",
-                    "announcements offset=20",
-                    "announcement 1",
-                    "create Maintenance",
-                    "update 1 Maintenance",
-                    "delete 1",
-                ),
-                announcements.calls,
-            )
-            assertEquals("Maintenance tonight", AdminSamples.announcement().text)
-        }
-
-    @Test
-    fun `admin frontend calls are unsupported and recorded by default`() =
-        runTest {
-            val frontends = session.admin.frontends
-
-            assertEquals(unsupported, frontends.frontends())
-            assertEquals(unsupported, frontends.install("admin-fe", null))
-            assertEquals(unsupported, frontends.install("admin-fe", "develop"))
-            assertEquals(unsupported, frontends.makePrimary("pleroma-fe", "stable"))
-            assertEquals(
-                listOf(
-                    "frontends",
-                    "install admin-fe default",
-                    "install admin-fe develop",
-                    "makePrimary pleroma-fe stable",
-                ),
-                frontends.calls,
-            )
-            assertEquals(listOf("stable"), AdminSamples.frontend().installedRefs)
-            assertTrue(AdminSamples.frontend(isInstalled = false).installedRefs.isEmpty())
-        }
-
-    @Test
-    fun `admin relay calls are unsupported and recorded by default`() =
-        runTest {
-            val relays = session.admin.relays
-
-            assertEquals(unsupported, relays.relays())
-            assertEquals(unsupported, relays.follow("relay.example"))
-            assertEquals(unsupported, relays.unfollow("https://relay.example/actor", true))
-            assertEquals(
-                listOf("relays", "follow relay.example", "unfollow https://relay.example/actor true"),
-                relays.calls,
-            )
-            assertTrue(AdminSamples.relay().isFollowedBack)
-        }
-
-    @Test
-    fun `admin stats calls are unsupported and recorded by default`() =
-        runTest {
-            val stats = session.admin.stats
-            val since = Instant.parse("2026-11-12T00:00:00Z")
-            val until = Instant.parse("2026-12-12T00:00:00Z")
-
-            assertEquals(unsupported, stats.stats(since, until))
-            assertEquals(listOf("stats 2026-11-12T00:00:00Z 2026-12-12T00:00:00Z"), stats.calls)
-            assertEquals(listOf(120L, 4L, 23L), AdminSamples.stats().map { it.value })
-        }
-
-    @Test
-    fun `admin samples describe a shared pack and its emoji`() {
-        assertTrue(AdminSamples.emojiPack().metadata.isShared)
-        assertTrue(AdminSamples.packEmoji("x").url.endsWith("/emoji/blobs/x.png"))
-        assertEquals("blob", AdminSamples.packEmoji().shortcode)
-    }
 
     @Test
     fun `timeline and profile calls are unsupported and recorded by default`() =

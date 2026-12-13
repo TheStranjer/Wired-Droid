@@ -19,6 +19,7 @@ import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminAnnoun
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminConfig
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminEmojiPacks
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminFrontends
+import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminModerationLog
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminPosts
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminRelays
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminReports
@@ -140,6 +141,18 @@ class FamilyAdminsTest {
         assertIs<PleromaAdminRelays>(familyAdminFor(BackendFamily.Wired, api, "example.social").relays)
         assertIs<PleromaAdminRelays>(familyAdminFor(BackendFamily.Pleroma, api, "example.social").relays)
         assertSame(UnsupportedAdminRelays, familyAdminFor(BackendFamily.Mastodon, api, "example.social").relays)
+    }
+
+    @Test
+    fun `wired and pleroma read the moderation log and mastodon does not`() {
+        val api = MockApi(emptyMap()).client
+
+        assertIs<PleromaAdminModerationLog>(familyAdminFor(BackendFamily.Wired, api, "example.social").moderationLog)
+        assertIs<PleromaAdminModerationLog>(familyAdminFor(BackendFamily.Pleroma, api, "example.social").moderationLog)
+        assertSame(
+            UnsupportedAdminModerationLog,
+            familyAdminFor(BackendFamily.Mastodon, api, "example.social").moderationLog,
+        )
     }
 
     @Test
