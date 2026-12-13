@@ -488,4 +488,13 @@
     <string name="admin_config_crawl_trends">trending posts taken from each server (0 to 40)</string>
     <string name="admin_config_crawl_refresh_budget">re-fetches of known posts per hour (0 to 10000)</string>
     <string name="admin_config_crawl_refresh_ratio">share of known posts re-fetched each round (0 to 1)</string>
+    <string name="admin_announcement_edit_title">edit announcement</string>
+    <string name="admin_announcement_text">what everyone should know</string>
+    <string name="admin_announcement_starts">starts (yyyy-mm-dd hh:mm, empty for now)</string>
+    <string name="admin_announcement_ends">ends (yyyy-mm-dd hh:mm, empty for never)</string>
+    <string name="admin_announcement_all_day_switch">all day: only the dates count</string>
+    <string name="admin_announcement_zone">times are in %1$s.</string>
+    <string name="admin_announcement_problem_text">write something first.</string>
+    <string name="admin_announcement_problem_time">a time must look like %1$s.</string>
+    <string name="admin_announcement_problem_order">it must end after it starts.</string>
 </resources>
