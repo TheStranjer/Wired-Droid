@@ -1,6 +1,6 @@
 package zone.thewired.droid.feature.admin.config
 
-/** Every config tab, in PleromaFE's order; each tab ticket adds its own. */
+/** Every config tab, in PleromaFE's order with Wired's own last; each tab ticket adds its own. */
 internal val CONFIG_TABS: List<ConfigTab> =
     listOf(
         INSTANCE_TAB,
@@ -19,4 +19,5 @@ internal val CONFIG_TABS: List<ConfigTab> =
         JOB_QUEUES_TAB,
         MONITORING_TAB,
         OTHER_TAB,
+        PEER_CRAWL_TAB,
     )

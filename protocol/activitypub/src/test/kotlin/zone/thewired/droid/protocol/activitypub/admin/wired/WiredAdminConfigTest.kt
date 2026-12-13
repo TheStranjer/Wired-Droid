@@ -14,6 +14,7 @@ import zone.thewired.droid.core.protocol.admin.FederationConfigField
 import zone.thewired.droid.core.protocol.admin.InstanceConfigField
 import zone.thewired.droid.core.protocol.admin.LimitConfigField
 import zone.thewired.droid.core.protocol.admin.MrfConfigField
+import zone.thewired.droid.core.protocol.admin.PeerCrawlConfigField
 import zone.thewired.droid.core.protocol.admin.RegistrationConfigField
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
@@ -173,6 +174,52 @@ class WiredAdminConfigTest {
                 ),
                 json(assertIs<TextContent>(mock.requests.first().body).text),
             )
+        }
+
+    @Test
+    fun `wired answers the crawl settings`() =
+        runTest {
+            val settings = wiredOver(answering("config-wired-crawl.json")).config().snapshot().settings
+
+            assertTrue(settings.keys.containsAll(PeerCrawlConfigField.entries))
+            assertEquals(ConfigValue.Flag(true), settings[PeerCrawlConfigField.Enabled]?.value)
+            assertEquals(ConfigValue.Whole(120), settings[PeerCrawlConfigField.HourlyBudget]?.value)
+            assertEquals(ConfigValue.Decimal(0.1), settings[PeerCrawlConfigField.RefreshSampleRatio]?.value)
+        }
+
+    @Test
+    fun `a crawl budget change is written under wired's group`() =
+        runTest {
+            val mock = answering("config-wired-crawl.json")
+
+            val values = mapOf<ConfigField, ConfigValue>(PeerCrawlConfigField.HourlyBudget to ConfigValue.Whole(60))
+
+            val saved = wiredOver(mock).save(values).snapshot()
+
+            assertFalse(saved.isRebootNeeded)
+            assertEquals(
+                json(
+                    """{"configs":[{"group":":wired","key":":peer_crawl",""" +
+                        """"value":[{"tuple":[":hourly_budget",60]}]}]}""",
+                ),
+                json(assertIs<TextContent>(mock.requests.first().body).text),
+            )
+        }
+
+    @Test
+    fun `the dialect has no crawl settings`() =
+        runTest {
+            val config =
+                PleromaAdminConfig(
+                    api = answering("config-wired-crawl.json").client,
+                    codec = WIRED_CONFIG_CODEC,
+                    fields = DIALECT_CONFIG_FIELDS,
+                    isPathRequired = true,
+                )
+
+            val settings = config.config().snapshot().settings
+
+            assertFalse(PeerCrawlConfigField.entries.any { it in settings })
         }
 
     /** The config API over [mock] as Wired spells it, with Wired's own fields. */
