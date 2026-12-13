@@ -39,6 +39,7 @@ import zone.thewired.droid.feature.admin.frontends.FrontendsViewModel
 import zone.thewired.droid.feature.admin.relays.RelaysViewModel
 import zone.thewired.droid.feature.admin.reports.ReportViewModel
 import zone.thewired.droid.feature.admin.reports.ReportsViewModel
+import zone.thewired.droid.feature.admin.stats.StatsViewModel
 import zone.thewired.droid.feature.admin.users.UserViewModel
 import zone.thewired.droid.feature.admin.users.UsersViewModel
 import java.time.ZoneId
@@ -48,6 +49,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 
 /** Tests that Hilt can provide what the admin view models ask for. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -74,6 +76,10 @@ class AdminInjectionTest {
     /** The time zone Hilt provides. */
     @Inject
     lateinit var zone: ZoneId
+
+    /** The clock Hilt provides. */
+    @Inject
+    lateinit var clock: Clock
 
     /** Fills in the injected properties. */
     @Before
@@ -158,6 +164,13 @@ class AdminInjectionTest {
     fun `hilt provides what the relays view model needs`() {
         val viewModel =
             RelaysViewModel(account = SampleData.accountKey().storageKey, sessions = sessions, log = log)
+        assertTrue(viewModel.state.value.isLoading)
+    }
+
+    @Test
+    fun `hilt provides what the stats view model needs`() {
+        val account = SampleData.accountKey().storageKey
+        val viewModel = StatsViewModel(account = account, sessions = sessions, clock = clock, log = log)
         assertTrue(viewModel.state.value.isLoading)
     }
 
