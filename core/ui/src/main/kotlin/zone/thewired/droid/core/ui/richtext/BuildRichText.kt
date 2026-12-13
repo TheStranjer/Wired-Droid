@@ -9,6 +9,7 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withLink
 import zone.thewired.droid.core.richtext.RichNode
+import zone.thewired.droid.core.richtext.plainText
 
 /** What separates two paragraphs: one blank line. */
 private const val PARAGRAPH_BREAK = "\n\n"
@@ -114,15 +115,3 @@ private fun AnnotatedString.Builder.appendLink(
         ) { onLinkClick(link) }
     withLink(annotation) { append(text) }
 }
-
-/** The text [this] shows when images and styling are ignored. */
-private fun RichNode.plainText(): String =
-    when (this) {
-        is RichNode.Paragraph -> children.joinToString(separator = "") { it.plainText() }
-        RichNode.LineBreak -> LINE_BREAK
-        is RichNode.Text -> text
-        is RichNode.Link -> children.joinToString(separator = "") { it.plainText() }
-        is RichNode.Mention -> text
-        is RichNode.Hashtag -> "#$name"
-        is RichNode.Emoji -> ":$shortcode:"
-    }
