@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.settings
 
+import zone.thewired.droid.core.data.timeline.DefaultTimeline
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Visibility
 
@@ -15,4 +16,6 @@ public data class AccountsActions(
     val onSetVisibility: (Visibility) -> Unit,
     /** Saves whether the active account's new posts start with their media marked sensitive. */
     val onSetSensitive: (Boolean) -> Unit,
+    /** Saves which timeline the active account opens on. */
+    val onSetDefaultTimeline: (DefaultTimeline) -> Unit = {},
 )

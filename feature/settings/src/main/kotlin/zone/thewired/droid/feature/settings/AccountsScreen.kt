@@ -38,7 +38,7 @@ private val ENTRY_SPACING = 8.dp
 
 /**
  * Every account in [state], each with switch and sign-out buttons, then the active account's posting
- * defaults and a button to add an account.
+ * defaults, the timeline it opens on and a button to add an account.
  */
 @Composable
 public fun AccountsScreen(
@@ -72,6 +72,7 @@ public fun AccountsScreen(
             )
         }
         item(key = "wired:accounts:defaults") { PostingDefaultsSection(state = state, actions = actions) }
+        item(key = "wired:accounts:opens-on") { DefaultTimelineSection(state = state, actions = actions) }
         item { BracketButton(label = stringResource(R.string.accounts_add), onClick = actions.onAdd) }
     }
     state.accounts.firstOrNull { it.key.storageKey == confirming }?.let { account ->

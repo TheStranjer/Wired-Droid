@@ -30,6 +30,7 @@ internal object AccountsTestDoubles {
             accounts = accounts,
             signOuts = signOuts,
             sessions = SessionProvider { null },
+            timelines = TimelineTestDoubles.FakeDefaultTimelines(),
             log = log,
         )
     }

@@ -142,6 +142,13 @@
     <string name="accounts_defaults_loading">loading…</string>
     <string name="accounts_defaults_unknown">this server does not share its posting defaults</string>
     <string name="accounts_defaults_failed">that change could not be saved; try again</string>
+    <string name="accounts_opens_on_title">opens on</string>
+    <string name="accounts_opens_on_home">home timeline</string>
+    <string name="accounts_opens_on_local">local timeline</string>
+    <string name="accounts_opens_on_federated">federated timeline</string>
+    <!-- The same words as the settings' Connected heading, so they are translated once. -->
+    <string name="accounts_opens_on_connected" translatable="false">@string/settings_connected</string>
+    <string name="accounts_opens_on_trending">trending timeline</string>
     <string name="connected_weights_title">connected</string>
     <string name="connected_weights_intro">How your connected timeline ranks posts. Changes apply the next time it loads from the top.</string>
     <string name="connected_weights_unsupported">this server has no connected timeline</string>
