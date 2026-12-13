@@ -14,6 +14,7 @@ import zone.thewired.droid.feature.admin.emoji.EmojiPackViewModel
 import zone.thewired.droid.feature.admin.emoji.EmojiPacksViewModel
 import zone.thewired.droid.feature.admin.emoji.EmojiRemoteViewModel
 import zone.thewired.droid.feature.admin.frontends.FrontendsViewModel
+import zone.thewired.droid.feature.admin.relays.RelaysViewModel
 import zone.thewired.droid.feature.admin.reports.ReportViewModel
 import zone.thewired.droid.feature.admin.reports.ReportsViewModel
 import zone.thewired.droid.feature.admin.users.UserViewModel
@@ -81,7 +82,23 @@ internal object AdminTestDoubles {
             announcements = announcements(session, log),
             announcement = announcement(session, log),
             frontends = frontends(session, log),
+            relays = relays(session, log),
         )
+
+    /** The relays screen's factory, whose view model reads [session] and logs to [log]. */
+    private fun relays(
+        session: AccountSession,
+        log: LogSink,
+    ): ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                RelaysViewModel(
+                    account = session.account.storageKey,
+                    sessions = SessionProvider { session },
+                    log = log,
+                )
+            }
+        }
 
     /** The frontends screen's factory, whose view model reads [session] and logs to [log]. */
     private fun frontends(
