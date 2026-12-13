@@ -90,6 +90,8 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `followed-tags.json`: a `GET /api/v1/followed_tags` answer of two followed tags, one without `history`.
 - `admin/config-pleroma.json`: a `GET /api/v1/pleroma/admin/config` answer shaped like Pleroma 2.7's, with values from the defaults of its `config/config.exs`.
 - `admin/config-pleroma-instance.json`: a `GET /api/v1/pleroma/admin/config` answer holding every setting of the instance and registrations tabs, with values from the defaults of Pleroma 2.7's `config/config.exs`.
+- `admin/config-pleroma-auth.json`: a `GET /api/v1/pleroma/admin/config` answer holding every dialect setting of the sign-in, limits and rate limits tabs, with values from the defaults of Pleroma 2.7's `config/config.exs`.
+- `admin/config-wired-auth.json`: WiredBE's answer for two of its limits and its three token lifetimes.
 - `admin/config-pleroma-saved.json`: the same config after the instance was renamed to `Hyperborea 2`, with a restart needed.
 - `admin/config-file-only-pleroma.json`: the 400 body of a server with `configurable_from_database: false`.
 - `admin/config-descriptions-pleroma.json`: a `GET /api/v1/pleroma/admin/config/descriptions` answer describing the instance key and two of its subkeys.

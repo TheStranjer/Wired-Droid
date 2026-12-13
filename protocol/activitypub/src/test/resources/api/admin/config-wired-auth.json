@@ -1,0 +1,4 @@
+{"configs":[
+ {"group":":pleroma","key":":instance","value":[{"tuple":[":limit",5000]},{"tuple":[":max_media_attachments",4]}],"db":[]},
+ {"group":":pleroma","key":":oauth_token_ttl_secs","value":[{"tuple":[":admin",3600]},{"tuple":[":bot",0]},{"tuple":[":user",0]}],"db":[]}
+],"need_reboot":false}

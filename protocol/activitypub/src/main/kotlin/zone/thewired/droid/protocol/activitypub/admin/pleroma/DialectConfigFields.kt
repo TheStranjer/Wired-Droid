@@ -6,4 +6,4 @@ import zone.thewired.droid.core.protocol.admin.ConfigField
  * Where the dialect keeps each config field the app knows. Each admin config tab ticket adds its own table
  * (`INSTANCE_WIRE_FIELDS`, …) here with `+`; a field the server does not answer is simply missing from its snapshot.
  */
-internal val DIALECT_CONFIG_FIELDS: Map<ConfigField, WireField> = INSTANCE_WIRE_FIELDS
+internal val DIALECT_CONFIG_FIELDS: Map<ConfigField, WireField> = INSTANCE_WIRE_FIELDS + AUTH_WIRE_FIELDS
