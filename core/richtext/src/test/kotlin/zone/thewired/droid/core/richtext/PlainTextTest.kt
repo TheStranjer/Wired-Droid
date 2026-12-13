@@ -46,6 +46,18 @@ class PlainTextTest {
         assertEquals("the :blobcat:", link.plainText())
     }
 
+    /** Formatting is ignored. */
+    @Test
+    fun `a styled run is its children's text`() {
+        val run =
+            RichNode.Styled(
+                InlineStyle.Bold,
+                listOf(RichNode.Text("a "), RichNode.Styled(InlineStyle.Code, listOf(RichNode.Text("b")))),
+            )
+
+        assertEquals("a b", run.plainText())
+    }
+
     /** Hashtags and emoji are written the way they are typed. */
     @Test
     fun `a hashtag gets its hash and an emoji its colons`() {

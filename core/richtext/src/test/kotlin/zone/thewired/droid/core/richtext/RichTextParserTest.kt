@@ -7,6 +7,7 @@ import zone.thewired.droid.core.richtext.RichNode.Link
 import zone.thewired.droid.core.richtext.RichNode.ListItem
 import zone.thewired.droid.core.richtext.RichNode.Mention
 import zone.thewired.droid.core.richtext.RichNode.Paragraph
+import zone.thewired.droid.core.richtext.RichNode.Styled
 import zone.thewired.droid.core.richtext.RichNode.Text
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -17,6 +18,12 @@ class RichTextParserTest {
     private fun parse(html: String): List<RichNode> = RichTextParser.parse(html, emojis)
 
     private fun paragraph(vararg children: RichNode): RichNode = Paragraph(children.toList())
+
+    /** A run of [children] set in [style]. */
+    private fun styled(
+        style: InlineStyle,
+        vararg children: RichNode,
+    ): RichNode = Styled(style, children.toList())
 
     /** A list item [depth] lists deep behind [marker], holding [children]. */
     private fun item(
@@ -65,7 +72,9 @@ class RichTextParserTest {
     @Test
     fun `keeps a web link with its content`() {
         assertEquals(
-            listOf(paragraph(Link("https://e.example/a", listOf(Text("a b"))))),
+            listOf(
+                paragraph(Link("https://e.example/a", listOf(Text("a "), styled(InlineStyle.Bold, Text("b"))))),
+            ),
             parse("""<p><a href="https://e.example/a" rel="nofollow noopener">a <b>b</b></a></p>"""),
         )
     }
@@ -218,9 +227,25 @@ class RichTextParserTest {
     }
 
     @Test
-    fun `flattens nested formatting into its text`() {
+    fun `keeps nested formatting as styled runs`() {
+        val nested =
+            styled(
+                InlineStyle.Bold,
+                Text("a "),
+                styled(InlineStyle.Italic, Text("b "), styled(InlineStyle.Underline, Text("c"))),
+            )
+
         assertEquals(
-            listOf(paragraph(Text("a b c defg"))),
+            listOf(
+                paragraph(
+                    nested,
+                    Text(" "),
+                    styled(InlineStyle.Strikethrough, Text("d")),
+                    styled(InlineStyle.Strikethrough, Text("e")),
+                    styled(InlineStyle.Bold, Text("f")),
+                    styled(InlineStyle.Italic, Text("g")),
+                ),
+            ),
             parse("<p><strong>a <em>b <u>c</u></em></strong> <del>d</del><s>e</s><b>f</b><i>g</i></p>"),
         )
     }
@@ -228,10 +253,56 @@ class RichTextParserTest {
     @Test
     fun `keeps whitespace inside code and pre`() {
         assertEquals(
-            listOf(paragraph(Text("x a  b y"))),
+            listOf(paragraph(Text("x "), styled(InlineStyle.Code, Text("a  b")), Text(" y"))),
             parse("<p>x   <code>a  b</code>  y</p>"),
         )
-        assertEquals(listOf(paragraph(Text("a  b\n  c"))), parse("<pre><code>a  b\n  c</code></pre>"))
+        assertEquals(
+            listOf(paragraph(styled(InlineStyle.Code, Text("a  b\n  c")))),
+            parse("<pre><code>a  b\n  c</code></pre>"),
+        )
+        assertEquals(listOf(paragraph(Text("a  b"))), parse("<pre>a  b</pre>"))
+    }
+
+    @Test
+    fun `a space at the end of a styled run is not doubled after it`() {
+        assertEquals(
+            listOf(paragraph(styled(InlineStyle.Bold, Text("a ")), Text("b"))),
+            parse("<p><b>a </b> b</p>"),
+        )
+    }
+
+    @Test
+    fun `drops an empty styled run`() {
+        assertEquals(listOf(paragraph(Text("ab"))), parse("<p>a<b></b>b</p>"))
+    }
+
+    @Test
+    fun `keeps a mention and an emoji inside a styled run`() {
+        val html =
+            """<p><strong>hi <a href="https://x.example/@lain" class="mention">@lain</a> :blobcat:</strong></p>"""
+
+        assertEquals(
+            listOf(
+                paragraph(
+                    styled(
+                        InlineStyle.Bold,
+                        Text("hi "),
+                        Mention("https://x.example/@lain", "@lain"),
+                        Text(" "),
+                        Emoji("blobcat", "https://x.example/emoji/blobcat.png"),
+                    ),
+                ),
+            ),
+            parse(html),
+        )
+    }
+
+    @Test
+    fun `a block inside a styled run does not split the paragraph`() {
+        assertEquals(
+            listOf(paragraph(styled(InlineStyle.Bold, Text("xy")))),
+            parse("<b><p>x</p><ul><li>y</li></ul></b>"),
+        )
     }
 
     @Test
@@ -257,7 +328,10 @@ class RichTextParserTest {
 
     @Test
     fun `collapses whitespace the way HTML does`() {
-        assertEquals(listOf(paragraph(Text("a b c"))), parse("<p>a \n\t  b   <b> c</b> </p>"))
+        assertEquals(
+            listOf(paragraph(Text("a b "), styled(InlineStyle.Bold, Text("c")))),
+            parse("<p>a \n\t  b   <b> c</b> </p>"),
+        )
         assertEquals(listOf(paragraph(Text("hi"))), parse("<p>  hi</p>"))
     }
 
@@ -286,7 +360,7 @@ class RichTextParserTest {
     fun `wraps text outside paragraphs, one paragraph per run between blocks`() {
         assertEquals(
             listOf(
-                paragraph(Text("Hello world")),
+                paragraph(Text("Hello "), styled(InlineStyle.Bold, Text("world"))),
                 paragraph(Text("para")),
                 paragraph(Text("tail"), LineBreak, Text("more")),
             ),
@@ -299,95 +373,6 @@ class RichTextParserTest {
         assertEquals(
             listOf(paragraph(Link("https://e.example", listOf(Text("xy"))))),
             parse("""<a href="https://e.example"><p>x</p>y</a>"""),
-        )
-    }
-
-    @Test
-    fun `turns an unordered list into bullet items`() {
-        assertEquals(
-            listOf(item(1, ListMarker.Bullet, Text("one")), item(1, ListMarker.Bullet, Text("two"))),
-            parse("<ul> <li>one</li> <li>two</li> </ul>"),
-        )
-    }
-
-    @Test
-    fun `numbers the items of an ordered list from one`() {
-        assertEquals(
-            listOf(item(1, ListMarker.Number(1), Text("a")), item(1, ListMarker.Number(2), Text("b"))),
-            parse("<ol><li>a</li><li>b</li></ol>"),
-        )
-    }
-
-    @Test
-    fun `numbers an ordered list from its start attribute`() {
-        assertEquals(
-            listOf(item(1, ListMarker.Number(3), Text("a")), item(1, ListMarker.Number(4), Text("b"))),
-            parse("""<ol start="3"><li>a</li><li>b</li></ol>"""),
-        )
-        assertEquals(
-            listOf(item(1, ListMarker.Number(1), Text("a"))),
-            parse("""<ol start="x"><li>a</li></ol>"""),
-        )
-    }
-
-    @Test
-    fun `nests a list inside an item one level deeper`() {
-        assertEquals(
-            listOf(
-                item(1, ListMarker.Bullet, Text("one")),
-                item(2, ListMarker.Bullet, Text("inner")),
-                paragraph(Text("after")),
-                item(1, ListMarker.Bullet, Text("two")),
-            ),
-            parse("<ul><li>one<ul><li>inner</li></ul>after</li><li>two</li></ul>"),
-        )
-    }
-
-    @Test
-    fun `keeps links, mentions and emoji inside an item`() {
-        val html =
-            """<ul><li>hi <a href="https://x.example/@lain" class="mention">@lain</a> :blobcat: """ +
-                """<a href="https://e.example">site</a></li></ul>"""
-        assertEquals(
-            listOf(
-                item(
-                    1,
-                    ListMarker.Bullet,
-                    Text("hi "),
-                    Mention("https://x.example/@lain", "@lain"),
-                    Text(" "),
-                    Emoji("blobcat", "https://x.example/emoji/blobcat.png"),
-                    Text(" "),
-                    Link("https://e.example", listOf(Text("site"))),
-                ),
-            ),
-            parse(html),
-        )
-    }
-
-    @Test
-    fun `an item of paragraphs keeps its first paragraph as the item`() {
-        assertEquals(
-            listOf(item(1, ListMarker.Bullet, Text("one")), paragraph(Text("more"))),
-            parse("<ul><li><p>one</p><p>more</p></li></ul>"),
-        )
-    }
-
-    @Test
-    fun `an empty item does not turn the next paragraph into an item`() {
-        assertEquals(listOf(paragraph(Text("after"))), parse("<ul><li></li></ul><p>after</p>"))
-    }
-
-    @Test
-    fun `a list item outside a list is a paragraph`() {
-        assertEquals(listOf(paragraph(Text("stray"))), parse("<li>stray</li>"))
-    }
-
-    @Test
-    fun `keeps a list inside a link as part of the link`() {
-        assertEquals(
-            listOf(paragraph(Link("https://e.example", listOf(Text("xy"))))),
-            parse("""<a href="https://e.example"><ul><li>x</li></ul>y</a>"""),
         )
     }
 

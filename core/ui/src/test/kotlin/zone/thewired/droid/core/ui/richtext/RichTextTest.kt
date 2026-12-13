@@ -25,6 +25,7 @@ import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.richtext.InlineStyle
 import zone.thewired.droid.core.richtext.ListMarker
 import zone.thewired.droid.core.richtext.RichNode
 import zone.thewired.droid.core.richtext.RichNode.Emoji
@@ -34,6 +35,7 @@ import zone.thewired.droid.core.richtext.RichNode.Link
 import zone.thewired.droid.core.richtext.RichNode.ListItem
 import zone.thewired.droid.core.richtext.RichNode.Mention
 import zone.thewired.droid.core.richtext.RichNode.Paragraph
+import zone.thewired.droid.core.richtext.RichNode.Styled
 import zone.thewired.droid.core.richtext.RichNode.Text
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -97,6 +99,12 @@ class RichTextTest {
         }
         compose.onRoot().captureRoboImage()
     }
+
+    /** A run holding [child], set in [style]. */
+    private fun styled(
+        style: InlineStyle,
+        child: RichNode,
+    ): Styled = Styled(style, listOf(child))
 
     /** A list item holding [text], [depth] lists deep behind [marker]. */
     private fun item(
@@ -229,6 +237,36 @@ class RichTextTest {
         show(emptyList())
 
         compose.onRoot().assertExists()
+    }
+
+    @Test
+    fun `draws styled text`() {
+        val nodes =
+            listOf(
+                Paragraph(
+                    listOf(
+                        styled(InlineStyle.Bold, Text("bold")),
+                        Text(" "),
+                        styled(InlineStyle.Italic, Text("italic")),
+                        Text(" "),
+                        styled(InlineStyle.Underline, Text("underlined")),
+                        Text(" "),
+                        styled(InlineStyle.Strikethrough, Text("struck")),
+                        Text(" "),
+                        styled(InlineStyle.Bold, styled(InlineStyle.Italic, Text("bold italic"))),
+                        Text(" "),
+                        styled(InlineStyle.Code, Text("ls -la ~/wired")),
+                    ),
+                ),
+            )
+        compose.setContent {
+            WiredTheme(ThemeName.Wired) {
+                Box(Modifier.background(WiredTheme.colors.background).padding(16.dp)) {
+                    RichText(content = RichContent(nodes), onLinkClick = {})
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage()
     }
 
     @Test

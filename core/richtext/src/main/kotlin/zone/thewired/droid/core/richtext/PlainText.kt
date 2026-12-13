@@ -5,7 +5,8 @@ private const val NEWLINE = "\n"
 
 /**
  * The text this node shows when images and styling are ignored: a paragraph or list item is its children's text, a line
- * break a newline, a link its children's text, a mention its text, a hashtag `#name` and an emoji `:shortcode:`.
+ * break a newline, a link or styled run its children's text, a mention its text, a hashtag `#name` and an emoji
+ * `:shortcode:`.
  */
 public fun RichNode.plainText(): String =
     when (this) {
@@ -17,6 +18,7 @@ public fun RichNode.plainText(): String =
         is RichNode.Mention -> text
         is RichNode.Hashtag -> "#$name"
         is RichNode.Emoji -> ":$shortcode:"
+        is RichNode.Styled -> children.plainText(separator = "")
     }
 
 /** The plain text of these nodes: each one's [plainText], joined by [separator] (a newline unless given). */

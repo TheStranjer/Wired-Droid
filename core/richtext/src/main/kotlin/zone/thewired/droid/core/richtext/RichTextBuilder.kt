@@ -4,6 +4,7 @@ import zone.thewired.droid.core.richtext.RichNode.Emoji
 import zone.thewired.droid.core.richtext.RichNode.LineBreak
 import zone.thewired.droid.core.richtext.RichNode.ListItem
 import zone.thewired.droid.core.richtext.RichNode.Paragraph
+import zone.thewired.droid.core.richtext.RichNode.Styled
 import zone.thewired.droid.core.richtext.RichNode.Text
 
 /** A single space. */
@@ -25,10 +26,10 @@ internal class RichTextBuilder(
     /** The blocks finished so far. */
     private val blocks = mutableListOf<RichNode>()
 
-    /** The open paragraph's nodes, then those of each link being collected inside it. */
+    /** The open paragraph's nodes, then those of each link or styled run being collected inside it. */
     private val lists = mutableListOf(mutableListOf<RichNode>())
 
-    /** The inline list nodes are added to: the open paragraph, or a link's children. */
+    /** The inline list nodes are added to: the open paragraph, or the children of a link or styled run. */
     private val current: MutableList<RichNode> get() = lists.last()
 
     /** How many `pre` or `code` elements are open; their text is kept as is. */
@@ -43,8 +44,8 @@ internal class RichTextBuilder(
     /** The marker of the list item the open paragraph belongs to, or null when it is a plain paragraph. */
     private var itemMarker: ListMarker? = null
 
-    /** Whether a link's children are being collected. */
-    private val isInLink: Boolean get() = lists.size > 1
+    /** Whether inline children are being collected, for a link or a styled run. */
+    private val isCollecting: Boolean get() = lists.size > 1
 
     /** Adds [text], splitting out the known emoji and collapsing whitespace. */
     fun addText(text: String) {
@@ -60,30 +61,30 @@ internal class RichTextBuilder(
         isAtSpace = true
     }
 
-    /** Ends the open paragraph; the next one is a list item [depth] lists deep behind [marker]. Ignored in a link. */
+    /** Ends the open paragraph; the next one is a list item [depth] lists deep behind [marker]. Ignored collecting. */
     fun startListItem(
         depth: Int,
         marker: ListMarker,
     ) {
-        if (isInLink) return
+        if (isCollecting) return
         endParagraph()
         itemDepth = depth
         itemMarker = marker
     }
 
-    /** Ends the open list item, so what follows is a plain paragraph again; ignored in a link. */
+    /** Ends the open list item, so what follows is a plain paragraph again; ignored while collecting. */
     fun finishListItem() {
-        if (isInLink) return
+        if (isCollecting) return
         endParagraph()
         itemMarker = null
     }
 
     /** Ends the open paragraph, if any, so the next inline content starts a new one. */
     fun endParagraph() {
-        if (isInLink) return
+        if (isCollecting) return
         current.trimTrailingSpace()
         if (current.isNotEmpty()) {
-            blocks += blockOf(current.toList())
+            blocks += current.toList().toBlock(marker = itemMarker, depth = itemDepth)
             itemMarker = null
         }
         current.clear()
@@ -97,7 +98,20 @@ internal class RichTextBuilder(
         preformattedDepth--
     }
 
-    /** Runs [block] and returns the nodes it added, so they can become a link's children. */
+    /** Runs [block] and adds what it added as one [RichNode.Styled] of [style]; nothing when it added nothing. */
+    fun styled(
+        style: InlineStyle,
+        block: () -> Unit,
+    ) {
+        val children = collect(block)
+        if (children.isEmpty()) return
+        // The run's own last character decides whether the text after it may start with a space.
+        val isSpaceAfter = isAtSpace
+        addNode(Styled(style = style, children = children))
+        isAtSpace = isSpaceAfter
+    }
+
+    /** Runs [block] and returns the nodes it added, so they can become the children of a link or styled run. */
     fun collect(block: () -> Unit): List<RichNode> {
         lists.add(mutableListOf())
         block()
@@ -127,12 +141,15 @@ internal class RichTextBuilder(
         }
         isAtSpace = text.endsWith(SPACE)
     }
-
-    /** The block holding [children]: the open list item when there is one, otherwise a paragraph. */
-    private fun blockOf(children: List<RichNode>): RichNode =
-        itemMarker?.let { ListItem(depth = itemDepth, marker = it, children = children) }
-            ?: Paragraph(children = children)
 }
+
+/** The block holding these nodes: a list item [depth] lists deep behind [marker], or a paragraph without one. */
+private fun List<RichNode>.toBlock(
+    marker: ListMarker?,
+    depth: Int,
+): RichNode =
+    marker?.let { ListItem(depth = depth, marker = it, children = this) }
+        ?: Paragraph(children = this)
 
 /** Drops a space that ends the last text of these nodes. */
 private fun MutableList<RichNode>.trimTrailingSpace() {

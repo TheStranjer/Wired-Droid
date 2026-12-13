@@ -18,6 +18,14 @@ public sealed interface RichNode {
         val children: List<RichNode>,
     ) : RichNode
 
+    /** A run of inline content set in one [InlineStyle]; runs nest, so their styles add up. */
+    public data class Styled(
+        /** How the run is set. */
+        val style: InlineStyle,
+        /** The inline nodes of the run, in order. */
+        val children: List<RichNode>,
+    ) : RichNode
+
     /** A forced line break inside a paragraph. */
     public data object LineBreak : RichNode
 

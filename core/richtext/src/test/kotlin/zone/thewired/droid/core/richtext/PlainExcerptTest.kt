@@ -24,6 +24,11 @@ class PlainExcerptTest {
     }
 
     @Test
+    fun `leaves formatting out`() {
+        assertEquals("bold x", excerpt("<p><b>bold</b> <code>x</code></p>"))
+    }
+
+    @Test
     fun `reads a list as its items' text`() {
         assertEquals("one two", excerpt("<ul><li>one</li><li>two</li></ul>"))
     }

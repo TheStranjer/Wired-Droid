@@ -87,11 +87,29 @@ internal class HtmlWalker(
         depth: Int,
     ) {
         when {
-            name == LINE_BREAK_TAG -> builder.addLineBreak()
-            name == ANCHOR_TAG -> walkAnchor(element, depth)
-            name == SPAN_TAG -> walkSpan(element, depth)
-            name in PREFORMATTED_TAGS -> builder.preformatted { walkChildren(element, depth + 1) }
-            name in INLINE_TAGS -> walkChildren(element, depth + 1)
+            name == LINE_BREAK_TAG -> {
+                builder.addLineBreak()
+            }
+
+            name == ANCHOR_TAG -> {
+                walkAnchor(element, depth)
+            }
+
+            name == SPAN_TAG -> {
+                walkSpan(element, depth)
+            }
+
+            name == CODE_TAG -> {
+                builder.preformatted { builder.styled(InlineStyle.Code) { walkChildren(element, depth + 1) } }
+            }
+
+            name == PRE_TAG -> {
+                builder.preformatted { walkChildren(element, depth + 1) }
+            }
+
+            else -> {
+                STYLE_TAGS[name]?.let { style -> builder.styled(style) { walkChildren(element, depth + 1) } }
+            }
         }
     }
 
@@ -198,11 +216,23 @@ internal class HtmlWalker(
         /** Elements that shape the blocks of a post. */
         val STRUCTURE_TAGS = BLOCK_TAGS + LIST_TAGS + LIST_ITEM_TAG
 
-        /** Elements whose text keeps its whitespace. */
-        val PREFORMATTED_TAGS = setOf("pre", "code")
+        /** The tag of inline code, whose text keeps its whitespace. */
+        const val CODE_TAG = "code"
 
-        /** Formatting elements, kept for their children only. */
-        val INLINE_TAGS = setOf("strong", "b", "em", "i", "u", "del", "s")
+        /** The tag of preformatted text, which keeps its whitespace. */
+        const val PRE_TAG = "pre"
+
+        /** Formatting elements and the style each keeps. */
+        private val STYLE_TAGS: Map<String, InlineStyle> =
+            mapOf(
+                "strong" to InlineStyle.Bold,
+                "b" to InlineStyle.Bold,
+                "em" to InlineStyle.Italic,
+                "i" to InlineStyle.Italic,
+                "u" to InlineStyle.Underline,
+                "del" to InlineStyle.Strikethrough,
+                "s" to InlineStyle.Strikethrough,
+            )
 
         /** A web address, which is the only kind of link that is kept. */
         val WEB_URL = Regex("^https?://", RegexOption.IGNORE_CASE)

@@ -14,10 +14,11 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
 /**
  * Draws the parsed post [content] as text in the given [style].
  *
- * Links, mentions and hashtags are clickable and exposed to TalkBack as links;
- * each one calls [onLinkClick] with what was tapped. Custom emoji are drawn
- * inline as images. The text stops after [maxLines] lines and shows [overflow]
- * where it was cut.
+ * Bold, italic, underlined and struck-through runs are drawn as such, and inline
+ * code in the monospace face of the theme's labels. Links, mentions and
+ * hashtags are clickable and exposed to TalkBack as links; each one calls
+ * [onLinkClick] with what was tapped. Custom emoji are drawn inline as images.
+ * The text stops after [maxLines] lines and shows [overflow] where it was cut.
  */
 @Composable
 public fun RichText(
@@ -28,9 +29,13 @@ public fun RichText(
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
 ) {
-    val linkColor = WiredTheme.colors.accent
+    val styles =
+        RichTextStyles(
+            linkColor = WiredTheme.colors.accent,
+            codeFontFamily = MaterialTheme.typography.labelLarge.fontFamily,
+        )
     val currentOnLinkClick by rememberUpdatedState(onLinkClick)
-    val built = remember(content, linkColor) { buildRichText(content.nodes, linkColor) { currentOnLinkClick(it) } }
+    val built = remember(content, styles) { buildRichText(content.nodes, styles) { currentOnLinkClick(it) } }
     val (annotated, emojis) = built
     val inlineContent = remember(emojis) { emojis.mapValues { (id, url) -> emojiContent(id, url) } }
     Text(
