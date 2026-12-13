@@ -24,6 +24,8 @@ import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.core.protocol.admin.AdminReportState
 import zone.thewired.droid.core.protocol.admin.AdminUserQuery
 import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.feature.admin.announcements.AnnouncementsUiState
+import zone.thewired.droid.feature.admin.announcements.AnnouncementsViewModel
 import zone.thewired.droid.feature.admin.config.ConfigViewModel
 import zone.thewired.droid.feature.admin.emoji.AdminFileReader
 import zone.thewired.droid.feature.admin.emoji.EmojiPackViewModel
@@ -92,6 +94,8 @@ class AdminInjectionTest {
         assertNull(config.state.value.snapshot)
         val emojiPacks = EmojiPacksViewModel(account = account, sessions = sessions, log = log)
         assertEquals(EmojiPacksUiState(), emojiPacks.state.value)
+        val announcements = AnnouncementsViewModel(account = account, sessions = sessions, log = log)
+        assertEquals(AnnouncementsUiState(), announcements.state.value)
     }
 
     @Test

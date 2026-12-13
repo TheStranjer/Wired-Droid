@@ -471,4 +471,14 @@
     <string name="admin_config_jobs_hackney_rich_media_timeout">link preview hackney pool: timeout (milliseconds)</string>
     <string name="admin_config_jobs_hackney_upload_connections">upload hackney pool: connections</string>
     <string name="admin_config_jobs_hackney_upload_timeout">upload hackney pool: timeout (milliseconds)</string>
+    <string name="admin_announcement_new">new announcement</string>
+    <string name="admin_announcement_edit">edit</string>
+    <string name="admin_announcements_empty">no announcements. the server is quiet.</string>
+    <string name="admin_announcement_always">shows until deleted</string>
+    <string name="admin_announcement_from">from %1$s</string>
+    <string name="admin_announcement_until">until %1$s</string>
+    <string name="admin_announcement_between">%1$s to %2$s</string>
+    <string name="admin_announcement_all_day">[all day]</string>
+    <string name="admin_announcement_delete_title">delete this announcement?</string>
+    <string name="admin_announcement_delete_body">nobody sees it any more.</string>
 </resources>
