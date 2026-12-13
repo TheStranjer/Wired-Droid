@@ -6,10 +6,12 @@ import androidx.navigation3.runtime.NavKey
 import zone.thewired.droid.feature.admin.AdminHomeRoute
 import zone.thewired.droid.feature.admin.AdminSection
 import zone.thewired.droid.feature.admin.AdminSections
+import zone.thewired.droid.feature.admin.config.ConfigRoute
 import zone.thewired.droid.feature.admin.reports.ReportRoute
 import zone.thewired.droid.feature.admin.reports.ReportsRoute
 import zone.thewired.droid.feature.admin.users.UserRoute
 import zone.thewired.droid.feature.admin.users.UsersRoute
+import zone.thewired.droid.navigation.AdminConfig
 import zone.thewired.droid.navigation.AdminHome
 import zone.thewired.droid.navigation.AdminReportPage
 import zone.thewired.droid.navigation.AdminReports
@@ -23,6 +25,7 @@ internal val ADMIN_SECTION_DESTINATIONS: Map<AdminSection, (String) -> NavKey> =
     mapOf(
         AdminSection.Reports to { account -> AdminReports(account = account) },
         AdminSection.Users to { account -> AdminUsers(account = account) },
+        AdminSection.Config to { account -> AdminConfig(account = account) },
     )
 
 /** View model factories of the admin screens, for tests; null lets Hilt build the view model. */
@@ -35,6 +38,8 @@ internal data class AdminFactories(
     val users: ViewModelProvider.Factory? = null,
     /** Builds an account page's view model. */
     val user: ViewModelProvider.Factory? = null,
+    /** Builds the config screen's view model. */
+    val config: ViewModelProvider.Factory? = null,
 )
 
 /**
@@ -51,6 +56,7 @@ internal fun EntryProviderScope<NavKey>.adminEntries(
     homeEntry(navigator, handle, destinations)
     reportEntries(navigator, handle, factories)
     userEntries(navigator, handle, factories)
+    configEntries(navigator, handle, factories)
 }
 
 /** Registers the admin home, which offers the sections of [destinations] and opens them through [navigator]. */
@@ -122,6 +128,22 @@ private fun EntryProviderScope<NavKey>.userEntries(
             onBack = navigator::back,
             onOpenProfile = { id -> navigator.open(Profile(account = key.account, accountId = id)) },
             viewModelFactory = factories.user,
+        )
+    }
+}
+
+/** Registers the config screen. */
+private fun EntryProviderScope<NavKey>.configEntries(
+    navigator: Navigator,
+    handle: String?,
+    factories: AdminFactories,
+) {
+    entry<AdminConfig> { key ->
+        ConfigRoute(
+            account = key.account,
+            handle = handle,
+            onBack = navigator::back,
+            viewModelFactory = factories.config,
         )
     }
 }

@@ -32,6 +32,13 @@ data class AdminReportPage(
     val reportId: String,
 ) : AdminDestination
 
+/** The instance config of the server of the account whose `storageKey` is [account], for admins. */
+@Serializable
+data class AdminConfig(
+    /** The `storageKey` of the account. */
+    override val account: String,
+) : AdminDestination
+
 /** The accounts of the server of the account whose `storageKey` is [account], for staff. */
 @Serializable
 data class AdminUsers(

@@ -31,6 +31,7 @@ import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.protocol.admin.AdminConfigSnapshot
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.testing.FakeAccountSession
@@ -42,6 +43,7 @@ import zone.thewired.droid.navigation.entries.adminEntries
 import zone.thewired.droid.navigation.entries.settingsEntry
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** Checks how the app moves into, through and out of the admin panel. */
 @RunWith(AndroidJUnit4::class)
@@ -70,6 +72,9 @@ class AdminEntriesTest {
                 Outcome.Success(Page(listOf(SampleData.adminUser("2")), null, null))
             }
             admin.users.user = { Outcome.Success(SampleData.adminUserDetail("2")) }
+            admin.config.config = {
+                Outcome.Success(AdminConfigSnapshot(settings = emptyMap(), isRebootNeeded = false))
+            }
         }
 
     /** The handle of the sample account, as the users list shows it. */
@@ -241,6 +246,39 @@ class AdminEntriesTest {
         awaitText(userHandle)
         compose.onNodeWithText(userHandle).performClick()
         compose.onNodeWithText("profile 2").assertIsDisplayed()
+    }
+
+    /** The app's own config section leads to the server's config. */
+    @Test
+    fun `the config section opens the config screen`() {
+        held = setOf(Capability.AdminConfig)
+        showEntries(AdminHome(account = session.account.storageKey), destinations = null)
+        compose.onNodeWithText("[instance config]").performClick()
+        awaitText("nothing to configure here.")
+        assertTrue(
+            session.admin.config.calls
+                .first()
+                .startsWith("config"),
+        )
+    }
+
+    /** Back leaves the config screen for the admin home. */
+    @Test
+    fun `the config screen goes back to the admin home`() {
+        held = setOf(Capability.AdminConfig)
+        showEntries(AdminHome(account = session.account.storageKey), destinations = null)
+        compose.onNodeWithText("[instance config]").performClick()
+        awaitText("nothing to configure here.")
+        compose.onNodeWithContentDescription("back").performClick()
+        compose.onNodeWithText("> sections").assertIsDisplayed()
+    }
+
+    /** The config section shows only to an account that may manage the config. */
+    @Test
+    fun `the config section is hidden without the capability`() {
+        showEntries(AdminHome(account = session.account.storageKey), destinations = null)
+        compose.onNodeWithText("[reports]").assertIsDisplayed()
+        compose.onNodeWithText("[instance config]").assertDoesNotExist()
     }
 
     /** A stand-in for a section's destination, which shows the account it was opened for. */
