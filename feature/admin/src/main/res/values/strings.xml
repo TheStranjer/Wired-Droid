@@ -497,4 +497,18 @@
     <string name="admin_announcement_problem_text">write something first.</string>
     <string name="admin_announcement_problem_time">a time must look like %1$s.</string>
     <string name="admin_announcement_problem_order">it must end after it starts.</string>
+    <string name="admin_frontends_empty">this server knows no frontends.</string>
+    <string name="admin_frontend_installed">[installed]</string>
+    <string name="admin_frontend_not_installed">not installed</string>
+    <string name="admin_frontend_ref">version %1$s</string>
+    <string name="admin_frontend_installed_refs">installed: %1$s</string>
+    <string name="admin_frontend_install">install</string>
+    <string name="admin_frontend_reinstall">reinstall</string>
+    <string name="admin_frontend_make_default">make default</string>
+    <string name="admin_frontend_install_title">install %1$s?</string>
+    <string name="admin_frontend_install_body">the server downloads and unpacks it. this can take a minute.</string>
+    <string name="admin_frontend_default_title">make %1$s the default?</string>
+    <string name="admin_frontend_default_body">visitors of this server get it from now on.</string>
+    <string name="admin_frontend_done_install">%1$s is installed.</string>
+    <string name="admin_frontend_done_default">%1$s is the default now.</string>
 </resources>
