@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.connected.ConnectedPreferencesRepository
 import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.data.streaming.StreamHub
@@ -89,6 +90,7 @@ class TimelineViewModelPlaceTest {
                     cache = TimelineFixtures.RecordingTimelineCache(),
                     anchors = anchors,
                     markers = markers,
+                    connected = ConnectedPreferencesRepository(sessions = sessions, log = diagnostics.log),
                 ),
             store = PostStore(sessions = sessions, scope = hubScope, log = diagnostics.log),
             signals = RefreshSignals(diagnostics.log),

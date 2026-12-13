@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.timeline
 
+import zone.thewired.droid.core.protocol.session.ConnectedPreferences
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.protocol.session.TimelineList
 
@@ -26,4 +27,15 @@ public data class TimelineUiState(
     val markerVersion: Long? = null,
     /** Grows when the list on screen has to start anew rather than carry its posts over. */
     val listGeneration: Int = 0,
+    /** The reader's Connected preferences, or null until they were read. */
+    val connectedPreferences: ConnectedPreferences? = null,
+    /** Whether the reader put off the consent question. */
+    val isConsentPostponed: Boolean = false,
 )
+
+/** Whether the reader is to be asked now how far to opt in: on Connected, not chosen yet and not put off. */
+internal fun TimelineUiState.isConsentAsked(): Boolean =
+    kind == TimelineKind.Connected &&
+        connectedPreferences != null &&
+        connectedPreferences.consent == null &&
+        !isConsentPostponed

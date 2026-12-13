@@ -85,6 +85,8 @@ public fun TimelineRoute(
                 onToggleInterest = viewModel::toggleInterest,
                 onFollowInterests = viewModel::followInterests,
                 onSkipInterests = viewModel::skipInterests,
+                onChooseConsent = viewModel::chooseConsent,
+                onPostponeConsent = viewModel::postponeConsent,
             ),
         snackbar = snackbar,
         modifier = modifier,

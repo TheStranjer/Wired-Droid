@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.timeline
 
+import zone.thewired.droid.core.data.connected.ConnectedPreferencesRepository
 import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.data.timeline.HomeMarkerSync
 import zone.thewired.droid.core.data.timeline.TimelineAnchors
@@ -18,4 +19,6 @@ public data class TimelineSources
         public val anchors: TimelineAnchors,
         /** Where the reader was in the home timeline, as the server keeps it for the account's clients. */
         public val markers: HomeMarkerSync,
+        /** Every account's Connected preferences, shared with the settings. */
+        public val connected: ConnectedPreferencesRepository,
     )

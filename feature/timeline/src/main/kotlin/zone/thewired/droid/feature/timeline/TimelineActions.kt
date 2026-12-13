@@ -1,6 +1,7 @@
 package zone.thewired.droid.feature.timeline
 
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.protocol.session.ConnectedConsent
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.ui.post.PostAction
 
@@ -26,4 +27,8 @@ internal data class TimelineActions(
     val onFollowInterests: () -> Unit = {},
     /** Hides the interest picker. */
     val onSkipInterests: () -> Unit = {},
+    /** Saves how far the reader opts in to Connected. */
+    val onChooseConsent: (ConnectedConsent) -> Unit = {},
+    /** Puts off the Connected consent question. */
+    val onPostponeConsent: () -> Unit = {},
 )

@@ -95,6 +95,9 @@ internal fun TimelineScreen(
             modifier = Modifier.align(Alignment.BottomEnd).padding(FLOATING_MARGIN),
         )
         SnackbarHost(hostState = snackbar, modifier = Modifier.align(Alignment.BottomStart))
+        if (state.isConsentAsked()) {
+            ConnectedConsentDialog(onChoose = actions.onChooseConsent, onPostpone = actions.onPostponeConsent)
+        }
     }
 }
 
