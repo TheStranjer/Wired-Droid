@@ -6,16 +6,22 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import zone.thewired.droid.core.protocol.admin.AdminConfigSnapshot
+import zone.thewired.droid.core.protocol.admin.AuthConfigField
+import zone.thewired.droid.core.protocol.admin.ConfigField
+import zone.thewired.droid.core.protocol.admin.ConfigSetting
 import zone.thewired.droid.core.protocol.admin.ConfigValue
 import zone.thewired.droid.core.protocol.admin.InstanceConfigField
+import zone.thewired.droid.core.protocol.admin.LimitConfigField
 import zone.thewired.droid.core.protocol.admin.RegistrationConfigField
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.valueOrNull
 import zone.thewired.droid.core.testing.Fixtures
+import zone.thewired.droid.protocol.activitypub.admin.pleroma.DIALECT_CONFIG_FIELDS
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminConfig
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.TEST_FIELDS
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.TestField
+import zone.thewired.droid.protocol.activitypub.admin.pleroma.WireField
 import zone.thewired.droid.protocol.activitypub.session.MockServer.MockAnswer
 import zone.thewired.droid.protocol.activitypub.session.MockServer.MockApi
 import kotlin.test.Test
@@ -111,6 +117,29 @@ class WiredAdminConfigTest {
             assertTrue(RegistrationConfigField.Open in settings)
             assertFalse(InstanceConfigField.SignedOutLocalPosts in settings)
         }
+
+    @Test
+    fun `wired answers its own token lifetimes`() =
+        runTest {
+            val wired = authSettings(WIRED_CONFIG_FIELDS)
+
+            assertEquals(ConfigValue.Whole(3600), wired[AuthConfigField.AdminTokenLifetime]?.value)
+            assertEquals(ConfigValue.Whole(5000), wired[LimitConfigField.PostLength]?.value)
+            assertFalse(AuthConfigField.TokenLifetime in wired)
+            val dialect = authSettings(DIALECT_CONFIG_FIELDS)
+            assertFalse(AuthConfigField.AdminTokenLifetime in dialect)
+            assertFalse(AuthConfigField.BotTokenLifetime in dialect)
+            assertFalse(AuthConfigField.UserTokenLifetime in dialect)
+        }
+
+    /** What Wired's answer about sign-in and limits holds of [fields]. */
+    private suspend fun authSettings(fields: Map<ConfigField, WireField>): Map<ConfigField, ConfigSetting> =
+        PleromaAdminConfig(
+            api = answering("config-wired-auth.json").client,
+            codec = WIRED_CONFIG_CODEC,
+            fields = fields,
+            isPathRequired = true,
+        ).config().snapshot().settings
 
     /** The config API over [mock] as Wired spells it, with the test fields. */
     private fun configOf(mock: MockApi): PleromaAdminConfig =

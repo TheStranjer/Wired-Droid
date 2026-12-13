@@ -12,7 +12,7 @@ internal val WIRED_CONFIG_CODEC: DialectConfigCodec = DialectConfigCodec(isTuple
  * Fields only WiredBE has, or that it spells differently from the dialect (its MRF policy and action names have no
  * module prefix or colon). Tab tickets add theirs with `+`; an entry here replaces the dialect's for the same field.
  */
-internal val WIRED_ONLY_CONFIG_FIELDS: Map<ConfigField, WireField> = emptyMap()
+internal val WIRED_ONLY_CONFIG_FIELDS: Map<ConfigField, WireField> = WIRED_AUTH_WIRE_FIELDS
 
 /** Where WiredBE keeps each config field the app knows. */
 internal val WIRED_CONFIG_FIELDS: Map<ConfigField, WireField> = DIALECT_CONFIG_FIELDS + WIRED_ONLY_CONFIG_FIELDS
