@@ -17,10 +17,19 @@ import zone.thewired.droid.feature.admin.frontends.FrontendsViewModel
 import zone.thewired.droid.feature.admin.relays.RelaysViewModel
 import zone.thewired.droid.feature.admin.reports.ReportViewModel
 import zone.thewired.droid.feature.admin.reports.ReportsViewModel
+import zone.thewired.droid.feature.admin.stats.StatsViewModel
 import zone.thewired.droid.feature.admin.users.UserViewModel
 import zone.thewired.droid.feature.admin.users.UsersViewModel
 import zone.thewired.droid.navigation.entries.AdminFactories
 import java.time.ZoneId
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+/** A clock stopped at a known moment, so the stats period is fixed. */
+private val FIXED_CLOCK: Clock =
+    object : Clock {
+        override fun now(): Instant = Instant.parse("2026-12-12T12:00:00Z")
+    }
 
 /** View model factories of the admin screens over fakes, for navigation tests. */
 internal object AdminTestDoubles {
@@ -83,7 +92,24 @@ internal object AdminTestDoubles {
             announcement = announcement(session, log),
             frontends = frontends(session, log),
             relays = relays(session, log),
+            stats = stats(session, log),
         )
+
+    /** The stats screen's factory, whose view model reads [session] and logs to [log]. */
+    private fun stats(
+        session: AccountSession,
+        log: LogSink,
+    ): ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                StatsViewModel(
+                    account = session.account.storageKey,
+                    sessions = SessionProvider { session },
+                    clock = FIXED_CLOCK,
+                    log = log,
+                )
+            }
+        }
 
     /** The relays screen's factory, whose view model reads [session] and logs to [log]. */
     private fun relays(
