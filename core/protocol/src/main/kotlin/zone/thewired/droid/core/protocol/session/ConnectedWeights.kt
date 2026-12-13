@@ -16,4 +16,8 @@ public data class ConnectedWeights(
     val exploration: Double = 0.2,
     /** How much posts by accounts the reader does not follow count, 0.0 to 1.0. */
     val outOfNetwork: Double = 0.7,
+    /** How much likeness of a post's text to what the reader liked counts, 0.0 to 3.0. */
+    val content: Double = 1.0,
+    /** How much likeness of a post's images to what the reader liked counts, 0.0 to 3.0. */
+    val visual: Double = 1.0,
 )

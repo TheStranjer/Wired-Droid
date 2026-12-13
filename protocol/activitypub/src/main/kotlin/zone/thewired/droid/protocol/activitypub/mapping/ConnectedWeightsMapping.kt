@@ -16,6 +16,8 @@ internal fun ConnectedWeightsEntity.toConnectedWeights(): ConnectedWeights =
         replies = replies,
         exploration = exploration,
         outOfNetwork = outOfNetwork,
+        content = content,
+        visual = visual,
     )
 
 /** The JSON body that saves these weights: every key, so the server keeps exactly what the reader sees. */
@@ -28,4 +30,6 @@ internal fun ConnectedWeights.toJson(): JsonObject =
         put(key = "replies", value = replies)
         put(key = "exploration", value = exploration)
         put(key = "out_of_network", value = outOfNetwork)
+        put(key = "content", value = content)
+        put(key = "visual", value = visual)
     }

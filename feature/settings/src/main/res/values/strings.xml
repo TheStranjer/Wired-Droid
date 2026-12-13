@@ -160,6 +160,8 @@
     <string name="connected_weight_replies">replies and quotes</string>
     <string name="connected_weight_exploration">posts picked to show you something new</string>
     <string name="connected_weight_out_of_network">posts from accounts you don’t follow</string>
+    <string name="connected_weight_content">posts whose words are like what you like</string>
+    <string name="connected_weight_visual">posts whose pictures are like what you like</string>
     <string name="connected_weight_multiplier">×%1$.1f</string>
     <!-- The same number as the text size's, so it is translated once. -->
     <string name="connected_weight_percent" translatable="false">@string/settings_text_percent</string>

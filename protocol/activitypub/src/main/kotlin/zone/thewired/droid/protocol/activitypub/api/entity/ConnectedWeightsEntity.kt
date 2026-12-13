@@ -20,4 +20,8 @@ internal data class ConnectedWeightsEntity(
     val exploration: Double = 0.2,
     /** See [ConnectedWeights.outOfNetwork]. */
     @SerialName("out_of_network") val outOfNetwork: Double = 0.7,
+    /** See [ConnectedWeights.content]. */
+    val content: Double = 1.0,
+    /** See [ConnectedWeights.visual]. */
+    val visual: Double = 1.0,
 )

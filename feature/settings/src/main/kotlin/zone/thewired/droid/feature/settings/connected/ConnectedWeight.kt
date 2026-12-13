@@ -32,6 +32,10 @@ public enum class ConnectedWeight(
     public val steps: Int,
     /** Whether the value is a share shown as a percentage, rather than a multiplier. */
     public val isShare: Boolean,
+    /** Reads this weight from a set of weights. */
+    internal val read: (ConnectedWeights) -> Double,
+    /** Gives a set of weights with this weight changed. */
+    internal val write: (ConnectedWeights, Double) -> ConnectedWeights,
 ) {
     /** How much the reader's history with an author counts. */
     Affinity(
@@ -39,6 +43,8 @@ public enum class ConnectedWeight(
         max = MAX_SIGNAL,
         steps = SIGNAL_STEPS,
         isShare = false,
+        read = { it.affinity },
+        write = { weights, value -> weights.copy(affinity = value) },
     ),
 
     /** How much engagement by followed accounts counts. */
@@ -47,6 +53,8 @@ public enum class ConnectedWeight(
         max = MAX_SIGNAL,
         steps = SIGNAL_STEPS,
         isShare = false,
+        read = { it.socialProof },
+        write = { weights, value -> weights.copy(socialProof = value) },
     ),
 
     /** How much fast-rising engagement counts. */
@@ -55,6 +63,8 @@ public enum class ConnectedWeight(
         max = MAX_SIGNAL,
         steps = SIGNAL_STEPS,
         isShare = false,
+        read = { it.velocity },
+        write = { weights, value -> weights.copy(velocity = value) },
     ),
 
     /** How much followed and used tags count. */
@@ -63,6 +73,8 @@ public enum class ConnectedWeight(
         max = MAX_SIGNAL,
         steps = SIGNAL_STEPS,
         isShare = false,
+        read = { it.tagAffinity },
+        write = { weights, value -> weights.copy(tagAffinity = value) },
     ),
 
     /** How much replies and quotes count as engagement. */
@@ -71,6 +83,8 @@ public enum class ConnectedWeight(
         max = MAX_SIGNAL,
         steps = SIGNAL_STEPS,
         isShare = false,
+        read = { it.replies },
+        write = { weights, value -> weights.copy(replies = value) },
     ),
 
     /** The share of posts picked to show the reader something new. */
@@ -79,6 +93,8 @@ public enum class ConnectedWeight(
         max = MAX_EXPLORATION,
         steps = EXPLORATION_STEPS,
         isShare = true,
+        read = { it.exploration },
+        write = { weights, value -> weights.copy(exploration = value) },
     ),
 
     /** How much posts by accounts the reader does not follow count. */
@@ -87,32 +103,36 @@ public enum class ConnectedWeight(
         max = MAX_OUT_OF_NETWORK,
         steps = OUT_OF_NETWORK_STEPS,
         isShare = false,
+        read = { it.outOfNetwork },
+        write = { weights, value -> weights.copy(outOfNetwork = value) },
+    ),
+
+    /** How much likeness of a post's text to what the reader liked counts. */
+    Content(
+        label = R.string.connected_weight_content,
+        max = MAX_SIGNAL,
+        steps = SIGNAL_STEPS,
+        isShare = false,
+        read = { it.content },
+        write = { weights, value -> weights.copy(content = value) },
+    ),
+
+    /** How much likeness of a post's images to what the reader liked counts. */
+    Visual(
+        label = R.string.connected_weight_visual,
+        max = MAX_SIGNAL,
+        steps = SIGNAL_STEPS,
+        isShare = false,
+        read = { it.visual },
+        write = { weights, value -> weights.copy(visual = value) },
     ),
 }
 
 /** The value of [weight] in these weights. */
-public fun ConnectedWeights.weightOf(weight: ConnectedWeight): Double =
-    when (weight) {
-        ConnectedWeight.Affinity -> affinity
-        ConnectedWeight.SocialProof -> socialProof
-        ConnectedWeight.Velocity -> velocity
-        ConnectedWeight.TagAffinity -> tagAffinity
-        ConnectedWeight.Replies -> replies
-        ConnectedWeight.Exploration -> exploration
-        ConnectedWeight.OutOfNetwork -> outOfNetwork
-    }
+public fun ConnectedWeights.weightOf(weight: ConnectedWeight): Double = weight.read(this)
 
 /** These weights with [weight] set to [value]. */
 public fun ConnectedWeights.withWeight(
     weight: ConnectedWeight,
     value: Double,
-): ConnectedWeights =
-    when (weight) {
-        ConnectedWeight.Affinity -> copy(affinity = value)
-        ConnectedWeight.SocialProof -> copy(socialProof = value)
-        ConnectedWeight.Velocity -> copy(velocity = value)
-        ConnectedWeight.TagAffinity -> copy(tagAffinity = value)
-        ConnectedWeight.Replies -> copy(replies = value)
-        ConnectedWeight.Exploration -> copy(exploration = value)
-        ConnectedWeight.OutOfNetwork -> copy(outOfNetwork = value)
-    }
+): ConnectedWeights = weight.write(this, value)
