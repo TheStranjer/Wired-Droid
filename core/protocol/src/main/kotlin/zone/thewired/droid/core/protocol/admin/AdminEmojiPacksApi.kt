@@ -5,7 +5,7 @@ import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 
 /** The server's custom emoji packs, for admins. */
-public interface AdminEmojiPacksApi {
+public interface AdminEmojiPacksApi : AdminEmojiFilesApi {
     /** One page of the server's own packs from [cursor] (null for the first page), ordered by name. */
     public suspend fun packs(cursor: Cursor?): Outcome<Page<AdminEmojiPack>>
 

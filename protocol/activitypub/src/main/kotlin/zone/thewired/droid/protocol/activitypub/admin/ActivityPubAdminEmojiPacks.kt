@@ -1,5 +1,6 @@
 package zone.thewired.droid.protocol.activitypub.admin
 
+import zone.thewired.droid.core.protocol.admin.AdminEmojiFilesApi
 import zone.thewired.droid.core.protocol.admin.AdminEmojiPack
 import zone.thewired.droid.core.protocol.admin.AdminEmojiPackMetadata
 import zone.thewired.droid.core.protocol.admin.AdminEmojiPacksApi
@@ -12,7 +13,8 @@ import zone.thewired.droid.core.protocol.session.Page
 internal class ActivityPubAdminEmojiPacks(
     /** Finds the family and forwards the calls. */
     private val families: AdminFamilies,
-) : AdminEmojiPacksApi {
+) : AdminEmojiPacksApi,
+    AdminEmojiFilesApi by ActivityPubAdminEmojiFiles(families) {
     override suspend fun packs(cursor: Cursor?): Outcome<Page<AdminEmojiPack>> =
         families.call { it.emojiPacks.packs(cursor) }
 
