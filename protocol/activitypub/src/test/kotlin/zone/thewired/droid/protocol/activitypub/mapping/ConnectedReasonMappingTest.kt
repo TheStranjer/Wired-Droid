@@ -50,7 +50,13 @@ class ConnectedReasonMappingTest {
 
     @Test
     fun `ignores reason kinds it does not know`() {
-        assertEquals(listOf(ConnectedReason.Followed, ConnectedReason.NewAuthor), timeline()[1].connectedReasons)
+        val expected = listOf(ConnectedReason.Followed, ConnectedReason.NewAuthor, ConnectedReason.Similar)
+        assertEquals(expected, timeline()[1].connectedReasons)
+    }
+
+    @Test
+    fun `reads the similar reason`() {
+        assertEquals(ConnectedReason.Similar, ConnectedReasonEntity(kind = "similar").toConnectedReason())
     }
 
     @Test

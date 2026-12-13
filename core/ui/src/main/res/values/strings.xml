@@ -19,6 +19,7 @@
     <string name="post_reason_trending_on">trending on %1$s</string>
     <string name="post_reason_exploration">something new</string>
     <string name="post_reason_new_author">a new voice</string>
+    <string name="post_reason_similar">similar to what you like</string>
     <string name="post_reason_pair">%1$s · %2$s</string>
     <string name="post_replying">replying to a post</string>
     <string name="post_listen">%1$s — %2$s</string>

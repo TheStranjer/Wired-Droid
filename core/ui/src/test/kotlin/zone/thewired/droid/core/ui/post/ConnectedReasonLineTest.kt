@@ -62,6 +62,12 @@ class ConnectedReasonLineTest {
     }
 
     @Test
+    fun `says a similar post is like what the reader likes`() {
+        show(listOf(ConnectedReason.Similar))
+        compose.onNodeWithText("> similar to what you like").assertIsDisplayed()
+    }
+
+    @Test
     fun `a post without reasons has no reason line`() {
         show(emptyList())
         compose.onNodeWithText("> ", substring = true).assertDoesNotExist()

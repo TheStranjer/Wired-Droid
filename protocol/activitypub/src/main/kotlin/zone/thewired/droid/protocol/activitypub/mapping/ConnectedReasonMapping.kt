@@ -14,6 +14,7 @@ private val PLAIN_REASONS: Map<String, ConnectedReason> =
         "affinity" to ConnectedReason.Affinity,
         "exploration" to ConnectedReason.Exploration,
         "new_author" to ConnectedReason.NewAuthor,
+        "similar" to ConnectedReason.Similar,
     )
 
 /** Why the Connected timeline picked this status, in the server's order, without kinds this app does not know. */
