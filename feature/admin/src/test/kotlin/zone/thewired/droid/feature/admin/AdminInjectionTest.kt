@@ -24,6 +24,8 @@ import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.core.protocol.admin.AdminReportState
 import zone.thewired.droid.core.protocol.admin.AdminUserQuery
 import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.feature.admin.announcements.AnnouncementEditorUiState
+import zone.thewired.droid.feature.admin.announcements.AnnouncementEditorViewModel
 import zone.thewired.droid.feature.admin.announcements.AnnouncementsUiState
 import zone.thewired.droid.feature.admin.announcements.AnnouncementsViewModel
 import zone.thewired.droid.feature.admin.config.ConfigViewModel
@@ -37,9 +39,11 @@ import zone.thewired.droid.feature.admin.reports.ReportViewModel
 import zone.thewired.droid.feature.admin.reports.ReportsViewModel
 import zone.thewired.droid.feature.admin.users.UserViewModel
 import zone.thewired.droid.feature.admin.users.UsersViewModel
+import java.time.ZoneId
 import javax.inject.Inject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -64,6 +68,10 @@ class AdminInjectionTest {
     /** The file reader Hilt provides. */
     @Inject
     lateinit var fileReader: AdminFileReader
+
+    /** The time zone Hilt provides. */
+    @Inject
+    lateinit var zone: ZoneId
 
     /** Fills in the injected properties. */
     @Before
@@ -121,6 +129,20 @@ class AdminInjectionTest {
                 log = log,
             )
         assertEquals(EmojiRemoteUiState(), viewModel.state.value)
+    }
+
+    @Test
+    fun `hilt provides what the announcement editor view model needs`() {
+        val viewModel =
+            AnnouncementEditorViewModel(
+                account = SampleData.accountKey().storageKey,
+                announcementId = null,
+                sessions = sessions,
+                zone = zone,
+                log = log,
+            )
+        assertEquals(AnnouncementEditorUiState(), viewModel.state.value)
+        assertFalse(viewModel.isEditing)
     }
 
     /** What the app module provides and the library modules do not: the protocol registry and the log. */
