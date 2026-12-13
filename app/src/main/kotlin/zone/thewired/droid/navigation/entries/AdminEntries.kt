@@ -16,6 +16,7 @@ import zone.thewired.droid.navigation.AdminConfig
 import zone.thewired.droid.navigation.AdminEmojiPacks
 import zone.thewired.droid.navigation.AdminFrontends
 import zone.thewired.droid.navigation.AdminHome
+import zone.thewired.droid.navigation.AdminModerationLog
 import zone.thewired.droid.navigation.AdminRelays
 import zone.thewired.droid.navigation.AdminReportPage
 import zone.thewired.droid.navigation.AdminReports
@@ -36,6 +37,7 @@ internal val ADMIN_SECTION_DESTINATIONS: Map<AdminSection, (String) -> NavKey> =
         AdminSection.Frontends to { account -> AdminFrontends(account = account) },
         AdminSection.Relays to { account -> AdminRelays(account = account) },
         AdminSection.Stats to { account -> AdminStats(account = account) },
+        AdminSection.ModerationLog to { account -> AdminModerationLog(account = account) },
     )
 
 /** View model factories of the admin screens, for tests; null lets Hilt build the view model. */
@@ -66,6 +68,8 @@ internal data class AdminFactories(
     val relays: ViewModelProvider.Factory? = null,
     /** Builds the stats screen's view model. */
     val stats: ViewModelProvider.Factory? = null,
+    /** Builds the moderation log screen's view model. */
+    val moderationLog: ViewModelProvider.Factory? = null,
 )
 
 /**
@@ -88,6 +92,7 @@ internal fun EntryProviderScope<NavKey>.adminEntries(
     frontendEntries(navigator = navigator, handle = handle, factories = factories)
     relayEntries(navigator = navigator, handle = handle, factories = factories)
     statsEntries(navigator = navigator, handle = handle, factories = factories)
+    moderationLogEntries(navigator = navigator, handle = handle, factories = factories)
 }
 
 /** Registers the admin home, which offers the sections of [destinations] and opens them through [navigator]. */
