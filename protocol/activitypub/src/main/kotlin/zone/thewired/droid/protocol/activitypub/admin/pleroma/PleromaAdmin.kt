@@ -1,6 +1,7 @@
 package zone.thewired.droid.protocol.activitypub.admin.pleroma
 
 import zone.thewired.droid.core.protocol.admin.AdminConfigApi
+import zone.thewired.droid.core.protocol.admin.AdminEmojiPacksApi
 import zone.thewired.droid.core.protocol.admin.AdminPostsApi
 import zone.thewired.droid.core.protocol.admin.AdminReportsApi
 import zone.thewired.droid.core.protocol.admin.AdminUsersApi
@@ -31,6 +32,8 @@ internal class PleromaAdmin(
             fields = DIALECT_CONFIG_FIELDS,
             isPathRequired = false,
         )
+
+    override val emojiPacks: AdminEmojiPacksApi = PleromaAdminEmojiPacks(api = api, localHost = localHost)
 
     override suspend fun role(): Outcome<StaffRole> =
         api.get<PleromaOwnAccountEntity>(path = VERIFY_CREDENTIALS_PATH).map { it.body.pleroma.toStaffRole() }

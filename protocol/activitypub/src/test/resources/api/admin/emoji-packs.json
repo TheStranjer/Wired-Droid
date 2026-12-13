@@ -1,0 +1,4 @@
+{"count":2,"packs":{
+  "blobs":{"pack":{"description":"Blob emoji","license":"Apache 2.0","homepage":"https://blobs.example","share-files":true,"can-download":true},"files":{"blobcat":"cats/blobcat.gif","blob":"blob.png"},"files_count":2},
+  "my pack":{"pack":{"share-files":false,"can-download":false},"files":{},"files_count":0}
+}}

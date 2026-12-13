@@ -19,6 +19,9 @@ public interface AdminApi {
     /** The server's config. */
     public val config: AdminConfigApi
 
+    /** The server's custom emoji packs, for admins. */
+    public val emojiPacks: AdminEmojiPacksApi
+
     /** The account's staff role on its server; [StaffRole.NONE] for an ordinary account. */
     public suspend fun role(): Outcome<StaffRole>
 }

@@ -1,0 +1,1 @@
+{"pack":{"description":"Blob emoji","license":"Apache 2.0","homepage":"https://blobs.example","fallback-src":"https://blobs.example/blobs.zip","share-files":true,"can-download":true},"files":{"blobcat":"cats/blobcat.gif","blob":"blob.png"},"files_count":32}
