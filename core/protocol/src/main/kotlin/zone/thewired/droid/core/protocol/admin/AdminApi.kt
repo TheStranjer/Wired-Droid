@@ -31,6 +31,9 @@ public interface AdminApi {
     /** The relays the server follows, for admins. */
     public val relays: AdminRelaysApi
 
+    /** Numbers about the server, for admins. */
+    public val stats: AdminStatsApi
+
     /** The account's staff role on its server; [StaffRole.NONE] for an ordinary account. */
     public suspend fun role(): Outcome<StaffRole>
 }

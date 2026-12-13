@@ -9,11 +9,13 @@ import zone.thewired.droid.core.protocol.admin.AdminFrontendsApi
 import zone.thewired.droid.core.protocol.admin.AdminPostsApi
 import zone.thewired.droid.core.protocol.admin.AdminRelaysApi
 import zone.thewired.droid.core.protocol.admin.AdminReportsApi
+import zone.thewired.droid.core.protocol.admin.AdminStatsApi
 import zone.thewired.droid.core.protocol.admin.AdminUsersApi
 import zone.thewired.droid.core.protocol.admin.StaffRole
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.testing.FailureDiagnostics
+import zone.thewired.droid.core.testing.session.FakeAdminStatsApi
 import zone.thewired.droid.protocol.activitypub.BackendFamily
 import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdminPosts
 import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdminReports
@@ -46,6 +48,8 @@ class AdminFamiliesTest {
         override val frontends: AdminFrontendsApi = UnsupportedAdminFrontends
 
         override val relays: AdminRelaysApi = UnsupportedAdminRelays
+
+        override val stats: AdminStatsApi = FakeAdminStatsApi()
 
         override suspend fun role() = Outcome.Success(StaffRole.NONE)
     }

@@ -6,6 +6,8 @@ import zone.thewired.droid.core.protocol.admin.AdminEmojiPackMetadata
 import zone.thewired.droid.core.protocol.admin.AdminFrontend
 import zone.thewired.droid.core.protocol.admin.AdminPackEmoji
 import zone.thewired.droid.core.protocol.admin.AdminRelay
+import zone.thewired.droid.core.protocol.admin.AdminStat
+import zone.thewired.droid.core.protocol.admin.AdminStatKind
 import kotlin.time.Instant
 
 /** Sample admin data for tests of the admin screens. */
@@ -65,4 +67,12 @@ public object AdminSamples {
         actor: String = "https://relay.example/actor",
         isFollowedBack: Boolean = true,
     ): AdminRelay = AdminRelay(actor = actor, isFollowedBack = isFollowedBack)
+
+    /** A few numbers about a server: two post counts and its active users. */
+    public fun stats(): List<AdminStat> =
+        listOf(
+            AdminStat(kind = AdminStatKind.PublicPosts, value = 120),
+            AdminStat(kind = AdminStatKind.DirectPosts, value = 4),
+            AdminStat(kind = AdminStatKind.ActiveUsers, value = 23),
+        )
 }

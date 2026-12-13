@@ -7,6 +7,7 @@ import zone.thewired.droid.core.protocol.admin.AdminFrontendsApi
 import zone.thewired.droid.core.protocol.admin.AdminPostsApi
 import zone.thewired.droid.core.protocol.admin.AdminRelaysApi
 import zone.thewired.droid.core.protocol.admin.AdminReportsApi
+import zone.thewired.droid.core.protocol.admin.AdminStatsApi
 import zone.thewired.droid.core.protocol.admin.AdminUsersApi
 import zone.thewired.droid.core.protocol.admin.StaffRole
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -36,6 +37,9 @@ internal interface FamilyAdmin {
 
     /** The relays the server follows. */
     val relays: AdminRelaysApi
+
+    /** Numbers about the server. */
+    val stats: AdminStatsApi
 
     /** The signed-in account's staff role. */
     suspend fun role(): Outcome<StaffRole>

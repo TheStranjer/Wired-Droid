@@ -7,6 +7,7 @@ import zone.thewired.droid.core.protocol.admin.AdminFrontendsApi
 import zone.thewired.droid.core.protocol.admin.AdminPostsApi
 import zone.thewired.droid.core.protocol.admin.AdminRelaysApi
 import zone.thewired.droid.core.protocol.admin.AdminReportsApi
+import zone.thewired.droid.core.protocol.admin.AdminStatsApi
 import zone.thewired.droid.core.protocol.admin.AdminUsersApi
 import zone.thewired.droid.core.protocol.admin.StaffRole
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -43,6 +44,8 @@ internal class PleromaAdmin(
     override val frontends: AdminFrontendsApi = PleromaAdminFrontends(api = api)
 
     override val relays: AdminRelaysApi = PleromaAdminRelays(api = api)
+
+    override val stats: AdminStatsApi = PleromaAdminStats(api = api)
 
     override suspend fun role(): Outcome<StaffRole> =
         api.get<PleromaOwnAccountEntity>(path = VERIFY_CREDENTIALS_PATH).map { it.body.pleroma.toStaffRole() }

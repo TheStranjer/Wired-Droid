@@ -1,0 +1,13 @@
+[
+  {
+    "key": "active_users",
+    "unit": null,
+    "total": "23",
+    "previous_total": "20",
+    "data": [{"date": "2026-11-12T00:00:00.000Z", "value": "3"}]
+  },
+  {"key": "new_users", "unit": null, "total": "4", "data": []},
+  {"key": "interactions", "unit": null, "total": "310", "data": []},
+  {"key": "opened_reports", "unit": null, "total": "2", "data": []},
+  {"key": "resolved_reports", "unit": null, "total": "1", "data": []}
+]

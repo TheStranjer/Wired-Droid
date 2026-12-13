@@ -10,6 +10,7 @@ import zone.thewired.droid.protocol.activitypub.BackendFamily
 import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdmin
 import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdminPosts
 import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdminReports
+import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdminStats
 import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdminUsers
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.DIALECT_CONFIG_FIELDS
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.DialectConfigCodec
@@ -21,6 +22,7 @@ import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminFronte
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminPosts
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminRelays
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminReports
+import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminStats
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminUsers
 import zone.thewired.droid.protocol.activitypub.admin.wired.WIRED_CONFIG_CODEC
 import zone.thewired.droid.protocol.activitypub.admin.wired.WIRED_CONFIG_FIELDS
@@ -138,6 +140,15 @@ class FamilyAdminsTest {
         assertIs<PleromaAdminRelays>(familyAdminFor(BackendFamily.Wired, api, "example.social").relays)
         assertIs<PleromaAdminRelays>(familyAdminFor(BackendFamily.Pleroma, api, "example.social").relays)
         assertSame(UnsupportedAdminRelays, familyAdminFor(BackendFamily.Mastodon, api, "example.social").relays)
+    }
+
+    @Test
+    fun `pleroma counts posts and mastodon reads measures`() {
+        val api = MockApi(emptyMap()).client
+
+        assertIs<PleromaAdminStats>(familyAdminFor(BackendFamily.Wired, api, "example.social").stats)
+        assertIs<PleromaAdminStats>(familyAdminFor(BackendFamily.Pleroma, api, "example.social").stats)
+        assertIs<MastodonAdminStats>(familyAdminFor(BackendFamily.Mastodon, api, "example.social").stats)
     }
 
     @Test

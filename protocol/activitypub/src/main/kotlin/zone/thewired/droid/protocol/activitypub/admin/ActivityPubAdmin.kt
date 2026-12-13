@@ -8,6 +8,7 @@ import zone.thewired.droid.core.protocol.admin.AdminFrontendsApi
 import zone.thewired.droid.core.protocol.admin.AdminPostsApi
 import zone.thewired.droid.core.protocol.admin.AdminRelaysApi
 import zone.thewired.droid.core.protocol.admin.AdminReportsApi
+import zone.thewired.droid.core.protocol.admin.AdminStatsApi
 import zone.thewired.droid.core.protocol.admin.AdminUsersApi
 import zone.thewired.droid.core.protocol.admin.StaffRole
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -32,6 +33,8 @@ internal class ActivityPubAdmin(
     override val frontends: AdminFrontendsApi = ActivityPubAdminFrontends(families)
 
     override val relays: AdminRelaysApi = ActivityPubAdminRelays(families)
+
+    override val stats: AdminStatsApi = ActivityPubAdminStats(families)
 
     override suspend fun role(): Outcome<StaffRole> = families.call { it.role() }
 }

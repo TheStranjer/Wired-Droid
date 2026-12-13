@@ -23,6 +23,8 @@ public class FakeAdminApi : AdminApi {
 
     override val relays: FakeAdminRelaysApi = FakeAdminRelaysApi()
 
+    override val stats: FakeAdminStatsApi = FakeAdminStatsApi()
+
     /** Every call so far, e.g. `role`. */
     public val calls: MutableList<String> = mutableListOf()
 
