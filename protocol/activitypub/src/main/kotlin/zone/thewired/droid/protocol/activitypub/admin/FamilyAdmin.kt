@@ -5,6 +5,7 @@ import zone.thewired.droid.core.protocol.admin.AdminConfigApi
 import zone.thewired.droid.core.protocol.admin.AdminEmojiPacksApi
 import zone.thewired.droid.core.protocol.admin.AdminFrontendsApi
 import zone.thewired.droid.core.protocol.admin.AdminPostsApi
+import zone.thewired.droid.core.protocol.admin.AdminRelaysApi
 import zone.thewired.droid.core.protocol.admin.AdminReportsApi
 import zone.thewired.droid.core.protocol.admin.AdminUsersApi
 import zone.thewired.droid.core.protocol.admin.StaffRole
@@ -32,6 +33,9 @@ internal interface FamilyAdmin {
 
     /** The web frontends the server installs and serves. */
     val frontends: AdminFrontendsApi
+
+    /** The relays the server follows. */
+    val relays: AdminRelaysApi
 
     /** The signed-in account's staff role. */
     suspend fun role(): Outcome<StaffRole>
