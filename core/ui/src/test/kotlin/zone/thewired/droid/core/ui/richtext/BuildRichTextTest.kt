@@ -4,10 +4,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.unit.sp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.runner.RunWith
+import zone.thewired.droid.core.richtext.InlineStyle
 import zone.thewired.droid.core.richtext.ListMarker
 import zone.thewired.droid.core.richtext.RichNode
 import zone.thewired.droid.core.richtext.RichNode.Emoji
@@ -17,6 +22,7 @@ import zone.thewired.droid.core.richtext.RichNode.Link
 import zone.thewired.droid.core.richtext.RichNode.ListItem
 import zone.thewired.droid.core.richtext.RichNode.Mention
 import zone.thewired.droid.core.richtext.RichNode.Paragraph
+import zone.thewired.droid.core.richtext.RichNode.Styled
 import zone.thewired.droid.core.richtext.RichNode.Text
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,8 +33,16 @@ class BuildRichTextTest {
     private val linkColor = Color.Red
     private val clicks = mutableListOf<RichLink>()
 
+    private val styles = RichTextStyles(linkColor = linkColor, codeFontFamily = FontFamily.Monospace)
+
     private fun build(vararg nodes: RichNode): Pair<AnnotatedString, Map<String, String>> =
-        buildRichText(nodes.toList(), linkColor) { clicks += it }
+        buildRichText(nodes.toList(), styles) { clicks += it }
+
+    /** A run of [children] set in [style]. */
+    private fun styled(
+        style: InlineStyle,
+        vararg children: RichNode,
+    ): Styled = Styled(style, children.toList())
 
     /** A bullet item holding [text], [depth] lists deep. */
     private fun bullet(
@@ -148,6 +162,74 @@ class BuildRichTextTest {
         val (text, _) = build(bullet("a"))
 
         assertEquals(listOf(AnnotatedString.Range(SpanStyle(color = Color.Red), 0, 2)), text.spanStyles)
+    }
+
+    @Test
+    fun `bold, italic, underline and strikethrough set their span style`() {
+        val (text, _) =
+            build(
+                Paragraph(
+                    listOf(
+                        styled(InlineStyle.Bold, Text("a")),
+                        styled(InlineStyle.Italic, Text("b")),
+                        styled(InlineStyle.Underline, Text("c")),
+                        styled(InlineStyle.Strikethrough, Text("d")),
+                    ),
+                ),
+            )
+
+        assertEquals("abcd", text.text)
+        assertEquals(
+            listOf(
+                AnnotatedString.Range(SpanStyle(fontWeight = FontWeight.Bold), 0, 1),
+                AnnotatedString.Range(SpanStyle(fontStyle = FontStyle.Italic), 1, 2),
+                AnnotatedString.Range(SpanStyle(textDecoration = TextDecoration.Underline), 2, 3),
+                AnnotatedString.Range(SpanStyle(textDecoration = TextDecoration.LineThrough), 3, 4),
+            ),
+            text.spanStyles,
+        )
+    }
+
+    @Test
+    fun `inline code takes the code face`() {
+        val (text, _) = build(Paragraph(listOf(Text("run "), styled(InlineStyle.Code, Text("ls")))))
+
+        assertEquals(
+            listOf(AnnotatedString.Range(SpanStyle(fontFamily = FontFamily.Monospace), 4, 6)),
+            text.spanStyles,
+        )
+    }
+
+    @Test
+    fun `nested styles both apply`() {
+        val (text, _) =
+            build(styled(InlineStyle.Bold, Text("a "), styled(InlineStyle.Italic, Text("b"))))
+
+        assertEquals(
+            listOf(
+                AnnotatedString.Range(SpanStyle(fontWeight = FontWeight.Bold), 0, 3),
+                AnnotatedString.Range(SpanStyle(fontStyle = FontStyle.Italic), 2, 3),
+            ),
+            text.spanStyles,
+        )
+    }
+
+    @Test
+    fun `a block inside a styled run is written in place`() {
+        val (text, _) = build(Paragraph(listOf(styled(InlineStyle.Bold, Paragraph(listOf(Text("a"))), bullet("b")))))
+
+        assertEquals("a• b", text.text)
+    }
+
+    @Test
+    fun `a link inside a styled run stays clickable`() {
+        val link = Link("https://x.example/a", listOf(Text("page")))
+
+        val (text, _) = build(Paragraph(listOf(styled(InlineStyle.Bold, link))))
+
+        assertEquals("page", text.text)
+        linksIn(text).single().click()
+        assertEquals(listOf<RichLink>(RichLink.Url("https://x.example/a")), clicks)
     }
 
     @Test
