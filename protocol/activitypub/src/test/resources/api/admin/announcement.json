@@ -1,0 +1,16 @@
+{
+  "id": "AbC123",
+  "content": "<p>Maintenance tonight</p>",
+  "starts_at": "2026-12-24T18:00:00.000Z",
+  "ends_at": null,
+  "all_day": false,
+  "published_at": "2026-12-20T10:00:00.000Z",
+  "updated_at": "2026-12-20T10:00:00.000Z",
+  "read": false,
+  "mentions": [],
+  "statuses": [],
+  "tags": [],
+  "emojis": [],
+  "reactions": [],
+  "pleroma": {"raw_content": "Maintenance tonight"}
+}

@@ -17,6 +17,8 @@ public class FakeAdminApi : AdminApi {
 
     override val emojiPacks: FakeAdminEmojiPacksApi = FakeAdminEmojiPacksApi()
 
+    override val announcements: FakeAdminAnnouncementsApi = FakeAdminAnnouncementsApi()
+
     /** Every call so far, e.g. `role`. */
     public val calls: MutableList<String> = mutableListOf()
 

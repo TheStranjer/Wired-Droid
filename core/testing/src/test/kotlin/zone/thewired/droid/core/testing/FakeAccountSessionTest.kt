@@ -9,7 +9,7 @@ import zone.thewired.droid.core.model.FilterContext
 import zone.thewired.droid.core.model.Visibility
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
-import zone.thewired.droid.core.protocol.admin.AdminEmojiPackMetadata
+import zone.thewired.droid.core.protocol.admin.AdminAnnouncementDraft
 import zone.thewired.droid.core.protocol.session.AccountPostsFilter
 import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.FilterDraft
@@ -77,51 +77,29 @@ class FakeAccountSessionTest {
         }
 
     @Test
-    fun `admin emoji pack calls are unsupported and recorded by default`() =
+    fun `admin announcement calls are unsupported and recorded by default`() =
         runTest {
-            val packs = session.admin.emojiPacks
+            val announcements = session.admin.announcements
+            val draft = AdminAnnouncementDraft("Maintenance")
 
-            assertEquals(unsupported, packs.packs(null))
-            assertEquals(unsupported, packs.packs(Cursor("page=2")))
-            assertEquals(unsupported, packs.pack("blobs"))
-            assertEquals(unsupported, packs.emoji("blobs", null))
-            assertEquals(unsupported, packs.emoji("blobs", Cursor("page=2")))
-            assertEquals(unsupported, packs.create("blobs"))
-            assertEquals(unsupported, packs.updateMetadata("blobs", AdminEmojiPackMetadata()))
-            assertEquals(unsupported, packs.delete("blobs"))
-            assertEquals(unsupported, packs.reload())
-            val file =
-                MediaUpload(fileName = "new.png", mimeType = "image/png", description = "", bytes = byteArrayOf(1))
-            assertEquals(unsupported, packs.addEmoji("blobs", "new", file))
-            assertEquals(unsupported, packs.renameEmoji("blobs", AdminSamples.packEmoji(), "blob2"))
-            assertEquals(unsupported, packs.deleteEmoji("blobs", "blob"))
-            assertEquals(unsupported, packs.remotePacks("other.example", null))
-            assertEquals(unsupported, packs.remotePacks("other.example", Cursor("page=2")))
-            assertEquals(unsupported, packs.download("other.example", "blobs", "mine"))
-            assertEquals(unsupported, packs.importFromDisk())
-            assertEquals(unsupported, packs.uploadArchive("zipped", file))
+            assertEquals(unsupported, announcements.announcements(null))
+            assertEquals(unsupported, announcements.announcements(Cursor("offset=20")))
+            assertEquals(unsupported, announcements.announcement("1"))
+            assertEquals(unsupported, announcements.create(draft))
+            assertEquals(unsupported, announcements.update("1", draft))
+            assertEquals(unsupported, announcements.delete("1"))
             assertEquals(
                 listOf(
-                    "packs null",
-                    "packs page=2",
-                    "pack blobs",
-                    "emoji blobs null",
-                    "emoji blobs page=2",
-                    "create blobs",
-                    "updateMetadata blobs",
-                    "delete blobs",
-                    "reload",
-                    "addEmoji blobs new new.png",
-                    "renameEmoji blobs blob blob2",
-                    "deleteEmoji blobs blob",
-                    "remotePacks other.example null",
-                    "remotePacks other.example page=2",
-                    "download other.example blobs mine",
-                    "importFromDisk",
-                    "uploadArchive zipped new.png",
+                    "announcements null",
+                    "announcements offset=20",
+                    "announcement 1",
+                    "create Maintenance",
+                    "update 1 Maintenance",
+                    "delete 1",
                 ),
-                packs.calls,
+                announcements.calls,
             )
+            assertEquals("Maintenance tonight", AdminSamples.announcement().text)
         }
 
     @Test
