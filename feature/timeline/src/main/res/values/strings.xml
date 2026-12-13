@@ -21,6 +21,17 @@
     <string name="timeline_connected">connected</string>
     <string name="timeline_trending">trending</string>
     <string name="timeline_connected_empty">everyone is connected.</string>
+    <string name="timeline_consent_title">how connected works for you</string>
+    <string name="timeline_consent_intro">connected ranks posts from across the fediverse for you. choose how much it may learn from you. you can change this later in settings.</string>
+    <string name="timeline_consent_off">off</string>
+    <string name="timeline_consent_off_body">hide connected. your likes still help other readers find posts.</string>
+    <string name="timeline_consent_connected_body">ranked by your weights and by what posts are like. nothing about your reading is kept.</string>
+    <string name="timeline_consent_learning">learning</string>
+    <string name="timeline_consent_learning_body">also learns from what you are shown and what you read. kept for 30 days; choosing another option deletes it.</string>
+    <string name="timeline_consent_device">on this phone</string>
+    <string name="timeline_consent_device_body">ranked on your phone from a batch the server sends. the server keeps nothing about your reading.</string>
+    <string name="timeline_consent_save">save</string>
+    <string name="timeline_consent_later">later</string>
     <string name="timeline_interests_title">pick a few interests</string>
     <string name="timeline_interests_body">Posts with the tags you follow show up more in connected.</string>
     <string name="timeline_interests_follow">follow these</string>

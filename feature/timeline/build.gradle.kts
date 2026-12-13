@@ -29,6 +29,8 @@ dependencies {
     implementation(libs.compose.ui.unit)
 
     testImplementation(projects.core.testing)
+    testImplementation(libs.androidx.activity)
     testImplementation(libs.androidx.paging.testing)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric.shadows.framework)
 }

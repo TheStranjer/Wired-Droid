@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.connected.ConnectedPreferencesRepository
 import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.refresh.RefreshSignal
 import zone.thewired.droid.core.data.refresh.RefreshSignals
@@ -70,6 +71,7 @@ class TimelineViewModelRefreshTest {
                     cache = TimelineFixtures.RecordingTimelineCache(),
                     anchors = TimelineFixtures.RecordingTimelineAnchors(),
                     markers = TimelineFixtures.markerSync(sessions, hubScope, log),
+                    connected = ConnectedPreferencesRepository(sessions = sessions, log = log),
                 ),
             store = PostStore(sessions = sessions, scope = hubScope, log = log),
             signals = signals,

@@ -43,6 +43,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.connected.ConnectedPreferencesRepository
 import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.refresh.RefreshSignal
 import zone.thewired.droid.core.data.refresh.RefreshSignals
@@ -52,6 +53,7 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.protocol.session.ConnectedPreferences
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
@@ -61,7 +63,9 @@ import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.core.ui.post.PostNavigation
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.minutes
 
@@ -128,6 +132,7 @@ class TimelineRouteTest {
                         cache = TimelineFixtures.RecordingTimelineCache(),
                         anchors = anchors,
                         markers = markers,
+                        connected = ConnectedPreferencesRepository(sessions = { session }, log = compose.log),
                     ),
                 store = PostStore(sessions = SessionProvider { session }, scope = hubScope, log = compose.log),
                 signals = signals,
@@ -199,6 +204,29 @@ class TimelineRouteTest {
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { session.timelines.calls.isNotEmpty() }
         compose.onNodeWithText("Hello timeline 1").assertIsDisplayed()
         compose.onNodeWithContentDescription("home").assertIsSelected()
+    }
+
+    @Test
+    fun `saves the choice made in the consent dialog`() {
+        session = FakeAccountSession(account = key, capabilities = Capabilities(setOf(Capability.ConnectedTimeline)))
+        session.discovery.connectedPreferences = { Outcome.Success(ConnectedPreferences(consent = null)) }
+        session.discovery.saveConnectedPreferences = { Outcome.Success(ConnectedPreferences(consent = it.consent)) }
+        show(kind = TimelineKind.Connected)
+        compose.waitUntilAtLeastOneExists(hasText("[save]"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("[save]").performClick()
+        compose.waitUntilDoesNotExist(hasText("[save]"), timeoutMillis = WAIT_MILLIS)
+        assertContains(session.discovery.calls, "saveConnectedPreferences")
+    }
+
+    @Test
+    fun `later closes the consent dialog`() {
+        session = FakeAccountSession(account = key, capabilities = Capabilities(setOf(Capability.ConnectedTimeline)))
+        session.discovery.connectedPreferences = { Outcome.Success(ConnectedPreferences(consent = null)) }
+        show(kind = TimelineKind.Connected)
+        compose.waitUntilAtLeastOneExists(hasText("[later]"), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText("[later]").performClick()
+        compose.waitUntilDoesNotExist(hasText("[later]"), timeoutMillis = WAIT_MILLIS)
+        assertFalse("saveConnectedPreferences" in session.discovery.calls)
     }
 
     @Test

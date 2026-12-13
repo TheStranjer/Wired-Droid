@@ -9,6 +9,7 @@ import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.has
 import zone.thewired.droid.core.protocol.session.AccountSession
+import zone.thewired.droid.core.protocol.session.ConnectedConsent
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.TimelineKind
@@ -21,16 +22,18 @@ internal fun Outcome<*>.isSnapshotExpired(): Boolean =
     this is Outcome.Failure && (error as? SessionError.Server)?.status == HTTP_GONE
 
 /**
- * Learns from the account's [session] whether its server keeps listens and which discovery timeline it offers.
- * A saved discovery timeline the server does not offer gives way to home. The steps are noted through [debug].
+ * Learns from the account's [session] whether its server keeps listens and which discovery timeline it offers,
+ * given the reader's [consent] to Connected as far as it is known. A saved discovery timeline that is not offered
+ * gives way to home. The steps are noted through [debug].
  */
 internal suspend fun MutableStateFlow<TimelineUiState>.loadAbilities(
     session: Deferred<AccountSession?>,
+    consent: ConnectedConsent?,
     debug: (String) -> Unit,
 ) {
     val capabilities = session.await()?.capabilities
     val isScrobbleAvailable = capabilities?.has(Capability.Scrobbles) == true
-    val discovery = capabilities?.discoveryKind()
+    val discovery = capabilities?.discoveryKind(consent)
     val shown = value.kind
     val isOffered = !shown.isDiscovery() || shown == discovery
     update { state ->

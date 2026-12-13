@@ -141,6 +141,18 @@ public class TimelineViewModel
                 onError = { eventChannel.trySend(PostNavigationEvent.ShowError(it)) },
             )
 
+        /** The consent question of the Connected timeline; `TimelineViewModelConsent.kt` drives it. */
+        internal val consent =
+            ConnectedConsentAsker(
+                account = accountKey,
+                repository = sources.connected,
+                state = stateFlow,
+                session = sessionLookup,
+                scope = viewModelScope,
+                debug = ::debug,
+                onError = { eventChannel.trySend(PostNavigationEvent.ShowError(it)) },
+            )
+
         /** Each item asks the screen to load the list again, as [showNew] does. */
         public val refreshRequests: Flow<Unit> = refreshChannel.receiveAsFlow()
 
@@ -173,7 +185,11 @@ public class TimelineViewModel
             viewModelScope.launch {
                 shownKind.liveEvents(accountKey, sources.hub).collect { stateFlow.countNewPost(it) }
             }
-            viewModelScope.launch { stateFlow.loadAbilities(session = sessionLookup, debug = ::debug) }
+            val knownConsent = accountKey?.let { sources.connected.cached(it) }?.consent
+            viewModelScope.launch {
+                stateFlow.loadAbilities(session = sessionLookup, consent = knownConsent, debug = ::debug)
+            }
+            consent.start()
             viewModelScope.launch { shownKind.collect { if (it == TimelineKind.Connected) interests.offer() } }
             accountKey?.let { key ->
                 viewModelScope.launch { signals.signals.collect { onSignal(it, key) } }

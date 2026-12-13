@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.StoredAccount
+import zone.thewired.droid.core.data.connected.ConnectedPreferencesRepository
 import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.notifications.UnreadNotifications
 import zone.thewired.droid.core.data.refresh.RefreshSignals
@@ -195,6 +196,11 @@ internal object TestDoubles {
                                 scope = CoroutineScope(SupervisorJob()),
                                 log = LogSink { _, _, _ -> },
                                 handled = TimelineTestDoubles.MemoryHandledMarkers(),
+                            ),
+                        connected =
+                            ConnectedPreferencesRepository(
+                                sessions = SessionProvider { session },
+                                log = LogSink { _, _, _ -> },
                             ),
                     ),
                 store = storeOf(session),

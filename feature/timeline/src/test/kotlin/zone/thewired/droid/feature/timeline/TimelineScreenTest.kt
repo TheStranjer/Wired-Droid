@@ -45,6 +45,8 @@ import zone.thewired.droid.core.model.FilterAction
 import zone.thewired.droid.core.model.FilterContext
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.model.PostFilter
+import zone.thewired.droid.core.protocol.session.ConnectedConsent
+import zone.thewired.droid.core.protocol.session.ConnectedPreferences
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.protocol.session.TimelineList
@@ -94,6 +96,7 @@ class TimelineScreenTest {
         onOpenLists: (() -> Unit)? = null,
         discovery: TimelineKind? = null,
         interests: InterestPickerState? = null,
+        connectedPreferences: ConnectedPreferences? = null,
     ) {
         val states = loadStates(refresh)
         val data = PagingData.from(posts, states, mediatorLoadStates = mediatorRefresh?.let { loadStates(it) })
@@ -112,6 +115,7 @@ class TimelineScreenTest {
                                 lists = lists,
                                 discovery = discovery,
                                 interests = interests,
+                                connectedPreferences = connectedPreferences,
                             ),
                         posts = items,
                         now = TimelineFixtures.now,
@@ -254,6 +258,19 @@ class TimelineScreenTest {
     fun `shows no interest picker elsewhere`() {
         show(kind = TimelineKind.Home, interests = InterestPickerState(tags = listOf("lain")))
         compose.onNodeWithText("> pick a few interests").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the consent dialog shows when the reader is asked`() {
+        show(kind = TimelineKind.Connected, connectedPreferences = ConnectedPreferences(consent = null))
+        compose.onNodeWithText("> how connected works for you").assertIsDisplayed()
+    }
+
+    @Test
+    fun `no consent dialog once the reader chose`() {
+        val chose = ConnectedPreferences(consent = ConnectedConsent.Connected)
+        show(kind = TimelineKind.Connected, connectedPreferences = chose)
+        compose.onNodeWithText("> how connected works for you").assertDoesNotExist()
     }
 
     @Test
