@@ -125,6 +125,21 @@ class FakeAccountSessionTest {
         }
 
     @Test
+    fun `admin relay calls are unsupported and recorded by default`() =
+        runTest {
+            val relays = session.admin.relays
+
+            assertEquals(unsupported, relays.relays())
+            assertEquals(unsupported, relays.follow("relay.example"))
+            assertEquals(unsupported, relays.unfollow("https://relay.example/actor", true))
+            assertEquals(
+                listOf("relays", "follow relay.example", "unfollow https://relay.example/actor true"),
+                relays.calls,
+            )
+            assertTrue(AdminSamples.relay().isFollowedBack)
+        }
+
+    @Test
     fun `admin samples describe a shared pack and its emoji`() {
         assertTrue(AdminSamples.emojiPack().metadata.isShared)
         assertTrue(AdminSamples.packEmoji("x").url.endsWith("/emoji/blobs/x.png"))

@@ -5,6 +5,7 @@ import zone.thewired.droid.core.protocol.admin.AdminEmojiPack
 import zone.thewired.droid.core.protocol.admin.AdminEmojiPackMetadata
 import zone.thewired.droid.core.protocol.admin.AdminFrontend
 import zone.thewired.droid.core.protocol.admin.AdminPackEmoji
+import zone.thewired.droid.core.protocol.admin.AdminRelay
 import kotlin.time.Instant
 
 /** Sample admin data for tests of the admin screens. */
@@ -58,4 +59,10 @@ public object AdminSamples {
             isInstalled = isInstalled,
             installedRefs = if (isInstalled) listOf("stable") else emptyList(),
         )
+
+    /** The relay [actor], accepted when [isFollowedBack]. */
+    public fun relay(
+        actor: String = "https://relay.example/actor",
+        isFollowedBack: Boolean = true,
+    ): AdminRelay = AdminRelay(actor = actor, isFollowedBack = isFollowedBack)
 }

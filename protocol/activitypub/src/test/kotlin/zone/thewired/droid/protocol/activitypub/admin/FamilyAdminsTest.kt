@@ -19,6 +19,7 @@ import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminConfig
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminEmojiPacks
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminFrontends
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminPosts
+import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminRelays
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminReports
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminUsers
 import zone.thewired.droid.protocol.activitypub.admin.wired.WIRED_CONFIG_CODEC
@@ -128,6 +129,15 @@ class FamilyAdminsTest {
             UnsupportedAdminAnnouncements,
             familyAdminFor(BackendFamily.Mastodon, api, "example.social").announcements,
         )
+    }
+
+    @Test
+    fun `wired and pleroma manage relays and mastodon does not`() {
+        val api = MockApi(emptyMap()).client
+
+        assertIs<PleromaAdminRelays>(familyAdminFor(BackendFamily.Wired, api, "example.social").relays)
+        assertIs<PleromaAdminRelays>(familyAdminFor(BackendFamily.Pleroma, api, "example.social").relays)
+        assertSame(UnsupportedAdminRelays, familyAdminFor(BackendFamily.Mastodon, api, "example.social").relays)
     }
 
     @Test

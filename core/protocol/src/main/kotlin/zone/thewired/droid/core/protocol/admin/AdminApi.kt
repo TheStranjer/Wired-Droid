@@ -28,6 +28,9 @@ public interface AdminApi {
     /** The server's web frontends, for admins. */
     public val frontends: AdminFrontendsApi
 
+    /** The relays the server follows, for admins. */
+    public val relays: AdminRelaysApi
+
     /** The account's staff role on its server; [StaffRole.NONE] for an ordinary account. */
     public suspend fun role(): Outcome<StaffRole>
 }
