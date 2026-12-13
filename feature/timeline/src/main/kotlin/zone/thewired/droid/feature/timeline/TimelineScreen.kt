@@ -14,6 +14,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -25,6 +26,7 @@ import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.ErrorBanner
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.ui.post.PostList
 import kotlin.time.Instant
 
@@ -77,6 +79,7 @@ internal fun TimelineScreen(
                 filterContext = state.kind.filterContext(),
                 // The line about the saved posts says the refresh failed, and offers the retry.
                 isRefreshBannerShown = !posts.isShowingSaved,
+                emptyText = state.kind.emptyText(),
             )
         }
         if (state.newCount > 0) {
@@ -109,6 +112,7 @@ private fun TimelineTop(
             onSelectKind = actions.onSelectKind,
             lists = SwitcherLists(state.lists),
             onOpenLists = actions.onOpenLists,
+            discovery = state.discovery,
         )
         if (posts.isShowingSaved) {
             ErrorBanner(message = stringResource(R.string.timeline_showing_saved), onRetry = { posts.retry() })
@@ -134,3 +138,9 @@ private fun NewPostsButton(
                 .border(FLOATING_BORDER, WiredTheme.colors.borderFocus),
     )
 }
+
+/** What this timeline says when it has no posts, or null for the list's usual "nothing here yet". */
+@Composable
+@ReadOnlyComposable
+private fun TimelineKind.emptyText(): String? =
+    if (this == TimelineKind.Connected) stringResource(R.string.timeline_connected_empty) else null

@@ -13,6 +13,8 @@ public data class TimelineUiState(
     val isScrobbleAvailable: Boolean = false,
     /** The reader's lists, offered in the switcher after home, local and federated; empty until they load. */
     val lists: List<TimelineList> = emptyList(),
+    /** The discovery timeline the server offers in the switcher, Connected or trending, or null when it offers none. */
+    val discovery: TimelineKind? = null,
     /**
      * The post to bring to the top of the screen once, when the home timeline opens or the app moves the reader
      * there; null when there is none.

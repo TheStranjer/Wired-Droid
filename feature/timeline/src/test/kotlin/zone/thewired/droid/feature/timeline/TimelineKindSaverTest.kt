@@ -12,7 +12,13 @@ class TimelineKindSaverTest {
 
     @Test
     fun `saves and restores each switchable timeline`() {
-        listOf(TimelineKind.Home, TimelineKind.Local, TimelineKind.Federated).forEach { kind ->
+        listOf(
+            TimelineKind.Home,
+            TimelineKind.Local,
+            TimelineKind.Federated,
+            TimelineKind.Connected,
+            TimelineKind.Trending,
+        ).forEach { kind ->
             assertEquals(kind, timelineKindSaver.restore(assertNotNull(save(kind))))
         }
     }

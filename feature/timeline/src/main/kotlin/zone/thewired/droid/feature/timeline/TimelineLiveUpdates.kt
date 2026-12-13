@@ -20,8 +20,18 @@ internal fun Flow<TimelineKind>.liveEvents(
 ): Flow<StreamEvent> =
     flatMapLatest { shown -> if (key != null && shown == TimelineKind.Home) hub.events(key) else emptyFlow() }
 
-/** The timelines every reader may switch between, besides their lists. */
-private val SWITCHABLE_KINDS = setOf(TimelineKind.Home, TimelineKind.Local, TimelineKind.Federated)
+/** The timelines a reader may switch between, besides their lists; a server offers at most one discovery timeline. */
+private val SWITCHABLE_KINDS =
+    setOf(
+        TimelineKind.Home,
+        TimelineKind.Local,
+        TimelineKind.Federated,
+        TimelineKind.Connected,
+        TimelineKind.Trending,
+    )
 
-/** Whether this is a timeline the reader may switch to or from: home, local, federated or one of their lists. */
+/**
+ * Whether this is a timeline the reader may switch to or from: home, local, federated, a discovery timeline or one
+ * of their lists.
+ */
 internal fun TimelineKind.isSwitchable(): Boolean = this is TimelineKind.List || this in SWITCHABLE_KINDS

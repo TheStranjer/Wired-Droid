@@ -34,10 +34,32 @@ private val SWITCHABLE =
         SwitchableTimeline(kind = TimelineKind.Federated, label = R.string.timeline_federated, glyph = Glyph.Fediverse),
     )
 
+/** The discovery timelines, each with the string that names it and its glyph; a server offers at most one. */
+private val DISCOVERY: Map<TimelineKind, SwitchableTimeline> =
+    mapOf(
+        TimelineKind.Connected to
+            SwitchableTimeline(
+                kind = TimelineKind.Connected,
+                label = R.string.timeline_connected,
+                glyph = Glyph.Connected,
+            ),
+        TimelineKind.Trending to
+            SwitchableTimeline(
+                kind = TimelineKind.Trending,
+                label = R.string.timeline_trending,
+                glyph = Glyph.Trending,
+            ),
+    )
+
+/** The timelines the switcher offers before the lists: home, then [discovery] if there is one, then the rest. */
+private fun switchable(discovery: TimelineKind?): List<SwitchableTimeline> =
+    SWITCHABLE.take(1) + listOfNotNull(discovery?.let { DISCOVERY[it] }) + SWITCHABLE.drop(1)
+
 /**
- * The switcher's row of glyph buttons, which scrolls sideways: the three timelines, the reader's [lists] (each
- * also named in text) and, when [onOpenLists] is not null, the lists' management. The one that shows [kind] is
- * bright green; the others rest in the dark green.
+ * The switcher's row of glyph buttons, which scrolls sideways: the timelines, the reader's [lists] (each also
+ * named in text) and, when [onOpenLists] is not null, the lists' management. [discovery], the discovery timeline
+ * the server offers, comes right after home. The one that shows [kind] is bright green; the others rest in the
+ * dark green.
  */
 @Composable
 internal fun SwitcherRow(
@@ -46,12 +68,13 @@ internal fun SwitcherRow(
     lists: SwitcherLists,
     onOpenLists: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    discovery: TimelineKind? = null,
 ) {
     Row(
         modifier = modifier.horizontalScroll(rememberScrollState()).padding(horizontal = HEADER_PADDING),
         horizontalArrangement = Arrangement.spacedBy(HEADER_PADDING),
     ) {
-        SWITCHABLE.forEach { option ->
+        switchable(discovery).forEach { option ->
             GlyphButton(
                 glyph = option.glyph,
                 label = stringResource(option.label),
