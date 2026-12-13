@@ -135,4 +135,17 @@
     <string name="admin_config_rate_window">every (milliseconds)</string>
     <string name="admin_config_rate_signed_out">signed out</string>
     <string name="admin_config_rate_signed_in">signed in</string>
+    <string name="admin_config_nothing">nothing to configure here.</string>
+    <string name="admin_config_file_only">this server keeps its config in a file, not in its database; change it there.</string>
+    <string name="admin_config_refused">the server refused that: %1$s</string>
+    <string name="admin_config_reboot">some changes take effect after the server restarts.</string>
+    <string name="admin_config_restart">restart</string>
+    <string name="admin_config_restart_title">restart the server?</string>
+    <string name="admin_config_restart_body">the server is away for a moment while it restarts.</string>
+    <string name="admin_config_apply">apply</string>
+    <string name="admin_config_discard">discard</string>
+    <plurals name="admin_config_pending">
+        <item quantity="one">%1$d unsaved change</item>
+        <item quantity="other">%1$d unsaved changes</item>
+    </plurals>
 </resources>
