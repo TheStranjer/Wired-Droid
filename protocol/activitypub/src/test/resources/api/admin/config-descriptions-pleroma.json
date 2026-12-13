@@ -1,0 +1,1 @@
+[{"group":":pleroma","key":":instance","type":"group","description":"Instance-related settings","children":[{"key":":name","type":"string","description":"Name of the instance"},{"key":":limit","type":"integer","description":"Posts character limit"}]}]
