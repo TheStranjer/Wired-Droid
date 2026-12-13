@@ -36,6 +36,7 @@ import zone.thewired.droid.feature.admin.emoji.EmojiPacksViewModel
 import zone.thewired.droid.feature.admin.emoji.EmojiRemoteUiState
 import zone.thewired.droid.feature.admin.emoji.EmojiRemoteViewModel
 import zone.thewired.droid.feature.admin.frontends.FrontendsViewModel
+import zone.thewired.droid.feature.admin.log.ModerationLogViewModel
 import zone.thewired.droid.feature.admin.relays.RelaysViewModel
 import zone.thewired.droid.feature.admin.reports.ReportViewModel
 import zone.thewired.droid.feature.admin.reports.ReportsViewModel
@@ -172,6 +173,13 @@ class AdminInjectionTest {
         val account = SampleData.accountKey().storageKey
         val viewModel = StatsViewModel(account = account, sessions = sessions, clock = clock, log = log)
         assertTrue(viewModel.state.value.isLoading)
+    }
+
+    @Test
+    fun `hilt provides what the moderation log view model needs`() {
+        val account = SampleData.accountKey().storageKey
+        val viewModel = ModerationLogViewModel(account = account, sessions = sessions, log = log)
+        assertNull(viewModel.search.value)
     }
 
     /** What the app module provides and the library modules do not: the protocol registry and the log. */
