@@ -36,4 +36,16 @@ class ConfigFieldsTest {
                 MediaProxyConfigField.entries
         assertEquals(fields.size, fields.map { it.kind }.size)
     }
+
+    @Test
+    fun `federation mrf and http fields keep their kinds`() {
+        assertEquals(15, FederationConfigField.entries.size)
+        assertEquals(23, MrfConfigField.entries.size)
+        assertEquals(14, HttpConfigField.entries.size)
+        assertEquals(ConfigKind.PairList, MrfConfigField.KeywordReplace.kind)
+        assertEquals(ConfigKind.Secret, HttpConfigField.VapidPrivateKey.kind)
+        val fields: List<ConfigField> =
+            FederationConfigField.entries + MrfConfigField.entries + HttpConfigField.entries
+        assertEquals(fields.size, fields.map { it.kind }.size)
+    }
 }

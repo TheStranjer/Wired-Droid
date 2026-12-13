@@ -10,8 +10,10 @@ import zone.thewired.droid.core.protocol.admin.AuthConfigField
 import zone.thewired.droid.core.protocol.admin.ConfigField
 import zone.thewired.droid.core.protocol.admin.ConfigSetting
 import zone.thewired.droid.core.protocol.admin.ConfigValue
+import zone.thewired.droid.core.protocol.admin.FederationConfigField
 import zone.thewired.droid.core.protocol.admin.InstanceConfigField
 import zone.thewired.droid.core.protocol.admin.LimitConfigField
+import zone.thewired.droid.core.protocol.admin.MrfConfigField
 import zone.thewired.droid.core.protocol.admin.RegistrationConfigField
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
@@ -131,6 +133,59 @@ class WiredAdminConfigTest {
             assertFalse(AuthConfigField.BotTokenLifetime in dialect)
             assertFalse(AuthConfigField.UserTokenLifetime in dialect)
         }
+
+    @Test
+    fun `wired's policies read as bare names`() =
+        runTest {
+            val settings = wiredOver(answering("config-wired-mrf.json")).config().snapshot().settings
+
+            assertEquals(texts("simple", "object_age"), settings[MrfConfigField.Policies]?.value)
+            assertFalse("hashtag" in settings[MrfConfigField.Policies]?.options.orEmpty())
+            assertEquals(texts("delist", "strip_followers"), settings[MrfConfigField.AgeActions]?.value)
+            assertEquals(
+                ConfigValue.Items(listOf(texts("pattern", "replacement"))),
+                settings[MrfConfigField.KeywordReplace]?.value,
+            )
+            assertFalse(FederationConfigField.Federating in settings)
+        }
+
+    @Test
+    fun `wired's policies are written as bare names and pairs as plain arrays`() =
+        runTest {
+            val mock = answering("config-wired-mrf.json")
+            val blocked = ConfigValue.Tuple(listOf(ConfigValue.Text("x.example"), ConfigValue.Text("why")))
+
+            val values =
+                mapOf<ConfigField, ConfigValue>(
+                    MrfConfigField.Policies to texts("keyword"),
+                    MrfConfigField.Reject to ConfigValue.Items(listOf(blocked)),
+                )
+
+            val saved = wiredOver(mock).save(values).snapshot()
+
+            assertFalse(saved.isRebootNeeded)
+            assertEquals(
+                json(
+                    """{"configs":[{"group":":pleroma","key":":mrf",""" +
+                        """"value":[{"tuple":[":policies",["keyword"]]}]},""" +
+                        """{"group":":pleroma","key":":mrf_simple",""" +
+                        """"value":[{"tuple":[":reject",[["x.example","why"]]]}]}]}""",
+                ),
+                json(assertIs<TextContent>(mock.requests.first().body).text),
+            )
+        }
+
+    /** The config API over [mock] as Wired spells it, with Wired's own fields. */
+    private fun wiredOver(mock: MockApi): PleromaAdminConfig =
+        PleromaAdminConfig(
+            api = mock.client,
+            codec = WIRED_CONFIG_CODEC,
+            fields = WIRED_CONFIG_FIELDS,
+            isPathRequired = true,
+        )
+
+    /** A list of the texts [values]. */
+    private fun texts(vararg values: String): ConfigValue = ConfigValue.Items(values.map { ConfigValue.Text(it) })
 
     /** What Wired's answer about sign-in and limits holds of [fields]. */
     private suspend fun authSettings(fields: Map<ConfigField, WireField>): Map<ConfigField, ConfigSetting> =
