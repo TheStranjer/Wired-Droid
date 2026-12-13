@@ -34,11 +34,13 @@ import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.core.ui.post.PostMenuAction
+import zone.thewired.droid.core.ui.post.PostNavigationEvent
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -230,5 +232,64 @@ class TimelineDiscoveryViewModelTest {
             viewModel.selectKind(TimelineKind.Home)
             runCurrent()
             assertEquals(listOf(first, second), viewModel.posts.asSnapshot())
+        }
+
+    /** A Connected session whose reader follows no tags, with two trending and [followed] answering a follow. */
+    private fun sessionWithoutTags(followed: Outcome<Unit> = Outcome.Success(Unit)): FakeAccountSession {
+        val session = newSession(connected)
+        session.discovery.followedTags = { Outcome.Success(emptyList()) }
+        session.discovery.trendingTags = { Outcome.Success(listOf("lain", "frieren")) }
+        session.discovery.followTag = { followed }
+        return session
+    }
+
+    @Test
+    fun `offers interests on connected and loads again after following`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel(kind = TimelineKind.Connected, session = sessionWithoutTags())
+            val requests = collectRefreshRequests(viewModel)
+            assertEquals(
+                listOf("lain", "frieren"),
+                viewModel.state.value.interests
+                    ?.tags,
+            )
+            viewModel.toggleInterest("lain")
+            viewModel.followInterests()
+            runCurrent()
+            assertEquals(listOf(Unit), requests)
+            assertNull(viewModel.state.value.interests)
+        }
+
+    @Test
+    fun `a failed follow shows the error`() =
+        runTest(dispatcher) {
+            val session = sessionWithoutTags(followed = Outcome.Failure(SessionError.Forbidden))
+            val viewModel = newViewModel(kind = TimelineKind.Connected, session = session)
+            val events = mutableListOf<PostNavigationEvent>()
+            backgroundScope.launch { viewModel.events.collect { events += it } }
+            runCurrent()
+            viewModel.toggleInterest("lain")
+            viewModel.followInterests()
+            runCurrent()
+            assertEquals(listOf<PostNavigationEvent>(PostNavigationEvent.ShowError(SessionError.Forbidden)), events)
+        }
+
+    @Test
+    fun `skipping hides the interests`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel(kind = TimelineKind.Connected, session = sessionWithoutTags())
+            runCurrent()
+            viewModel.skipInterests()
+            assertNull(viewModel.state.value.interests)
+        }
+
+    @Test
+    fun `home offers no interests`() =
+        runTest(dispatcher) {
+            val session = sessionWithoutTags()
+            val viewModel = newViewModel(session = session)
+            runCurrent()
+            assertFalse("followedTags" in session.discovery.calls)
+            assertNull(viewModel.state.value.interests)
         }
 }

@@ -114,6 +114,9 @@ private fun TimelineTop(
             onOpenLists = actions.onOpenLists,
             discovery = state.discovery,
         )
+        if (state.kind == TimelineKind.Connected) {
+            state.interests?.let { InterestPickerCard(picker = it, actions = actions) }
+        }
         if (posts.isShowingSaved) {
             ErrorBanner(message = stringResource(R.string.timeline_showing_saved), onRetry = { posts.retry() })
         }
