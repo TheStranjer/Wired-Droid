@@ -15,4 +15,7 @@ internal val CONFIG_TABS: List<ConfigTab> =
         FEDERATION_TAB,
         MRF_TAB,
         HTTP_TAB,
+        MAILER_TAB,
+        MONITORING_TAB,
+        OTHER_TAB,
     )

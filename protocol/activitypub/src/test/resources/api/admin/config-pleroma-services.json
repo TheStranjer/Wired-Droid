@@ -1,0 +1,8 @@
+{"configs":[
+ {"group":":pleroma","key":"Pleroma.Emails.UserEmail","value":[{"tuple":[":logo",null]}],"db":[]},
+ {"group":":pleroma","key":"Pleroma.Emails.Mailer","value":[{"tuple":[":enabled",true]},{"tuple":[":adapter","Swoosh.Adapters.SMTP"]},{"tuple":[":relay","smtp.example.social"]},{"tuple":[":username","pleroma"]},{"tuple":[":password","hunter2"]},{"tuple":[":ssl",false]},{"tuple":[":tls",":always"]},{"tuple":[":auth",":always"]},{"tuple":[":port",587]},{"tuple":[":retries",2]}],"db":[":enabled",":adapter",":relay",":username",":password"]},
+ {"group":":pleroma","key":"Pleroma.Emails.NewUsersDigestEmail","value":[{"tuple":[":enabled",false]}],"db":[]},
+ {"group":":pleroma","key":":instance","value":[{"tuple":[":healthcheck",false]},{"tuple":[":static_dir","instance/static/"]},{"tuple":[":profile_directory",true]},{"tuple":[":report_strip_status",true]},{"tuple":[":admin_privileges",[":users_read",":users_delete",":statistics_read"]]},{"tuple":[":moderator_privileges",[":reports_manage_reports"]]}],"db":[]},
+ {"group":":prometheus","key":"Pleroma.Web.Endpoint.MetricsExporter","value":[{"tuple":[":enabled",false]},{"tuple":[":auth",false]},{"tuple":[":ip_whitelist",[]]},{"tuple":[":path","/api/pleroma/app_metrics"]},{"tuple":[":format",":text"]}],"db":[]},
+ {"group":":pleroma","key":"Pleroma.User.Backup","value":[{"tuple":[":purge_after_days",30]},{"tuple":[":limit_days",7]},{"tuple":[":dir",null]},{"tuple":[":process_chunk_size",100]},{"tuple":[":timeout",1800]}],"db":[]}
+],"need_reboot":false}
