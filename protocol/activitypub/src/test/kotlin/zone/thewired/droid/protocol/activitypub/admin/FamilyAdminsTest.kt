@@ -20,6 +20,7 @@ import zone.thewired.droid.protocol.activitypub.session.MockServer.MockApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertSame
 
 class FamilyAdminsTest {
     @Test
@@ -55,6 +56,15 @@ class FamilyAdminsTest {
         assertIs<PleromaAdminPosts>(familyAdminFor(BackendFamily.Wired, api, "example.social").posts)
         assertIs<PleromaAdminPosts>(familyAdminFor(BackendFamily.Pleroma, api, "example.social").posts)
         assertIs<MastodonAdminPosts>(familyAdminFor(BackendFamily.Mastodon, api, "example.social").posts)
+    }
+
+    @Test
+    fun `the dialect and mastodon have no config yet`() {
+        val api = MockApi(emptyMap()).client
+
+        assertSame(UnsupportedAdminConfig, familyAdminFor(BackendFamily.Wired, api, "example.social").config)
+        assertSame(UnsupportedAdminConfig, familyAdminFor(BackendFamily.Pleroma, api, "example.social").config)
+        assertSame(UnsupportedAdminConfig, familyAdminFor(BackendFamily.Mastodon, api, "example.social").config)
     }
 
     @Test
