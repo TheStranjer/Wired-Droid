@@ -22,7 +22,8 @@
     "wired": {"connected": {"reasons": [
       {"kind": "hologram"},
       {"kind": "followed"},
-      {"kind": "new_author"}
+      {"kind": "new_author"},
+      {"kind": "similar"}
     ]}}
   },
   {

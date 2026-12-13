@@ -31,4 +31,7 @@ public sealed interface ConnectedReason {
 
     /** The post's author is new to the reader. */
     public data object NewAuthor : ConnectedReason
+
+    /** The post is like posts the reader liked, in its words or its pictures. */
+    public data object Similar : ConnectedReason
 }

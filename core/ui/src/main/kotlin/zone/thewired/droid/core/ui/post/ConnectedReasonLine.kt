@@ -71,6 +71,10 @@ private fun ConnectedReason.label(resources: Resources): String =
             resources.getString(R.string.post_reason_new_author)
         }
 
+        ConnectedReason.Similar -> {
+            resources.getString(R.string.post_reason_similar)
+        }
+
         is ConnectedReason.Trending -> {
             resources.trendingLabel(domain)
         }
