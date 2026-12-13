@@ -77,3 +77,19 @@ data class AdminEmojiRemote(
     /** The `storageKey` of the account. */
     override val account: String,
 ) : AdminDestination
+
+/** The announcements of the server of the account whose `storageKey` is [account]. */
+@Serializable
+data class AdminAnnouncements(
+    /** The `storageKey` of the account. */
+    override val account: String,
+) : AdminDestination
+
+/** The announcement editor for the server of the account whose `storageKey` is [account]. */
+@Serializable
+data class AdminAnnouncementPage(
+    /** The `storageKey` of the account. */
+    override val account: String,
+    /** The announcement edited, or null for a new one. */
+    val announcementId: String? = null,
+) : AdminDestination

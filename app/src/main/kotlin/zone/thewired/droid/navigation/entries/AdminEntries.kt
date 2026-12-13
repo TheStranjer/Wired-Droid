@@ -11,6 +11,7 @@ import zone.thewired.droid.feature.admin.reports.ReportRoute
 import zone.thewired.droid.feature.admin.reports.ReportsRoute
 import zone.thewired.droid.feature.admin.users.UserRoute
 import zone.thewired.droid.feature.admin.users.UsersRoute
+import zone.thewired.droid.navigation.AdminAnnouncements
 import zone.thewired.droid.navigation.AdminConfig
 import zone.thewired.droid.navigation.AdminEmojiPacks
 import zone.thewired.droid.navigation.AdminHome
@@ -28,6 +29,7 @@ internal val ADMIN_SECTION_DESTINATIONS: Map<AdminSection, (String) -> NavKey> =
         AdminSection.Users to { account -> AdminUsers(account = account) },
         AdminSection.Config to { account -> AdminConfig(account = account) },
         AdminSection.EmojiPacks to { account -> AdminEmojiPacks(account = account) },
+        AdminSection.Announcements to { account -> AdminAnnouncements(account = account) },
     )
 
 /** View model factories of the admin screens, for tests; null lets Hilt build the view model. */
@@ -48,6 +50,10 @@ internal data class AdminFactories(
     val emojiPack: ViewModelProvider.Factory? = null,
     /** Builds the get-packs screen's view model. */
     val emojiRemote: ViewModelProvider.Factory? = null,
+    /** Builds the announcements list's view model. */
+    val announcements: ViewModelProvider.Factory? = null,
+    /** Builds the announcement editor's view model. */
+    val announcement: ViewModelProvider.Factory? = null,
 )
 
 /**
@@ -66,6 +72,7 @@ internal fun EntryProviderScope<NavKey>.adminEntries(
     userEntries(navigator, handle, factories)
     configEntries(navigator, handle, factories)
     emojiEntries(navigator = navigator, handle = handle, factories = factories)
+    announcementEntries(navigator = navigator, handle = handle, factories = factories)
 }
 
 /** Registers the admin home, which offers the sections of [destinations] and opens them through [navigator]. */
