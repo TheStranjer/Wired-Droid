@@ -1,0 +1,6 @@
+{"configs":[
+ {"group":":pleroma","key":":mrf","value":[{"tuple":[":policies",["simple","object_age"]]}],"db":[":policies"]},
+ {"group":":pleroma","key":":mrf_simple","value":[{"tuple":[":reject",[["spam.example","spam"],"bad.example"]]}],"db":[":reject"]},
+ {"group":":pleroma","key":":mrf_keyword","value":[{"tuple":[":reject",["badword"]]},{"tuple":[":replace",[["pattern","replacement"]]]}],"db":[]},
+ {"group":":pleroma","key":":mrf_object_age","value":[{"tuple":[":threshold",604800]},{"tuple":[":actions",["delist","strip_followers"]]}],"db":[]}
+],"need_reboot":false}

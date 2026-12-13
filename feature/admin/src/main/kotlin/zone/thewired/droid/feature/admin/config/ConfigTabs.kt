@@ -12,4 +12,7 @@ internal val CONFIG_TABS: List<ConfigTab> =
         LINKS_TAB,
         UPLOADS_TAB,
         MEDIA_PROXY_TAB,
+        FEDERATION_TAB,
+        MRF_TAB,
+        HTTP_TAB,
     )
