@@ -61,6 +61,7 @@ internal object CapabilityMap {
             Capability.HomeMarker,
             Capability.AdminReports,
             Capability.AdminUsers,
+            Capability.AdminStats,
             Capability.TrendingPosts,
         )
 

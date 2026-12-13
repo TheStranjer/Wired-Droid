@@ -112,3 +112,5 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `admin/announcement.json`: a `GET /api/v1/pleroma/admin/announcements/:id` answer, the first of `admin/announcements.json`.
 - `admin/frontends.json`: a `GET /api/v1/pleroma/admin/frontends` answer of two frontends, one installed and one not, shaped like Pleroma's `FrontendView`.
 - `admin/relays.json`: a `GET /api/v1/pleroma/admin/relay` answer of two relays, one that accepted the follow and one still pending, shaped like Pleroma's `AdminAPI.RelayController`.
+- `admin/stats-pleroma.json`: a `GET /api/v1/pleroma/admin/stats` answer of post counts by visibility, with one unknown visibility (`list`).
+- `admin/measures-mastodon.json`: a `POST /api/v1/admin/measures` answer of the five dashboard measures, the first with `previous_total` and `data`, shaped like Mastodon's `REST::Admin::MeasureSerializer`.

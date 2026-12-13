@@ -107,9 +107,10 @@ class CapabilityMapTest {
     }
 
     @Test
-    fun `mastodon has the report and account admin capabilities only`() {
+    fun `mastodon has the report, account and stats admin capabilities`() {
         assertTrue(has(BackendFamily.Mastodon, Capability.AdminReports))
         assertTrue(has(BackendFamily.Mastodon, Capability.AdminUsers))
+        assertTrue(has(BackendFamily.Mastodon, Capability.AdminStats))
         assertFalse(has(BackendFamily.Mastodon, Capability.AdminPosts))
         assertFalse(has(BackendFamily.Mastodon, Capability.AdminConfig))
         assertFalse(has(BackendFamily.Mastodon, Capability.AdminModerationLog))

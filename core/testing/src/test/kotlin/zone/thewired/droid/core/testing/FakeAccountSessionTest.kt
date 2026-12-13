@@ -140,6 +140,18 @@ class FakeAccountSessionTest {
         }
 
     @Test
+    fun `admin stats calls are unsupported and recorded by default`() =
+        runTest {
+            val stats = session.admin.stats
+            val since = Instant.parse("2026-11-12T00:00:00Z")
+            val until = Instant.parse("2026-12-12T00:00:00Z")
+
+            assertEquals(unsupported, stats.stats(since, until))
+            assertEquals(listOf("stats 2026-11-12T00:00:00Z 2026-12-12T00:00:00Z"), stats.calls)
+            assertEquals(listOf(120L, 4L, 23L), AdminSamples.stats().map { it.value })
+        }
+
+    @Test
     fun `admin samples describe a shared pack and its emoji`() {
         assertTrue(AdminSamples.emojiPack().metadata.isShared)
         assertTrue(AdminSamples.packEmoji("x").url.endsWith("/emoji/blobs/x.png"))
