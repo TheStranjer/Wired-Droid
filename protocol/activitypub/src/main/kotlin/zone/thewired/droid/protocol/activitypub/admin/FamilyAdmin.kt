@@ -1,5 +1,6 @@
 package zone.thewired.droid.protocol.activitypub.admin
 
+import zone.thewired.droid.core.protocol.admin.AdminConfigApi
 import zone.thewired.droid.core.protocol.admin.AdminPostsApi
 import zone.thewired.droid.core.protocol.admin.AdminReportsApi
 import zone.thewired.droid.core.protocol.admin.AdminUsersApi
@@ -16,6 +17,9 @@ internal interface FamilyAdmin {
 
     /** Single posts. */
     val posts: AdminPostsApi
+
+    /** The family's config API. */
+    val config: AdminConfigApi
 
     /** The signed-in account's staff role. */
     suspend fun role(): Outcome<StaffRole>

@@ -1,6 +1,7 @@
 package zone.thewired.droid.protocol.activitypub.admin
 
 import zone.thewired.droid.core.protocol.admin.AdminApi
+import zone.thewired.droid.core.protocol.admin.AdminConfigApi
 import zone.thewired.droid.core.protocol.admin.AdminPostsApi
 import zone.thewired.droid.core.protocol.admin.AdminReportsApi
 import zone.thewired.droid.core.protocol.admin.AdminUsersApi
@@ -17,6 +18,8 @@ internal class ActivityPubAdmin(
     override val users: AdminUsersApi = ActivityPubAdminUsers(families)
 
     override val posts: AdminPostsApi = ActivityPubAdminPosts(families)
+
+    override val config: AdminConfigApi = ActivityPubAdminConfig(families)
 
     override suspend fun role(): Outcome<StaffRole> = families.call { it.role() }
 }
