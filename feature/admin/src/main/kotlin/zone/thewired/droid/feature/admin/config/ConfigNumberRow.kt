@@ -35,20 +35,30 @@ internal fun ConfigNumberRow(
         modifier = modifier,
         onReset = onReset,
     ) { text ->
-        NumberField(model = model, onChange = onChange, text = text, isDecimal = isDecimal)
+        ConfigNumberField(
+            text = text,
+            isDecimal = isDecimal,
+            isEnabled = model.isEnabled,
+            onChange = onChange,
+            name = model.label,
+        )
     }
 }
 
 /**
- * The field of a number row, over the value spelled as [text]. It keeps what was typed while that still means the
- * value, so `1.` is not rewritten to `1.0` halfway through typing `1.5`.
+ * The field of a number, over the value spelled as [text]. It keeps what was typed while that still means the
+ * value, so `1.` is not rewritten to `1.0` halfway through typing `1.5`. It shows [label] when it has one; else
+ * screen readers call it [name] while it is empty.
  */
 @Composable
-private fun NumberField(
-    model: ConfigRowModel,
-    onChange: (ConfigValue) -> Unit,
+internal fun ConfigNumberField(
     text: String,
     isDecimal: Boolean,
+    isEnabled: Boolean,
+    onChange: (ConfigValue) -> Unit,
+    modifier: Modifier = Modifier,
+    name: String? = null,
+    label: String? = null,
 ) {
     var draft by rememberSaveable { mutableStateOf(text) }
     SideEffect(key1 = text) {
@@ -62,15 +72,18 @@ private fun NumberField(
         } else {
             null
         }
+    val title: (@Composable () -> Unit)? = label?.let { shown -> { Text(text = shown) } }
+    val named = if (name == null) Modifier else Modifier.namedWhenEmpty(name = name, text = draft)
     OutlinedTextField(
         value = draft,
         onValueChange = { next ->
             draft = next
             next.toNumberValue(isDecimal)?.let(onChange)
         },
-        modifier = Modifier.fillMaxWidth().namedWhenEmpty(name = model.label, text = draft),
-        enabled = model.isEnabled,
+        modifier = modifier.fillMaxWidth().then(named),
+        enabled = isEnabled,
         textStyle = MaterialTheme.typography.bodyLarge,
+        label = title,
         supportingText = complaint,
         isError = isInvalid,
         keyboardOptions =

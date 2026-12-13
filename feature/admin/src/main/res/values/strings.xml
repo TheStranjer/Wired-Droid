@@ -118,4 +118,21 @@
     <string name="admin_config_hide">hide</string>
     <string name="admin_config_unset">not set</string>
     <string name="admin_config_unreadable">the app cannot edit a value of this shape; change it on the web.</string>
+    <string name="admin_config_add">add</string>
+    <string name="admin_config_remove">remove %1$s</string>
+    <string name="admin_config_new_entry">new entry</string>
+    <string name="admin_config_list_empty">nothing listed.</string>
+    <string name="admin_config_pair_name">name</string>
+    <string name="admin_config_pair_value">value</string>
+    <string name="admin_config_pair_domain">domain</string>
+    <string name="admin_config_pair_reason">reason</string>
+    <string name="admin_config_pair_pattern">pattern</string>
+    <string name="admin_config_pair_replacement">replacement</string>
+    <string name="admin_config_pair_address">address</string>
+    <string name="admin_config_rate_limited">limited</string>
+    <string name="admin_config_rate_split">signed-in users get their own limit</string>
+    <string name="admin_config_rate_requests">requests</string>
+    <string name="admin_config_rate_window">every (milliseconds)</string>
+    <string name="admin_config_rate_signed_out">signed out</string>
+    <string name="admin_config_rate_signed_in">signed in</string>
 </resources>
