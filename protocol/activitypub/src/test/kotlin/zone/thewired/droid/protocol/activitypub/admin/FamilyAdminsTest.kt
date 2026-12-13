@@ -1,6 +1,8 @@
 package zone.thewired.droid.protocol.activitypub.admin
 
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import zone.thewired.droid.core.protocol.admin.ConfigValue
 import zone.thewired.droid.core.protocol.admin.StaffRole
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.testing.Fixtures
@@ -9,11 +11,16 @@ import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdmin
 import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdminPosts
 import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdminReports
 import zone.thewired.droid.protocol.activitypub.admin.mastodon.MastodonAdminUsers
+import zone.thewired.droid.protocol.activitypub.admin.pleroma.DIALECT_CONFIG_FIELDS
+import zone.thewired.droid.protocol.activitypub.admin.pleroma.DialectConfigCodec
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdmin
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminConfig
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminPosts
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminReports
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminUsers
+import zone.thewired.droid.protocol.activitypub.admin.wired.WIRED_CONFIG_CODEC
+import zone.thewired.droid.protocol.activitypub.admin.wired.WIRED_CONFIG_FIELDS
+import zone.thewired.droid.protocol.activitypub.admin.wired.WIRED_ONLY_CONFIG_FIELDS
 import zone.thewired.droid.protocol.activitypub.admin.wired.WiredAdmin
 import zone.thewired.droid.protocol.activitypub.admin.wired.WiredAdminReports
 import zone.thewired.droid.protocol.activitypub.session.MockServer.MockAnswer
@@ -21,7 +28,9 @@ import zone.thewired.droid.protocol.activitypub.session.MockServer.MockApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotSame
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class FamilyAdminsTest {
     @Test
@@ -66,6 +75,25 @@ class FamilyAdminsTest {
         assertIs<PleromaAdminConfig>(familyAdminFor(BackendFamily.Wired, api, "example.social").config)
         assertIs<PleromaAdminConfig>(familyAdminFor(BackendFamily.Pleroma, api, "example.social").config)
         assertIs<PleromaAdminConfig>(familyAdminFor(BackendFamily.Akkoma, api, "example.social").config)
+    }
+
+    @Test
+    fun `wired's config uses its own codec and fields`() {
+        val api = MockApi(emptyMap()).client
+        val pair = ConfigValue.Tuple(listOf(ConfigValue.Text("a"), ConfigValue.Text("b")))
+
+        val wired = assertIs<PleromaAdminConfig>(familyAdminFor(BackendFamily.Wired, api, "example.social").config)
+        val pleroma = assertIs<PleromaAdminConfig>(familyAdminFor(BackendFamily.Pleroma, api, "example.social").config)
+
+        assertNotSame(pleroma, wired)
+        assertEquals(Json.parseToJsonElement("""["a","b"]"""), WIRED_CONFIG_CODEC.encode(pair))
+        assertEquals(Json.parseToJsonElement("""{"tuple":["a","b"]}"""), DialectConfigCodec.PLEROMA.encode(pair))
+    }
+
+    @Test
+    fun `wired's table holds the dialect's fields and its own`() {
+        assertTrue(WIRED_CONFIG_FIELDS.keys.containsAll(DIALECT_CONFIG_FIELDS.keys))
+        assertTrue(WIRED_CONFIG_FIELDS.keys.containsAll(WIRED_ONLY_CONFIG_FIELDS.keys))
     }
 
     @Test

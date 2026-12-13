@@ -94,3 +94,6 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `admin/config-descriptions-pleroma.json`: a `GET /api/v1/pleroma/admin/config/descriptions` answer describing the instance key and two of its subkeys.
 - `admin/need-reboot-pleroma.json`: the `GET /api/v1/pleroma/admin/need_reboot` answer while a restart is needed.
 - `admin/restart-pleroma.json`: the empty answer of `GET /api/v1/pleroma/admin/restart`.
+- `admin/config-wired.json`: a `GET /api/v1/pleroma/admin/config` answer shaped like WiredBE's for its whitelisted keys, with a domain and its reason as a plain pair.
+- `admin/config-not-allowed-wired.json`: WiredBE's 400 body for a key outside its whitelist.
+- `admin/config-invalid-wired.json`: WiredBE's 422 body for a value it rejects.
