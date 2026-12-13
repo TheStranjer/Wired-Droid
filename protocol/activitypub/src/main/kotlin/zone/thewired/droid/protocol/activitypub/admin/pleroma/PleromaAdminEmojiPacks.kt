@@ -5,6 +5,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.content.TextContent
 import kotlinx.serialization.json.JsonObject
+import zone.thewired.droid.core.protocol.admin.AdminEmojiFilesApi
 import zone.thewired.droid.core.protocol.admin.AdminEmojiPack
 import zone.thewired.droid.core.protocol.admin.AdminEmojiPackMetadata
 import zone.thewired.droid.core.protocol.admin.AdminEmojiPacksApi
@@ -18,7 +19,7 @@ import zone.thewired.droid.protocol.activitypub.api.ApiClient
 import zone.thewired.droid.protocol.activitypub.api.decodeBody
 
 /** Where the emoji API lives. */
-private const val EMOJI_ROOT = "/api/v1/pleroma/emoji"
+internal const val EMOJI_ROOT = "/api/v1/pleroma/emoji"
 
 /** One pack. */
 private const val PACK_PATH = "$EMOJI_ROOT/pack"
@@ -30,7 +31,7 @@ private const val PACKS_PATH = "$EMOJI_ROOT/packs"
 private const val RELOAD_PATH = "$PLEROMA_ADMIN_ROOT/reload_emoji"
 
 /** How many packs or emoji one page holds. */
-private const val EMOJI_PAGE_SIZE = 30
+internal const val EMOJI_PAGE_SIZE = 30
 
 /** The Pleroma dialect's emoji packs, through [api]; [localHost] is the server, where the pack files are served. */
 internal class PleromaAdminEmojiPacks(
@@ -38,7 +39,8 @@ internal class PleromaAdminEmojiPacks(
     private val api: ApiClient,
     /** The server's host, for the emoji's image addresses. */
     private val localHost: String,
-) : AdminEmojiPacksApi {
+) : AdminEmojiPacksApi,
+    AdminEmojiFilesApi by PleromaAdminEmojiFiles(api = api) {
     override suspend fun packs(cursor: Cursor?): Outcome<Page<AdminEmojiPack>> {
         val page = pageNumber(cursor)
         return api.get<EmojiPacksEntity>(path = PACKS_PATH, query = pageQuery(page)).map { response ->

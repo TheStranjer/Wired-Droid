@@ -10,6 +10,7 @@ import zone.thewired.droid.core.protocol.admin.AdminReportsApi
 import zone.thewired.droid.core.protocol.admin.AdminUsersApi
 import zone.thewired.droid.core.protocol.admin.StaffRole
 import zone.thewired.droid.core.protocol.session.Cursor
+import zone.thewired.droid.core.protocol.session.MediaUpload
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.testing.AdminSamples
@@ -94,6 +95,55 @@ class ActivityPubAdminEmojiPacksTest {
                     "updateMetadata blobs",
                     "delete old",
                     "reload",
+                ),
+                family.calls,
+            )
+        }
+
+    @Test
+    fun `every single emoji and import call goes to the family's emoji packs with its arguments`() =
+        runTest {
+            val emoji = AdminSamples.packEmoji()
+            val file =
+                MediaUpload(fileName = "new.png", mimeType = "image/png", description = "", bytes = byteArrayOf(1))
+            val packPage = Outcome.Success(Page(listOf(AdminSamples.emojiPack()), null, null))
+            val names = Outcome.Success(listOf("blobs"))
+            val done = Outcome.Success(Unit)
+            val sent = mutableListOf<Any>()
+            family.addEmoji = { _, _, given ->
+                sent += given
+                done
+            }
+            family.renameEmoji = { _, given, _ ->
+                sent += given
+                done
+            }
+            family.deleteEmoji = { _, _ -> done }
+            family.remotePacks = { _, _ -> packPage }
+            family.download = { _, _, _ -> done }
+            family.importFromDisk = { names }
+            family.uploadArchive = { _, given ->
+                sent += given
+                done
+            }
+
+            assertEquals(done, packs.addEmoji("blobs", "new", file))
+            assertEquals(done, packs.renameEmoji("blobs", emoji, "blob2"))
+            assertEquals(done, packs.deleteEmoji("blobs", "blob"))
+            assertEquals(packPage, packs.remotePacks("other.example", Cursor("page=2")))
+            assertEquals(done, packs.download("other.example", "blobs", "mine"))
+            assertEquals(names, packs.importFromDisk())
+            assertEquals(done, packs.uploadArchive("zipped", file))
+            assertEquals(listOf(file, emoji, file), sent)
+            assertEquals(
+                listOf(
+                    "addEmoji blobs new new.png",
+                    "renameEmoji blobs blob blob2",
+                    "deleteEmoji blobs blob",
+                    "remotePacks other.example page=2",
+                    "download other.example blobs mine",
+                    "importFromDisk",
+                    "uploadArchive zipped new.png",
                 ),
                 family.calls,
             )

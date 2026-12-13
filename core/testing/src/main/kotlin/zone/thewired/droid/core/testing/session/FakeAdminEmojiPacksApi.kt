@@ -10,10 +10,9 @@ import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.testing.session.FakeDefaults.UNSUPPORTED
 
 /** An [AdminEmojiPacksApi] whose answers a test sets and whose calls it can read back. */
-public class FakeAdminEmojiPacksApi : AdminEmojiPacksApi {
-    /** Every call so far, e.g. `delete blobs`. */
-    public val calls: MutableList<String> = mutableListOf()
-
+public class FakeAdminEmojiPacksApi :
+    FakeAdminEmojiFilesApi(),
+    AdminEmojiPacksApi {
     /** The answer to [packs]. */
     public var packs: suspend (Cursor?) -> Outcome<Page<AdminEmojiPack>> = { UNSUPPORTED }
 

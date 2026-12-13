@@ -90,6 +90,16 @@ class FakeAccountSessionTest {
             assertEquals(unsupported, packs.updateMetadata("blobs", AdminEmojiPackMetadata()))
             assertEquals(unsupported, packs.delete("blobs"))
             assertEquals(unsupported, packs.reload())
+            val file =
+                MediaUpload(fileName = "new.png", mimeType = "image/png", description = "", bytes = byteArrayOf(1))
+            assertEquals(unsupported, packs.addEmoji("blobs", "new", file))
+            assertEquals(unsupported, packs.renameEmoji("blobs", AdminSamples.packEmoji(), "blob2"))
+            assertEquals(unsupported, packs.deleteEmoji("blobs", "blob"))
+            assertEquals(unsupported, packs.remotePacks("other.example", null))
+            assertEquals(unsupported, packs.remotePacks("other.example", Cursor("page=2")))
+            assertEquals(unsupported, packs.download("other.example", "blobs", "mine"))
+            assertEquals(unsupported, packs.importFromDisk())
+            assertEquals(unsupported, packs.uploadArchive("zipped", file))
             assertEquals(
                 listOf(
                     "packs null",
@@ -101,6 +111,14 @@ class FakeAccountSessionTest {
                     "updateMetadata blobs",
                     "delete blobs",
                     "reload",
+                    "addEmoji blobs new new.png",
+                    "renameEmoji blobs blob blob2",
+                    "deleteEmoji blobs blob",
+                    "remotePacks other.example null",
+                    "remotePacks other.example page=2",
+                    "download other.example blobs mine",
+                    "importFromDisk",
+                    "uploadArchive zipped new.png",
                 ),
                 packs.calls,
             )

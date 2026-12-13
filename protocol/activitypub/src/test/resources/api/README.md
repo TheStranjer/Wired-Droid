@@ -100,3 +100,5 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `admin/config-invalid-wired.json`: WiredBE's 422 body for a value it rejects.
 - `admin/emoji-packs.json`: a `GET /api/v1/pleroma/emoji/packs` answer of two packs, one empty with a space in its name, shaped like Pleroma's `PleromaAPI.EmojiPackController`.
 - `admin/emoji-pack.json`: a `GET /api/v1/pleroma/emoji/pack` answer with a fallback archive and the first two of 32 emoji, shaped like Pleroma's `PleromaAPI.EmojiPackController`.
+- `admin/emoji-files.json`: the pack's `files` object that the `/api/v1/pleroma/emoji/packs/files` calls answer, shaped like Pleroma's `PleromaAPI.EmojiFileController`.
+- `admin/emoji-import.json`: the `GET /api/v1/pleroma/emoji/packs/import` answer naming two imported packs, shaped like Pleroma's `PleromaAPI.EmojiPackController`.
