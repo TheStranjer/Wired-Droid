@@ -34,6 +34,11 @@ class PlainExcerptTest {
     }
 
     @Test
+    fun `reads a quote as its blocks' text`() {
+        assertEquals("a b", excerpt("<p>a</p><blockquote><p>b</p></blockquote>"))
+    }
+
+    @Test
     fun `keeps a text that fits whole`() {
         val text = "a".repeat(PlainExcerpt.LENGTH)
         assertEquals(text, excerpt("<p>$text</p>"))

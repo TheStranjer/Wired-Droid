@@ -4,6 +4,7 @@ import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
 import zone.thewired.droid.core.richtext.RichNode.Hashtag
+import zone.thewired.droid.core.richtext.RichNode.LineBreak
 import zone.thewired.droid.core.richtext.RichNode.Link
 import zone.thewired.droid.core.richtext.RichNode.Mention
 import zone.thewired.droid.core.richtext.RichNode.Text
@@ -67,7 +68,7 @@ internal class HtmlWalker(
         if (name in STRUCTURE_TAGS) walkStructure(name, element, depth) else walkInline(name, element, depth)
     }
 
-    /** A block-level element: a list, a list item or a paragraph-like block. */
+    /** A block-level element: a list, a list item, a quote or a paragraph-like block. */
     private fun walkStructure(
         name: String,
         element: Element,
@@ -76,6 +77,7 @@ internal class HtmlWalker(
         when (name) {
             in LIST_TAGS -> walkList(element, depth)
             LIST_ITEM_TAG -> walkListItem(element, depth)
+            QUOTE_TAG -> builder.quote { walkChildren(element, depth + 1) }
             else -> walkBlock(element, depth)
         }
     }
@@ -88,7 +90,7 @@ internal class HtmlWalker(
     ) {
         when {
             name == LINE_BREAK_TAG -> {
-                builder.addLineBreak()
+                builder.addNode(LineBreak)
             }
 
             name == ANCHOR_TAG -> {
@@ -208,13 +210,16 @@ internal class HtmlWalker(
         const val START_ATTRIBUTE = "start"
 
         /** Elements that become paragraphs of their own. */
-        val BLOCK_TAGS = setOf("p", "blockquote", "h1", "h2", "h3", "h4", "h5", "h6")
+        val BLOCK_TAGS = setOf("p", "h1", "h2", "h3", "h4", "h5", "h6")
 
         /** Elements that hold list items. */
         val LIST_TAGS = setOf("ul", "ol")
 
+        /** The tag of a quoted passage. */
+        const val QUOTE_TAG = "blockquote"
+
         /** Elements that shape the blocks of a post. */
-        val STRUCTURE_TAGS = BLOCK_TAGS + LIST_TAGS + LIST_ITEM_TAG
+        val STRUCTURE_TAGS = BLOCK_TAGS + LIST_TAGS + LIST_ITEM_TAG + QUOTE_TAG
 
         /** The tag of inline code, whose text keeps its whitespace. */
         const val CODE_TAG = "code"

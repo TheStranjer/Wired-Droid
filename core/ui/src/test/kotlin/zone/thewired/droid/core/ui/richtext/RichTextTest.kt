@@ -35,6 +35,7 @@ import zone.thewired.droid.core.richtext.RichNode.Link
 import zone.thewired.droid.core.richtext.RichNode.ListItem
 import zone.thewired.droid.core.richtext.RichNode.Mention
 import zone.thewired.droid.core.richtext.RichNode.Paragraph
+import zone.thewired.droid.core.richtext.RichNode.Quote
 import zone.thewired.droid.core.richtext.RichNode.Styled
 import zone.thewired.droid.core.richtext.RichNode.Text
 import kotlin.test.Test
@@ -106,6 +107,9 @@ class RichTextTest {
         child: RichNode,
     ): Styled = Styled(style, listOf(child))
 
+    /** A quote holding [children]. */
+    private fun quote(vararg children: RichNode): Quote = Quote(children.toList())
+
     /** A list item holding [text], [depth] lists deep behind [marker]. */
     private fun item(
         text: String,
@@ -166,6 +170,50 @@ class RichTextTest {
                         Link("https://x.example/notes", listOf(Text("the notes from last week"))),
                         Text(" before touching anything, because the fix is rarely where the error shows up."),
                     ),
+                ),
+            ),
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h900dp")
+    fun `draws a quote`() {
+        captureInEveryTheme(
+            listOf(
+                Paragraph(listOf(Text("Someone wrote:"))),
+                quote(
+                    Paragraph(listOf(Text("No matter where you go, everyone is connected."))),
+                    Paragraph(listOf(Text("Close the world, open the nExt."))),
+                ),
+                Paragraph(listOf(Text("I keep coming back to it."))),
+            ),
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h900dp")
+    fun `draws a quote holding a list`() {
+        captureInEveryTheme(
+            listOf(
+                quote(
+                    Paragraph(listOf(Text("Things to pack:"))),
+                    item("a modem"),
+                    item("the longest spare cable you own, the one that reaches from the desk to the hallway"),
+                    item("the grey one", depth = 2),
+                ),
+            ),
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h900dp")
+    fun `draws a nested quote`() {
+        captureInEveryTheme(
+            listOf(
+                quote(
+                    Paragraph(listOf(Text("you said"))),
+                    quote(Paragraph(listOf(Text("the relay only drops packets after midnight, never before")))),
+                    Paragraph(listOf(Text("and it did it again."))),
                 ),
             ),
         )

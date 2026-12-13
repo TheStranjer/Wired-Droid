@@ -18,6 +18,7 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
  * code in the monospace face of the theme's labels. Links, mentions and
  * hashtags are clickable and exposed to TalkBack as links; each one calls
  * [onLinkClick] with what was tapped. Custom emoji are drawn inline as images.
+ * Quoted passages are indented behind an accent bar.
  * The text stops after [maxLines] lines and shows [overflow] where it was cut.
  */
 @Composable

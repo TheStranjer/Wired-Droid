@@ -7,6 +7,7 @@ import zone.thewired.droid.core.richtext.RichNode.Link
 import zone.thewired.droid.core.richtext.RichNode.ListItem
 import zone.thewired.droid.core.richtext.RichNode.Mention
 import zone.thewired.droid.core.richtext.RichNode.Paragraph
+import zone.thewired.droid.core.richtext.RichNode.Quote
 import zone.thewired.droid.core.richtext.RichNode.Styled
 import zone.thewired.droid.core.richtext.RichNode.Text
 import kotlin.test.Test
@@ -18,6 +19,9 @@ class RichTextParserTest {
     private fun parse(html: String): List<RichNode> = RichTextParser.parse(html, emojis)
 
     private fun paragraph(vararg children: RichNode): RichNode = Paragraph(children.toList())
+
+    /** A quote holding [children]. */
+    private fun quote(vararg children: RichNode): RichNode = Quote(children.toList())
 
     /** A run of [children] set in [style]. */
     private fun styled(
@@ -306,23 +310,52 @@ class RichTextParserTest {
     }
 
     @Test
-    fun `turns blockquotes and headings into paragraphs`() {
+    fun `turns headings into paragraphs and blockquotes into quotes`() {
         assertEquals(
             listOf(
                 paragraph(Text("Title")),
                 item(1, ListMarker.Bullet, Text("one")),
                 item(1, ListMarker.Bullet, Text("two")),
-                paragraph(Text("quote")),
+                quote(paragraph(Text("quote"))),
             ),
             parse("<h1>Title</h1><ul><li>one</li><li>two</li></ul><blockquote>quote</blockquote>"),
         )
     }
 
     @Test
-    fun `turns the paragraphs inside a blockquote into paragraphs`() {
+    fun `keeps the paragraphs of a blockquote inside its quote`() {
         assertEquals(
-            listOf(paragraph(Text("a")), paragraph(Text("b"))),
+            listOf(quote(paragraph(Text("a")), paragraph(Text("b")))),
             parse("<blockquote><p>a</p><p>b</p></blockquote>"),
+        )
+    }
+
+    @Test
+    fun `keeps a list inside a quote`() {
+        assertEquals(
+            listOf(quote(item(1, ListMarker.Bullet, Text("one")))),
+            parse("<blockquote><ul><li>one</li></ul></blockquote>"),
+        )
+    }
+
+    @Test
+    fun `nests a quote inside a quote`() {
+        assertEquals(
+            listOf(quote(paragraph(Text("a")), quote(paragraph(Text("b"))), paragraph(Text("c")))),
+            parse("<blockquote>a<blockquote>b</blockquote>c</blockquote>"),
+        )
+    }
+
+    @Test
+    fun `drops an empty blockquote`() {
+        assertEquals(listOf(paragraph(Text("x"))), parse("<blockquote> </blockquote><p>x</p>"))
+    }
+
+    @Test
+    fun `a blockquote inside a link is just its text`() {
+        assertEquals(
+            listOf(paragraph(Link("https://e.example", listOf(Text("q"))))),
+            parse("""<a href="https://e.example"><blockquote>q</blockquote></a>"""),
         )
     }
 
