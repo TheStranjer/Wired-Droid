@@ -142,6 +142,7 @@ class TimelineRouteTest {
                         defaults = defaults,
                         clock = Clock.System,
                         device = DeviceFixtures.feed(compose.log),
+                        seen = DeviceFixtures.seenPosts(compose.log),
                     ),
                 store = PostStore(sessions = SessionProvider { session }, scope = hubScope, log = compose.log),
                 signals = signals,

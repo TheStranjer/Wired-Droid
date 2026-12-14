@@ -175,6 +175,9 @@ public class TimelineViewModel
                 scope = viewModelScope,
                 debug = ::debug,
                 recordDevice = { postId, millis -> accountKey?.let { sources.device.recordDwell(it, postId, millis) } },
+                recordSeen = { batch ->
+                    accountKey?.let { key -> sources.seen.record(key, batch.map { it.postId to it.dwellMillis }) }
+                },
             )
 
         /** Each item asks the screen to load the list again, as [showNew] does. */

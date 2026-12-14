@@ -122,6 +122,7 @@ class TimelineImpressionRouteTest {
                         defaults = TimelineFixtures.FakeDefaultTimelines(),
                         clock = clock,
                         device = DeviceFixtures.feed(compose.log),
+                        seen = DeviceFixtures.seenPosts(compose.log),
                     ),
                 store = PostStore(sessions = sessions, scope = hubScope, log = compose.log),
                 signals = RefreshSignals(compose.log),

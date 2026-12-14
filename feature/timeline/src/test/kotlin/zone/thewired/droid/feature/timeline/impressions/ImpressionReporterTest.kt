@@ -48,6 +48,9 @@ class ImpressionReporterTest {
     /** The dwell kept on the phone, by post id, in order. */
     private val kept = mutableListOf<Pair<String, Long>>()
 
+    /** The batches remembered as seen, in order. */
+    private val seen = mutableListOf<List<Impression>>()
+
     /** What the screen shows; a learning reader on Connected unless a test says otherwise. */
     private val state = MutableStateFlow(shown())
 
@@ -86,6 +89,7 @@ class ImpressionReporterTest {
                 scope = backgroundScope,
                 debug = { diagnostics.log.log(LogLevel.Debug, "ImpressionReporterTest", it) },
                 recordDevice = { postId, millis -> kept += postId to millis },
+                recordSeen = { batch -> seen += batch },
             )
         reporter.start()
         runCurrent()
@@ -127,17 +131,83 @@ class ImpressionReporterTest {
         }
 
     @Test
-    fun `nothing is sent for other consents`() =
+    fun `nothing is measured with Connected off or not chosen`() =
         runTest {
-            listOf(ConnectedConsent.Off, ConnectedConsent.Connected, null).forEach { consent ->
+            listOf(ConnectedConsent.Off, null).forEach { consent ->
                 state.value = shown(consent = consent)
                 val reporter = newReporter()
                 reporter.layout("a")
+                reporter.onAction(SampleData.post("a"), PostAction.OpenThread)
                 pass(2.minutes)
                 reporter.onForeground(false)
                 runCurrent()
             }
+            assertEquals(emptyList(), seen)
+            assertEquals(emptyList(), kept)
             assertEquals(emptyList(), session.discovery.calls)
+        }
+
+    @Test
+    fun `a connected reader's impressions are remembered as seen and go nowhere else`() =
+        runTest {
+            state.value = shown(consent = ConnectedConsent.Connected)
+            val reporter = newReporter()
+            reporter.layout("a")
+            pass(1.minutes)
+            assertEquals(listOf(listOf(Impression("a", 60_000))), seen)
+            pass(2.seconds)
+            reporter.onForeground(false)
+            runCurrent()
+            assertEquals(listOf(listOf(Impression("a", 60_000)), listOf(Impression("a", 2000))), seen)
+            assertEquals(emptyList(), kept)
+            assertEquals(emptyList(), session.discovery.calls)
+        }
+
+    @Test
+    fun `a learning reader's impressions are remembered as seen and sent`() =
+        runTest {
+            val reporter = newReporter()
+            reporter.layout("a")
+            pass(2.seconds)
+            reporter.onForeground(false)
+            runCurrent()
+            assertEquals(listOf(listOf(Impression("a", 2000))), seen)
+            assertEquals(listOf(listOf(Impression("a", 2000))), batches)
+            assertEquals(emptyList(), kept)
+        }
+
+    @Test
+    fun `what a connected reader saw is never sent once they let the server learn`() =
+        runTest {
+            state.value = shown(consent = ConnectedConsent.Connected)
+            val reporter = newReporter()
+            reporter.layout("a")
+            pass(2.seconds)
+            reporter.layout("b")
+            pass(100.milliseconds)
+            reporter.onAction(SampleData.post("c"), PostAction.OpenThread)
+            state.value = shown()
+            runCurrent()
+            assertEquals(listOf(listOf(Impression("a", 2000))), seen)
+            reporter.layout("b", "c")
+            pass(1.seconds)
+            reporter.onForeground(false)
+            runCurrent()
+            assertEquals(listOf(listOf(Impression("b", 1000), Impression("c", 1000))), batches)
+            assertEquals(emptyList(), kept)
+        }
+
+    @Test
+    fun `what a connected reader saw is not learned from once the phone ranks for them`() =
+        runTest {
+            state.value = shown(consent = ConnectedConsent.Connected)
+            val reporter = newReporter()
+            reporter.layout("a")
+            pass(2.seconds)
+            state.value = shown(consent = ConnectedConsent.Device)
+            runCurrent()
+            assertEquals(listOf(listOf(Impression("a", 2000))), seen)
+            assertEquals(emptyList(), kept)
         }
 
     @Test
@@ -156,6 +226,7 @@ class ImpressionReporterTest {
             reporter.onForeground(false)
             runCurrent()
             assertEquals(listOf("a" to 2000L, "b" to 1000L), kept)
+            assertEquals(listOf("a", "b"), seen.flatten().map { it.postId })
             assertEquals(emptyList(), session.discovery.calls)
         }
 
@@ -200,6 +271,7 @@ class ImpressionReporterTest {
             state.value = shown(consent = ConnectedConsent.Off)
             runCurrent()
             assertEquals(listOf("a" to 2000L), kept)
+            assertEquals(listOf(listOf(Impression("a", 2000))), seen)
             assertEquals(emptyList(), session.discovery.calls)
         }
 
@@ -255,6 +327,14 @@ class ImpressionReporterTest {
             state.value = shown(consent = ConnectedConsent.Connected)
             runCurrent()
             pass(2.minutes)
+            val ids =
+                seen
+                    .asSequence()
+                    .flatten()
+                    .map { it.postId }
+                    .distinct()
+                    .toList()
+            assertEquals(listOf("a"), ids)
             assertEquals(emptyList(), session.discovery.calls)
         }
 

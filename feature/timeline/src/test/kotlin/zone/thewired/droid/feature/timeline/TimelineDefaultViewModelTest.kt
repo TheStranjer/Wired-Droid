@@ -109,6 +109,7 @@ class TimelineDefaultViewModelTest {
                     defaults = defaults,
                     clock = Clock.System,
                     device = DeviceFixtures.feed(diagnostics.log),
+                    seen = DeviceFixtures.seenPosts(diagnostics.log),
                 ),
             store = PostStore(sessions = sessions, scope = hubScope, log = diagnostics.log),
             signals = RefreshSignals(diagnostics.log),

@@ -90,6 +90,7 @@ class TimelineViewModelCacheTest {
                     defaults = TimelineFixtures.FakeDefaultTimelines(),
                     clock = Clock.System,
                     device = DeviceFixtures.feed(diagnostics.log),
+                    seen = DeviceFixtures.seenPosts(diagnostics.log),
                 ),
             store = store,
             signals = RefreshSignals(diagnostics.log),

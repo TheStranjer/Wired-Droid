@@ -3,6 +3,7 @@ package zone.thewired.droid
 import androidx.paging.PagingData
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import zone.thewired.droid.core.data.connected.SeenPosts
 import zone.thewired.droid.core.data.paging.sessionPager
 import zone.thewired.droid.core.data.ranking.DeviceConnectedFeed
 import zone.thewired.droid.core.data.timeline.DefaultTimeline
@@ -10,6 +11,8 @@ import zone.thewired.droid.core.data.timeline.DefaultTimelines
 import zone.thewired.droid.core.data.timeline.HandledMarkers
 import zone.thewired.droid.core.data.timeline.TimelineAnchors
 import zone.thewired.droid.core.data.timeline.TimelineCache
+import zone.thewired.droid.core.database.SeenPostDao
+import zone.thewired.droid.core.database.SeenPostEntity
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
@@ -70,6 +73,29 @@ internal object TimelineTestDoubles {
             clock = Clock.System,
             log = LogSink { _, _, _ -> },
         )
+
+    /** A memory of seen posts with nowhere to keep them; no test here reads them. */
+    fun seenPosts(): SeenPosts = SeenPosts(dao = ForgetfulSeenPosts(), clock = Clock.System, log = { _, _, _ -> })
+
+    /** Seen posts that are never stored. */
+    private class ForgetfulSeenPosts : SeenPostDao {
+        override suspend fun addDwell(
+            account: String,
+            postId: String,
+            dwellMillis: Long,
+        ): Int = 0
+
+        override suspend fun insert(row: SeenPostEntity) = Unit
+
+        override suspend fun seenSince(
+            account: String,
+            sinceMillis: Long,
+        ): List<SeenPostEntity> = emptyList()
+
+        override suspend fun pruneBefore(beforeMillis: Long): Int = 0
+
+        override suspend fun deleteAccount(account: String): Int = 0
+    }
 
     /** The marker versions dealt with, kept in memory. */
     class MemoryHandledMarkers : HandledMarkers {

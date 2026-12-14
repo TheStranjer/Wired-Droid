@@ -96,6 +96,7 @@ class TimelineViewModelTest {
                 defaults = TimelineFixtures.FakeDefaultTimelines(),
                 clock = Clock.System,
                 device = DeviceFixtures.feed(log),
+                seen = DeviceFixtures.seenPosts(log),
             ),
         store = store,
         signals = RefreshSignals(log),
