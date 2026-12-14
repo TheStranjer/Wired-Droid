@@ -25,7 +25,10 @@ import zone.thewired.droid.feature.admin.R
 /** The space around the empty message. */
 private val SCREEN_PADDING = 12.dp
 
-/** How the server's Connected ranking is doing, in groups, with a refresh button. */
+/**
+ * How the server's Connected ranking is doing, in groups, with a refresh button. [onChangeSettings] opens where the
+ * mode is changed; the mode group has a button for it only when it is given.
+ */
 @Composable
 public fun ConnectedStatusScreen(
     account: String?,
@@ -33,6 +36,7 @@ public fun ConnectedStatusScreen(
     onBack: () -> Unit,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    onChangeSettings: (() -> Unit)? = null,
 ) {
     Column(
         modifier =
@@ -56,7 +60,7 @@ public fun ConnectedStatusScreen(
                 retryLabel = stringResource(R.string.admin_report_retry),
             )
         }
-        state.status?.let { StatusReport(status = it) }
+        state.status?.let { StatusReport(status = it, onChangeSettings = onChangeSettings) }
         if (state.status == null && !state.isLoading && state.error == null) {
             Text(
                 text = stringResource(R.string.admin_connected_empty),
@@ -73,9 +77,10 @@ public fun ConnectedStatusScreen(
 private fun StatusReport(
     status: ConnectedStatus,
     modifier: Modifier = Modifier,
+    onChangeSettings: (() -> Unit)? = null,
 ) {
     Column(modifier = modifier) {
-        ModeGroup(mode = status.mode)
+        ModeGroup(mode = status.mode, onChangeSettings = onChangeSettings)
         EmbeddingGroup(title = R.string.admin_connected_text_model, status = status.text)
         EmbeddingGroup(title = R.string.admin_connected_image_model, status = status.image)
         status.learning?.let { LearningGroup(learning = it) }
@@ -83,15 +88,22 @@ private fun StatusReport(
     }
 }
 
-/** The ranking mode the server is in, in words; a mode the app does not know shows as the server names it. */
+/**
+ * The ranking mode the server is in, in words; a mode the app does not know shows as the server names it. With
+ * [onChangeSettings], a button under it asks to change it.
+ */
 @Composable
 private fun ModeGroup(
     mode: String,
     modifier: Modifier = Modifier,
+    onChangeSettings: (() -> Unit)? = null,
 ) {
     Column(modifier = modifier) {
         GroupHeader(title = R.string.admin_connected_mode)
         StatusRow(label = stringResource(R.string.admin_connected_mode), value = modeWords(mode))
+        if (onChangeSettings != null) {
+            BracketButton(label = stringResource(R.string.admin_connected_change), onClick = onChangeSettings)
+        }
     }
 }
 
