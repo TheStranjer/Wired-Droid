@@ -73,6 +73,13 @@ internal class ConnectedPreferencesEditor(
         save(key = key, change = ConnectedPreferencesChange(isLanguageFilterOn = isOn))
     }
 
+    /** Saves [codes] as the languages the filter keeps, no more than [MAX_LANGUAGES] of them. */
+    fun setLanguages(codes: List<String>) {
+        val key = account ?: return
+        debug("languages chosen: $codes")
+        save(key = key, change = ConnectedPreferencesChange(languages = codes.take(MAX_LANGUAGES)))
+    }
+
     /** Saves [change] for the account of [key], showing why when the server refuses it. */
     private fun save(
         key: AccountKey,

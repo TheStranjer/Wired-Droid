@@ -22,6 +22,7 @@ import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
+import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -68,6 +69,7 @@ class ConnectedWeightsPreferencesTest {
                 kept.copy(
                     consent = change.consent ?: kept.consent,
                     isLanguageFilterOn = change.isLanguageFilterOn ?: kept.isLanguageFilterOn,
+                    languages = change.languages ?: kept.languages,
                 ),
             )
         }
@@ -127,6 +129,18 @@ class ConnectedWeightsPreferencesTest {
             runCurrent()
             assertEquals(listOf(ConnectedPreferencesChange(isLanguageFilterOn = false)), saved)
             assertEquals(kept.copy(isLanguageFilterOn = false), viewModel.state.value.preferences)
+        }
+
+    @Test
+    fun `setting the languages saves only the languages`() =
+        runTest(dispatcher) {
+            val codes = Locale.getISOLanguages().take(25)
+            val viewModel = newViewModel()
+            runCurrent()
+            viewModel.setLanguages(codes)
+            runCurrent()
+            assertEquals(listOf(ConnectedPreferencesChange(languages = codes.take(20))), saved)
+            assertEquals(kept.copy(languages = codes.take(20)), viewModel.state.value.preferences)
         }
 
     @Test
@@ -195,6 +209,7 @@ class ConnectedWeightsPreferencesTest {
             viewModel.setConsent(ConnectedConsent.Off)
             viewModel.setLanguageFilter(false)
             viewModel.setModelShared(true)
+            viewModel.setLanguages(listOf("en"))
             runCurrent()
             assertEquals(emptyList<ConnectedPreferencesChange>(), saved)
             assertEquals(emptySet(), models.shared.toSet())

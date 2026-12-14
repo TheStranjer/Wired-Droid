@@ -180,4 +180,14 @@
     <string name="connected_languages_title">languages</string>
     <string name="connected_language_filter">only show posts in my languages</string>
     <string name="connected_languages_kept">keeps: %1$s</string>
+    <string name="connected_languages_change">change languages</string>
+    <string name="connected_languages_pick_title">languages to keep</string>
+    <plurals name="connected_languages_count">
+        <item quantity="one">%1$d of %2$d picked</item>
+        <item quantity="other">%1$d of %2$d picked</item>
+    </plurals>
+    <string name="connected_language_row">%1$s (%2$s)</string>
+    <!-- The same word as the filter editor's button, so it is translated once. -->
+    <string name="connected_languages_save" translatable="false">@string/filter_editor_save</string>
+    <string name="connected_languages_cancel">cancel language change</string>
 </resources>
