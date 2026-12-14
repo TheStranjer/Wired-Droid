@@ -5,6 +5,7 @@ import zone.thewired.droid.core.protocol.session.ConnectedConsent
 import zone.thewired.droid.core.protocol.session.ConnectedPreferences
 import zone.thewired.droid.core.protocol.session.ConnectedPreferencesChange
 import zone.thewired.droid.core.protocol.session.ConnectedWeights
+import zone.thewired.droid.core.protocol.session.Impression
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
 import kotlin.test.Test
@@ -54,6 +55,18 @@ class FakeDiscoveryApiTest {
             assertEquals(Outcome.Success(listOf("frieren")), discovery.trendingTags())
             assertEquals(Outcome.Success(listOf("synthwave")), discovery.followedTags())
             assertEquals(Outcome.Success(Unit), discovery.followTag("lain"))
+        }
+
+    @Test
+    fun `impressions answer what the test set and record the count`() =
+        runTest {
+            val impressions = listOf(Impression("1", 600L), Impression("2", 700L))
+            assertEquals(unsupported, discovery.reportImpressions(impressions))
+
+            discovery.reportImpressions = { Outcome.Success(it.size) }
+
+            assertEquals(Outcome.Success(2), discovery.reportImpressions(impressions))
+            assertEquals(listOf("reportImpressions 2", "reportImpressions 2"), discovery.calls)
         }
 
     @Test

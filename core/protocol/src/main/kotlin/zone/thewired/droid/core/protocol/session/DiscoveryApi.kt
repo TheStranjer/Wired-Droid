@@ -20,6 +20,9 @@ public interface DiscoveryApi {
     /** Saves [change] to the reader's Connected preferences and gives back all of them as the server kept them. */
     public suspend fun saveConnectedPreferences(change: ConnectedPreferencesChange): Outcome<ConnectedPreferences>
 
+    /** Sends [impressions] to the server and gives how many it accepted. */
+    public suspend fun reportImpressions(impressions: List<Impression>): Outcome<Int>
+
     /** The names of the tags trending on the server, most trending first, without `#`. */
     public suspend fun trendingTags(): Outcome<List<String>>
 
