@@ -1,0 +1,17 @@
+{
+  "mode": "passive",
+  "text": {
+    "configured": false,
+    "enabled": false,
+    "model": null,
+    "embedded": 0,
+    "last_run": null
+  },
+  "image": {
+    "configured": false,
+    "enabled": false,
+    "model": null,
+    "embedded": 0,
+    "last_run": null
+  }
+}

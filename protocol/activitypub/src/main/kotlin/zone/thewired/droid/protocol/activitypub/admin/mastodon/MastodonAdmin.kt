@@ -2,6 +2,7 @@ package zone.thewired.droid.protocol.activitypub.admin.mastodon
 
 import zone.thewired.droid.core.protocol.admin.AdminAnnouncementsApi
 import zone.thewired.droid.core.protocol.admin.AdminConfigApi
+import zone.thewired.droid.core.protocol.admin.AdminConnectedApi
 import zone.thewired.droid.core.protocol.admin.AdminEmojiPacksApi
 import zone.thewired.droid.core.protocol.admin.AdminFrontendsApi
 import zone.thewired.droid.core.protocol.admin.AdminModerationLogApi
@@ -16,6 +17,7 @@ import zone.thewired.droid.core.protocol.session.map
 import zone.thewired.droid.protocol.activitypub.admin.FamilyAdmin
 import zone.thewired.droid.protocol.activitypub.admin.UnsupportedAdminAnnouncements
 import zone.thewired.droid.protocol.activitypub.admin.UnsupportedAdminConfig
+import zone.thewired.droid.protocol.activitypub.admin.UnsupportedAdminConnected
 import zone.thewired.droid.protocol.activitypub.admin.UnsupportedAdminEmojiPacks
 import zone.thewired.droid.protocol.activitypub.admin.UnsupportedAdminFrontends
 import zone.thewired.droid.protocol.activitypub.admin.UnsupportedAdminModerationLog
@@ -49,6 +51,8 @@ internal class MastodonAdmin(
     override val stats: AdminStatsApi = MastodonAdminStats(api = api)
 
     override val moderationLog: AdminModerationLogApi = UnsupportedAdminModerationLog
+
+    override val connected: AdminConnectedApi = UnsupportedAdminConnected
 
     override suspend fun role(): Outcome<StaffRole> =
         api.get<MastodonOwnAccountEntity>(path = VERIFY_CREDENTIALS_PATH).map { it.body.role.toStaffRole() }

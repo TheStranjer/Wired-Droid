@@ -5,6 +5,7 @@ import org.junit.Rule
 import zone.thewired.droid.core.protocol.admin.AdminAnnouncementDraft
 import zone.thewired.droid.core.protocol.admin.AdminAnnouncementsApi
 import zone.thewired.droid.core.protocol.admin.AdminConfigApi
+import zone.thewired.droid.core.protocol.admin.AdminConnectedApi
 import zone.thewired.droid.core.protocol.admin.AdminEmojiPacksApi
 import zone.thewired.droid.core.protocol.admin.AdminFrontendsApi
 import zone.thewired.droid.core.protocol.admin.AdminModerationLogApi
@@ -54,6 +55,8 @@ class ActivityPubAdminAnnouncementsTest {
         override val stats: AdminStatsApi = others.stats
 
         override val moderationLog: AdminModerationLogApi = others.moderationLog
+
+        override val connected: AdminConnectedApi = others.connected
 
         override suspend fun role() = Outcome.Success(StaffRole.ALL)
     }

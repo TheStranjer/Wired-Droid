@@ -29,6 +29,7 @@ import zone.thewired.droid.protocol.activitypub.admin.wired.WIRED_CONFIG_CODEC
 import zone.thewired.droid.protocol.activitypub.admin.wired.WIRED_CONFIG_FIELDS
 import zone.thewired.droid.protocol.activitypub.admin.wired.WIRED_ONLY_CONFIG_FIELDS
 import zone.thewired.droid.protocol.activitypub.admin.wired.WiredAdmin
+import zone.thewired.droid.protocol.activitypub.admin.wired.WiredAdminConnected
 import zone.thewired.droid.protocol.activitypub.admin.wired.WiredAdminReports
 import zone.thewired.droid.protocol.activitypub.session.MockServer.MockAnswer
 import zone.thewired.droid.protocol.activitypub.session.MockServer.MockApi
@@ -153,6 +154,15 @@ class FamilyAdminsTest {
             UnsupportedAdminModerationLog,
             familyAdminFor(BackendFamily.Mastodon, api, "example.social").moderationLog,
         )
+    }
+
+    @Test
+    fun `wired reports its Connected status and the others do not`() {
+        val api = MockApi(emptyMap()).client
+
+        assertIs<WiredAdminConnected>(familyAdminFor(BackendFamily.Wired, api, "example.social").connected)
+        assertSame(UnsupportedAdminConnected, familyAdminFor(BackendFamily.Pleroma, api, "example.social").connected)
+        assertSame(UnsupportedAdminConnected, familyAdminFor(BackendFamily.Mastodon, api, "example.social").connected)
     }
 
     @Test

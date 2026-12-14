@@ -1,0 +1,48 @@
+{
+  "mode": "passive",
+  "text": {
+    "configured": true,
+    "enabled": true,
+    "model": "3f2a9c",
+    "embedded": 1234,
+    "last_run": {
+      "ran_at": "2026-12-13T10:00:00Z",
+      "embedded": 256,
+      "millis": 8123,
+      "peak_rss_kb": 612000,
+      "error": null
+    }
+  },
+  "image": {
+    "configured": true,
+    "enabled": false,
+    "model": null,
+    "embedded": 0,
+    "last_run": {
+      "ran_at": "2026-12-13T09:00:00Z",
+      "embedded": 0,
+      "millis": 41,
+      "peak_rss_kb": null,
+      "error": "out of memory"
+    }
+  },
+  "learning": {
+    "enabled": true,
+    "active_model": {
+      "trained_at": "2026-12-12T03:00:00Z",
+      "rows": 4821,
+      "auc_model": 0.71,
+      "auc_baseline": 0.66
+    },
+    "last_training": {
+      "trained_at": "2026-12-13T03:00:00Z",
+      "rows": 4990,
+      "auc_model": 0.64,
+      "auc_baseline": 0.67,
+      "activated": false
+    }
+  },
+  "discovery": {
+    "follows_from_connected_30d": 12
+  }
+}
