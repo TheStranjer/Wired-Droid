@@ -22,4 +22,9 @@ public data class StoredAccount(
     val limits: ServerLimits,
     /** When the server's capabilities and limits were last detected, or null when only sign-in detected them. */
     val serverCheckedAt: Instant? = null,
+    /**
+     * The versionCode of the app that last detected the server, or null when unknown (stored by an older app, or only
+     * sign-in detected it).
+     */
+    val serverCheckedBy: Int? = null,
 )

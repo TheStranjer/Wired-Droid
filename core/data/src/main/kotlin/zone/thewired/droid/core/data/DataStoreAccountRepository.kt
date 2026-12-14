@@ -84,14 +84,25 @@ internal class DataStoreAccountRepository(
         capabilities: Capabilities,
         limits: ServerLimits,
         checkedAt: Instant,
+        checkedBy: Int,
     ) {
         dataStore.edit { preferences ->
             val list = preferences.toAccounts()
             if (list.any { it.key == key }) {
-                preferences[ACCOUNTS] =
-                    list
-                        .map { if (it.key == key) it.withServer(capabilities, limits, checkedAt) else it }
-                        .toJson()
+                val updated =
+                    list.map { stored ->
+                        if (stored.key == key) {
+                            stored.withServer(
+                                capabilities = capabilities,
+                                limits = limits,
+                                checkedAt = checkedAt,
+                                checkedBy = checkedBy,
+                            )
+                        } else {
+                            stored
+                        }
+                    }
+                preferences[ACCOUNTS] = updated.toJson()
             }
         }
     }
@@ -121,9 +132,11 @@ internal class DataStoreAccountRepository(
     }
 }
 
-/** This account with [capabilities] and [limits] found by a check at [checkedAt]. */
+/** This account with [capabilities] and [limits] found by a check at [checkedAt] by app version [checkedBy]. */
 internal fun StoredAccount.withServer(
     capabilities: Capabilities,
     limits: ServerLimits,
     checkedAt: Instant,
-): StoredAccount = copy(capabilities = capabilities, limits = limits, serverCheckedAt = checkedAt)
+    checkedBy: Int,
+): StoredAccount =
+    copy(capabilities = capabilities, limits = limits, serverCheckedAt = checkedAt, serverCheckedBy = checkedBy)

@@ -25,6 +25,8 @@ internal data class StoredAccountDto(
     val limits: ServerLimitsDto,
     /** When the server was last detected, in epoch milliseconds, or null. */
     val serverCheckedAt: Long? = null,
+    /** The versionCode of the app that last detected the server, or null. */
+    val serverCheckedBy: Int? = null,
 )
 
 /** The stored form of a [ServerLimits], field by field. */
@@ -54,6 +56,7 @@ internal fun StoredAccount.toDto(): StoredAccountDto =
         capabilities = capabilities.toNames(),
         limits = limits.toDto(),
         serverCheckedAt = serverCheckedAt?.toEpochMilliseconds(),
+        serverCheckedBy = serverCheckedBy,
     )
 
 /**
@@ -71,6 +74,7 @@ internal fun StoredAccountDto.toAccount(): StoredAccount? {
         capabilities = capabilities.toCapabilities(),
         limits = limits.toLimits(),
         serverCheckedAt = serverCheckedAt?.let { Instant.fromEpochMilliseconds(it) },
+        serverCheckedBy = serverCheckedBy,
     )
 }
 
