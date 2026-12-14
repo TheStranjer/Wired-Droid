@@ -25,7 +25,7 @@ import zone.thewired.droid.feature.settings.SwitchRow
 
 /** The choices of consent the settings offer, in order. */
 internal val SETTINGS_CONSENTS: List<ConnectedConsent> =
-    listOf(ConnectedConsent.Off, ConnectedConsent.Connected, ConnectedConsent.Learning)
+    listOf(ConnectedConsent.Off, ConnectedConsent.Connected, ConnectedConsent.Learning, ConnectedConsent.Device)
 
 /** The space between the parts of the section. */
 private val SECTION_GAP = 8.dp

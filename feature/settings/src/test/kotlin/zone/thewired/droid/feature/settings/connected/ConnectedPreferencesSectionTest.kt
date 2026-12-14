@@ -12,8 +12,14 @@ import kotlin.test.assertEquals
 @RunWith(AndroidJUnit4::class)
 class ConnectedPreferencesSectionTest {
     @Test
-    fun `offers off, connected and learning in that order`() {
-        val offered = listOf(ConnectedConsent.Off, ConnectedConsent.Connected, ConnectedConsent.Learning)
+    fun `offers off, connected, learning and on-device in that order`() {
+        val offered =
+            listOf(
+                ConnectedConsent.Off,
+                ConnectedConsent.Connected,
+                ConnectedConsent.Learning,
+                ConnectedConsent.Device,
+            )
         assertEquals(offered, SETTINGS_CONSENTS)
     }
 

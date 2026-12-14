@@ -141,7 +141,7 @@ class ConnectedWeightsScreenTest {
         compose.onNodeWithText("off").assertIsNotSelected()
         compose.onNodeWithText("ranked for me").assertIsNotSelected()
         compose.onNodeWithText("learning").assertIsSelected()
-        compose.onNodeWithText("on this phone").assertDoesNotExist()
+        compose.onNodeWithText("on this phone").assertIsNotSelected()
     }
 
     @Test

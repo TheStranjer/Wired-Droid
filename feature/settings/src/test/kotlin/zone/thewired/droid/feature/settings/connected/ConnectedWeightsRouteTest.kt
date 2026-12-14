@@ -1,7 +1,9 @@
 package zone.thewired.droid.feature.settings.connected
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -112,7 +114,60 @@ class ConnectedWeightsRouteTest {
         compose.waitUntil(timeoutMillis = WAIT_MILLIS) { key in models.shared }
         compose.onNodeWithText(label).assertIsOn()
     }
+
+    /** The on-device row is there, and tapping it writes that consent to the server. */
+    @Test
+    fun `on-device ranking can be chosen in settings`() {
+        val saved = showConsent(ConnectedConsent.Learning)
+        compose.onNodeWithText("on this phone").performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasText("on this phone") and isSelected(), timeoutMillis = WAIT_MILLIS)
+        assertEquals(listOf(ConnectedPreferencesChange(consent = ConnectedConsent.Device)), saved)
+    }
+
+    /** Ranking on the phone brings up the choice of carrying its model. */
+    @Test
+    fun `choosing on-device ranking shows the share switch`() {
+        val _ = showConsent(ConnectedConsent.Learning)
+        compose.onNodeWithText(SHARE_LABEL).assertDoesNotExist()
+        compose.onNodeWithText("on this phone").performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasText(SHARE_LABEL), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText(SHARE_LABEL).performScrollTo().assertIsDisplayed()
+    }
+
+    /** Ranking elsewhere takes the choice of carrying a model away. */
+    @Test
+    fun `leaving on-device ranking hides the share switch`() {
+        val _ = showConsent(ConnectedConsent.Device)
+        compose.onNodeWithText(SHARE_LABEL).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("learning").performScrollTo().performClick()
+        compose.waitUntilDoesNotExist(hasText(SHARE_LABEL), timeoutMillis = WAIT_MILLIS)
+    }
+
+    /**
+     * Shows the loaded route of a reader whose server keeps [consent] and whatever is saved after it; answers
+     * with the changes the server was asked to save, as they come in.
+     */
+    private fun showConsent(consent: ConnectedConsent): List<ConnectedPreferencesChange> {
+        val saved = mutableListOf<ConnectedPreferencesChange>()
+        val kept = ConnectedPreferences(consent)
+        session.discovery.connectedWeights = { Outcome.Success(ConnectedWeights()) }
+        session.discovery.connectedPreferences = { Outcome.Success(kept) }
+        session.discovery.saveConnectedPreferences = { change ->
+            saved += change
+            Outcome.Success(kept.copy(consent = change.consent))
+        }
+        compose.setContent {
+            WiredTheme {
+                ConnectedWeightsRoute(account = key.storageKey, onBack = {}, viewModelFactory = factory)
+            }
+        }
+        compose.waitUntilAtLeastOneExists(hasText("on this phone"), timeoutMillis = WAIT_MILLIS)
+        return saved
+    }
 }
+
+/** What the share switch is labelled. */
+private const val SHARE_LABEL = "carry my model to my other devices"
 
 /** How long a test lets the view model do its work before it gives up. */
 private const val WAIT_MILLIS = 10_000L
