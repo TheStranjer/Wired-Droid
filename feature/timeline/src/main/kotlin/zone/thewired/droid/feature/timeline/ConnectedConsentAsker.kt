@@ -22,7 +22,7 @@ import zone.thewired.droid.core.protocol.session.TimelineKind
 
 /** The choices the consent question offers, in order. */
 internal val OFFERED_CONSENTS: List<ConnectedConsent> =
-    listOf(ConnectedConsent.Off, ConnectedConsent.Connected, ConnectedConsent.Learning)
+    listOf(ConnectedConsent.Off, ConnectedConsent.Connected, ConnectedConsent.Learning, ConnectedConsent.Device)
 
 /**
  * Asks the reader of [account] how far to opt in to Connected, through [state], and keeps the timeline to what

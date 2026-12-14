@@ -121,6 +121,7 @@ class TimelineImpressionRouteTest {
                         connected = ConnectedPreferencesRepository(sessions = sessions, log = compose.log),
                         defaults = TimelineFixtures.FakeDefaultTimelines(),
                         clock = clock,
+                        device = DeviceFixtures.feed(compose.log),
                     ),
                 store = PostStore(sessions = sessions, scope = hubScope, log = compose.log),
                 signals = RefreshSignals(compose.log),

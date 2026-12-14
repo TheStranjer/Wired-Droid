@@ -141,6 +141,7 @@ class TimelineRouteTest {
                         connected = ConnectedPreferencesRepository(sessions = { session }, log = compose.log),
                         defaults = defaults,
                         clock = Clock.System,
+                        device = DeviceFixtures.feed(compose.log),
                     ),
                 store = PostStore(sessions = SessionProvider { session }, scope = hubScope, log = compose.log),
                 signals = signals,

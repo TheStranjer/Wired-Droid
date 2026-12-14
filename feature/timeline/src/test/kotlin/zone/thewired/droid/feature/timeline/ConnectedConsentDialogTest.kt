@@ -46,14 +46,28 @@ class ConnectedConsentDialogTest {
     }
 
     @Test
-    fun `offers off, connected and learning with Connected chosen`() {
+    fun `offers the choices with Connected chosen`() {
         show()
 
         compose.onNodeWithText("> how connected works for you").assertIsDisplayed()
         compose.onNodeWithText("off").assertIsNotSelected()
         compose.onNodeWithText("connected").assertIsSelected()
         compose.onNodeWithText("learning").assertIsNotSelected()
-        compose.onNodeWithText("on this phone").assertDoesNotExist()
+    }
+
+    @Test
+    fun `on-device ranking is offered`() {
+        show()
+
+        compose
+            .onNodeWithText("on this phone")
+            .performScrollTo()
+            .assertIsNotSelected()
+            .performClick()
+        compose.onNodeWithText("on this phone").assertIsSelected()
+        compose.onNodeWithText("[save]").performClick()
+
+        assertEquals(listOf(ConnectedConsent.Device), chosen)
     }
 
     @Test

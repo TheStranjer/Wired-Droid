@@ -75,6 +75,7 @@ class TimelineViewModelRefreshTest {
                     connected = ConnectedPreferencesRepository(sessions = sessions, log = log),
                     defaults = TimelineFixtures.FakeDefaultTimelines(),
                     clock = Clock.System,
+                    device = DeviceFixtures.feed(log),
                 ),
             store = PostStore(sessions = sessions, scope = hubScope, log = log),
             signals = signals,

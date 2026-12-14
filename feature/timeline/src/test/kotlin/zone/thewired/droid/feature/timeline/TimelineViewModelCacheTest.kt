@@ -89,6 +89,7 @@ class TimelineViewModelCacheTest {
                     connected = ConnectedPreferencesRepository(sessions = sessions, log = diagnostics.log),
                     defaults = TimelineFixtures.FakeDefaultTimelines(),
                     clock = Clock.System,
+                    device = DeviceFixtures.feed(diagnostics.log),
                 ),
             store = store,
             signals = RefreshSignals(diagnostics.log),

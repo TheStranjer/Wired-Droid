@@ -27,6 +27,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -43,6 +44,9 @@ class ImpressionReporterTest {
 
     /** The batches the server was sent, in order. */
     private val batches = mutableListOf<List<Impression>>()
+
+    /** The dwell kept on the phone, by post id, in order. */
+    private val kept = mutableListOf<Pair<String, Long>>()
 
     /** What the screen shows; a learning reader on Connected unless a test says otherwise. */
     private val state = MutableStateFlow(shown())
@@ -81,6 +85,7 @@ class ImpressionReporterTest {
                 clock = virtualClock,
                 scope = backgroundScope,
                 debug = { diagnostics.log.log(LogLevel.Debug, "ImpressionReporterTest", it) },
+                recordDevice = { postId, millis -> kept += postId to millis },
             )
         reporter.start()
         runCurrent()
@@ -132,6 +137,69 @@ class ImpressionReporterTest {
                 reporter.onForeground(false)
                 runCurrent()
             }
+            assertEquals(emptyList(), session.discovery.calls)
+        }
+
+    @Test
+    fun `a device reader's impressions stay on the phone`() =
+        runTest {
+            state.value = shown(consent = ConnectedConsent.Device)
+            val reporter = newReporter()
+            reporter.layout("a")
+            reporter.onAction(SampleData.post("a"), PostAction.OpenThread)
+            pass(2.seconds)
+            reporter.layout()
+            pass(58.seconds)
+            assertEquals(listOf("a" to 2000L), kept)
+            reporter.layout("b")
+            pass(1.seconds)
+            reporter.onForeground(false)
+            runCurrent()
+            assertEquals(listOf("a" to 2000L, "b" to 1000L), kept)
+            assertEquals(emptyList(), session.discovery.calls)
+        }
+
+    @Test
+    fun `a device reader's impressions are measured on Connected only`() =
+        runTest {
+            state.value = shown(kind = TimelineKind.Home, consent = ConnectedConsent.Device)
+            val reporter = newReporter()
+            reporter.layout("a")
+            pass(2.minutes)
+            reporter.onForeground(false)
+            runCurrent()
+            assertEquals(emptyList(), kept)
+            assertEquals(emptyList(), session.discovery.calls)
+        }
+
+    @Test
+    fun `what the phone measured is never sent once the reader lets the server learn`() =
+        runTest {
+            state.value = shown(consent = ConnectedConsent.Device)
+            val reporter = newReporter()
+            reporter.layout("a")
+            pass(2.seconds)
+            reporter.layout("b")
+            pass(100.milliseconds)
+            state.value = shown()
+            runCurrent()
+            assertEquals(listOf("a" to 2000L), kept)
+            pass(1.seconds)
+            reporter.onForeground(false)
+            runCurrent()
+            assertEquals(listOf(listOf(Impression("b", 1000))), batches)
+        }
+
+    @Test
+    fun `what the phone measured is kept when the reader turns Connected off`() =
+        runTest {
+            state.value = shown(consent = ConnectedConsent.Device)
+            val reporter = newReporter()
+            reporter.layout("a")
+            pass(2.seconds)
+            state.value = shown(consent = ConnectedConsent.Off)
+            runCurrent()
+            assertEquals(listOf("a" to 2000L), kept)
             assertEquals(emptyList(), session.discovery.calls)
         }
 
