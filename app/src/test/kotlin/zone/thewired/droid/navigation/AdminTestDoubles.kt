@@ -9,6 +9,7 @@ import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.feature.admin.announcements.AnnouncementEditorViewModel
 import zone.thewired.droid.feature.admin.announcements.AnnouncementsViewModel
 import zone.thewired.droid.feature.admin.config.ConfigViewModel
+import zone.thewired.droid.feature.admin.connected.ConnectedStatusViewModel
 import zone.thewired.droid.feature.admin.emoji.AdminFileReader
 import zone.thewired.droid.feature.admin.emoji.EmojiPackViewModel
 import zone.thewired.droid.feature.admin.emoji.EmojiPacksViewModel
@@ -95,7 +96,23 @@ internal object AdminTestDoubles {
             relays = relays(session, log),
             stats = stats(session, log),
             moderationLog = moderationLog(session, log),
+            connected = connected(session, log),
         )
+
+    /** The Connected status screen's factory, whose view model reads [session] and logs to [log]. */
+    private fun connected(
+        session: AccountSession,
+        log: LogSink,
+    ): ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                ConnectedStatusViewModel(
+                    account = session.account.storageKey,
+                    sessions = SessionProvider { session },
+                    log = log,
+                )
+            }
+        }
 
     /** The moderation log screen's factory, whose view model reads [session] and logs to [log]. */
     private fun moderationLog(
