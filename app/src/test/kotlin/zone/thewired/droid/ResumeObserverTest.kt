@@ -48,6 +48,7 @@ class ResumeObserverTest {
                     places = places(sessions, markers, clock),
                     listeners = AutoScrobbleTestDoubles.FakeListenerRecovery(),
                     keeper = KeepListening {},
+                    trainer = TrainerTestDoubles.trainer(backgroundScope, log),
                 )
             val received = mutableListOf<RefreshSignal>()
             backgroundScope.launch(
@@ -77,6 +78,7 @@ class ResumeObserverTest {
                     places = places(sessions, markers, Clock.System),
                     listeners = AutoScrobbleTestDoubles.FakeListenerRecovery(),
                     keeper = KeepListening {},
+                    trainer = TrainerTestDoubles.trainer(backgroundScope, log),
                 )
             markers.save(key, "7")
             runCurrent()
@@ -101,6 +103,7 @@ class ResumeObserverTest {
                     places = places(sessions, markers, Clock.System),
                     listeners = AutoScrobbleTestDoubles.FakeListenerRecovery(),
                     keeper = KeepListening {},
+                    trainer = TrainerTestDoubles.trainer(backgroundScope, log),
                 )
 
             observer.onStart(ProcessLifecycleOwner.get())
@@ -122,6 +125,7 @@ class ResumeObserverTest {
                     places = places(sessions, markers, Clock.System),
                     listeners = listeners,
                     keeper = KeepListening {},
+                    trainer = TrainerTestDoubles.trainer(backgroundScope, log),
                 )
 
             observer.onStop(ProcessLifecycleOwner.get())
@@ -144,6 +148,7 @@ class ResumeObserverTest {
                     places = places(sessions, markers, Clock.System),
                     listeners = AutoScrobbleTestDoubles.FakeListenerRecovery(),
                     keeper = KeepListening { syncs++ },
+                    trainer = TrainerTestDoubles.trainer(backgroundScope, log),
                 )
 
             observer.onStop(ProcessLifecycleOwner.get())
@@ -151,6 +156,31 @@ class ResumeObserverTest {
 
             observer.onStart(ProcessLifecycleOwner.get())
             assertEquals(1, syncs)
+        }
+
+    @Test
+    fun `coming to the front asks the trainer to train`() =
+        runTest {
+            val sessions = SessionProvider { null }
+            val markers = PlaceTestDoubles.markers(sessions, backgroundScope, log)
+            val impressions = TrainerTestDoubles.CountingImpressions()
+            val observer =
+                ResumeObserver(
+                    watch = ResumeWatch(RefreshSignals(log), Clock.System, log),
+                    markers = markers,
+                    places = places(sessions, markers, Clock.System),
+                    listeners = AutoScrobbleTestDoubles.FakeListenerRecovery(),
+                    keeper = KeepListening {},
+                    trainer = TrainerTestDoubles.trainer(backgroundScope, log, impressions),
+                )
+
+            observer.onStop(ProcessLifecycleOwner.get())
+            runCurrent()
+            assertEquals(0, impressions.prunes)
+
+            observer.onStart(ProcessLifecycleOwner.get())
+            runCurrent()
+            assertEquals(1, impressions.prunes)
         }
 
     /** A check for a place read elsewhere that runs on this test's virtual time. */

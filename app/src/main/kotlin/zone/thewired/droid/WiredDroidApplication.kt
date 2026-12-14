@@ -57,6 +57,7 @@ class WiredDroidApplication : Application() {
                     EntryPointAccessors
                         .fromApplication(this, AutoScrobbleEntryPoint::class.java)
                         .keepListening(),
+                trainer = refresh.deviceTrainer(),
             ),
         )
     }
