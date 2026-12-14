@@ -155,6 +155,7 @@ class ArchitectureTest {
                 "core/model",
                 "core/nowplaying",
                 "core/protocol",
+                "core/ranking",
                 "core/richtext",
                 "core/testing",
                 "core/trackinfo",
