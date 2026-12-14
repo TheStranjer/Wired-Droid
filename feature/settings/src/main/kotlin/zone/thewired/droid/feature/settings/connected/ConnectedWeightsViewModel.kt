@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.connected.ConnectedPreferencesRepository
+import zone.thewired.droid.core.data.ranking.ModelSharing
 import zone.thewired.droid.core.data.sessionFor
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
@@ -44,6 +45,7 @@ public class ConnectedWeightsViewModel
         @Assisted account: String,
         sessions: SessionProvider,
         connected: ConnectedPreferencesRepository,
+        sharing: ModelSharing,
         /** Where the view model writes what it is doing, for failure reports. */
         private val log: LogSink,
     ) : ViewModel() {
@@ -71,6 +73,7 @@ public class ConnectedWeightsViewModel
             ConnectedPreferencesEditor(
                 account = AccountKey.parse(account),
                 repository = connected,
+                sharing = sharing,
                 state = mutableState,
                 scope = viewModelScope,
                 debug = ::debug,

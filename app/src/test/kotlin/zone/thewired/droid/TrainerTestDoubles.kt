@@ -63,12 +63,19 @@ internal object TrainerTestDoubles {
     }
 
     /** A model store that keeps nothing. */
-    private class NoModels : PersonalModelStore {
+    class NoModels : PersonalModelStore {
         override suspend fun model(account: AccountKey): PersonalModel? = null
 
         override suspend fun save(
             account: AccountKey,
             model: PersonalModel,
+        ) = Unit
+
+        override suspend fun isShared(account: AccountKey): Boolean = false
+
+        override suspend fun setShared(
+            account: AccountKey,
+            isShared: Boolean,
         ) = Unit
     }
 }

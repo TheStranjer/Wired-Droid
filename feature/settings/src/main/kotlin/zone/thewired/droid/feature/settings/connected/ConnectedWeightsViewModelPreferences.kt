@@ -11,3 +11,8 @@ public fun ConnectedWeightsViewModel.setConsent(consent: ConnectedConsent) {
 public fun ConnectedWeightsViewModel.setLanguageFilter(isOn: Boolean) {
     preferencesEditor.setLanguageFilter(isOn)
 }
+
+/** Saves whether the on-device ranking model is carried to the reader's other devices. */
+public fun ConnectedWeightsViewModel.setModelShared(isShared: Boolean) {
+    preferencesEditor.setModelShared(isShared)
+}

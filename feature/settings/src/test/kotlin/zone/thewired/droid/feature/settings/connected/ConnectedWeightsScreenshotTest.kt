@@ -62,6 +62,15 @@ class ConnectedWeightsScreenshotTest {
         capture(ConnectedWeightsUiState(isLoading = false, isSupported = false))
 
     @Test
+    fun `draws ranking on the phone with its model shared`() =
+        capture(
+            loaded.copy(
+                preferences = ConnectedPreferences(ConnectedConsent.Device, true, listOf("en")),
+                isModelShared = true,
+            ),
+        )
+
+    @Test
     fun `draws Connected turned off`() =
         capture(loaded.copy(preferences = ConnectedPreferences(ConnectedConsent.Off, false, listOf("en"))))
 }
