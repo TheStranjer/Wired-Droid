@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.map
 import zone.thewired.droid.core.data.paging.sessionPager
 import zone.thewired.droid.core.data.timeline.HandledMarkers
 import zone.thewired.droid.core.data.timeline.TimelineCache
+import zone.thewired.droid.core.database.SeenPostDao
+import zone.thewired.droid.core.database.SeenPostEntity
 import zone.thewired.droid.core.database.learning.DeviceImpressionDao
 import zone.thewired.droid.core.database.learning.DeviceImpressionEntity
 import zone.thewired.droid.core.datastore.DisplayedNotificationStore
@@ -151,6 +153,32 @@ internal object TestDoubles {
             account: String,
             sinceMillis: Long,
         ): List<DeviceImpressionEntity> = emptyList()
+
+        override suspend fun pruneBefore(beforeMillis: Long): Int = 0
+
+        override suspend fun deleteAccount(account: String): Int {
+            deleted += account
+            return 0
+        }
+    }
+
+    /** Seen posts that are never stored: records which accounts were told to be forgotten. */
+    class RecordingSeenPostDao : SeenPostDao {
+        /** The accounts whose seen posts were deleted, in order. */
+        val deleted: MutableList<String> = mutableListOf()
+
+        override suspend fun addDwell(
+            account: String,
+            postId: String,
+            dwellMillis: Long,
+        ): Int = 0
+
+        override suspend fun insert(row: SeenPostEntity) = Unit
+
+        override suspend fun seenSince(
+            account: String,
+            sinceMillis: Long,
+        ): List<SeenPostEntity> = emptyList()
 
         override suspend fun pruneBefore(beforeMillis: Long): Int = 0
 

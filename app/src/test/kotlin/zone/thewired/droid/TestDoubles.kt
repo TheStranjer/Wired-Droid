@@ -208,6 +208,7 @@ internal object TestDoubles {
                         defaults = defaults,
                         clock = Clock.System,
                         device = TimelineTestDoubles.deviceFeed(),
+                        seen = TimelineTestDoubles.seenPosts(),
                     ),
                 store = storeOf(session),
                 signals = RefreshSignals(LogSink { _, _, _ -> }),

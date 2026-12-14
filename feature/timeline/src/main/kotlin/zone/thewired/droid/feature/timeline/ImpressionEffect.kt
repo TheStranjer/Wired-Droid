@@ -14,7 +14,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.feature.timeline.impressions.VisibleItem
-import zone.thewired.droid.feature.timeline.impressions.isMeasured
+import zone.thewired.droid.feature.timeline.impressions.isSeenKept
 
 /**
  * Tells this view model which of [posts] the list of [listState] has laid out and where, and whether the app is in
@@ -27,8 +27,8 @@ internal fun TimelineViewModel.ImpressionEffect(
 ) {
     val shown by state.collectAsStateWithLifecycle()
     // A key below: the posts already on screen must be reported again once the reader turns out to be measured.
-    val isMeasured = shown.isMeasured()
-    LaunchedEffect(listState, posts, isMeasured) {
+    val isSeenKept = shown.isSeenKept()
+    LaunchedEffect(listState, posts, isSeenKept) {
         snapshotFlow { listState.layoutInfo to (posts.loadState.refresh is LoadState.NotLoading) }
             .collect { (layout, isSettled) ->
                 // Until a new timeline has loaded the list still holds the posts of the one before it.

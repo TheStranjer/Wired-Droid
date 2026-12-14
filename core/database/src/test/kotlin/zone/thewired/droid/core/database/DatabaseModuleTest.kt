@@ -26,4 +26,15 @@ class DatabaseModuleTest {
             assertEquals(listOf(post), dao.posts(account = "a", timeline = "home", limit = 10, offset = 0))
             database.close()
         }
+
+    @Test
+    fun `provides a dao that round-trips a seen post`() =
+        runTest {
+            val database = DatabaseModule.database(ApplicationProvider.getApplicationContext<Context>())
+            val dao = DatabaseModule.seenPostDao(database)
+            dao.record(account = "a", postId = "1", nowMillis = 10, dwellMillis = 100)
+            val row = SeenPostEntity(account = "a", postId = "1", firstSeenAtMillis = 10, dwellMillis = 100)
+            assertEquals(listOf(row), dao.seenSince("a", 0))
+            database.close()
+        }
 }

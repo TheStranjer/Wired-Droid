@@ -70,6 +70,9 @@ class TimelineViewModelDeviceTest {
     /** What the phone keeps of the served posts. */
     private val impressions = DeviceFixtures.MemoryImpressions()
 
+    /** What the phone remembers as seen. */
+    private val seen = DeviceFixtures.MemorySeenPosts()
+
     /** The reader's model, which prefers the authors they follow. */
     private val models = DeviceFixtures.MemoryModels()
 
@@ -152,6 +155,7 @@ class TimelineViewModelDeviceTest {
                     defaults = TimelineFixtures.FakeDefaultTimelines(),
                     clock = clock,
                     device = DeviceFixtures.feed(diagnostics.log, impressions, models),
+                    seen = DeviceFixtures.seenPosts(diagnostics.log, seen),
                 ),
             store = PostStore(sessions = sessions, scope = hubScope, log = diagnostics.log),
             signals = RefreshSignals(diagnostics.log),
@@ -268,6 +272,8 @@ class TimelineViewModelDeviceTest {
             runCurrent()
 
             assertEquals(listOf("dwell 1 2000"), impressions.calls)
+            val remembered = seen.rows.map { Triple(it.account, it.postId, it.dwellMillis) }
+            assertEquals(listOf(Triple(key.storageKey, "1", 2000L)), remembered)
             assertEquals(emptyList(), session.discovery.calls.filter { it.startsWith("reportImpressions") })
             // Leaving Connected ends the minute-by-minute keeping, which virtual time would otherwise never outrun.
             viewModel.selectKind(TimelineKind.Home)

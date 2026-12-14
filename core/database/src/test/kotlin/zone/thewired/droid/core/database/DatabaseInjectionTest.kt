@@ -35,6 +35,9 @@ class DatabaseInjectionTest {
     lateinit var dao: TimelineDao
 
     @Inject
+    lateinit var seen: SeenPostDao
+
+    @Inject
     lateinit var learning: DeviceLearningDatabase
 
     @Inject
@@ -55,6 +58,12 @@ class DatabaseInjectionTest {
     fun `hilt provides a dao over an empty cache`() =
         runTest {
             assertNull(dao.cursor("a", "home"))
+        }
+
+    @Test
+    fun `hilt provides a dao over no seen posts`() =
+        runTest {
+            assertEquals(emptyList(), seen.seenSince("a", 0))
         }
 
     @Test

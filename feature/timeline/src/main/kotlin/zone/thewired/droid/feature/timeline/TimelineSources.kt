@@ -1,6 +1,7 @@
 package zone.thewired.droid.feature.timeline
 
 import zone.thewired.droid.core.data.connected.ConnectedPreferencesRepository
+import zone.thewired.droid.core.data.connected.SeenPosts
 import zone.thewired.droid.core.data.ranking.DeviceConnectedFeed
 import zone.thewired.droid.core.data.streaming.StreamHub
 import zone.thewired.droid.core.data.timeline.DefaultTimelines
@@ -30,4 +31,6 @@ public data class TimelineSources
         public val clock: Clock,
         /** The Connected timeline ranked on the phone, for readers who chose it. */
         public val device: DeviceConnectedFeed,
+        /** Which Connected posts each account has seen. */
+        public val seen: SeenPosts,
     )

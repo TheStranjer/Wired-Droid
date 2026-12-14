@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import zone.thewired.droid.core.data.TestDoubles.RecordingDeviceImpressionDao
+import zone.thewired.droid.core.data.TestDoubles.RecordingSeenPostDao
 import zone.thewired.droid.core.data.TestDoubles.RecordingTimelineCache
 import zone.thewired.droid.core.data.TestDoubles.RecordingTokenStore
 import zone.thewired.droid.core.data.TestDoubles.account
@@ -30,6 +31,7 @@ class DataStoreAccountRepositoryTest {
     private val tokens = RecordingTokenStore()
     private val cache = RecordingTimelineCache()
     private val impressions = RecordingDeviceImpressionDao()
+    private val seen = RecordingSeenPostDao()
     private val alice = account("1")
     private val bob = account("2")
 
@@ -42,7 +44,7 @@ class DataStoreAccountRepositoryTest {
             tokens = tokens,
             settings = DataStoreAppSettingsRepository(openStore("settings")),
             cache = cache,
-            impressions = impressions,
+            reading = AccountReadingRecords(impressions, seen),
         )
 
     private suspend fun DataStore<Preferences>.store(json: String) {
@@ -133,6 +135,16 @@ class DataStoreAccountRepositoryTest {
             repository.add(bob, "token-b")
             repository.remove(alice.key)
             assertEquals(listOf(alice.key.storageKey), impressions.deleted)
+        }
+
+    @Test
+    fun `removing an account deletes only its seen posts`() =
+        runTest {
+            val repository = openRepository()
+            repository.add(alice, "token-a")
+            repository.add(bob, "token-b")
+            repository.remove(alice.key)
+            assertEquals(listOf(alice.key.storageKey), seen.deleted)
         }
 
     @Test

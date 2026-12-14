@@ -30,4 +30,8 @@ internal object DatabaseModule {
     /** The cached timelines. */
     @Provides
     fun timelineDao(database: WiredDatabase): TimelineDao = database.timelineDao()
+
+    /** The posts each account has seen. */
+    @Provides
+    fun seenPostDao(database: WiredDatabase): SeenPostDao = database.seenPostDao()
 }

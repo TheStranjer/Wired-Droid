@@ -80,6 +80,12 @@ internal class ImpressionTracker(
         return impressions
     }
 
+    /** Forgets everything measured and opened so far; the posts on screen count anew from now. */
+    fun forget() {
+        val _ = drain(minDwellMillis = 0)
+        opened.clear()
+    }
+
     /** Starts counting at [now] for each of [ids] that is not counting yet. */
     private fun start(
         ids: Set<String>,

@@ -14,7 +14,6 @@ import zone.thewired.droid.core.data.signin.DataStorePendingSignInStore
 import zone.thewired.droid.core.data.signin.PendingSignInPreferences
 import zone.thewired.droid.core.data.signin.PendingSignInStore
 import zone.thewired.droid.core.data.timeline.TimelineCache
-import zone.thewired.droid.core.database.learning.DeviceImpressionDao
 import zone.thewired.droid.core.datastore.AppSettingsRepository
 import zone.thewired.droid.core.datastore.TokenCipher
 import zone.thewired.droid.core.datastore.TokenStore
@@ -47,14 +46,14 @@ internal object DataModule {
         tokens: TokenStore,
         settings: AppSettingsRepository,
         cache: TimelineCache,
-        impressions: DeviceImpressionDao,
+        reading: AccountReadingRecords,
     ): DataStoreAccountRepository =
         DataStoreAccountRepository(
             dataStore = dataStore,
             tokens = tokens,
             settings = settings,
             cache = cache,
-            impressions = impressions,
+            reading = reading,
         )
 
     /** The repository every feature lists and changes the accounts through. */
