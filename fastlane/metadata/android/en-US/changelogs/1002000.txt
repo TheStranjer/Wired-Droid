@@ -1,0 +1,7 @@
+- Admin panel for server staff: reports, accounts, moderation, server settings, emoji, announcements and more. Sign out and in again to use it
+- New Connected and Trending timelines, with why posts were picked, tunable ranking and privacy choices
+- Text size setting, or pinch with two fingers
+- Choose the timeline each account opens on
+- Posts show lists, quotes, headings, bold, italic and code
+- Animated custom emoji
+- Fixed reaction names in notifications
