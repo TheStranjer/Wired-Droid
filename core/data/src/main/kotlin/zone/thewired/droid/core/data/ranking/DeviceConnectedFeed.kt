@@ -1,5 +1,8 @@
 package zone.thewired.droid.core.data.ranking
 
+import zone.thewired.droid.core.data.connected.SEEN_WINDOW
+import zone.thewired.droid.core.data.connected.SeenPosts
+import zone.thewired.droid.core.data.connected.sinkSeen
 import zone.thewired.droid.core.database.learning.DeviceImpressionDao
 import zone.thewired.droid.core.database.learning.DeviceImpressionEntity
 import zone.thewired.droid.core.database.learning.encodeFeatures
@@ -34,7 +37,8 @@ private const val CURSOR_SEPARATOR = ':'
 
 /**
  * The Connected timeline ranked on the phone: a refresh fetches a candidate batch and ranks it with the reader's
- * model; later pages walk that ranking. Each post handed out is recorded as served, with its features.
+ * model; later pages walk that ranking. Posts the reader saw lately go to the end of it, and those they read are
+ * left out. Each post handed out is recorded as served, with its features.
  */
 @Singleton
 public class DeviceConnectedFeed
@@ -44,6 +48,8 @@ public class DeviceConnectedFeed
         private val models: PersonalModelStore,
         /** Where served posts are recorded. */
         private val impressions: DeviceImpressionDao,
+        /** Which posts each account has seen. */
+        private val seen: SeenPosts,
         /** Tells the time. */
         private val clock: Clock,
         /** Receives the breadcrumbs. */
@@ -111,14 +117,26 @@ public class DeviceConnectedFeed
             debug("device batch arrived: ${batch.candidates.size} candidates, model $presence")
             val isScorable = batch.isScorable()
             if (!isScorable) debug("batch schema ${batch.schema} not understood, server order kept")
+            val scored = rank(candidates = batch.candidates, model = model.takeIf { isScorable })
             val ranked =
                 RankedBatch(
                     token = clock.now().toEpochMilliseconds().toString(),
                     schema = batch.schema,
-                    candidates = rank(candidates = batch.candidates, model = model.takeIf { isScorable }),
+                    candidates = sunk(account = account, ranked = scored),
                 )
             batches[account.storageKey] = ranked
             return ranked
+        }
+
+        /** [ranked] with the posts [account] has seen lately moved to the end, and those it read left out. */
+        private suspend fun sunk(
+            account: AccountKey,
+            ranked: List<RankingCandidate>,
+        ): List<RankingCandidate> {
+            val met = seen.since(account = account, age = SEEN_WINDOW)
+            val kept = sinkSeen(posts = ranked, id = { it.postId }, seen = met)
+            debug("seen sunk: ${kept.count { it.postId in met }} posts, read left out: ${ranked.size - kept.size}")
+            return kept
         }
 
         /** Serves the page [cursor] points at, or ends the list when its batch is no longer the account's. */

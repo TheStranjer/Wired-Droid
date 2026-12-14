@@ -20,7 +20,13 @@ internal object DeviceFixtures {
         impressions: DeviceImpressionDao = MemoryImpressions(),
         models: PersonalModelStore = MemoryModels(),
     ): DeviceConnectedFeed =
-        DeviceConnectedFeed(models = models, impressions = impressions, clock = Clock.System, log = log)
+        DeviceConnectedFeed(
+            models = models,
+            impressions = impressions,
+            seen = seenPosts(log),
+            clock = Clock.System,
+            log = log,
+        )
 
     /** A memory of seen posts that stores them in [dao]. */
     fun seenPosts(

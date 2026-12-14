@@ -19,6 +19,7 @@ import zone.thewired.droid.core.data.connected.ConnectedPreferencesRepository
 import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.data.streaming.StreamHub
+import zone.thewired.droid.core.database.SeenPostEntity
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
@@ -43,6 +44,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 
 /** How the timeline serves a reader who chose to have Connected ranked on the phone. */
@@ -220,6 +222,68 @@ class TimelineViewModelDeviceTest {
                 assertEquals(listOf("timeline Connected null"), serverReads(session))
                 assertFalse("connectedCandidates 500" in session.discovery.calls)
             }
+        }
+
+    /** Has the reader seen the post [id] just now, for [dwellMillis]. */
+    private fun haveSeen(
+        id: String,
+        dwellMillis: Long = 1000,
+    ) {
+        val now = Clock.System.now().toEpochMilliseconds()
+        seen.rows +=
+            SeenPostEntity(
+                account = key.storageKey,
+                postId = id,
+                firstSeenAtMillis = now,
+                dwellMillis = dwellMillis,
+            )
+    }
+
+    /** A session of a reader who chose [consent], whose server ranks the posts 7, 8 and 9. */
+    private fun rankedSession(consent: ConnectedConsent): FakeAccountSession {
+        val session = newSession(consent)
+        val posts = listOf("7", "8", "9").map { SampleData.post(it) }
+        session.timelines.timeline = { _, _ -> Outcome.Success(Page(posts, null, null)) }
+        return session
+    }
+
+    @Test
+    fun `a connected reader's server pages have the seen posts sunk`() =
+        runTest(dispatcher) {
+            haveSeen("7")
+            haveSeen("8", dwellMillis = 4000)
+            val viewModel = settled(rankedSession(ConnectedConsent.Connected))
+
+            assertEquals(listOf("9", "7"), shownIds(viewModel))
+        }
+
+    @Test
+    fun `a learning reader's server pages are left as they are`() =
+        runTest(dispatcher) {
+            haveSeen("7")
+            val viewModel = settled(rankedSession(ConnectedConsent.Learning))
+
+            assertEquals(listOf("7", "8", "9"), shownIds(viewModel))
+        }
+
+    @Test
+    fun `a page that beats the preferences asks for them before it sinks`() =
+        runTest(dispatcher) {
+            haveSeen("7")
+            // A server not known to offer Connected is not asked for preferences until a page needs them.
+            val session = FakeAccountSession(account = key)
+            session.streaming.events = { stream }
+            session.discovery.connectedPreferences = {
+                Outcome.Success(ConnectedPreferences(consent = ConnectedConsent.Connected))
+            }
+            val viewModel = newViewModel(session)
+            runCurrent()
+            val posts = listOf("7", "8").map { SampleData.post(it) }
+
+            val pages = viewModel.serverPages(TimelineKind.Connected) { Outcome.Success(Page(posts, null, null)) }
+
+            assertEquals(listOf("8", "7"), pages.asSnapshot().map { it.id })
+            assertEquals(1, session.discovery.calls.count { it == "connectedPreferences" })
         }
 
     @Test
