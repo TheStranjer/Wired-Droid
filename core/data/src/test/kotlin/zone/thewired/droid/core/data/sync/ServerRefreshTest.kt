@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import zone.thewired.droid.core.data.AccountServerUpdates
+import zone.thewired.droid.core.data.AppBuild
 import zone.thewired.droid.core.data.TestDoubles.FakeAdapter
 import zone.thewired.droid.core.data.TestDoubles.MemoryAccountRepository
 import zone.thewired.droid.core.data.TestDoubles.account
@@ -44,6 +45,7 @@ class ServerRefreshTest {
         val capabilities: Capabilities,
         val limits: ServerLimits,
         val checkedAt: Instant,
+        val checkedBy: Int,
     )
 
     private class RecordingUpdates : AccountServerUpdates {
@@ -54,8 +56,16 @@ class ServerRefreshTest {
             capabilities: Capabilities,
             limits: ServerLimits,
             checkedAt: Instant,
+            checkedBy: Int,
         ) {
-            calls += Update(key = key, capabilities = capabilities, limits = limits, checkedAt = checkedAt)
+            calls +=
+                Update(
+                    key = key,
+                    capabilities = capabilities,
+                    limits = limits,
+                    checkedAt = checkedAt,
+                    checkedBy = checkedBy,
+                )
         }
     }
 
@@ -70,6 +80,7 @@ class ServerRefreshTest {
             accounts = accounts,
             updates = updates,
             clock = virtualClock(),
+            build = AppBuild(versionCode = 7),
             scope = backgroundScope,
             log = diagnostics.log,
         )
@@ -96,6 +107,7 @@ class ServerRefreshTest {
                     capabilities = capabilities,
                     limits = limits,
                     checkedAt = Instant.fromEpochMilliseconds(currentTime),
+                    checkedBy = 7,
                 )
             assertEquals(listOf(expected), updates.calls)
         }
@@ -103,13 +115,45 @@ class ServerRefreshTest {
     @Test
     fun `skips an account checked less than a day ago`() =
         runTest {
-            accounts.add(alice.copy(serverCheckedAt = virtualClock().now()), "token-a")
+            accounts.add(alice.copy(serverCheckedAt = virtualClock().now(), serverCheckedBy = 7), "token-a")
             refresh().start()
             runCurrent()
             assertEquals(0, adapter.detections)
             advanceTimeBy(24.hours)
             runCurrent()
             assertEquals(1, adapter.detections)
+        }
+
+    @Test
+    fun `checks an account a different app version checked, even within a day`() =
+        runTest {
+            val checkedAt = virtualClock().now() - 1.hours
+            accounts.add(alice.copy(serverCheckedAt = checkedAt, serverCheckedBy = 6), "token-a")
+            adapter.detected = supported()
+            refresh().start()
+            runCurrent()
+            assertEquals(listOf(7), updates.calls.map { it.checkedBy })
+        }
+
+    @Test
+    fun `checks an account whose checking version is unknown, even within a day`() =
+        runTest {
+            accounts.add(alice.copy(serverCheckedAt = virtualClock().now(), serverCheckedBy = null), "token-a")
+            adapter.detected = supported()
+            refresh().start()
+            runCurrent()
+            assertEquals(1, updates.calls.size)
+        }
+
+    @Test
+    fun `checks an account the same version checked a day ago`() =
+        runTest {
+            val checkedAt = virtualClock().now() - 24.hours
+            accounts.add(alice.copy(serverCheckedAt = checkedAt, serverCheckedBy = 7), "token-a")
+            adapter.detected = supported()
+            refresh().start()
+            runCurrent()
+            assertEquals(1, updates.calls.size)
         }
 
     @Test

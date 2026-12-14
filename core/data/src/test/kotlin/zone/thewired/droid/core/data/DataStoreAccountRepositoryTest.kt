@@ -213,8 +213,15 @@ class DataStoreAccountRepositoryTest {
                 capabilities = capabilities,
                 limits = limits,
                 checkedAt = checkedAt,
+                checkedBy = 7,
             )
-            val updated = alice.copy(capabilities = capabilities, limits = limits, serverCheckedAt = checkedAt)
+            val updated =
+                alice.copy(
+                    capabilities = capabilities,
+                    limits = limits,
+                    serverCheckedAt = checkedAt,
+                    serverCheckedBy = 7,
+                )
             assertEquals(listOf(updated, bob), openRepository(accounts).accounts.first())
         }
 
@@ -228,8 +235,34 @@ class DataStoreAccountRepositoryTest {
                 capabilities = Capabilities.NONE,
                 limits = bob.limits,
                 checkedAt = Instant.fromEpochMilliseconds(1_000),
+                checkedBy = 7,
             )
-            assertEquals(listOf(alice), repository.accounts.first())
+            val stored = repository.accounts.first()
+            assertEquals(listOf(alice), stored)
+            assertNull(stored.single().serverCheckedBy)
+        }
+
+    @Test
+    fun `the checking version survives a round trip through a new repository`() =
+        runTest {
+            val accounts = openStore("accounts")
+            openRepository(accounts).add(alice.copy(serverCheckedBy = 42), "token-a")
+            val loaded = openRepository(accounts).accounts.first().single()
+            assertEquals(42, loaded.serverCheckedBy)
+        }
+
+    @Test
+    fun `an account stored without a checking version reads as unknown`() =
+        runTest {
+            val accounts = openStore("accounts")
+            accounts.store("[${storedJson(key = alice.key.storageKey, handle = "@user1@example.social")}]")
+            assertNull(
+                openRepository(accounts)
+                    .accounts
+                    .first()
+                    .single()
+                    .serverCheckedBy,
+            )
         }
 
     @Test

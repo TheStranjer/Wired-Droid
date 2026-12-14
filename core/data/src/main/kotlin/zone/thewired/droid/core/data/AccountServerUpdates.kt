@@ -9,12 +9,14 @@ import kotlin.time.Instant
 public interface AccountServerUpdates {
     /**
      * Replaces the capabilities and limits of the account [key] with [capabilities] and [limits], stamped
-     * [checkedAt]. Does nothing when there is no such account, for example because it was removed meanwhile.
+     * [checkedAt] by app version [checkedBy]. Does nothing when there is no such account, for example because it
+     * was removed meanwhile.
      */
     public suspend fun updateServer(
         key: AccountKey,
         capabilities: Capabilities,
         limits: ServerLimits,
         checkedAt: Instant,
+        checkedBy: Int,
     )
 }

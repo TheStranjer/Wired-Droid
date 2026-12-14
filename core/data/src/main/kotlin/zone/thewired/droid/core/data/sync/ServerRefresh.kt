@@ -8,6 +8,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.AccountServerUpdates
+import zone.thewired.droid.core.data.AppBuild
 import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
@@ -30,9 +31,9 @@ private const val LOG_TAG = "server-refresh"
 
 /**
  * Keeps each account's capabilities and limits current (decision 5): when started, and every hour after, it
- * detects again the server of every account checked 24 hours ago or more, or never, and stores what it finds.
- * A server that cannot be reached, or no longer supports the account's protocol, keeps what is stored and is
- * tried again an hour later.
+ * detects again the server of every account checked 24 hours ago or more, by another app version, or never, and
+ * stores what it finds. A server that cannot be reached, or no longer supports the account's protocol, keeps what
+ * is stored and is tried again an hour later.
  */
 @Singleton
 public class ServerRefresh
@@ -46,6 +47,8 @@ public class ServerRefresh
         private val updates: AccountServerUpdates,
         /** Tells when a check is due and stamps it. */
         private val clock: Clock,
+        /** The running app's build, whose version stamps each check. */
+        private val build: AppBuild,
         /** The scope the refresh runs in. */
         @param:ApplicationScope private val scope: CoroutineScope,
         /** Receives the breadcrumbs. */
@@ -74,7 +77,7 @@ public class ServerRefresh
             val now = clock.now()
             accounts.accounts
                 .first()
-                .filter { it.isDue(now) }
+                .filter { it.isDue(now = now, versionCode = build.versionCode) }
                 .forEach { refresh(account = it, now = now) }
         }
 
@@ -84,6 +87,11 @@ public class ServerRefresh
             now: Instant,
         ) {
             val host = account.key.server.host
+            val checked = account.serverCheckedAt
+            if (checked != null && now - checked < MAX_AGE) {
+                val old = account.serverCheckedBy
+                debug("check due ($host): checked by version ${old ?: "unknown"}, now ${build.versionCode}")
+            }
             debug("check requested ($host)")
             val found =
                 registry
@@ -99,6 +107,7 @@ public class ServerRefresh
                 capabilities = found.capabilities,
                 limits = found.limits,
                 checkedAt = now,
+                checkedBy = build.versionCode,
             )
             debug("check done ($host): ${found.capabilities.features.size} capabilities")
         }
@@ -109,8 +118,14 @@ public class ServerRefresh
         }
     }
 
-/** Whether this account's server is due a check at [now]: never checked, or checked [MAX_AGE] or more ago. */
-internal fun StoredAccount.isDue(now: Instant): Boolean {
+/**
+ * Whether this account's server is due a check at [now] by the app [versionCode]: never checked, checked by
+ * another app version (which may have mapped the server's features differently), or checked [MAX_AGE] or more ago.
+ */
+internal fun StoredAccount.isDue(
+    now: Instant,
+    versionCode: Int,
+): Boolean {
     val checked = serverCheckedAt ?: return true
-    return now - checked >= MAX_AGE
+    return serverCheckedBy != versionCode || now - checked >= MAX_AGE
 }
