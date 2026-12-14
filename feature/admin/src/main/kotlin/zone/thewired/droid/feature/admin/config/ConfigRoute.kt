@@ -11,7 +11,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 /**
  * The instance config screen of the account whose `storageKey` is [account], wired to its view model, which Hilt
- * builds unless [viewModelFactory] is given (tests). [handle] is shown in the header.
+ * builds unless [viewModelFactory] is given (tests). [handle] is shown in the header. With [isOpenedOnConnected] the
+ * screen starts on its connected tab, when it has one.
  */
 @Composable
 public fun ConfigRoute(
@@ -20,6 +21,7 @@ public fun ConfigRoute(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModelFactory: ViewModelProvider.Factory? = null,
+    isOpenedOnConnected: Boolean = false,
 ) {
     val create = { factory: ConfigViewModel.Factory -> factory.create(account) }
     val given = viewModelFactory?.let { viewModel<ConfigViewModel>(factory = it) }
@@ -38,5 +40,11 @@ public fun ConfigRoute(
                 onDismissError = viewModel::dismissError,
             )
         }
-    ConfigScreen(state = state, handle = handle, actions = actions, modifier = modifier)
+    ConfigScreen(
+        state = state,
+        handle = handle,
+        actions = actions,
+        modifier = modifier,
+        isOpenedOnConnected = isOpenedOnConnected,
+    )
 }

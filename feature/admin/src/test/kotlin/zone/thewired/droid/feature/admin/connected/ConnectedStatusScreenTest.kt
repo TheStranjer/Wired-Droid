@@ -194,6 +194,30 @@ class ConnectedStatusScreenTest {
     }
 
     @Test
+    fun `the mode can be changed when the screen is given a way`() {
+        compose.setContent {
+            WiredTheme {
+                ConnectedStatusScreen(
+                    account = "@lain@wired.example",
+                    state = ConnectedStatusUiState(status = ConnectedStatusFixtures.full, isLoading = false),
+                    onBack = {},
+                    onRefresh = {},
+                    onChangeSettings = { asked += "change" },
+                )
+            }
+        }
+        compose.onNodeWithText("[change]").performClick()
+        assertEquals(listOf("change"), asked)
+    }
+
+    @Test
+    fun `there is no change button without a way to change`() {
+        showLoaded(ConnectedStatusFixtures.full)
+        compose.onNodeWithText("> mode").assertIsDisplayed()
+        compose.onNodeWithText("[change]").assertDoesNotExist()
+    }
+
+    @Test
     fun `back leaves`() {
         showLoaded(null)
         compose.onNodeWithContentDescription("back").performClick()

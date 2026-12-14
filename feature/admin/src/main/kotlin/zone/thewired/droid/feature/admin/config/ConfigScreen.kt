@@ -50,7 +50,7 @@ private val REFUSED_STATUSES = setOf(400, 422)
  * The config of an account's server, one tab at a time: the tabs that have something to show, a bar to apply or
  * discard unsaved changes, and a banner to restart the server when a change waits for it. [handle] names the account
  * in the header. A server that keeps its config in a file only gets a message saying so. [tabs] stands in for
- * [CONFIG_TABS] when given.
+ * [CONFIG_TABS] when given. With [isOpenedOnConnected] the connected tab starts selected, when it shows.
  */
 @Composable
 internal fun ConfigScreen(
@@ -59,6 +59,7 @@ internal fun ConfigScreen(
     actions: ConfigActions,
     modifier: Modifier = Modifier,
     tabs: ConfigTabList? = null,
+    isOpenedOnConnected: Boolean = false,
 ) {
     Column(
         modifier =
@@ -77,7 +78,12 @@ internal fun ConfigScreen(
             ConfigError(error = error, actions = actions)
         }
         if (error !is SessionError.Unsupported) {
-            ConfigBody(state = state, actions = actions, tabs = tabs ?: ConfigTabList(CONFIG_TABS))
+            ConfigBody(
+                state = state,
+                actions = actions,
+                tabs = tabs ?: ConfigTabList(CONFIG_TABS),
+                isOpenedOnConnected = isOpenedOnConnected,
+            )
         }
     }
 }
@@ -150,6 +156,7 @@ private fun ColumnScope.ConfigBody(
     state: ConfigUiState,
     actions: ConfigActions,
     tabs: ConfigTabList,
+    isOpenedOnConnected: Boolean,
 ) {
     val snapshot = state.snapshot
     if (snapshot == null) {
@@ -160,7 +167,13 @@ private fun ColumnScope.ConfigBody(
         if (snapshot.isRebootNeeded) {
             RebootBanner(isBusy = state.isBusy, onRestart = actions.onRestart)
         }
-        ConfigSettings(state = state, snapshot = snapshot, actions = actions, tabs = tabs)
+        ConfigSettings(
+            state = state,
+            snapshot = snapshot,
+            actions = actions,
+            tabs = tabs,
+            isOpenedOnConnected = isOpenedOnConnected,
+        )
         if (state.drafts.isNotEmpty()) {
             PendingBar(count = state.drafts.size, isBusy = state.isBusy, actions = actions)
         }
@@ -183,9 +196,13 @@ private fun ColumnScope.ConfigSettings(
     snapshot: AdminConfigSnapshot,
     actions: ConfigActions,
     tabs: ConfigTabList,
+    isOpenedOnConnected: Boolean,
 ) {
     val visible = tabs.items.visibleFor(snapshot = snapshot, capabilities = LocalAccountCapabilities.current)
-    var selected by rememberSaveable { mutableIntStateOf(0) }
+    // By title: a visible tab is a copy that lacks the rows the server did not answer.
+    val connected = visible.indexOfFirst { it.title == CONNECTED_TAB.title }
+    val start = if (isOpenedOnConnected) connected.coerceAtLeast(0) else 0
+    var selected by rememberSaveable { mutableIntStateOf(start) }
     if (visible.isEmpty()) {
         ConfigMessage(text = stringResource(R.string.admin_config_nothing), isDim = true)
         return

@@ -37,6 +37,8 @@ data class AdminReportPage(
 data class AdminConfig(
     /** The `storageKey` of the account. */
     override val account: String,
+    /** Whether the screen starts on its connected tab. */
+    val isOpenedOnConnected: Boolean = false,
 ) : AdminDestination
 
 /** The accounts of the server of the account whose `storageKey` is [account], for staff. */

@@ -2,8 +2,10 @@ package zone.thewired.droid.feature.admin.config
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -16,12 +18,16 @@ import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.admin.ConfigField
 import zone.thewired.droid.core.protocol.admin.ConnectedConfigField
+import zone.thewired.droid.core.protocol.admin.InstanceConfigField
 import zone.thewired.droid.core.testing.ConfigSamples
 import zone.thewired.droid.core.ui.account.LocalAccountCapabilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+
+/** How the mode row's label starts. */
+private const val MODE_LABEL = "how connected ranks"
 
 /** Tests the connected tab. */
 @RunWith(AndroidJUnit4::class)
@@ -58,6 +64,54 @@ class ConnectedTabTest {
 
         compose.onNodeWithText("connected").assertIsDisplayed()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/Config_connected.png")
+    }
+
+    @Test
+    fun `opening on the connected tab selects it`() {
+        openOnConnected(Capability.AdminConfig, Capability.AdminConnected)
+
+        compose.onNodeWithText("connected").assertIsSelected()
+        compose.onNodeWithText(MODE_LABEL, substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `without the Connected admin the first tab is selected`() {
+        openOnConnected(Capability.AdminConfig)
+
+        compose.onNodeWithText("instance").assertIsSelected()
+        compose.onNodeWithText("connected").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a tab picked after opening on the connected tab stays picked`() {
+        openOnConnected(Capability.AdminConfig, Capability.AdminConnected)
+
+        compose.onNodeWithText("instance").performClick()
+
+        compose.onNodeWithText("instance").assertIsSelected()
+        compose.onNodeWithText(MODE_LABEL, substring = true).assertDoesNotExist()
+    }
+
+    /**
+     * Opens the screen on its connected tab, for an account with [capabilities]. The server answers the instance
+     * settings and only some of the Connected ones.
+     */
+    private fun openOnConnected(vararg capabilities: Capability) {
+        val fields: List<ConfigField> = InstanceConfigField.entries + ConnectedConfigField.Mode
+        val state = ConfigUiState(snapshot = ConfigSamples.snapshot(fields), isLoading = false)
+        compose.setContent {
+            WiredTheme {
+                CompositionLocalProvider(LocalAccountCapabilities provides Capabilities(capabilities.toSet())) {
+                    ConfigScreen(
+                        state = state,
+                        handle = "@admin@wired.example",
+                        actions = ConfigActions(),
+                        tabs = ConfigTabList(listOf(INSTANCE_TAB, CONNECTED_TAB)),
+                        isOpenedOnConnected = true,
+                    )
+                }
+            }
+        }
     }
 
     /** The titles of the tabs an account with [capabilities] sees over the Connected settings. */

@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 /**
  * The Connected status of the server of the account whose `storageKey` is [account], wired to its view model, which
  * Hilt builds unless [viewModelFactory] is given (tests). [handle] names the account in the header.
+ * [onChangeSettings] opens where the settings are changed; without it, the screen offers no way there.
  */
 @Composable
 public fun ConnectedStatusRoute(
@@ -19,6 +20,7 @@ public fun ConnectedStatusRoute(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModelFactory: ViewModelProvider.Factory? = null,
+    onChangeSettings: (() -> Unit)? = null,
 ) {
     val create = { factory: ConnectedStatusViewModel.Factory -> factory.create(account = account) }
     val given = viewModelFactory?.let { viewModel<ConnectedStatusViewModel>(factory = it) }
@@ -30,5 +32,6 @@ public fun ConnectedStatusRoute(
         onBack = onBack,
         onRefresh = viewModel::reload,
         modifier = modifier,
+        onChangeSettings = onChangeSettings,
     )
 }

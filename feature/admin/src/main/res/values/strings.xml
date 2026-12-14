@@ -543,6 +543,7 @@
     <string name="admin_log_by">by @%1$s</string>
     <string name="admin_connected_empty">this server reports no connected status.</string>
     <string name="admin_connected_mode">mode</string>
+    <string name="admin_connected_change">change</string>
     <string name="admin_connected_mode_off">off: no ranking</string>
     <string name="admin_connected_mode_passive">passive: ranks what federation brings</string>
     <string name="admin_connected_mode_crawl">crawl: also fetches from other servers</string>

@@ -185,6 +185,7 @@ private fun EntryProviderScope<NavKey>.configEntries(
             handle = handle,
             onBack = navigator::back,
             viewModelFactory = factories.config,
+            isOpenedOnConnected = key.isOpenedOnConnected,
         )
     }
 }

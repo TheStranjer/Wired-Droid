@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -22,8 +23,11 @@ import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.protocol.admin.ConnectedConfigField
+import zone.thewired.droid.core.protocol.admin.InstanceConfigField
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.testing.AdminSamples
+import zone.thewired.droid.core.testing.ConfigSamples
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.ui.account.LocalAccountCapabilities
 import zone.thewired.droid.navigation.entries.adminEntries
@@ -38,10 +42,15 @@ class AdminConnectedEntriesTest {
     @get:Rule
     val compose = WiredComposeRule()
 
-    /** The session the Connected status screen reads: a server that reports its status. */
+    /** The session the admin screens read: a server that reports its status and has a config. */
     private val session =
         FakeAccountSession(TestDoubles.account("1").key).apply {
             admin.connected.status = { Outcome.Success(AdminSamples.connectedStatus()) }
+            admin.config.config = {
+                Outcome.Success(
+                    ConfigSamples.snapshot(InstanceConfigField.entries + ConnectedConfigField.entries),
+                )
+            }
         }
 
     /** The `storageKey` of the account the screens are opened for. */
@@ -49,15 +58,15 @@ class AdminConnectedEntriesTest {
 
     /**
      * Shows the admin home through the admin panel's entries, with the app's own destinations, for an account that
-     * has [capability].
+     * has [capabilities].
      */
-    private fun showAdminHome(capability: Capability = Capability.AdminConnected) {
+    private fun showAdminHome(vararg capabilities: Capability = arrayOf(Capability.AdminConnected)) {
         val factories = AdminTestDoubles.factories(session, compose.log)
         compose.setContent {
             val stack = remember { mutableStateListOf<NavKey>(AdminHome(account = key)) }
             val navigator = remember { Navigator(stack) }
             WiredTheme {
-                CompositionLocalProvider(LocalAccountCapabilities provides Capabilities(setOf(capability))) {
+                CompositionLocalProvider(LocalAccountCapabilities provides Capabilities(capabilities.toSet())) {
                     NavDisplay(
                         backStack = stack,
                         onBack = navigator::back,
@@ -98,9 +107,33 @@ class AdminConnectedEntriesTest {
     /** The section shows only to an account that may view the Connected status. */
     @Test
     fun `the connected section stays hidden without the capability`() {
-        showAdminHome(capability = Capability.AdminReports)
+        showAdminHome(Capability.AdminReports)
         compose.onNodeWithText("[reports]").assertIsDisplayed()
         compose.onNodeWithText("[connected]").assertDoesNotExist()
+    }
+
+    /** The status screen's change button leads to the config, on its connected tab. */
+    @Test
+    fun `change opens the instance config on its connected tab`() {
+        showAdminHome(Capability.AdminConnected, Capability.AdminConfig)
+        compose.onNodeWithText("[connected]").performClick()
+        awaitText(MODE_HEADING)
+        compose.onNodeWithText("[change]").performClick()
+        awaitText("> instance config")
+        compose.waitUntilAtLeastOneExists(
+            hasText("how connected ranks", substring = true),
+            timeoutMillis = WAIT_MILLIS,
+        )
+        compose.onNodeWithText("connected").assertIsSelected()
+    }
+
+    /** An account that may not open the instance config is offered no way to it. */
+    @Test
+    fun `there is no change button without the instance config`() {
+        showAdminHome()
+        compose.onNodeWithText("[connected]").performClick()
+        awaitText(MODE_HEADING)
+        compose.onNodeWithText("[change]").assertDoesNotExist()
     }
 }
 

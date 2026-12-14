@@ -28,19 +28,28 @@ class ConnectedStatusScreenshotTest {
     /** The theme being drawn. */
     private var theme by mutableStateOf(ThemeName.Wired)
 
-    /** Shows [status] in the current theme. */
-    private fun show(status: ConnectedStatus?) {
+    /** Shows [status] in the current theme, with a change button when [onChangeSettings] is given. */
+    private fun show(
+        status: ConnectedStatus?,
+        onChangeSettings: (() -> Unit)? = null,
+    ) {
         val state = ConnectedStatusUiState(status = status, isLoading = false)
         compose.setContent {
             WiredTheme(theme) {
-                ConnectedStatusScreen(account = "@lain@wired.example", state = state, onBack = {}, onRefresh = {})
+                ConnectedStatusScreen(
+                    account = "@lain@wired.example",
+                    state = state,
+                    onBack = {},
+                    onRefresh = {},
+                    onChangeSettings = onChangeSettings,
+                )
             }
         }
     }
 
     @Test
     fun `draws a full report in every theme`() {
-        show(ConnectedStatusFixtures.full)
+        show(ConnectedStatusFixtures.full, onChangeSettings = {})
         ThemeName.entries.forEach { next ->
             theme = next
             compose.waitForIdle()
