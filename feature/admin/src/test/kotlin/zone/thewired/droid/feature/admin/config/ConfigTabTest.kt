@@ -22,6 +22,7 @@ class ConfigTabTest {
         Open(ConfigKind.Flag),
         Invite(ConfigKind.Flag),
         Crawl(ConfigKind.Whole),
+        Mode(ConfigKind.Choice),
     }
 
     /** A row that depends on nothing. */
@@ -93,6 +94,26 @@ class ConfigTabTest {
         val closed = loaded.copy(drafts = mapOf(Field.Open to ConfigValue.Flag(false)))
         assertTrue(closed.isEnabled(invite))
         assertFalse(closed.isEnabled(invite.copy(isParentInverted = false)))
+    }
+
+    @Test
+    fun `a row that needs a choice is enabled only while its parent holds that choice`() {
+        val row =
+            ConfigRow(
+                field = Field.Crawl,
+                label = R.string.admin_config_pair_pattern,
+                parent = Field.Mode,
+                parentChoice = "crawl",
+            )
+        val crawl = loaded.copy(drafts = mapOf(Field.Mode to ConfigValue.Text("crawl")))
+        val passive = loaded.copy(drafts = mapOf(Field.Mode to ConfigValue.Text("passive")))
+
+        assertTrue(crawl.isEnabled(row))
+        assertFalse(passive.isEnabled(row))
+        assertFalse(crawl.isEnabled(row.copy(isParentInverted = true)))
+        assertTrue(passive.isEnabled(row.copy(isParentInverted = true)))
+        assertFalse(crawl.copy(isBusy = true).isEnabled(row))
+        assertTrue(loaded.copy(snapshot = ConfigSamples.snapshot(listOf(Field.Crawl))).isEnabled(row))
     }
 
     @Test

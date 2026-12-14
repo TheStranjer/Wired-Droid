@@ -1,0 +1,3 @@
+{"configs":[
+ {"group":":wired","key":":connected","value":[{"tuple":[":mode","crawl"]},{"tuple":[":text_embeddings",true]},{"tuple":[":image_embeddings",false]},{"tuple":[":learned_ranking",false]}],"db":[":mode"]}
+],"need_reboot":false}

@@ -16,6 +16,7 @@ import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.admin.ConfigField
 import zone.thewired.droid.core.protocol.admin.ConfigValue
+import zone.thewired.droid.core.protocol.admin.ConnectedConfigField
 import zone.thewired.droid.core.protocol.admin.PeerCrawlConfigField
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.testing.ConfigSamples
@@ -34,7 +35,7 @@ class PeerCrawlTabTest {
     @get:Rule
     val compose = WiredComposeRule()
 
-    /** A loaded config with every crawl setting; the crawl is on. */
+    /** A loaded config with every crawl setting, and no Connected mode. */
     private val loaded =
         ConfigUiState(snapshot = ConfigSamples.snapshot(PeerCrawlConfigField.entries), isLoading = false)
 
@@ -44,19 +45,22 @@ class PeerCrawlTabTest {
     }
 
     @Test
-    fun `the crawl tab needs the peer crawl capability`() {
+    fun `the crawl tab needs the Connected admin`() {
         assertFalse(PEER_CRAWL_TAB.title in visibleTitles(Capability.AdminConfig))
-        assertTrue(PEER_CRAWL_TAB.title in visibleTitles(Capability.AdminConfig, Capability.AdminPeerCrawl))
+        assertTrue(PEER_CRAWL_TAB.title in visibleTitles(Capability.AdminConfig, Capability.AdminConnected))
     }
 
     @Test
-    fun `crawl rows follow the crawl switch`() {
-        val rows = PEER_CRAWL_TAB.rows.filter { it.parent == PeerCrawlConfigField.Enabled }
-        val switchedOff = loaded.copy(drafts = mapOf(PeerCrawlConfigField.Enabled to ConfigValue.Flag(false)))
+    fun `crawl rows are editable only in crawl mode`() {
+        val fields: List<ConfigField> = PeerCrawlConfigField.entries + listOf(ConnectedConfigField.Mode)
+        val answered = loaded.copy(snapshot = ConfigSamples.snapshot(fields))
+        val crawling = answered.copy(drafts = mapOf(ConnectedConfigField.Mode to ConfigValue.Text("crawl")))
+        val passive = answered.copy(drafts = mapOf(ConnectedConfigField.Mode to ConfigValue.Text("passive")))
+        val rows = PEER_CRAWL_TAB.rows
 
-        assertEquals<List<ConfigField>>(PeerCrawlConfigField.entries.drop(1), rows.map { it.field })
+        assertTrue(rows.all { crawling.isEnabled(it) })
+        assertFalse(rows.any { passive.isEnabled(it) })
         assertTrue(rows.all { loaded.isEnabled(it) })
-        assertFalse(rows.any { switchedOff.isEnabled(it) })
     }
 
     @Test
@@ -84,7 +88,7 @@ class PeerCrawlTabTest {
 
     /** Draws the crawl tab holding [state], for an admin of a server that runs the crawl. */
     private fun render(state: ConfigUiState) {
-        val capabilities = Capabilities(setOf(Capability.AdminConfig, Capability.AdminPeerCrawl))
+        val capabilities = Capabilities(setOf(Capability.AdminConfig, Capability.AdminConnected))
         compose.setContent {
             WiredTheme {
                 CompositionLocalProvider(LocalAccountCapabilities provides capabilities) {

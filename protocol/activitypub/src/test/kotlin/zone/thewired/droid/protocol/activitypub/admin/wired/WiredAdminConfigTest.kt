@@ -10,6 +10,7 @@ import zone.thewired.droid.core.protocol.admin.AuthConfigField
 import zone.thewired.droid.core.protocol.admin.ConfigField
 import zone.thewired.droid.core.protocol.admin.ConfigSetting
 import zone.thewired.droid.core.protocol.admin.ConfigValue
+import zone.thewired.droid.core.protocol.admin.ConnectedConfigField
 import zone.thewired.droid.core.protocol.admin.FederationConfigField
 import zone.thewired.droid.core.protocol.admin.InstanceConfigField
 import zone.thewired.droid.core.protocol.admin.LimitConfigField
@@ -182,7 +183,6 @@ class WiredAdminConfigTest {
             val settings = wiredOver(answering("config-wired-crawl.json")).config().snapshot().settings
 
             assertTrue(settings.keys.containsAll(PeerCrawlConfigField.entries))
-            assertEquals(ConfigValue.Flag(true), settings[PeerCrawlConfigField.Enabled]?.value)
             assertEquals(ConfigValue.Whole(120), settings[PeerCrawlConfigField.HourlyBudget]?.value)
             assertEquals(ConfigValue.Decimal(0.1), settings[PeerCrawlConfigField.RefreshSampleRatio]?.value)
         }
@@ -220,6 +220,51 @@ class WiredAdminConfigTest {
             val settings = config.config().snapshot().settings
 
             assertFalse(PeerCrawlConfigField.entries.any { it in settings })
+        }
+
+    @Test
+    fun `wired answers the connected settings`() =
+        runTest {
+            val settings = wiredOver(answering("config-wired-connected.json")).config().snapshot().settings
+
+            val mode = settings[ConnectedConfigField.Mode]
+            assertEquals(ConfigValue.Text("crawl"), mode?.value)
+            assertEquals(listOf("off", "passive", "crawl"), mode?.options)
+            assertEquals(ConfigValue.Flag(true), settings[ConnectedConfigField.TextEmbeddings]?.value)
+            assertTrue(mode?.isStored == true)
+            assertFalse(settings[ConnectedConfigField.TextEmbeddings]?.isStored != false)
+        }
+
+    @Test
+    fun `a mode change is written as a plain string under wired's connected key`() =
+        runTest {
+            val mock = answering("config-wired-connected.json")
+
+            val values = mapOf<ConfigField, ConfigValue>(ConnectedConfigField.Mode to ConfigValue.Text("off"))
+
+            val saved = wiredOver(mock).save(values).snapshot()
+
+            assertFalse(saved.isRebootNeeded)
+            assertEquals(
+                json("""{"configs":[{"group":":wired","key":":connected","value":[{"tuple":[":mode","off"]}]}]}"""),
+                json(assertIs<TextContent>(mock.requests.first().body).text),
+            )
+        }
+
+    @Test
+    fun `the dialect has no connected settings`() =
+        runTest {
+            val config =
+                PleromaAdminConfig(
+                    api = answering("config-wired-connected.json").client,
+                    codec = WIRED_CONFIG_CODEC,
+                    fields = DIALECT_CONFIG_FIELDS,
+                    isPathRequired = true,
+                )
+
+            val settings = config.config().snapshot().settings
+
+            assertFalse(ConnectedConfigField.entries.any { it in settings })
         }
 
     /** The config API over [mock] as Wired spells it, with Wired's own fields. */
