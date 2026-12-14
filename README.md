@@ -58,7 +58,7 @@ Debug builds install as `zone.thewired.droid.debug`, next to a release install.
 | `core/model/` | protocol-neutral types |
 | `core/protocol/` | the protocol interface, the registry and capabilities |
 | `core/data/` | repositories, account sessions and paging |
-| `core/database/` | the Room database behind the timeline cache |
+| `core/database/` | the Room databases: the timeline cache and on-device ranking's impressions |
 | `core/datastore/` | settings and the encrypted token store |
 | `core/designsystem/` | the Wired themes, fonts and shared components |
 | `core/ui/` | components that know about content, such as posts and rich text |

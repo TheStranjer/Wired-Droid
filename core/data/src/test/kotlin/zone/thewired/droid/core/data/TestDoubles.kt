@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.map
 import zone.thewired.droid.core.data.paging.sessionPager
 import zone.thewired.droid.core.data.timeline.HandledMarkers
 import zone.thewired.droid.core.data.timeline.TimelineCache
+import zone.thewired.droid.core.database.learning.DeviceImpressionDao
+import zone.thewired.droid.core.database.learning.DeviceImpressionEntity
 import zone.thewired.droid.core.datastore.DisplayedNotificationStore
 import zone.thewired.droid.core.datastore.TokenStore
 import zone.thewired.droid.core.model.AccountKey
@@ -124,6 +126,37 @@ internal object TestDoubles {
 
         override suspend fun forgetAccount(account: AccountKey) {
             calls += "forgetAccount ${account.storageKey}"
+        }
+    }
+
+    /** Impressions that are never stored: records which accounts were told to be forgotten. */
+    class RecordingDeviceImpressionDao : DeviceImpressionDao {
+        /** The accounts whose impressions were deleted, in order. */
+        val deleted: MutableList<String> = mutableListOf()
+
+        override suspend fun insertServed(rows: List<DeviceImpressionEntity>) = Unit
+
+        override suspend fun addDwell(
+            account: String,
+            postId: String,
+            millis: Long,
+        ): Int = 0
+
+        override suspend fun markEngaged(
+            account: String,
+            postId: String,
+        ): Int = 0
+
+        override suspend fun rowsSince(
+            account: String,
+            sinceMillis: Long,
+        ): List<DeviceImpressionEntity> = emptyList()
+
+        override suspend fun pruneBefore(beforeMillis: Long): Int = 0
+
+        override suspend fun deleteAccount(account: String): Int {
+            deleted += account
+            return 0
         }
     }
 
