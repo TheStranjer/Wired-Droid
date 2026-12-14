@@ -14,6 +14,7 @@ dependencies {
     api(projects.core.logging)
     api(projects.core.model)
     api(projects.core.protocol)
+    api(projects.core.ranking)
     api(libs.androidx.paging.common)
     api(libs.kotlinx.coroutines.core)
 

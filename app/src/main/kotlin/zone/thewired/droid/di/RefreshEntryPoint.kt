@@ -3,6 +3,7 @@ package zone.thewired.droid.di
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import zone.thewired.droid.core.data.ranking.DeviceTrainer
 import zone.thewired.droid.core.data.refresh.ResumeWatch
 import zone.thewired.droid.core.data.timeline.HomeMarkerSync
 import zone.thewired.droid.place.ReadingPlaceSync
@@ -19,4 +20,7 @@ interface RefreshEntryPoint {
 
     /** What looks for a place read on another device whenever the app comes to the front. */
     fun readingPlaceSync(): ReadingPlaceSync
+
+    /** What trains the on-device ranking models when the app comes to the front. */
+    fun deviceTrainer(): DeviceTrainer
 }
