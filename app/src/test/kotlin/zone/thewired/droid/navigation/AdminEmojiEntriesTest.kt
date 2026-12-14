@@ -28,6 +28,7 @@ import zone.thewired.droid.core.testing.AdminSamples
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.ui.account.LocalAccountCapabilities
 import zone.thewired.droid.navigation.entries.adminEntries
+import zone.thewired.droid.signin.BrowserLauncher
 import kotlin.test.Test
 
 /** Checks how the app moves into, through and out of the admin panel's emoji screens. */
@@ -74,7 +75,12 @@ class AdminEmojiEntriesTest {
                         onBack = navigator::back,
                         entryProvider =
                             entryProvider<NavKey> {
-                                adminEntries(navigator, handle = "@lain@wired.example", factories = factories)
+                                adminEntries(
+                                    navigator = navigator,
+                                    handle = "@lain@wired.example",
+                                    browserLauncher = BrowserLauncher { _, _ -> },
+                                    factories = factories,
+                                )
                             },
                     )
                 }

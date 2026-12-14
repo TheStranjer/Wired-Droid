@@ -334,7 +334,12 @@ private fun EntryProviderScope<NavKey>.shellEntries(
     filtersEntry(navigator, dependencies.filtersViewModelFactory, handle = accountHandle)
     filterEditorEntry(navigator, dependencies.filterEditorViewModelFactory)
     connectedWeightsEntry(navigator, dependencies.connectedWeightsViewModelFactory, handle = accountHandle)
-    adminEntries(navigator, handle = accountHandle, factories = dependencies.admin)
+    adminEntries(
+        navigator = navigator,
+        handle = accountHandle,
+        browserLauncher = dependencies.browserLauncher,
+        factories = dependencies.admin,
+    )
     autoScrobbleSettingsEntry(dependencies.autoScrobbleSettingsViewModelFactory)
     mediaEntry(navigator, dependencies.mediaViewModelFactory, accountHandle)
 }

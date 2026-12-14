@@ -1,5 +1,6 @@
 package zone.thewired.droid.navigation.entries
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -26,6 +27,7 @@ import zone.thewired.droid.navigation.AdminUserPage
 import zone.thewired.droid.navigation.AdminUsers
 import zone.thewired.droid.navigation.Navigator
 import zone.thewired.droid.navigation.Profile
+import zone.thewired.droid.signin.BrowserLauncher
 
 /** Where each admin section opens, given the account's `storageKey`; a section missing here is not built yet. */
 internal val ADMIN_SECTION_DESTINATIONS: Map<AdminSection, (String) -> NavKey> =
@@ -44,6 +46,8 @@ internal val ADMIN_SECTION_DESTINATIONS: Map<AdminSection, (String) -> NavKey> =
 
 /** View model factories of the admin screens, for tests; null lets Hilt build the view model. */
 internal data class AdminFactories(
+    /** Builds the admin home's view model. */
+    val home: ViewModelProvider.Factory? = null,
     /** Builds the reports list's view model. */
     val reports: ViewModelProvider.Factory? = null,
     /** Builds a report's view model. */
@@ -79,15 +83,22 @@ internal data class AdminFactories(
 /**
  * Registers the admin destinations: the admin home, which opens through [destinations] the sections the app has,
  * and each section's screens, whose view models [factories] builds. [handle] is the active account's handle, for
- * the header; screens move through [navigator].
+ * the header; screens move through [navigator]. The home's admin sign-in opens through [browserLauncher].
  */
 internal fun EntryProviderScope<NavKey>.adminEntries(
     navigator: Navigator,
     handle: String?,
+    browserLauncher: BrowserLauncher,
     factories: AdminFactories = AdminFactories(),
     destinations: Map<AdminSection, (String) -> NavKey> = ADMIN_SECTION_DESTINATIONS,
 ) {
-    homeEntry(navigator, handle, destinations)
+    homeEntry(
+        navigator = navigator,
+        handle = handle,
+        browserLauncher = browserLauncher,
+        factory = factories.home,
+        destinations = destinations,
+    )
     reportEntries(navigator, handle, factories)
     userEntries(navigator, handle, factories)
     configEntries(navigator, handle, factories)
@@ -100,18 +111,26 @@ internal fun EntryProviderScope<NavKey>.adminEntries(
     connectedStatusEntries(navigator = navigator, handle = handle, factories = factories)
 }
 
-/** Registers the admin home, which offers the sections of [destinations] and opens them through [navigator]. */
+/**
+ * Registers the admin home, which offers the sections of [destinations] and opens them through [navigator], and
+ * whose admin sign-in opens through [browserLauncher].
+ */
 private fun EntryProviderScope<NavKey>.homeEntry(
     navigator: Navigator,
     handle: String?,
+    browserLauncher: BrowserLauncher,
+    factory: ViewModelProvider.Factory?,
     destinations: Map<AdminSection, (String) -> NavKey>,
 ) {
     entry<AdminHome> { key ->
+        val context = LocalContext.current
         AdminHomeRoute(
             account = handle,
             available = AdminSections(destinations.keys.toList()),
             onOpen = { section -> destinations[section]?.let { open -> navigator.open(open(key.account)) } },
             onBack = navigator::back,
+            onOpenBrowser = { url -> browserLauncher.open(context, url) },
+            viewModelFactory = factory,
         )
     }
 }

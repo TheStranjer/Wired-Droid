@@ -7,7 +7,11 @@
     <string name="admin_home_title">server admin</string>
     <string name="admin_home_sections">sections</string>
     <string name="admin_home_empty">nothing to administer here.</string>
-    <string name="admin_home_hint">if a section says access was refused, sign out of this account and sign in again: accounts signed in before this version did not ask for admin access.</string>
+    <string name="admin_home_hint">if a section says access was refused, grant admin access again, or ask the server’s admin to give this account a staff role.</string>
+    <string name="admin_access_title">admin access</string>
+    <string name="admin_access_body">this account signed in without admin access. grant it to use these sections: your browser opens the server’s sign-in page, and you stay signed in meanwhile.</string>
+    <string name="admin_access_grant">grant admin access</string>
+    <string name="admin_access_failed">could not start the admin sign-in. try again.</string>
     <string name="admin_section_reports">reports</string>
     <string name="admin_section_users">users</string>
     <string name="admin_section_config">instance config</string>

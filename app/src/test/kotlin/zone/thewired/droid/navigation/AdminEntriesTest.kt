@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.ViewModelProvider
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
@@ -34,6 +35,8 @@ import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.admin.AdminConfigSnapshot
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
+import zone.thewired.droid.core.protocol.signin.AdminAccess
+import zone.thewired.droid.core.protocol.signin.SignInStart
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
 import zone.thewired.droid.core.ui.account.LocalAccountCapabilities
@@ -41,6 +44,8 @@ import zone.thewired.droid.feature.admin.AdminSection
 import zone.thewired.droid.navigation.entries.ADMIN_SECTION_DESTINATIONS
 import zone.thewired.droid.navigation.entries.adminEntries
 import zone.thewired.droid.navigation.entries.settingsEntry
+import zone.thewired.droid.signin.BrowserLauncher
+import zone.thewired.droid.signin.SignInTestDoubles
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -94,16 +99,24 @@ class AdminEntriesTest {
             .handle
             .toString()
 
+    /** The addresses the browser was asked to open. */
+    private val browsed = mutableListOf<String>()
+
+    /** Records what the panel asks the browser to open. */
+    private val browserLauncher = BrowserLauncher { _, url -> browsed += url }
+
     /**
      * Shows [backStack] through the settings' and the admin panel's entries, for an account with [held]
-     * capabilities. The panel opens the sections of [destinations], or the app's own when it is null.
+     * capabilities. The panel opens the sections of [destinations], or the app's own when it is null, and its
+     * home's view model comes from [home].
      */
     private fun showEntries(
         vararg backStack: NavKey,
         destinations: Map<AdminSection, (String) -> NavKey>? = probedSections,
+        home: ViewModelProvider.Factory = AdminTestDoubles.home(compose.log),
     ) {
         val settingsFactory = settingsViewModelFactory()
-        val factories = AdminTestDoubles.factories(session, compose.log)
+        val factories = AdminTestDoubles.factories(session, compose.log).copy(home = home)
         compose.setContent {
             val stack = remember { mutableStateListOf(*backStack) }
             val navigator = remember { Navigator(stack) }
@@ -115,12 +128,13 @@ class AdminEntriesTest {
                         entryProvider =
                             entryProvider<NavKey> {
                                 settingsEntry(navigator, settingsFactory, activeAccount = "key")
-                                if (destinations == null) {
-                                    adminEntries(navigator, handle = HANDLE, factories = factories)
-                                } else {
-                                    // A test's own sections open no admin screen, so no factory is needed.
-                                    adminEntries(navigator, handle = HANDLE, destinations = destinations)
-                                }
+                                adminEntries(
+                                    navigator = navigator,
+                                    handle = HANDLE,
+                                    browserLauncher = browserLauncher,
+                                    factories = factories,
+                                    destinations = destinations ?: ADMIN_SECTION_DESTINATIONS,
+                                )
                                 entry<SectionProbe> { key -> Text("probe ${key.account}") }
                                 // Stands in for the profile, which has its own tests.
                                 entry<Profile> { key -> Text("profile ${key.accountId}") }
@@ -134,6 +148,24 @@ class AdminEntriesTest {
     /** Waits for a node that reads [text], which the view models' work brings on screen. */
     private fun awaitText(text: String) {
         compose.waitUntilAtLeastOneExists(hasText(text), timeoutMillis = WAIT_MILLIS)
+    }
+
+    /** The home's admin sign-in goes to the app's browser launcher. */
+    @Test
+    fun `the admin home opens the admin sign-in in the browser`() {
+        val flow =
+            SignInTestDoubles.RecordingFlow(
+                started =
+                    Outcome.Success(SignInStart("https://example.social/authorize", SignInTestDoubles.state)),
+            )
+        val account = TestDoubles.account("1").copy(adminAccess = AdminAccess.NotGranted)
+        val home = AdminTestDoubles.home(log = compose.log, accounts = listOf(account), flow = flow)
+        showEntries(AdminHome(account = "key"), home = home)
+
+        compose.onNodeWithText("[grant admin access]").performClick()
+
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { browsed.isNotEmpty() }
+        assertEquals(listOf("https://example.social/authorize"), browsed)
     }
 
     /** The section's destination is built for the account the home is for. */
