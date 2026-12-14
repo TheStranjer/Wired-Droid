@@ -21,6 +21,9 @@ public class FakeTimelineApi : TimelineApi {
     /** The answer to [post]. */
     public var post: suspend (String) -> Outcome<Post> = { UNSUPPORTED }
 
+    /** The answer to [posts]. */
+    public var posts: suspend (List<String>) -> Outcome<List<Post>> = { UNSUPPORTED }
+
     /** The answer to [thread]. */
     public var thread: suspend (String) -> Outcome<PostThread> = { UNSUPPORTED }
 
@@ -51,6 +54,11 @@ public class FakeTimelineApi : TimelineApi {
     override suspend fun post(postId: String): Outcome<Post> {
         calls += "post $postId"
         return post.invoke(postId)
+    }
+
+    override suspend fun posts(ids: List<String>): Outcome<List<Post>> {
+        calls += "posts ${ids.joinToString(",")}"
+        return posts.invoke(ids)
     }
 
     override suspend fun thread(postId: String): Outcome<PostThread> {

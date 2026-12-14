@@ -1,5 +1,6 @@
 package zone.thewired.droid.core.testing.session
 
+import zone.thewired.droid.core.protocol.session.CandidateBatch
 import zone.thewired.droid.core.protocol.session.ConnectedPreferences
 import zone.thewired.droid.core.protocol.session.ConnectedPreferencesChange
 import zone.thewired.droid.core.protocol.session.ConnectedWeights
@@ -28,6 +29,9 @@ public class FakeDiscoveryApi : DiscoveryApi {
     /** The answer to [saveConnectedPreferences]. */
     public var saveConnectedPreferences: suspend (ConnectedPreferencesChange) -> Outcome<ConnectedPreferences> =
         { UNSUPPORTED }
+
+    /** The answer to [connectedCandidates]. */
+    public var connectedCandidates: suspend (Int) -> Outcome<CandidateBatch> = { UNSUPPORTED }
 
     /** The answer to [reportImpressions]. */
     public var reportImpressions: suspend (List<Impression>) -> Outcome<Int> = { UNSUPPORTED }
@@ -64,6 +68,11 @@ public class FakeDiscoveryApi : DiscoveryApi {
     override suspend fun saveConnectedPreferences(change: ConnectedPreferencesChange): Outcome<ConnectedPreferences> {
         calls += "saveConnectedPreferences"
         return saveConnectedPreferences.invoke(change)
+    }
+
+    override suspend fun connectedCandidates(limit: Int): Outcome<CandidateBatch> {
+        calls += "connectedCandidates $limit"
+        return connectedCandidates.invoke(limit)
     }
 
     override suspend fun reportImpressions(impressions: List<Impression>): Outcome<Int> {

@@ -20,6 +20,9 @@ public interface DiscoveryApi {
     /** Saves [change] to the reader's Connected preferences and gives back all of them as the server kept them. */
     public suspend fun saveConnectedPreferences(change: ConnectedPreferencesChange): Outcome<ConnectedPreferences>
 
+    /** At most [limit] candidates for ranking on the phone, for a reader whose consent is on-device ranking. */
+    public suspend fun connectedCandidates(limit: Int): Outcome<CandidateBatch>
+
     /** Sends [impressions] to the server and gives how many it accepted. */
     public suspend fun reportImpressions(impressions: List<Impression>): Outcome<Int>
 
