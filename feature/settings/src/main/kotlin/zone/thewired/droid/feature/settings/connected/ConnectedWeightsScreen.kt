@@ -75,7 +75,11 @@ private fun WeightsBody(
             ErrorBanner(message = it.label(), onRetry = actions.onRetry, onDismiss = actions.onDismissError)
         }
         if (state.isSupported && state.preferences != null) {
-            ConnectedPreferencesSection(preferences = state.preferences, actions = actions)
+            ConnectedPreferencesSection(
+                preferences = state.preferences,
+                actions = actions,
+                isModelShared = state.isModelShared,
+            )
         }
         when {
             state.isLoading -> Note(text = stringResource(R.string.accounts_defaults_loading))

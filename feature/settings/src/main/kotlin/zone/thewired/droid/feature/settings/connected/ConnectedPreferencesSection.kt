@@ -31,14 +31,16 @@ internal val SETTINGS_CONSENTS: List<ConnectedConsent> =
 private val SECTION_GAP = 8.dp
 
 /**
- * How far the reader opted in to Connected, one radio row per choice of [SETTINGS_CONSENTS], then the language
- * filter of [preferences]; changes go to [actions].
+ * How far the reader opted in to Connected, one radio row per choice of [SETTINGS_CONSENTS], then, when ranking
+ * on the phone, whether its model is shared ([isModelShared]), then the language filter of [preferences];
+ * changes go to [actions].
  */
 @Composable
 internal fun ConnectedPreferencesSection(
     preferences: ConnectedPreferences,
     actions: ConnectedWeightsActions,
     modifier: Modifier = Modifier,
+    isModelShared: Boolean = false,
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SECTION_GAP)) {
         PromptHeader(title = stringResource(R.string.connected_consent_title))
@@ -51,6 +53,14 @@ internal fun ConnectedPreferencesSection(
         }
         if (preferences.consent == ConnectedConsent.Off) {
             DimLine(text = stringResource(R.string.connected_consent_off_note))
+        }
+        if (preferences.consent == ConnectedConsent.Device) {
+            SwitchRow(
+                label = stringResource(R.string.connected_share_model),
+                isChecked = isModelShared,
+                onCheckedChange = actions.onSetModelShared,
+            )
+            DimLine(text = stringResource(R.string.connected_share_model_note))
         }
         PromptHeader(title = stringResource(R.string.connected_languages_title))
         SwitchRow(

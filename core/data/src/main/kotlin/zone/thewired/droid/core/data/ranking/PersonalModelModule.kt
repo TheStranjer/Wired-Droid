@@ -10,7 +10,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
-/** Provides the store of the personal ranking models. */
+/** Provides the stores of the personal ranking models. */
 @Module
 @InstallIn(SingletonComponent::class)
 internal object PersonalModelModule {
@@ -20,10 +20,19 @@ internal object PersonalModelModule {
     /** The models kept in their DataStore file; one instance, as a file has one DataStore. */
     @Provides
     @Singleton
-    fun personalModelStore(
+    @LocalModels
+    fun localModelStore(
         @ApplicationContext context: Context,
     ): PersonalModelStore =
         DataStorePersonalModelStore(
             PreferenceDataStoreFactory.create { context.preferencesDataStoreFile(PERSONAL_MODELS_FILE) },
         )
+
+    /** The store the app uses: [local], with shared models carried by [sharing]. */
+    @Provides
+    @Singleton
+    fun personalModelStore(
+        @LocalModels local: PersonalModelStore,
+        sharing: ModelSharing,
+    ): PersonalModelStore = SharingPersonalModelStore(local = local, sharing = sharing)
 }

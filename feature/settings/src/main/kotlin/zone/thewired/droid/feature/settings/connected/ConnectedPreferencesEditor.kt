@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.connected.ConnectedPreferencesRepository
+import zone.thewired.droid.core.data.ranking.ModelSharing
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.protocol.session.ConnectedConsent
 import zone.thewired.droid.core.protocol.session.ConnectedPreferencesChange
@@ -12,13 +13,15 @@ import zone.thewired.droid.core.protocol.session.Outcome
 
 /**
  * Reads and changes the Connected preferences of [account], keeping [state] to what the server has. The
- * preferences come from [repository]; work runs in [scope].
+ * preferences come from [repository], whether the on-device model is shared from [sharing]; work runs in [scope].
  */
 internal class ConnectedPreferencesEditor(
     /** The account edited, or null when its key did not parse. */
     private val account: AccountKey?,
     /** Every account's Connected preferences. */
     private val repository: ConnectedPreferencesRepository,
+    /** Tells and changes whether the on-device ranking model travels to other devices. */
+    private val sharing: ModelSharing,
     /** The screen's state, whose preferences and error this class keeps. */
     private val state: MutableStateFlow<ConnectedWeightsUiState>,
     /** Where the work runs; the view model's scope. */
@@ -38,6 +41,21 @@ internal class ConnectedPreferencesEditor(
             repository.preferences(key).collect { preferences ->
                 state.update { it.copy(preferences = preferences) }
             }
+        }
+        scope.launch {
+            val isShared = sharing.isShared(key)
+            state.update { it.copy(isModelShared = isShared) }
+        }
+    }
+
+    /** Shows and keeps whether the on-device model [isShared], showing why when the server's copy stays. */
+    fun setModelShared(isShared: Boolean) {
+        val key = account ?: return
+        debug("model sharing switched: $isShared")
+        state.update { it.copy(isModelShared = isShared) }
+        scope.launch {
+            val outcome = sharing.setShared(account = key, isShared = isShared)
+            if (outcome is Outcome.Failure) state.update { it.copy(error = outcome.error) }
         }
     }
 

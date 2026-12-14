@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.connected.ConnectedPreferencesRepository
+import zone.thewired.droid.core.data.ranking.ModelSharing
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.session.ConnectedConsent
@@ -26,7 +27,9 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** How the Connected weights screen reads and changes the Connected preferences. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -49,6 +52,9 @@ class ConnectedWeightsPreferencesTest {
 
     /** Every change the server was asked to save. */
     private val saved = mutableListOf<ConnectedPreferencesChange>()
+
+    /** The sharing choices on the phone. */
+    private val models = MemoryModels()
 
     /** Puts the test dispatcher in the main one's place and sets the server's answers. */
     @BeforeTest
@@ -73,13 +79,17 @@ class ConnectedWeightsPreferencesTest {
         Dispatchers.resetMain()
     }
 
-    /** A view model of the account whose key is [account]. */
-    private fun newViewModel(account: String = key.storageKey): ConnectedWeightsViewModel {
-        val sessions = SessionProvider { session }
+    /** A view model of the account whose key is [account], over the session [current]. */
+    private fun newViewModel(
+        account: String = key.storageKey,
+        current: FakeAccountSession = session,
+    ): ConnectedWeightsViewModel {
+        val sessions = SessionProvider { current }
         return ConnectedWeightsViewModel(
             account = account,
             sessions = sessions,
             connected = ConnectedPreferencesRepository(sessions = sessions, log = diagnostics.log),
+            sharing = ModelSharing(sessions, models, diagnostics.log),
             log = diagnostics.log,
         )
     }
@@ -142,14 +152,52 @@ class ConnectedWeightsPreferencesTest {
         }
 
     @Test
+    fun `shows whether the model is already shared`() =
+        runTest(dispatcher) {
+            models.shared += key
+            val viewModel = newViewModel()
+            runCurrent()
+            assertTrue(viewModel.state.value.isModelShared)
+        }
+
+    @Test
+    fun `switching sharing keeps the choice`() =
+        runTest(dispatcher) {
+            val viewModel = newViewModel()
+            runCurrent()
+            viewModel.setModelShared(true)
+            runCurrent()
+            assertTrue(viewModel.state.value.isModelShared)
+            assertEquals(setOf(key), models.shared)
+            assertNull(viewModel.state.value.error)
+        }
+
+    @Test
+    fun `a copy the server will not delete shows why`() =
+        runTest(dispatcher) {
+            val sharing = FakeAccountSession(key, Capabilities(setOf(Capability.SettingsStore)))
+            sharing.discovery.connectedWeights = { Outcome.Success(ConnectedWeights()) }
+            sharing.settingsStore.write = { _, _ -> Outcome.Failure(SessionError.Forbidden) }
+            models.shared += key
+            val viewModel = newViewModel(current = sharing)
+            runCurrent()
+            viewModel.setModelShared(false)
+            runCurrent()
+            assertFalse(viewModel.state.value.isModelShared)
+            assertEquals(SessionError.Forbidden, viewModel.state.value.error)
+        }
+
+    @Test
     fun `an account key that does not parse does nothing`() =
         runTest(dispatcher) {
             val viewModel = newViewModel(account = "nonsense")
             runCurrent()
             viewModel.setConsent(ConnectedConsent.Off)
             viewModel.setLanguageFilter(false)
+            viewModel.setModelShared(true)
             runCurrent()
             assertEquals(emptyList<ConnectedPreferencesChange>(), saved)
+            assertEquals(emptySet(), models.shared.toSet())
             assertNull(viewModel.state.value.preferences)
         }
 }

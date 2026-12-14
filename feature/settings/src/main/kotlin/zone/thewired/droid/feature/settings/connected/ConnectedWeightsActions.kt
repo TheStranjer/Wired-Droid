@@ -20,4 +20,6 @@ internal data class ConnectedWeightsActions(
     val onSetConsent: (ConnectedConsent) -> Unit = {},
     /** Saves whether the language filter is on. */
     val onSetLanguageFilter: (Boolean) -> Unit = {},
+    /** Saves whether the on-device ranking model is carried to other devices. */
+    val onSetModelShared: (Boolean) -> Unit = {},
 )

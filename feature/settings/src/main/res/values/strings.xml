@@ -175,6 +175,8 @@
     <string name="connected_consent_device">on this phone</string>
     <string name="connected_consent_device_body">ranked on your phone; the server keeps nothing about your reading.</string>
     <string name="connected_consent_off_note">connected is off. your weights are kept for when you turn it back on.</string>
+    <string name="connected_share_model">carry my model to my other devices</string>
+    <string name="connected_share_model_note">the model is 11 numbers about what you like. sharing keeps them on your server so your other devices can use them.</string>
     <string name="connected_languages_title">languages</string>
     <string name="connected_language_filter">only show posts in my languages</string>
     <string name="connected_languages_kept">keeps: %1$s</string>

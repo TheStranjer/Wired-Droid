@@ -1,8 +1,12 @@
 package zone.thewired.droid.feature.settings.connected
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -46,6 +50,7 @@ class ConnectedWeightsScreenTest {
             onDismissError = { calls += "dismiss" },
             onSetConsent = { calls += "consent $it" },
             onSetLanguageFilter = { calls += "filter $it" },
+            onSetModelShared = { calls += "share $it" },
         )
 
     private fun show(state: ConnectedWeightsUiState = ConnectedWeightsUiState()) {
@@ -164,6 +169,34 @@ class ConnectedWeightsScreenTest {
     fun `lists the languages the filter keeps`() {
         showPreferences()
         compose.onNodeWithText("keeps: en, ja").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `the share switch shows only for on-device ranking`() {
+        var state by mutableStateOf(ConnectedWeightsUiState(isLoading = false))
+        compose.setContent {
+            WiredTheme {
+                ConnectedWeightsScreen(state = state, actions = actions)
+            }
+        }
+        val others = ConnectedConsent.entries - ConnectedConsent.Device
+        others.forEach { consent ->
+            state = state.copy(preferences = ConnectedPreferences(consent))
+            compose.onNodeWithText("carry my model to my other devices").assertDoesNotExist()
+        }
+        state = state.copy(preferences = ConnectedPreferences(ConnectedConsent.Device))
+        compose.onNodeWithText("carry my model to my other devices").performScrollTo().assertIsOff()
+        val note =
+            "the model is 11 numbers about what you like. " +
+                "sharing keeps them on your server so your other devices can use them."
+        compose.onNodeWithText(note).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `the share switch asks to change sharing`() {
+        showPreferences(consent = ConnectedConsent.Device)
+        compose.onNodeWithText("carry my model to my other devices").performScrollTo().performClick()
+        assertEquals(listOf("share true"), calls)
     }
 
     @Test

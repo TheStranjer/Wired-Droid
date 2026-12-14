@@ -36,6 +36,7 @@ public fun ConnectedWeightsRoute(
                 onDismissError = viewModel::dismissError,
                 onSetConsent = viewModel::setConsent,
                 onSetLanguageFilter = viewModel::setLanguageFilter,
+                onSetModelShared = viewModel::setModelShared,
             )
         }
     ConnectedWeightsScreen(state = state, actions = actions, modifier = modifier, account = handle)

@@ -15,7 +15,9 @@ import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.core.testing.SampleData
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Tests what the DataStore-backed [PersonalModelStore] keeps. */
 @RunWith(AndroidJUnit4::class)
@@ -37,7 +39,7 @@ class PersonalModelStoreTest {
     @Test
     fun `keeps a model per account`() =
         runTest {
-            val store = PersonalModelModule.personalModelStore(context)
+            val store = PersonalModelModule.localModelStore(context)
             assertNull(store.model(first))
 
             store.save(first, model(rows = 200))
@@ -46,6 +48,22 @@ class PersonalModelStoreTest {
 
             assertEquals(model(rows = 400), store.model(first))
             assertEquals(model(rows = 300), store.model(second))
+        }
+
+    @Test
+    fun `sharing is off until turned on, per account`() =
+        runTest {
+            val dataStore = PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("shared-models") }
+            val store = DataStorePersonalModelStore(dataStore)
+            assertFalse(store.isShared(first))
+
+            store.setShared(first, true)
+
+            assertTrue(store.isShared(first))
+            assertFalse(store.isShared(second))
+            assertNull(store.model(first))
+            store.setShared(first, false)
+            assertFalse(store.isShared(first))
         }
 
     @Test

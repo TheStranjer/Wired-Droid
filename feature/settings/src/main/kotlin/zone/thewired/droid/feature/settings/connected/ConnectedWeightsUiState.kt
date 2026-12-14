@@ -16,4 +16,6 @@ public data class ConnectedWeightsUiState(
     val error: SessionError? = null,
     /** The reader's Connected preferences, or null until they load. */
     val preferences: ConnectedPreferences? = null,
+    /** Whether the on-device ranking model is carried to the reader's other devices. */
+    val isModelShared: Boolean = false,
 )

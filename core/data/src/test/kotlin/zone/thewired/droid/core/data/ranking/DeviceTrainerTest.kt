@@ -23,7 +23,8 @@ import zone.thewired.droid.core.data.connected.ConnectedPreferencesRepository
 import zone.thewired.droid.core.database.learning.DeviceImpressionEntity
 import zone.thewired.droid.core.database.learning.DeviceLearningDatabase
 import zone.thewired.droid.core.database.learning.encodeFeatures
-import zone.thewired.droid.core.model.AccountKey
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.session.ConnectedConsent
 import zone.thewired.droid.core.protocol.session.ConnectedPreferences
 import zone.thewired.droid.core.protocol.session.Outcome
@@ -36,6 +37,7 @@ import zone.thewired.droid.core.testing.session.FakeDiscoveryApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -55,7 +57,7 @@ class DeviceTrainerTest {
     private val key = account.key
 
     /** The session of the account. */
-    private val session = FakeAccountSession(key)
+    private val session = FakeAccountSession(key, Capabilities(setOf(Capability.SettingsStore)))
 
     /** The account list. */
     private val accounts = TestDoubles.MemoryAccountRepository()
@@ -98,6 +100,25 @@ class DeviceTrainerTest {
 
             assertEquals(300, models.saved[key]?.rows)
             assertEquals(clock.now.toEpochMilliseconds(), models.saved[key]?.trainedAtMillis)
+        }
+
+    @Test
+    fun `a shared account publishes its new model`() =
+        runTest {
+            signIn(ConnectedConsent.Device)
+            serve(rows())
+            val store = sharingStore()
+            store.setShared(key, true)
+            session.settingsStore.read = { Outcome.Success(null) }
+            session.settingsStore.write = { _, _ -> Outcome.Success(Unit) }
+
+            train(trainer(store = store))
+
+            assertTrue(store.isShared(key))
+            assertEquals(300, models.saved[key]?.rows)
+            val calls = session.settingsStore.calls
+            assertEquals("read wired-droid-ranking", calls.first())
+            assertTrue(calls.last().startsWith("""write wired-droid-ranking {"device_model":{"schema":1,"""))
         }
 
     @Test
@@ -262,13 +283,23 @@ class DeviceTrainerTest {
             assertEquals(2, reads)
         }
 
-    /** The trainer under test, over the accounts of [repository], training in the background of this test. */
-    private fun TestScope.trainer(repository: AccountRepository = accounts): DeviceTrainer =
+    /** The app's model store: [models], with shared ones carried through the account's settings store. */
+    private fun sharingStore(): PersonalModelStore =
+        PersonalModelModule.personalModelStore(
+            local = models,
+            sharing = ModelSharing(SessionProvider { session }, models, diagnostics.log),
+        )
+
+    /** The trainer under test, over the accounts of [repository] and the models of [store], in the background. */
+    private fun TestScope.trainer(
+        repository: AccountRepository = accounts,
+        store: PersonalModelStore = models,
+    ): DeviceTrainer =
         DeviceTrainer(
             accounts = repository,
             connected = connected,
             impressions = database.deviceImpressionDao(),
-            models = models,
+            models = store,
             clock = clock,
             scope = CoroutineScope(backgroundScope.coroutineContext + runs),
             log = diagnostics.log,
@@ -324,20 +355,5 @@ class DeviceTrainerTest {
         var now: Instant = Instant.fromEpochSeconds(1_700_000_000)
 
         override fun now(): Instant = now
-    }
-
-    /** Models held in memory. */
-    private class MemoryModels : PersonalModelStore {
-        /** The model kept for each account. */
-        val saved: MutableMap<AccountKey, PersonalModel> = mutableMapOf()
-
-        override suspend fun model(account: AccountKey): PersonalModel? = saved[account]
-
-        override suspend fun save(
-            account: AccountKey,
-            model: PersonalModel,
-        ) {
-            saved[account] = model
-        }
     }
 }

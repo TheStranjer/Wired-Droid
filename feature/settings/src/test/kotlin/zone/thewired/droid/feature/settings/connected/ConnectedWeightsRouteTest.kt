@@ -1,5 +1,6 @@
 package zone.thewired.droid.feature.settings.connected
 
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -14,6 +15,7 @@ import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.connected.ConnectedPreferencesRepository
+import zone.thewired.droid.core.data.ranking.ModelSharing
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
@@ -35,6 +37,7 @@ class ConnectedWeightsRouteTest {
 
     private val key = SampleData.accountKey()
     private val session = FakeAccountSession(key, Capabilities(setOf(Capability.ConnectedTimeline)))
+    private val models = MemoryModels()
     private val factory =
         viewModelFactory {
             initializer {
@@ -42,6 +45,7 @@ class ConnectedWeightsRouteTest {
                     account = key.storageKey,
                     sessions = SessionProvider { session },
                     connected = ConnectedPreferencesRepository(sessions = { session }, log = compose.log),
+                    sharing = ModelSharing({ session }, models, compose.log),
                     log = compose.log,
                 )
             }
@@ -88,6 +92,25 @@ class ConnectedWeightsRouteTest {
             ),
             saved,
         )
+    }
+
+    /** The route hands the share switch to the view model. */
+    @Test
+    fun `switching the share switch keeps the choice`() {
+        session.discovery.connectedWeights = { Outcome.Success(ConnectedWeights()) }
+        session.discovery.connectedPreferences = {
+            Outcome.Success(ConnectedPreferences(ConnectedConsent.Device))
+        }
+        compose.setContent {
+            WiredTheme {
+                ConnectedWeightsRoute(account = key.storageKey, onBack = {}, viewModelFactory = factory)
+            }
+        }
+        val label = "carry my model to my other devices"
+        compose.waitUntilAtLeastOneExists(hasText(label), timeoutMillis = WAIT_MILLIS)
+        compose.onNodeWithText(label).performScrollTo().performClick()
+        compose.waitUntil(timeoutMillis = WAIT_MILLIS) { key in models.shared }
+        compose.onNodeWithText(label).assertIsOn()
     }
 }
 

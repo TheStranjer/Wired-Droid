@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.connected.ConnectedPreferencesRepository
+import zone.thewired.droid.core.data.ranking.ModelSharing
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.session.ConnectedWeights
@@ -56,6 +57,7 @@ class ConnectedWeightsViewModelTest {
             account = key.storageKey,
             sessions = sessions,
             connected = ConnectedPreferencesRepository(sessions = sessions, log = diagnostics.log),
+            sharing = ModelSharing(sessions, MemoryModels(), diagnostics.log),
             log = diagnostics.log,
         )
 
