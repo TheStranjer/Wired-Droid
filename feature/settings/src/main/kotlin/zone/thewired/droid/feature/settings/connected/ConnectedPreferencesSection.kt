@@ -1,6 +1,8 @@
 package zone.thewired.droid.feature.settings.connected
 
+import android.os.LocaleList
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,11 +13,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import zone.thewired.droid.core.designsystem.component.BracketButton
 import zone.thewired.droid.core.designsystem.component.PromptHeader
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.protocol.session.ConnectedConsent
@@ -62,15 +70,70 @@ internal fun ConnectedPreferencesSection(
             )
             DimLine(text = stringResource(R.string.connected_share_model_note))
         }
+        LanguageFilter(preferences = preferences, actions = actions)
+    }
+}
+
+/**
+ * The language filter of [preferences]: its switch, the languages it keeps, and the picker that changes them;
+ * changes go to [actions].
+ */
+@Composable
+private fun LanguageFilter(
+    preferences: ConnectedPreferences,
+    actions: ConnectedWeightsActions,
+    modifier: Modifier = Modifier,
+) {
+    var isPicking by rememberSaveable { mutableStateOf(false) }
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SECTION_GAP)) {
         PromptHeader(title = stringResource(R.string.connected_languages_title))
         SwitchRow(
             label = stringResource(R.string.connected_language_filter),
             isChecked = preferences.isLanguageFilterOn,
             onCheckedChange = actions.onSetLanguageFilter,
         )
-        DimLine(text = stringResource(R.string.connected_languages_kept, preferences.languages.joinToString(", ")))
+        KeptLanguages(kept = preferences.languages.joinToString(", "), onChange = { isPicking = true })
+        if (isPicking) {
+            ConnectedLanguagesDialog(
+                kept = LanguageCodes(preferences.languages),
+                deviceLanguages = LocalConfiguration.current.locales.toLanguageCodes(),
+                onSave = { codes ->
+                    actions.onSetLanguages(codes)
+                    isPicking = false
+                },
+                onDismiss = { isPicking = false },
+            )
+        }
     }
 }
+
+/** The line naming the [kept] languages; tapping it or the button beside it calls [onChange]. */
+@Composable
+private fun KeptLanguages(
+    kept: String,
+    onChange: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val changeLabel = stringResource(R.string.connected_languages_change)
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clickable(onClickLabel = changeLabel, role = Role.Button, onClick = onChange),
+        horizontalArrangement = Arrangement.spacedBy(SECTION_GAP),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        DimLine(
+            text = stringResource(R.string.connected_languages_kept, kept),
+            modifier = Modifier.weight(1f),
+        )
+        BracketButton(label = changeLabel, onClick = onChange)
+    }
+}
+
+/** The language codes of these locales, in the reader's order of preference. */
+private fun LocaleList.toLanguageCodes(): LanguageCodes = LanguageCodes(List(size()) { get(it).language })
 
 /** The name of this choice in the settings. */
 @StringRes

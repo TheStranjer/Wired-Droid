@@ -16,3 +16,8 @@ public fun ConnectedWeightsViewModel.setLanguageFilter(isOn: Boolean) {
 public fun ConnectedWeightsViewModel.setModelShared(isShared: Boolean) {
     preferencesEditor.setModelShared(isShared)
 }
+
+/** Saves [codes] as the languages Connected keeps when the filter is on. */
+public fun ConnectedWeightsViewModel.setLanguages(codes: List<String>) {
+    preferencesEditor.setLanguages(codes)
+}

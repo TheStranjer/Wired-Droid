@@ -51,6 +51,7 @@ class ConnectedWeightsScreenTest {
             onSetConsent = { calls += "consent $it" },
             onSetLanguageFilter = { calls += "filter $it" },
             onSetModelShared = { calls += "share $it" },
+            onSetLanguages = { calls += "languages $it" },
         )
 
     private fun show(state: ConnectedWeightsUiState = ConnectedWeightsUiState()) {
@@ -197,6 +198,25 @@ class ConnectedWeightsScreenTest {
         showPreferences(consent = ConnectedConsent.Device)
         compose.onNodeWithText("carry my model to my other devices").performScrollTo().performClick()
         assertEquals(listOf("share true"), calls)
+    }
+
+    @Test
+    fun `the languages line opens the picker and saving asks to keep them`() {
+        showPreferences()
+        compose.onNodeWithText("keeps: en, ja").performScrollTo().performClick()
+        compose.onNodeWithText("> languages to keep").assertIsDisplayed()
+        click("save")
+        compose.onNodeWithText("> languages to keep").assertDoesNotExist()
+        assertEquals(listOf("languages [en, ja]"), calls)
+    }
+
+    @Test
+    fun `the change button opens the picker and cancelling keeps the languages`() {
+        showPreferences()
+        compose.onNodeWithContentDescription("change languages").performScrollTo().performClick()
+        click("cancel language change")
+        compose.onNodeWithText("> languages to keep").assertDoesNotExist()
+        assertEquals(emptyList<String>(), calls)
     }
 
     @Test
