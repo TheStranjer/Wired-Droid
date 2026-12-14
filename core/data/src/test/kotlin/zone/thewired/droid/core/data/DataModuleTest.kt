@@ -11,6 +11,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import zone.thewired.droid.core.data.TestDoubles.FakeAdapter
 import zone.thewired.droid.core.data.TestDoubles.MemoryAccountRepository
+import zone.thewired.droid.core.data.TestDoubles.RecordingDeviceImpressionDao
 import zone.thewired.droid.core.data.TestDoubles.RecordingTimelineCache
 import zone.thewired.droid.core.data.TestDoubles.RecordingTokenStore
 import zone.thewired.droid.core.data.TestDoubles.account
@@ -48,6 +49,7 @@ class DataModuleTest {
                     tokens = tokens,
                     settings = settings,
                     cache = RecordingTimelineCache(),
+                    impressions = RecordingDeviceImpressionDao(),
                 )
             val repository = DataModule.accountRepository(stored)
             assertSame<Any>(repository, DataModule.accountServerUpdates(stored))
