@@ -81,7 +81,7 @@ public fun TimelineRoute(
         actions =
             TimelineActions(
                 onSelectKind = viewModel::selectKind,
-                onRefresh = posts::refresh,
+                onRefresh = { viewModel.reload(posts = posts, cause = "pulled down") },
                 onAction = viewModel::onPostAction,
                 onCompose = navigation.onCompose,
                 onShowNew = viewModel::showNew,
@@ -101,7 +101,8 @@ public fun TimelineRoute(
 
 /**
  * Loads [posts] again when this view model asks, and tells it when a load from the newest post starts.
- * A requested load also scrolls [listState] to the top; an automatic one happens only if it is there.
+ * A requested load also scrolls [listState] to the top; an automatic one happens only if it is there and no
+ * load from the newest post is under way.
  * Brings the post [restoreKey] back to the top of the screen, saying through [snackbar] when it is too far back
  * to find, and tells the view model which post is there.
  */
@@ -127,17 +128,38 @@ private fun TimelineViewModel.ListEffects(
     )
     LaunchedEffect(this, posts) {
         refreshRequests.collect {
-            posts.refresh()
+            reload(posts = posts, cause = "the view model asked")
             listState.scrollToItem(0)
         }
     }
     LaunchedEffect(this, posts) {
-        autoRefreshes.collect { if (listState.firstVisibleItemIndex == 0) posts.refresh() }
+        autoRefreshes.collect { if (listState.firstVisibleItemIndex == 0) reloadUnlessLoading(posts) }
     }
     LaunchedEffect(posts) {
         snapshotFlow { posts.loadState.refresh is LoadState.Loading }
             .distinctUntilChanged()
             .collect { isLoading -> if (isLoading) onRefreshStarted() }
+    }
+}
+
+/** Loads [posts] from the newest post again, noting [cause] for failure reports. */
+private fun TimelineViewModel.reload(
+    posts: LazyPagingItems<Post>,
+    cause: String,
+) {
+    debug("first page wanted: $cause")
+    posts.refresh()
+}
+
+/**
+ * Loads [posts] from the newest post again by itself, unless such a load is under way: that one brings what is
+ * new, and starting over would ask the server for the first page twice.
+ */
+private fun TimelineViewModel.reloadUnlessLoading(posts: LazyPagingItems<Post>) {
+    if (posts.loadState.refresh is LoadState.Loading) {
+        debug("automatic reload skipped: the first page is loading")
+    } else {
+        reload(posts = posts, cause = "automatic reload")
     }
 }
 

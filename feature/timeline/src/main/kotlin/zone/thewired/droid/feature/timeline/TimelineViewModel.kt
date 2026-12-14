@@ -254,6 +254,7 @@ public class TimelineViewModel
         /** Forgets the count of new posts and asks the screen to load the list again. */
         public fun showNew() {
             stateFlow.update { it.copy(newCount = 0) }
+            debug("first page wanted: the new posts were asked for")
             refreshChannel.trySend(Unit)
         }
 
@@ -302,6 +303,7 @@ public class TimelineViewModel
             isOnDevice: Boolean,
         ): Flow<PagingData<Post>> {
             val key = accountKey
+            debug("first page wanted: a new pager for $shown")
             if (isOnDevice && key != null) {
                 debug("connected timeline ranked on the device")
                 return sessionPager { cursor -> loadDevice(key, cursor) }.flow
