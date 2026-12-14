@@ -319,7 +319,7 @@ public class TimelineViewModel
                     fetch = { cursor -> load(shown, cursor) },
                 )
             } else {
-                sessionPager { cursor -> load(shown, cursor) }.flow
+                serverPages(shown) { cursor -> load(shown, cursor) }
             }
         }
 

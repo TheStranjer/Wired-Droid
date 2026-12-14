@@ -9,6 +9,9 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
+import zone.thewired.droid.core.data.connected.READ_DWELL
+import zone.thewired.droid.core.data.connected.SeenPosts
+import zone.thewired.droid.core.database.WiredDatabase
 import zone.thewired.droid.core.database.learning.DeviceImpressionEntity
 import zone.thewired.droid.core.database.learning.DeviceLearningDatabase
 import zone.thewired.droid.core.database.learning.encodeFeatures
@@ -55,19 +58,41 @@ class DeviceConnectedFeedTest {
     /** An in-memory learning database. */
     private lateinit var database: DeviceLearningDatabase
 
-    /** Opens an empty database and lets the server have every post asked for. */
+    /** An in-memory database that remembers the posts seen. */
+    private lateinit var cache: WiredDatabase
+
+    /** What the reader has seen. */
+    private lateinit var seen: SeenPosts
+
+    /** Opens empty databases and lets the server have every post asked for. */
     @Before
     fun open() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         database = Room.inMemoryDatabaseBuilder(context, DeviceLearningDatabase::class.java).build()
+        cache = Room.inMemoryDatabaseBuilder(context, WiredDatabase::class.java).build()
+        seen = SeenPosts(dao = cache.seenPostDao(), clock = clock, log = diagnostics.log)
         session.timelines.posts = { ids -> Outcome.Success(ids.map { SampleData.post(it) }) }
     }
 
-    /** Closes the database. */
+    /** Closes the databases. */
     @After
     fun close() {
         database.close()
+        cache.close()
     }
+
+    @Test
+    fun `a seen post the model ranks first comes last, and a read one is left out`() =
+        runTest {
+            models.saved[key] = followedModel()
+            val followed = listOf(candidate("2", isFollowed = true), candidate("4", isFollowed = true))
+            offer(batch(listOf(candidate("1"), candidate("3")) + followed))
+            seen.record(account = key, seen = listOf("2" to 1000L, "4" to READ_DWELL.inWholeMilliseconds))
+
+            val page = load(feed())
+
+            assertEquals(listOf("1", "3", "2"), page.items.map { it.id })
+        }
 
     @Test
     fun `a refresh ranks the batch with the reader's model`() =
@@ -289,6 +314,7 @@ class DeviceConnectedFeedTest {
         DeviceConnectedFeed(
             models = models,
             impressions = database.deviceImpressionDao(),
+            seen = seen,
             clock = clock,
             log = diagnostics.log,
         )

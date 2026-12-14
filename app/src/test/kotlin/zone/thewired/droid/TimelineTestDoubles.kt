@@ -70,6 +70,7 @@ internal object TimelineTestDoubles {
         DeviceConnectedFeed(
             models = TrainerTestDoubles.NoModels(),
             impressions = TrainerTestDoubles.CountingImpressions(),
+            seen = seenPosts(),
             clock = Clock.System,
             log = LogSink { _, _, _ -> },
         )
