@@ -45,15 +45,20 @@ internal object SignInTestDoubles {
             token = "access-token",
         )
 
-    /** A sign-in flow that signs in as [signedIn] and records the addresses it was finished with. */
-    class RecordingFlow : SignInFlow {
+    /**
+     * A sign-in flow that answers a start with [started], signs in as [signedIn] and records the addresses it was
+     * finished with.
+     */
+    class RecordingFlow(
+        private val started: Outcome<SignInStart> = Outcome.Failure(SessionError.Unauthorized),
+    ) : SignInFlow {
         val finishedWith = mutableListOf<String>()
 
         override suspend fun start(
             server: ServerAddress,
             redirectUri: String,
             access: SignInAccess,
-        ): Outcome<SignInStart> = Outcome.Failure(SessionError.Unauthorized)
+        ): Outcome<SignInStart> = started
 
         override suspend fun finish(
             state: SignInState,

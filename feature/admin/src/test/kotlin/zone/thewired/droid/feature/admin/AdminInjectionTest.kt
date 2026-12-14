@@ -18,7 +18,10 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.signin.RedirectUri
+import zone.thewired.droid.core.data.signin.SignInCoordinator
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.core.protocol.admin.AdminReportState
@@ -83,6 +86,14 @@ class AdminInjectionTest {
     @Inject
     lateinit var clock: Clock
 
+    /** The accounts Hilt provides. */
+    @Inject
+    lateinit var accounts: AccountRepository
+
+    /** The sign-in coordinator Hilt provides. */
+    @Inject
+    lateinit var coordinator: SignInCoordinator
+
     /** Fills in the injected properties. */
     @Before
     fun setUp() {
@@ -114,6 +125,12 @@ class AdminInjectionTest {
         assertEquals(EmojiPacksUiState(), emojiPacks.state.value)
         val announcements = AnnouncementsViewModel(account = account, sessions = sessions, log = log)
         assertEquals(AnnouncementsUiState(), announcements.state.value)
+    }
+
+    @Test
+    fun `hilt provides what the admin access view model needs`() {
+        val viewModel = AdminAccessViewModel(accounts = accounts, coordinator = coordinator, log = log)
+        assertEquals(AdminAccessUiState(), viewModel.state.value)
     }
 
     @Test
@@ -190,7 +207,10 @@ class AdminInjectionTest {
         assertNull(viewModel.search.value)
     }
 
-    /** What the app module provides and the library modules do not: the protocol registry and the log. */
+    /**
+     * What the app module provides and the library modules do not: the protocol registry, the log and the redirect
+     * address.
+     */
     @Module
     @InstallIn(SingletonComponent::class)
     object AppProvidedModule {
@@ -201,5 +221,10 @@ class AdminInjectionTest {
         /** A log that keeps nothing. */
         @Provides
         fun logSink(): LogSink = LogSink { _, _, _ -> }
+
+        /** The address the browser would return to. */
+        @Provides
+        @RedirectUri
+        fun redirectUri(registry: ProtocolRegistry): String = "app://oauth/${registry.ids.size}"
     }
 }

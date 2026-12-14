@@ -3,9 +3,13 @@ package zone.thewired.droid.navigation
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import zone.thewired.droid.TestDoubles
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.protocol.session.AccountSession
+import zone.thewired.droid.core.protocol.signin.SignInFlow
+import zone.thewired.droid.feature.admin.AdminAccessViewModel
 import zone.thewired.droid.feature.admin.announcements.AnnouncementEditorViewModel
 import zone.thewired.droid.feature.admin.announcements.AnnouncementsViewModel
 import zone.thewired.droid.feature.admin.config.ConfigViewModel
@@ -23,6 +27,7 @@ import zone.thewired.droid.feature.admin.stats.StatsViewModel
 import zone.thewired.droid.feature.admin.users.UserViewModel
 import zone.thewired.droid.feature.admin.users.UsersViewModel
 import zone.thewired.droid.navigation.entries.AdminFactories
+import zone.thewired.droid.signin.SignInTestDoubles
 import java.time.ZoneId
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -38,12 +43,32 @@ internal object AdminTestDoubles {
     /** A reader that reads nothing; the navigation tests pick no files. */
     private val FILE_READER = AdminFileReader { null }
 
+    /**
+     * The admin home's factory, whose view model reads [accounts], signs in through [flow] and logs to [log]. With
+     * no accounts, as by default, the home offers no admin sign-in.
+     */
+    fun home(
+        log: LogSink,
+        accounts: List<StoredAccount> = emptyList(),
+        flow: SignInFlow = SignInTestDoubles.RecordingFlow(),
+    ): ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                AdminAccessViewModel(
+                    accounts = TestDoubles.FakeAccountRepository(accounts),
+                    coordinator = SignInTestDoubles.coordinator(flow = flow, hasPending = false),
+                    log = log,
+                )
+            }
+        }
+
     /** Factories whose view models read [session] and log to [log]. */
     fun factories(
         session: AccountSession,
         log: LogSink,
     ): AdminFactories =
         AdminFactories(
+            home = home(log),
             reports =
                 viewModelFactory {
                     initializer {
