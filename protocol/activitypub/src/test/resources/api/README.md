@@ -100,7 +100,8 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `admin/config-wired-mrf.json`: WiredBE's answer for its MRF keys, with bare policy and action names and pairs as plain arrays.
 - `admin/config-pleroma-services.json`: a `GET /api/v1/pleroma/admin/config` answer for the mailer, monitoring and other tabs, with values shaped like Pleroma 2.7's (an SMTP relay filled in and stored); the mailer key leaves out the settings of other services.
 - `admin/config-pleroma-pools.json`: a `GET /api/v1/pleroma/admin/config` answer for the job queues tab, holding the connection pool, request pools and hackney pools, with values shaped like Pleroma 2.7's.
-- `admin/config-wired-crawl.json`: WiredBE's answer for its peer crawl key, with all six settings at their defaults.
+- `admin/config-wired-crawl.json`: WiredBE's answer for its peer crawl key, with all five settings at their defaults.
+- `admin/config-wired-connected.json`: WiredBE's answer for its Connected key, in crawl mode (stored) with text comparison on.
 - `admin/config-pleroma-saved.json`: the same config after the instance was renamed to `Hyperborea 2`, with a restart needed.
 - `admin/config-file-only-pleroma.json`: the 400 body of a server with `configurable_from_database: false`.
 - `admin/config-descriptions-pleroma.json`: a `GET /api/v1/pleroma/admin/config/descriptions` answer describing the instance key and two of its subkeys.

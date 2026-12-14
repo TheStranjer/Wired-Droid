@@ -7,7 +7,6 @@ import zone.thewired.droid.protocol.activitypub.admin.pleroma.WireField
 /** Where WiredBE keeps the crawl settings. */
 internal val WIRED_CRAWL_WIRE_FIELDS: Map<ConfigField, WireField> =
     mapOf(
-        PeerCrawlConfigField.Enabled to crawl(name = "enabled"),
         PeerCrawlConfigField.HourlyBudget to crawl(name = "hourly_budget"),
         PeerCrawlConfigField.FrontierCap to crawl(name = "frontier_cap"),
         PeerCrawlConfigField.TrendFetchTopN to crawl(name = "trend_fetch_top_n"),

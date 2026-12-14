@@ -4,9 +4,6 @@ package zone.thewired.droid.core.protocol.admin
 public enum class PeerCrawlConfigField(
     override val kind: ConfigKind,
 ) : ConfigField {
-    /** Whether the crawl runs. */
-    Enabled(ConfigKind.Flag),
-
     /** Fetches the crawl may make each hour. */
     HourlyBudget(ConfigKind.Whole),
 

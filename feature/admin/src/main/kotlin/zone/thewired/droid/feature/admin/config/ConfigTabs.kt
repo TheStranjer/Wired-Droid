@@ -19,5 +19,6 @@ internal val CONFIG_TABS: List<ConfigTab> =
         JOB_QUEUES_TAB,
         MONITORING_TAB,
         OTHER_TAB,
+        CONNECTED_TAB,
         PEER_CRAWL_TAB,
     )

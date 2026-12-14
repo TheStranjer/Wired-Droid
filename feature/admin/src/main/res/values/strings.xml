@@ -481,8 +481,12 @@
     <string name="admin_announcement_all_day">[all day]</string>
     <string name="admin_announcement_delete_title">delete this announcement?</string>
     <string name="admin_announcement_delete_body">nobody sees it any more.</string>
+    <string name="admin_config_tab_connected">connected</string>
+    <string name="admin_config_connected_mode">how connected ranks and finds posts: off, passive (only what federation brings) or crawl (also fetches from other servers)</string>
+    <string name="admin_config_connected_text">compare post text (needs the server’s text model)</string>
+    <string name="admin_config_connected_images">compare images (needs the server’s image model)</string>
+    <string name="admin_config_connected_learned">learn the ranking from what readers who opted in read</string>
     <string name="admin_config_tab_crawl">connected crawl</string>
-    <string name="admin_config_crawl_enabled">crawl other servers for the connected feed</string>
     <string name="admin_config_crawl_budget">fetches per hour (0 to 10000)</string>
     <string name="admin_config_crawl_frontier">servers waiting to be crawled (0 to 100000)</string>
     <string name="admin_config_crawl_trends">trending posts taken from each server (0 to 40)</string>

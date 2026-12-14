@@ -5,18 +5,24 @@ import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.admin.AdminConfigSnapshot
 import zone.thewired.droid.core.protocol.admin.ConfigField
+import zone.thewired.droid.core.protocol.admin.ConfigValue
 import zone.thewired.droid.core.protocol.has
 
-/** One setting on a config tab: [field], named by [label]; disabled unless [parent] is on (off when inverted). */
+/**
+ * One setting on a config tab: [field], named by [label]; disabled unless [parent] is on (off when inverted), or, for
+ * a parent that is a choice, unless it holds [parentChoice].
+ */
 internal data class ConfigRow(
     /** The setting the row edits. */
     val field: ConfigField,
     /** The setting's name. */
     @param:StringRes val label: Int,
-    /** The switch this setting depends on, if any. */
+    /** The switch or choice this setting depends on, if any. */
     val parent: ConfigField? = null,
     /** Whether the row needs [parent] off instead of on. */
     val isParentInverted: Boolean = false,
+    /** The option [parent] must hold for the row to be editable, for a parent that is a choice; null for a switch. */
+    val parentChoice: String? = null,
     /** What the halves of a pair are called, for a field that holds pairs. */
     val labels: PairLabels = PairLabels.NameValue,
 )
@@ -42,8 +48,13 @@ internal fun List<ConfigTab>.visibleFor(
         .filter { it.rows.isNotEmpty() }
         .toList()
 
-/** Whether [row] can be edited: its parent switch, when present and answered, is on (or off, when inverted). */
+/**
+ * Whether [row] can be edited: its parent, when present and answered, is on, or holds the row's choice (the opposite,
+ * when inverted).
+ */
 internal fun ConfigUiState.isEnabled(row: ConfigRow): Boolean {
-    val isParentOn = row.parent?.let { valueOf(it)?.flagOrNull() } ?: return !isBusy
+    val parent = row.parent ?: return !isBusy
+    val value = valueOf(parent) ?: return !isBusy
+    val isParentOn = row.parentChoice?.let { value == ConfigValue.Text(it) } ?: value.flagOrNull() ?: return !isBusy
     return !isBusy && isParentOn != row.isParentInverted
 }

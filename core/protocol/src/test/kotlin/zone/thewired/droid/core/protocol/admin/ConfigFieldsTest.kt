@@ -72,9 +72,15 @@ class ConfigFieldsTest {
 
     @Test
     fun `peer crawl fields keep their kinds`() {
-        assertEquals(6, PeerCrawlConfigField.entries.size)
-        assertEquals(ConfigKind.Flag, PeerCrawlConfigField.Enabled.kind)
+        assertEquals(5, PeerCrawlConfigField.entries.size)
         assertEquals(ConfigKind.Decimal, PeerCrawlConfigField.RefreshSampleRatio.kind)
         assertEquals(4, PeerCrawlConfigField.entries.count { it.kind == ConfigKind.Whole })
+    }
+
+    @Test
+    fun `connected fields keep their kinds`() {
+        assertEquals(4, ConnectedConfigField.entries.size)
+        assertEquals(ConfigKind.Choice, ConnectedConfigField.Mode.kind)
+        assertEquals(3, ConnectedConfigField.entries.count { it.kind == ConfigKind.Flag })
     }
 }
