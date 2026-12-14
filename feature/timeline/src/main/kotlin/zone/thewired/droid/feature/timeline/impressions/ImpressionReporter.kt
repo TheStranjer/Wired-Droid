@@ -6,6 +6,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -23,15 +24,25 @@ import kotlin.time.Duration.Companion.minutes
 /** How long measured impressions wait before they are sent. */
 private val UPLOAD_INTERVAL = 1.minutes
 
-/** Whether what the reader is shown is measured: only for a learning reader on the Connected timeline. */
-internal fun TimelineUiState.isLearning(): Boolean =
-    kind == TimelineKind.Connected && connectedPreferences?.consent == ConnectedConsent.Learning
+/**
+ * Whether what the reader is shown is measured: only on the Connected timeline, for a reader who lets the server
+ * or the phone learn.
+ */
+internal fun TimelineUiState.isMeasured(): Boolean {
+    val consent = connectedPreferences?.consent
+    val isLetIn = consent == ConnectedConsent.Learning || consent == ConnectedConsent.Device
+    return kind == TimelineKind.Connected && isLetIn
+}
+
+/** Whether what was measured stays on the phone, because the phone ranks for this reader. */
+internal fun TimelineUiState.isKeptOnDevice(): Boolean = connectedPreferences?.consent == ConnectedConsent.Device
 
 /**
- * Measures what a learning reader is shown on the Connected timeline, as [state] says, with [clock], and sends it
- * through [session] at most once a minute, when the app goes to the background and when the timeline is left.
- * Work runs in [scope] and is noted through [debug]. A failed batch is dropped: the server treats impressions as a
- * sample. Call it from the main thread only.
+ * Measures what a reader is shown on the Connected timeline, as [state] says, with [clock], at most once a minute,
+ * when the app goes to the background and when the timeline is left. A learning reader's measures are sent through
+ * [session]; those of a reader ranked on the phone go to [recordDevice] and are never sent. Work runs in [scope]
+ * and is noted through [debug]. A failed batch is dropped: the server treats impressions as a sample. Call it from
+ * the main thread only.
  */
 internal class ImpressionReporter(
     /** What the screen shows; says which timeline it is and what the reader agreed to. */
@@ -43,6 +54,8 @@ internal class ImpressionReporter(
     private val scope: CoroutineScope,
     /** Notes one step for failure reports. */
     private val debug: (String) -> Unit,
+    /** Keeps on the phone how long a post was in view. */
+    private val recordDevice: suspend (postId: String, dwellMillis: Long) -> Unit,
 ) {
     /** Measures the dwell. */
     private val tracker = ImpressionTracker(clock)
@@ -50,11 +63,20 @@ internal class ImpressionReporter(
     /** The minute-by-minute sending, or null before anything was measured. */
     private var uploads: Job? = null
 
-    /** Watches for the measuring to stop, to send what was measured until then. */
+    /** Watches for the measuring to stop or to leave the phone, to hand on what was measured until then. */
     fun start() {
+        // Watched first, so that what the phone measured is kept before anything else is done with it.
         scope.launch {
             state
-                .map { it.isLearning() }
+                .map { it.isKeptOnDevice() }
+                .distinctUntilChanged()
+                .drop(1)
+                .filterNot { it }
+                .collect { keepWhatThePhoneMeasured() }
+        }
+        scope.launch {
+            state
+                .map { it.isMeasured() }
                 .distinctUntilChanged()
                 .filterNot { it }
                 .collect { stopMeasuring() }
@@ -67,7 +89,7 @@ internal class ImpressionReporter(
         viewportStart: Int,
         viewportEnd: Int,
     ) {
-        if (!state.value.isLearning()) return
+        if (!state.value.isMeasured()) return
         tracker.onLayout(items = items, viewportStart = viewportStart, viewportEnd = viewportEnd)
         // Started here, not with the view model, so nothing waits for readers who are not measured.
         if (uploads?.isActive != true) uploads = scope.launch { sendEveryInterval() }
@@ -84,25 +106,36 @@ internal class ImpressionReporter(
         post: Post,
         action: PostAction,
     ) {
-        if (!state.value.isLearning()) return
+        if (!state.value.isMeasured()) return
         action.openedPart()?.let { tracker.markOpened(postId = post.id, part = it) }
     }
 
-    /** Sends what was measured so far, unless the reader no longer lets the server learn. */
+    /**
+     * Hands on what was measured so far: kept on the phone where it ranks, sent where the reader lets the server
+     * learn, and dropped otherwise.
+     */
     fun flush() {
         val batch = tracker.drain()
         if (batch.isEmpty()) return
-        if (state.value.connectedPreferences?.consent != ConnectedConsent.Learning) {
-            debug("impressions dropped: the reader is not learning")
-            return
+        when (state.value.connectedPreferences?.consent) {
+            ConnectedConsent.Device -> {
+                keep(batch)
+            }
+
+            ConnectedConsent.Learning -> {
+                debug("impressions sending: ${batch.size}")
+                scope.launch { send(batch) }
+            }
+
+            ConnectedConsent.Off, ConnectedConsent.Connected, null -> {
+                debug("impressions dropped: the reader is not learning")
+            }
         }
-        debug("impressions sending: ${batch.size}")
-        scope.launch { send(batch) }
     }
 
     /** Sends what was measured every [UPLOAD_INTERVAL], for as long as the reader is measured. */
     private suspend fun sendEveryInterval() {
-        while (state.value.isLearning()) {
+        while (state.value.isMeasured()) {
             delay(UPLOAD_INTERVAL)
             flush()
         }
@@ -112,6 +145,21 @@ internal class ImpressionReporter(
     private fun stopMeasuring() {
         tracker.onLayout(items = emptyList(), viewportStart = 0, viewportEnd = 0)
         flush()
+    }
+
+    /** Keeps [batch] on the phone. */
+    private fun keep(batch: List<Impression>) {
+        debug("impressions kept on the device: ${batch.size}")
+        batch.forEach { impression ->
+            scope.launch { recordDevice(impression.postId, impression.dwellMillis) }
+        }
+    }
+
+    /** Keeps what was measured while the phone ranked, so that none of it can be sent afterwards. */
+    private fun keepWhatThePhoneMeasured() {
+        keep(tracker.drain())
+        // What was too short to keep is forgotten too, so later dwell is not added to it and sent.
+        val _ = tracker.drain(minDwellMillis = 0)
     }
 
     /** Sends [batch] and notes what came of it. */

@@ -95,6 +95,7 @@ class TimelineViewModelTest {
                 connected = ConnectedPreferencesRepository(sessions = sessions, log = log),
                 defaults = TimelineFixtures.FakeDefaultTimelines(),
                 clock = Clock.System,
+                device = DeviceFixtures.feed(log),
             ),
         store = store,
         signals = RefreshSignals(log),

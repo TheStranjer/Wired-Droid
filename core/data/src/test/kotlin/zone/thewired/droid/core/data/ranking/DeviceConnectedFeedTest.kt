@@ -197,6 +197,31 @@ class DeviceConnectedFeedTest {
         }
 
     @Test
+    fun `dwell is added to the served post`() =
+        runTest {
+            offer(batch(listOf(candidate("1"), candidate("2"))))
+            val feed = feed()
+            val _ = load(feed)
+
+            feed.recordDwell(account = key, postId = "1", millis = 2000)
+            feed.recordDwell(account = key, postId = "1", millis = 500)
+
+            assertEquals(listOf(2500L, 0L), rows().map { it.dwellMillis })
+        }
+
+    @Test
+    fun `engagement marks the served post`() =
+        runTest {
+            offer(batch(listOf(candidate("1"), candidate("2"))))
+            val feed = feed()
+            val _ = load(feed)
+
+            feed.markEngaged(account = key, postId = "2")
+
+            assertEquals(listOf(false, true), rows().map { it.isEngaged })
+        }
+
+    @Test
     fun `a cursor from an older batch ends the list`() =
         runTest {
             offer(batch(List(25) { candidate("$it") }))

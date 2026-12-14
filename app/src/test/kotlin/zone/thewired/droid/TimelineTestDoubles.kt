@@ -4,16 +4,19 @@ import androidx.paging.PagingData
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import zone.thewired.droid.core.data.paging.sessionPager
+import zone.thewired.droid.core.data.ranking.DeviceConnectedFeed
 import zone.thewired.droid.core.data.timeline.DefaultTimeline
 import zone.thewired.droid.core.data.timeline.DefaultTimelines
 import zone.thewired.droid.core.data.timeline.HandledMarkers
 import zone.thewired.droid.core.data.timeline.TimelineAnchors
 import zone.thewired.droid.core.data.timeline.TimelineCache
+import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
+import kotlin.time.Clock
 
 /** Fakes of what the timeline reads, kept apart from [TestDoubles] to keep that file short. */
 internal object TimelineTestDoubles {
@@ -58,6 +61,15 @@ internal object TimelineTestDoubles {
             calls += "forgetAccount ${account.storageKey}"
         }
     }
+
+    /** A device-ranked feed with no model and nowhere to keep impressions; no test here ranks on the phone. */
+    fun deviceFeed(): DeviceConnectedFeed =
+        DeviceConnectedFeed(
+            models = TrainerTestDoubles.NoModels(),
+            impressions = TrainerTestDoubles.CountingImpressions(),
+            clock = Clock.System,
+            log = LogSink { _, _, _ -> },
+        )
 
     /** The marker versions dealt with, kept in memory. */
     class MemoryHandledMarkers : HandledMarkers {

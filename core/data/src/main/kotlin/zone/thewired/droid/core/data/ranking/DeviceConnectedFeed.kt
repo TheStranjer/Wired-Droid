@@ -64,6 +64,25 @@ public class DeviceConnectedFeed
                 resume(session = session, account = account, cursor = cursor)
             }
 
+        /** Adds [millis] of time in view to the latest serving of the post [postId] to [account]. */
+        public suspend fun recordDwell(
+            account: AccountKey,
+            postId: String,
+            millis: Long,
+        ) {
+            val rows = impressions.addDwell(account = account.storageKey, postId = postId, millis = millis)
+            debug("device dwell recorded ($rows served rows)")
+        }
+
+        /** Marks the latest serving of the post [postId] to [account] as engaged with. */
+        public suspend fun markEngaged(
+            account: AccountKey,
+            postId: String,
+        ) {
+            val rows = impressions.markEngaged(account = account.storageKey, postId = postId)
+            debug("device engagement recorded ($rows served rows)")
+        }
+
         /** Fetches and ranks a new batch for [account] and serves its first page. */
         private suspend fun refresh(
             session: AccountSession,
@@ -117,17 +136,6 @@ public class DeviceConnectedFeed
             return serve(session = session, account = account, batch = batch, offset = position.second)
         }
 
-        /** The batch token and offset [value] names, or null when it is not a cursor of this feed. */
-        private fun parseCursor(value: String): Pair<String, Int>? {
-            val offset =
-                value
-                    .substringAfter(delimiter = CURSOR_SEPARATOR, missingDelimiterValue = "")
-                    .toIntOrNull()
-                    ?.takeIf { it >= 0 }
-                    ?: return null
-            return value.substringBefore(CURSOR_SEPARATOR) to offset
-        }
-
         /** The page of [batch] that starts at [offset], with its posts fetched through [session]. */
         private suspend fun serve(
             session: AccountSession,
@@ -177,15 +185,6 @@ public class DeviceConnectedFeed
             return posts.map { it.copy(connectedReasons = candidates.getValue(it.id).reasons) }
         }
 
-        /** The cursor for the page at [offset] of the batch [token]. */
-        private fun cursorAt(
-            token: String,
-            offset: Int,
-        ): Cursor = Cursor(value = "$token$CURSOR_SEPARATOR$offset")
-
-        /** A page with nothing on it and nowhere to go from it. */
-        private fun endPage(): Page<Post> = Page(items = emptyList(), next = null, previous = null)
-
         /** Writes one step to the log. */
         private fun debug(message: String) {
             log.log(level = LogLevel.Debug, tag = LOG_TAG, message = message)
@@ -201,3 +200,23 @@ public class DeviceConnectedFeed
             val candidates: List<RankingCandidate>,
         )
     }
+
+/** The batch token and offset [value] names, or null when it is not a cursor of this feed. */
+internal fun parseCursor(value: String): Pair<String, Int>? {
+    val offset =
+        value
+            .substringAfter(delimiter = CURSOR_SEPARATOR, missingDelimiterValue = "")
+            .toIntOrNull()
+            ?.takeIf { it >= 0 }
+            ?: return null
+    return value.substringBefore(CURSOR_SEPARATOR) to offset
+}
+
+/** The cursor for the page at [offset] of the batch [token]. */
+internal fun cursorAt(
+    token: String,
+    offset: Int,
+): Cursor = Cursor(value = "$token$CURSOR_SEPARATOR$offset")
+
+/** A page with nothing on it and nowhere to go from it. */
+internal fun endPage(): Page<Post> = Page(items = emptyList(), next = null, previous = null)

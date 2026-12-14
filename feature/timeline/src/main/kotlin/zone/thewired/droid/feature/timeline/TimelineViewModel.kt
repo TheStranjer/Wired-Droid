@@ -68,7 +68,7 @@ public class TimelineViewModel
         @Assisted initialKind: TimelineKind,
         sessions: SessionProvider,
         /** Live updates, the saved home timeline and the reader's place in it. */
-        private val sources: TimelineSources,
+        internal val sources: TimelineSources,
         store: PostStore,
         signals: RefreshSignals,
         /** Where the steps of loading and voting are noted for failure reports. */
@@ -85,7 +85,7 @@ public class TimelineViewModel
         }
 
         /** The key of the account, or null when [account] does not parse. */
-        private val accountKey: AccountKey? = AccountKey.parse(account)
+        internal val accountKey: AccountKey? = AccountKey.parse(account)
 
         /** What the screen shows besides the posts; every change goes through [update]. */
         private val stateFlow = MutableStateFlow(TimelineUiState(kind = initialKind))
@@ -117,11 +117,11 @@ public class TimelineViewModel
         private val eventChannel = Channel<PostNavigationEvent>(Channel.BUFFERED)
 
         /** The session of the account, or null when it is gone. */
-        private val sessionLookup: Deferred<AccountSession?> =
+        internal val sessionLookup: Deferred<AccountSession?> =
             viewModelScope.async { accountKey?.let { sessions.session(it) } }
 
         /** What the reader's taps on the posts do. */
-        private val feed =
+        internal val feed =
             PostFeed(
                 account = accountKey,
                 store = store,
@@ -166,7 +166,7 @@ public class TimelineViewModel
                 debug = ::debug,
             )
 
-        /** Measures what a learning reader is shown; `TimelineViewModelImpressions.kt` drives it. */
+        /** Measures what a reader who lets it is shown; `TimelineViewModelImpressions.kt` drives it. */
         internal val impressions =
             ImpressionReporter(
                 state = stateFlow,
@@ -174,6 +174,7 @@ public class TimelineViewModel
                 clock = sources.clock,
                 scope = viewModelScope,
                 debug = ::debug,
+                recordDevice = { postId, millis -> accountKey?.let { sources.device.recordDwell(it, postId, millis) } },
             )
 
         /** Each item asks the screen to load the list again, as [showNew] does. */
@@ -196,7 +197,11 @@ public class TimelineViewModel
         @OptIn(ExperimentalCoroutinesApi::class)
         public val posts: Flow<PagingData<Post>> =
             combine(
-                flow = shownKind.flatMapLatest { shown -> pages(shown) }.cachedIn(viewModelScope),
+                flow =
+                    stateFlow
+                        .pageSources(known = accountKey?.let { sources.connected.cached(it) })
+                        .flatMapLatest { (shown, isOnDevice) -> pages(shown = shown, isOnDevice = isOnDevice) }
+                        .cachedIn(viewModelScope),
                 flow2 = feed.overrides,
                 flow3 = feed.deleted,
                 flow4 = feed.hidden,
@@ -264,6 +269,7 @@ public class TimelineViewModel
             action: PostAction,
         ) {
             impressions.onAction(post = post, action = action)
+            noteEngagement(post = post, action = action)
             feed.onPostAction(post = post, action = action)
         }
 
@@ -288,11 +294,18 @@ public class TimelineViewModel
         }
 
         /**
-         * The pages of [shown]: the home timeline through its saved copy, every other one straight from the
-         * server.
+         * The pages of [shown]: ranked on the phone where [isOnDevice], the home timeline through its saved copy,
+         * every other one straight from the server.
          */
-        private fun pages(shown: TimelineKind): Flow<PagingData<Post>> {
+        private fun pages(
+            shown: TimelineKind,
+            isOnDevice: Boolean,
+        ): Flow<PagingData<Post>> {
             val key = accountKey
+            if (isOnDevice && key != null) {
+                debug("connected timeline ranked on the device")
+                return sessionPager { cursor -> loadDevice(key, cursor) }.flow
+            }
             return if (shown == TimelineKind.Home && key != null) {
                 debug("home timeline read through the cache")
                 sources.cache.pages(
@@ -338,7 +351,7 @@ public class TimelineViewModel
         }
 
         /** Writes one step to the log. */
-        private fun debug(message: String) {
+        internal fun debug(message: String) {
             log.log(level = LogLevel.Debug, tag = LOG_TAG, message = message)
         }
     }
