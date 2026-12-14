@@ -121,3 +121,10 @@ data class AdminModerationLog(
     /** The `storageKey` of the account. */
     override val account: String,
 ) : AdminDestination
+
+/** How the Connected ranking of the server of the account whose `storageKey` is [account] is doing. */
+@Serializable
+data class AdminConnected(
+    /** The `storageKey` of the account. */
+    override val account: String,
+) : AdminDestination
