@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "feature_names": [
+    "affinity",
+    "social_proof",
+    "velocity",
+    "tag_affinity",
+    "text_similarity",
+    "image_similarity",
+    "followed",
+    "two_hop",
+    "new_author",
+    "age"
+  ],
+  "candidates": [
+    {
+      "id": "111000000000000030",
+      "features": [0.1, 0, 0.4, 0, 0.3, 0, 1, 0, 0, 0.2],
+      "server_score": 0.83,
+      "exploration": false,
+      "reasons": [{"kind": "followed"}]
+    },
+    {
+      "id": "111000000000000029",
+      "features": [0, 0, 0.1, 0.9, 0, 0, 0, 0, 1, 0.5],
+      "server_score": 0.41,
+      "exploration": true,
+      "reasons": [{"kind": "tag", "tag": "lain"}, {"kind": "hologram"}]
+    },
+    {
+      "id": "111000000000000028",
+      "features": [0.1, 0, 0.4, 0, 0.3, 0, 1, 0, 0],
+      "server_score": 0.2,
+      "exploration": false,
+      "reasons": []
+    }
+  ]
+}

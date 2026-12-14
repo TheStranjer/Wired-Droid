@@ -1,6 +1,7 @@
 package zone.thewired.droid.core.testing
 
 import kotlinx.coroutines.test.runTest
+import zone.thewired.droid.core.protocol.session.CandidateBatch
 import zone.thewired.droid.core.protocol.session.ConnectedConsent
 import zone.thewired.droid.core.protocol.session.ConnectedPreferences
 import zone.thewired.droid.core.protocol.session.ConnectedPreferencesChange
@@ -67,6 +68,18 @@ class FakeDiscoveryApiTest {
 
             assertEquals(Outcome.Success(2), discovery.reportImpressions(impressions))
             assertEquals(listOf("reportImpressions 2", "reportImpressions 2"), discovery.calls)
+        }
+
+    @Test
+    fun `candidates answer what the test set and record the limit`() =
+        runTest {
+            assertEquals(unsupported, discovery.connectedCandidates(500))
+
+            val batch = CandidateBatch(schema = 1, featureNames = emptyList(), candidates = emptyList())
+            discovery.connectedCandidates = { Outcome.Success(batch) }
+
+            assertEquals(Outcome.Success(batch), discovery.connectedCandidates(20))
+            assertEquals(listOf("connectedCandidates 500", "connectedCandidates 20"), discovery.calls)
         }
 
     @Test

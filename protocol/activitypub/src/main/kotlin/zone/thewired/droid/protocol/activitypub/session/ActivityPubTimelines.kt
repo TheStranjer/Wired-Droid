@@ -33,6 +33,33 @@ private const val CONNECTED_PATH = "/api/v1/wired/timelines/connected"
 /** The path of the server's trending posts. */
 private const val TRENDING_PATH = "/api/v1/trends/statuses"
 
+/** The path of the statuses, read several at once by id. */
+private const val STATUSES_PATH = "/api/v1/statuses"
+
+/** The most ids one request for statuses may carry. */
+private const val MAX_POSTS_PER_REQUEST = 40
+
+/**
+ * Reads the posts [ids] through [api] in requests the server will take, stopping at the first that fails,
+ * and gives those the server still has in the order of [ids].
+ */
+private suspend fun readPosts(
+    api: ApiClient,
+    ids: List<String>,
+    localHost: String,
+): Outcome<List<Post>> {
+    val posts = mutableListOf<Post>()
+    for (chunk in ids.chunked(MAX_POSTS_PER_REQUEST)) {
+        val repeated = mapOf("id[]" to chunk)
+        when (val answer = api.get<List<StatusEntity>>(path = STATUSES_PATH, repeated = repeated)) {
+            is Outcome.Success -> answer.value.body.mapTo(posts) { it.toPost(localHost) }
+            is Outcome.Failure -> return answer
+        }
+    }
+    val byId = posts.associateBy { it.id }
+    return Outcome.Success(ids.mapNotNull { byId[it] })
+}
+
 /** Timelines, threads and the home marker through the Mastodon client API. */
 internal class ActivityPubTimelines(
     /** The client every call goes through. */
@@ -67,6 +94,9 @@ internal class ActivityPubTimelines(
 
     override suspend fun post(postId: String): Outcome<Post> =
         api.get<StatusEntity>(path = statusPath(postId)).map { it.body.toPost(localHost) }
+
+    override suspend fun posts(ids: List<String>): Outcome<List<Post>> =
+        readPosts(api = api, ids = ids, localHost = localHost)
 
     override suspend fun thread(postId: String): Outcome<PostThread> {
         val path = statusPath(postId)
@@ -121,4 +151,4 @@ private fun Response<List<StatusEntity>>.toPage(localHost: String): Page<Post> =
     Page(items = body.map { it.toPost(localHost) }, next = next, previous = previous)
 
 /** The API path of the status [postId]. */
-private fun statusPath(postId: String): String = "/api/v1/statuses/${postId.encodeURLPathPart()}"
+private fun statusPath(postId: String): String = "$STATUSES_PATH/${postId.encodeURLPathPart()}"

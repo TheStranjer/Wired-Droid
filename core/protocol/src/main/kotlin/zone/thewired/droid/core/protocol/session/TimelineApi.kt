@@ -15,6 +15,9 @@ public interface TimelineApi {
     /** The post [postId] on its own, without the conversation around it. */
     public suspend fun post(postId: String): Outcome<Post>
 
+    /** The posts [ids], in that order, leaving out those the server no longer has. */
+    public suspend fun posts(ids: List<String>): Outcome<List<Post>>
+
     /** The post [postId] with its ancestors and descendants. */
     public suspend fun thread(postId: String): Outcome<PostThread>
 

@@ -88,6 +88,8 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `connected-weights-early.json`: the same weights from a server without text or image likeness, which omits `content` and `visual`.
 - `connected-preferences.json`: the reader's Connected preferences with consent `learning` and the language filter on for `en` and `ja`.
 - `connected-preferences-unchosen.json`: the preferences of a reader who never chose: a null consent, the filter off and `de`.
+- `connected-candidates.json`: a candidate batch of schema 1 with three candidates: a plain one, an exploration one with a tag reason and an unknown kind, and one with only nine features.
+- `statuses-by-id.json`: a `GET /api/v1/statuses?id[]=…` answer of two statuses, in the reverse of the order a test asks for them.
 - `trends-tags-mastodon.json`: the `GET /api/v1/trends/tags` answer in Mastodon's shape: two tags with a day or two of `history`.
 - `trends-tags-wired.json`: the same two tags from Wired, which always sends seven days of `history`.
 - `followed-tags.json`: a `GET /api/v1/followed_tags` answer of two followed tags, one without `history`.
