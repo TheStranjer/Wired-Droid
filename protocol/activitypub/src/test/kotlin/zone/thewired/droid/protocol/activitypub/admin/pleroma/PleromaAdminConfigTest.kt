@@ -14,6 +14,7 @@ import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.valueOrNull
 import zone.thewired.droid.core.testing.Fixtures
+import zone.thewired.droid.protocol.activitypub.admin.pleroma.ConfigTestFields.TestField
 import zone.thewired.droid.protocol.activitypub.session.MockServer.MockAnswer
 import zone.thewired.droid.protocol.activitypub.session.MockServer.MockApi
 import kotlin.test.Test

@@ -21,10 +21,10 @@ import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.valueOrNull
 import zone.thewired.droid.core.testing.Fixtures
+import zone.thewired.droid.protocol.activitypub.admin.pleroma.ConfigTestFields.TestField
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.DIALECT_CONFIG_FIELDS
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.PleromaAdminConfig
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.TEST_FIELDS
-import zone.thewired.droid.protocol.activitypub.admin.pleroma.TestField
 import zone.thewired.droid.protocol.activitypub.admin.pleroma.WireField
 import zone.thewired.droid.protocol.activitypub.session.MockServer.MockAnswer
 import zone.thewired.droid.protocol.activitypub.session.MockServer.MockApi

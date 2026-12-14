@@ -4,6 +4,7 @@ import kotlinx.serialization.json.JsonElement
 import zone.thewired.droid.core.protocol.admin.ConfigField
 import zone.thewired.droid.core.protocol.admin.ConfigKind
 import zone.thewired.droid.core.protocol.admin.ConfigValue
+import zone.thewired.droid.protocol.activitypub.admin.pleroma.ConfigTestFields.TestField
 import zone.thewired.droid.protocol.activitypub.api.ApiJson
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -3,6 +3,7 @@ package zone.thewired.droid.protocol.activitypub.admin.pleroma
 import zone.thewired.droid.core.protocol.admin.AdminConfigSnapshot
 import zone.thewired.droid.core.protocol.admin.ConfigSetting
 import zone.thewired.droid.core.protocol.admin.ConfigValue
+import zone.thewired.droid.protocol.activitypub.admin.pleroma.ConfigTestFields.TestField
 import zone.thewired.droid.protocol.activitypub.api.ApiJson
 import kotlin.test.Test
 import kotlin.test.assertEquals

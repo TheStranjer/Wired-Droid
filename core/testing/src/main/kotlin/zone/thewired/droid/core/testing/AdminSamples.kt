@@ -18,6 +18,9 @@ import kotlin.time.Instant
 
 /** Sample admin data for tests of the admin screens. */
 public object AdminSamples {
+    /** What [announcement] says: sample server data, not the app's own wording. */
+    private const val ANNOUNCEMENT_TEXT = "Maintenance tonight"
+
     /** A shared pack called [name] holding [emojiCount] emoji. */
     public fun emojiPack(
         name: String = "blobs",
@@ -48,7 +51,7 @@ public object AdminSamples {
     public fun announcement(id: String = "1"): AdminAnnouncement =
         AdminAnnouncement(
             id = id,
-            text = "Maintenance tonight",
+            text = ANNOUNCEMENT_TEXT,
             startsAt = Instant.parse("2026-12-24T18:00:00Z"),
             endsAt = null,
             isAllDay = false,
