@@ -1,6 +1,7 @@
 package zone.thewired.droid.protocol.activitypub.admin.wired
 
 import zone.thewired.droid.core.protocol.admin.AdminConfigApi
+import zone.thewired.droid.core.protocol.admin.AdminConnectedApi
 import zone.thewired.droid.core.protocol.admin.AdminFrontendsApi
 import zone.thewired.droid.core.protocol.admin.AdminReportsApi
 import zone.thewired.droid.protocol.activitypub.admin.FamilyAdmin
@@ -11,8 +12,8 @@ import zone.thewired.droid.protocol.activitypub.api.ApiClient
 
 /**
  * Wired's admin API: the Pleroma dialect's ([pleroma]), with Wired's own additions overriding single members.
- * Today: reports can be assigned to a moderator, the config API has Wired's spelling and fields, and there
- * is no frontends API.
+ * Today: reports can be assigned to a moderator, the config API has Wired's spelling and fields, there
+ * is a Connected report, and there is no frontends API.
  */
 internal class WiredAdmin(
     /** The Pleroma-dialect admin API underneath. */
@@ -28,4 +29,6 @@ internal class WiredAdmin(
 
     /** Wired hosts no web frontends, so it has no frontends API. */
     override val frontends: AdminFrontendsApi = UnsupportedAdminFrontends
+
+    override val connected: AdminConnectedApi = WiredAdminConnected(api = api)
 }

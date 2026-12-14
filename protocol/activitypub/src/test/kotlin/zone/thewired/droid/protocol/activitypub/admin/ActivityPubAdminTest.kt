@@ -4,6 +4,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import zone.thewired.droid.core.protocol.admin.AdminAnnouncementsApi
 import zone.thewired.droid.core.protocol.admin.AdminConfigApi
+import zone.thewired.droid.core.protocol.admin.AdminConnectedApi
 import zone.thewired.droid.core.protocol.admin.AdminEmojiPacksApi
 import zone.thewired.droid.core.protocol.admin.AdminFrontendsApi
 import zone.thewired.droid.core.protocol.admin.AdminModerationLogApi
@@ -52,6 +53,8 @@ class ActivityPubAdminTest {
         override val stats: AdminStatsApi = FakeAdminStatsApi()
 
         override val moderationLog: AdminModerationLogApi = UnsupportedAdminModerationLog
+
+        override val connected: AdminConnectedApi = UnsupportedAdminConnected
 
         override suspend fun role() = Outcome.Success(StaffRole.ALL)
     }

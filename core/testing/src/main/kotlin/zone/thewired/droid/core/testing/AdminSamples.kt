@@ -9,6 +9,11 @@ import zone.thewired.droid.core.protocol.admin.AdminPackEmoji
 import zone.thewired.droid.core.protocol.admin.AdminRelay
 import zone.thewired.droid.core.protocol.admin.AdminStat
 import zone.thewired.droid.core.protocol.admin.AdminStatKind
+import zone.thewired.droid.core.protocol.admin.ConnectedStatus
+import zone.thewired.droid.core.protocol.admin.EmbeddingRun
+import zone.thewired.droid.core.protocol.admin.EmbeddingStatus
+import zone.thewired.droid.core.protocol.admin.LearningStatus
+import zone.thewired.droid.core.protocol.admin.TrainedModel
 import kotlin.time.Instant
 
 /** Sample admin data for tests of the admin screens. */
@@ -85,5 +90,48 @@ public object AdminSamples {
             action = "deactivate",
             actor = "admin",
             time = Instant.fromEpochSeconds(epochSeconds = 1_765_540_800L),
+        )
+
+    /** A passive server: text comparison has run once, images are not set up, and learning has a model. */
+    public fun connectedStatus(): ConnectedStatus =
+        ConnectedStatus(
+            mode = "passive",
+            text =
+                EmbeddingStatus(
+                    isConfigured = true,
+                    isEnabled = true,
+                    model = "3f2a9c",
+                    embedded = 1234,
+                    lastRun =
+                        EmbeddingRun(
+                            ranAt = Instant.parse("2026-12-13T10:00:00Z"),
+                            embedded = 256,
+                            millis = 8123,
+                            peakMemoryKb = 612_000,
+                            error = null,
+                        ),
+                ),
+            image =
+                EmbeddingStatus(
+                    isConfigured = false,
+                    isEnabled = false,
+                    model = null,
+                    embedded = 0,
+                    lastRun = null,
+                ),
+            learning =
+                LearningStatus(
+                    isEnabled = true,
+                    activeModel =
+                        TrainedModel(
+                            trainedAt = Instant.parse("2026-12-12T03:00:00Z"),
+                            rows = 4821,
+                            aucModel = 0.71,
+                            aucBaseline = 0.66,
+                            isActivated = null,
+                        ),
+                    lastTraining = null,
+                ),
+            followsFromConnected = 12,
         )
 }

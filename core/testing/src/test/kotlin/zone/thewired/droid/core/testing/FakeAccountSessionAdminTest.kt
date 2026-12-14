@@ -116,6 +116,18 @@ class FakeAccountSessionAdminTest {
         }
 
     @Test
+    fun `the connected status answers what the test set and records the call`() =
+        runTest {
+            val connected = session.admin.connected
+            assertEquals(unsupported, connected.status())
+            val answer = Outcome.Success(AdminSamples.connectedStatus())
+            connected.status = { answer }
+
+            assertEquals(answer, connected.status())
+            assertEquals(listOf("status", "status"), connected.calls)
+        }
+
+    @Test
     fun `admin samples describe a shared pack and its emoji`() {
         assertTrue(AdminSamples.emojiPack().metadata.isShared)
         assertTrue(AdminSamples.packEmoji("x").url.endsWith("/emoji/blobs/x.png"))

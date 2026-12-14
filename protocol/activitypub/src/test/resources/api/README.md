@@ -121,3 +121,5 @@ All files are hand-written in the shape of the Mastodon API documentation, not r
 - `admin/stats-pleroma.json`: a `GET /api/v1/pleroma/admin/stats` answer of post counts by visibility, with one unknown visibility (`list`).
 - `admin/measures-mastodon.json`: a `POST /api/v1/admin/measures` answer of the five dashboard measures, the first with `previous_total` and `data`, shaped like Mastodon's `REST::Admin::MeasureSerializer`.
 - `admin/moderation-log.json`: a `GET /api/v1/pleroma/admin/moderation_log` answer of two entries, shaped like Pleroma's `ModerationLogView`; the second has a string id, as Wired sends them.
+- `admin/connected-status-wired.json`: WiredBE's `GET /api/v1/wired/admin/connected` answer with every block: a text model with a good run, an image model whose run failed out of memory, learning on with an active model and a later training that was not activated, and 12 follows from Connected.
+- `admin/connected-status-wired-early.json`: the same answer from a server without learning: only `mode`, `text` and `image`, with nothing configured.

@@ -27,6 +27,8 @@ public class FakeAdminApi : AdminApi {
 
     override val moderationLog: FakeAdminModerationLogApi = FakeAdminModerationLogApi()
 
+    override val connected: FakeAdminConnectedApi = FakeAdminConnectedApi()
+
     /** Every call so far, e.g. `role`. */
     public val calls: MutableList<String> = mutableListOf()
 

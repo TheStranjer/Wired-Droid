@@ -22,4 +22,7 @@ public interface ServerAdminAreas {
 
     /** The log of what staff did, for staff. */
     public val moderationLog: AdminModerationLogApi
+
+    /** How the server's Connected ranking is doing, for admins. */
+    public val connected: AdminConnectedApi
 }
