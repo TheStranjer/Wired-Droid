@@ -19,6 +19,8 @@ import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.signin.AdminAccess
+import zone.thewired.droid.core.protocol.signin.SignInAccess
 import zone.thewired.droid.core.protocol.signin.SignInStart
 import zone.thewired.droid.core.protocol.signin.SignInState
 import zone.thewired.droid.core.protocol.signin.SignedIn
@@ -145,7 +147,7 @@ class OAuthSignInFlowTest {
                     "response_type" to listOf("code"),
                     "client_id" to listOf("cid"),
                     "redirect_uri" to listOf(redirect),
-                    "scope" to listOf("read write follow push admin:read admin:write"),
+                    "scope" to listOf("read write follow push"),
                     "state" to listOf(state),
                     "code_challenge" to listOf(challenge),
                     "code_challenge_method" to listOf("S256"),
@@ -164,6 +166,7 @@ class OAuthSignInFlowTest {
                             "client_secret" to "csecret",
                             "code_verifier" to verifier,
                             "state" to state,
+                            "scope" to "read write follow push",
                         ),
                 )
             assertEquals(expectedState, start.state)
@@ -181,6 +184,7 @@ class OAuthSignInFlowTest {
                     author = entity.toAuthor("x.test"),
                     token = "tok",
                     clientCredentials = appJson,
+                    adminAccess = AdminAccess.NotGranted,
                 )
             assertEquals(Outcome.Success(expected), outcome)
 
@@ -194,7 +198,7 @@ class OAuthSignInFlowTest {
                     "client_secret" to listOf("csecret"),
                     "redirect_uri" to listOf(redirect),
                     "code_verifier" to listOf("verifier"),
-                    "scope" to listOf("read write follow push admin:read admin:write"),
+                    "scope" to listOf("read write follow push"),
                 )
             assertEquals(expectedForm, formOf(tokenRequest))
             assertEquals("https://x.test/api/v1/accounts/verify_credentials", verifyRequest.url.toString())
@@ -209,6 +213,34 @@ class OAuthSignInFlowTest {
             val state = start.state.values.getValue("state")
             val outcome = sut.finish(start.state, "$redirect?code=c&state=$state")
             assertEquals("tok", outcome.success().token)
+        }
+
+    private suspend fun adminSignIn(token: String): SignedIn {
+        val sut = flow(happy() + (TOKEN to Reply(token)))
+        val start = sut.start(server, redirect, SignInAccess.Admin).success()
+        val state = start.state.values.getValue("state")
+        assertEquals(ADMIN_SCOPES, Url(start.authorizeUrl).parameters["scope"])
+        return sut.finish(start.state, "$redirect?code=c&state=$state").success()
+    }
+
+    @Test
+    fun `an admin sign-in asks for the admin scopes and records that they were granted`() =
+        runTest {
+            val signedIn = adminSignIn("""{"access_token":"tok","scope":"$ADMIN_SCOPES"}""")
+
+            assertEquals(AdminAccess.Granted, signedIn.adminAccess)
+            val tokenRequest = requests.single { it.url.encodedPath == TOKEN }
+            assertEquals(listOf(ADMIN_SCOPES), formOf(tokenRequest)["scope"])
+        }
+
+    @Test
+    fun `an admin sign-in records what the token answer says was granted`() =
+        runTest {
+            val standard = adminSignIn("""{"access_token":"tok","scope":"read write follow push"}""")
+            val silent = adminSignIn("""{"access_token":"tok"}""")
+
+            assertEquals(AdminAccess.NotGranted, standard.adminAccess)
+            assertEquals(AdminAccess.Unknown, silent.adminAccess)
         }
 
     private fun assertStarted(actual: Outcome<SignInStart>) = assertTrue(actual is Outcome.Success)
@@ -434,6 +466,7 @@ class OAuthSignInFlowTest {
         }
 
     private companion object {
+        const val ADMIN_SCOPES = "read write follow push admin:read admin:write"
         const val APPS = "/api/v1/apps"
         const val TOKEN = "/oauth/token"
         const val REVOKE = "/oauth/revoke"

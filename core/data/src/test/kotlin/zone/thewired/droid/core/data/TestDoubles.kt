@@ -28,6 +28,7 @@ import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.signin.SignInAccess
 import zone.thewired.droid.core.protocol.signin.SignInFlow
 import zone.thewired.droid.core.protocol.signin.SignInStart
 import zone.thewired.droid.core.protocol.signin.SignInState
@@ -239,6 +240,7 @@ internal object TestDoubles {
                 override suspend fun start(
                     server: ServerAddress,
                     redirectUri: String,
+                    access: SignInAccess,
                 ): Outcome<SignInStart> = Outcome.Failure(SessionError.Unauthorized)
 
                 override suspend fun finish(

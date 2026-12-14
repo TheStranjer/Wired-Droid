@@ -6,6 +6,7 @@ import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.ServerLimits
+import zone.thewired.droid.core.protocol.signin.AdminAccess
 import kotlin.time.Instant
 
 /** The stored form of a [StoredAccount], which the core types cannot be serialized as directly. */
@@ -27,6 +28,8 @@ internal data class StoredAccountDto(
     val serverCheckedAt: Long? = null,
     /** The versionCode of the app that last detected the server, or null. */
     val serverCheckedBy: Int? = null,
+    /** The name of the account's [AdminAccess], or null when stored by an older app. */
+    val adminAccess: String? = null,
 )
 
 /** The stored form of a [ServerLimits], field by field. */
@@ -57,11 +60,12 @@ internal fun StoredAccount.toDto(): StoredAccountDto =
         limits = limits.toDto(),
         serverCheckedAt = serverCheckedAt?.toEpochMilliseconds(),
         serverCheckedBy = serverCheckedBy,
+        adminAccess = adminAccess.name,
     )
 
 /**
  * The account this stored form describes, or null when its key or handle cannot be read.
- * Capability names this version does not know are dropped.
+ * Capability names this version does not know are dropped, and admin access it does not know reads as unknown.
  */
 internal fun StoredAccountDto.toAccount(): StoredAccount? {
     val accountKey = AccountKey.parse(key) ?: return null
@@ -75,6 +79,7 @@ internal fun StoredAccountDto.toAccount(): StoredAccount? {
         limits = limits.toLimits(),
         serverCheckedAt = serverCheckedAt?.let { Instant.fromEpochMilliseconds(it) },
         serverCheckedBy = serverCheckedBy,
+        adminAccess = AdminAccess.entries.firstOrNull { it.name == adminAccess } ?: AdminAccess.Unknown,
     )
 }
 

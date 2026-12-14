@@ -4,6 +4,7 @@ import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.ServerLimits
+import zone.thewired.droid.core.protocol.signin.AdminAccess
 import kotlin.time.Instant
 
 /** A signed-in account as the app remembers it; its token is kept apart, in the token store. */
@@ -27,4 +28,6 @@ public data class StoredAccount(
      * sign-in detected it).
      */
     val serverCheckedBy: Int? = null,
+    /** Whether the account's token may use the server's admin API. */
+    val adminAccess: AdminAccess = AdminAccess.Unknown,
 )
