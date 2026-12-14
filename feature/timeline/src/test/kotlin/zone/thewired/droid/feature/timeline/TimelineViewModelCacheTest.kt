@@ -32,6 +32,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 
 /** Which timelines are read through the saved copy, and what the view model tells it to forget. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -87,6 +88,7 @@ class TimelineViewModelCacheTest {
                     markers = TimelineFixtures.markerSync(sessions, hubScope, diagnostics.log),
                     connected = ConnectedPreferencesRepository(sessions = sessions, log = diagnostics.log),
                     defaults = TimelineFixtures.FakeDefaultTimelines(),
+                    clock = Clock.System,
                 ),
             store = store,
             signals = RefreshSignals(diagnostics.log),

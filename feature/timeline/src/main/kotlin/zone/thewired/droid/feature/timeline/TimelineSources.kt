@@ -7,6 +7,7 @@ import zone.thewired.droid.core.data.timeline.HomeMarkerSync
 import zone.thewired.droid.core.data.timeline.TimelineAnchors
 import zone.thewired.droid.core.data.timeline.TimelineCache
 import javax.inject.Inject
+import kotlin.time.Clock
 
 /** Where a timeline's posts come from besides the server's pages: live updates and the saved home timeline. */
 public data class TimelineSources
@@ -24,4 +25,6 @@ public data class TimelineSources
         public val connected: ConnectedPreferencesRepository,
         /** Which timeline each account opens on. */
         public val defaults: DefaultTimelines,
+        /** What the time is, for measuring how long posts stay in view. */
+        public val clock: Clock,
     )

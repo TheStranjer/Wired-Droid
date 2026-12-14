@@ -35,6 +35,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.time.Clock
 
 /** How the timeline opens on the one the account chose as its default. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -106,6 +107,7 @@ class TimelineDefaultViewModelTest {
                     markers = TimelineFixtures.markerSync(sessions, hubScope, diagnostics.log),
                     connected = repository,
                     defaults = defaults,
+                    clock = Clock.System,
                 ),
             store = PostStore(sessions = sessions, scope = hubScope, log = diagnostics.log),
             signals = RefreshSignals(diagnostics.log),

@@ -63,6 +63,7 @@ public fun TimelineRoute(
     val listState = rememberLazyListState()
     PostEventEffect(events = viewModel.events, navigation = navigation.post, snackbar = snackbar)
     viewModel.ListEffects(posts = posts, listState = listState, restoreKey = state.restoreKey, snackbar = snackbar)
+    viewModel.ImpressionEffect(posts = posts, listState = listState)
     viewModel.ListsRefreshEffect()
     viewModel.DefaultTimelineEffect(startsOnDefault)
     LaunchedEffect(state.kind) {

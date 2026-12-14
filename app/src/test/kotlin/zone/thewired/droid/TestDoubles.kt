@@ -206,6 +206,7 @@ internal object TestDoubles {
                                 log = LogSink { _, _, _ -> },
                             ),
                         defaults = defaults,
+                        clock = Clock.System,
                     ),
                 store = storeOf(session),
                 signals = RefreshSignals(LogSink { _, _, _ -> }),

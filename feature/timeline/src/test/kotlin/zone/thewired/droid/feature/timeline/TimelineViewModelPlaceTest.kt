@@ -35,6 +35,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -92,6 +93,7 @@ class TimelineViewModelPlaceTest {
                     markers = markers,
                     connected = ConnectedPreferencesRepository(sessions = sessions, log = diagnostics.log),
                     defaults = TimelineFixtures.FakeDefaultTimelines(),
+                    clock = Clock.System,
                 ),
             store = PostStore(sessions = sessions, scope = hubScope, log = diagnostics.log),
             signals = RefreshSignals(diagnostics.log),

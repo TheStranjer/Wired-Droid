@@ -46,6 +46,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TimelineViewModelTest {
@@ -93,6 +94,7 @@ class TimelineViewModelTest {
                 markers = TimelineFixtures.markerSync(sessions, hubScope, log),
                 connected = ConnectedPreferencesRepository(sessions = sessions, log = log),
                 defaults = TimelineFixtures.FakeDefaultTimelines(),
+                clock = Clock.System,
             ),
         store = store,
         signals = RefreshSignals(log),

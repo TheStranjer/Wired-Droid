@@ -31,6 +31,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 
 /** When the timeline asks to be loaded again by itself, and when it forgets the count of new posts. */
@@ -73,6 +74,7 @@ class TimelineViewModelRefreshTest {
                     markers = TimelineFixtures.markerSync(sessions, hubScope, log),
                     connected = ConnectedPreferencesRepository(sessions = sessions, log = log),
                     defaults = TimelineFixtures.FakeDefaultTimelines(),
+                    clock = Clock.System,
                 ),
             store = PostStore(sessions = sessions, scope = hubScope, log = log),
             signals = signals,
