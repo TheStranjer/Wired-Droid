@@ -15,10 +15,14 @@ import zone.thewired.droid.core.protocol.session.SessionError
  */
 @JvmDefaultWithoutCompatibility
 public interface SignInFlow {
-    /** Prepares a sign-in on [server] that returns to [redirectUri], and says where to send the user. */
+    /**
+     * Prepares a sign-in on [server] that returns to [redirectUri] and asks for [access], and says where to send
+     * the user.
+     */
     public suspend fun start(
         server: ServerAddress,
         redirectUri: String,
+        access: SignInAccess = SignInAccess.Standard,
     ): Outcome<SignInStart>
 
     /** Completes the sign-in begun as [state] with the address [callbackUri] the browser returned to. */

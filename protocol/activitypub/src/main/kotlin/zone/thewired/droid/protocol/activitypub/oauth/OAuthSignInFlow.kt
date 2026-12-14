@@ -12,6 +12,7 @@ import zone.thewired.droid.core.model.ServerAddress
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.map
+import zone.thewired.droid.core.protocol.signin.SignInAccess
 import zone.thewired.droid.core.protocol.signin.SignInFlow
 import zone.thewired.droid.core.protocol.signin.SignInStart
 import zone.thewired.droid.core.protocol.signin.SignInState
@@ -44,21 +45,25 @@ internal class OAuthSignInFlow(
     override suspend fun start(
         server: ServerAddress,
         redirectUri: String,
+        access: SignInAccess,
     ): Outcome<SignInStart> {
         val key = server to redirectUri
-        registrations[key]?.let { cached -> return Outcome.Success(begin(server, redirectUri, cached)) }
+        val scopes = OAuthScopes.requestedFor(access)
+        registrations[key]?.let { cached ->
+            return Outcome.Success(begin(server = server, redirectUri = redirectUri, app = cached, scopes = scopes))
+        }
         val registration =
             mapOf(
                 "client_name" to CLIENT_NAME,
                 "redirect_uris" to redirectUri,
-                "scopes" to SCOPES,
+                "scopes" to OAuthScopes.REGISTERED_SCOPES,
                 "website" to WEBSITE,
             )
         return postForm(http = http, url = "${server.origin}$APPS_PATH", values = registration)
             .decoded<AppRegistrationEntity>()
             .map { app ->
                 registrations[key] = app
-                begin(server, redirectUri, app)
+                begin(server = server, redirectUri = redirectUri, app = app, scopes = scopes)
             }
     }
 
@@ -107,11 +112,12 @@ internal class OAuthSignInFlow(
             null
         }
 
-    /** The start of a sign-in on [server] with the credentials the server just gave this app. */
+    /** The start of a sign-in on [server] asking for [scopes], with the credentials the server gave this app. */
     private fun begin(
         server: ServerAddress,
         redirectUri: String,
         app: AppRegistrationEntity,
+        scopes: String,
     ): SignInStart {
         val verifier = random.newCodeVerifier()
         val state = random.newState()
@@ -123,7 +129,7 @@ internal class OAuthSignInFlow(
                         "response_type" to RESPONSE_TYPE_CODE,
                         KEY_CLIENT_ID to app.clientId,
                         PARAM_REDIRECT_URI to redirectUri,
-                        PARAM_SCOPE to SCOPES,
+                        PARAM_SCOPE to scopes,
                         KEY_STATE to state,
                         "code_challenge" to codeChallengeOf(verifier),
                         "code_challenge_method" to "S256",
@@ -135,6 +141,7 @@ internal class OAuthSignInFlow(
                 KEY_CLIENT_SECRET to app.clientSecret,
                 KEY_CODE_VERIFIER to verifier,
                 KEY_STATE to state,
+                KEY_SCOPE to scopes,
             )
         return SignInStart(
             authorizeUrl = authorizeUrl,
@@ -146,7 +153,7 @@ internal class OAuthSignInFlow(
     private suspend fun requestToken(
         state: SignInState,
         code: String,
-    ): Outcome<String> {
+    ): Outcome<TokenEntity> {
         val values = state.values
         val grant =
             mapOf(
@@ -156,12 +163,11 @@ internal class OAuthSignInFlow(
                 KEY_CLIENT_SECRET to values[KEY_CLIENT_SECRET].orEmpty(),
                 PARAM_REDIRECT_URI to state.redirectUri,
                 KEY_CODE_VERIFIER to values[KEY_CODE_VERIFIER].orEmpty(),
-                PARAM_SCOPE to SCOPES,
+                PARAM_SCOPE to OAuthScopes.requestedIn(values[KEY_SCOPE]),
             )
         val outcome =
             postForm(http = http, url = "${state.server.origin}$TOKEN_PATH", values = grant)
                 .decoded<TokenEntity>()
-                .map { it.accessToken }
         if (outcome == Outcome.Failure(SessionError.Unauthorized)) {
             registrations.remove(state.server to state.redirectUri)
         }
@@ -171,11 +177,11 @@ internal class OAuthSignInFlow(
     /** Reads the account [token] belongs to and completes the sign-in. */
     private suspend fun verify(
         state: SignInState,
-        token: String,
+        token: TokenEntity,
     ): Outcome<SignedIn> =
         callApi {
             http.get("${state.server.origin}$VERIFY_PATH") {
-                bearerAuth(token)
+                bearerAuth(token.accessToken)
                 accept(ContentType.Application.Json)
             }
         }.decoded<AccountEntity>().andThen { entity -> signedIn(state, entity, token) }
@@ -184,14 +190,21 @@ internal class OAuthSignInFlow(
     private fun signedIn(
         state: SignInState,
         entity: AccountEntity,
-        token: String,
+        token: TokenEntity,
     ): Outcome<SignedIn> =
         try {
             val account = AccountKey(protocol = ActivityPub.ID, server = state.server, userId = entity.id)
             val author = entity.toAuthor(localHost = state.server.host)
             val credentials = clientCredentialsOf(state.values)
+            val requested = OAuthScopes.requestedIn(state.values[KEY_SCOPE])
             Outcome.Success(
-                SignedIn(account = account, author = author, token = token, clientCredentials = credentials),
+                SignedIn(
+                    account = account,
+                    author = author,
+                    token = token.accessToken,
+                    clientCredentials = credentials,
+                    adminAccess = OAuthScopes.adminAccess(requested = requested, granted = token.scope),
+                ),
             )
         } catch (ignored: IllegalArgumentException) {
             Outcome.Failure(SessionError.Server(status = STATUS_OK, message = UNREADABLE_ANSWER))
@@ -210,12 +223,6 @@ internal class OAuthSignInFlow(
     private companion object {
         const val CLIENT_NAME = "Wired Droid"
         const val WEBSITE = "https://github.com/TheStranjer/Wired-Droid"
-
-        /**
-         * What the app asks the server for; the admin scopes let staff use the admin panel, and servers drop or refuse
-         * them for everyone else.
-         */
-        const val SCOPES = "read write follow push admin:read admin:write"
         const val APPS_PATH = "/api/v1/apps"
         const val AUTHORIZE_PATH = "/oauth/authorize"
         const val TOKEN_PATH = "/oauth/token"
@@ -228,6 +235,7 @@ internal class OAuthSignInFlow(
         const val KEY_STATE = "state"
         const val PARAM_REDIRECT_URI = "redirect_uri"
         const val PARAM_SCOPE = "scope"
+        const val KEY_SCOPE = PARAM_SCOPE
         const val PARAM_CODE = "code"
         const val RESPONSE_TYPE_CODE = PARAM_CODE
     }

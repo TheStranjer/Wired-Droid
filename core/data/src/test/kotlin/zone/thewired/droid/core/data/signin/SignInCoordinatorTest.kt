@@ -15,6 +15,8 @@ import zone.thewired.droid.core.protocol.ProtocolRegistry
 import zone.thewired.droid.core.protocol.UnsupportedReason
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.signin.AdminAccess
+import zone.thewired.droid.core.protocol.signin.SignInAccess
 import zone.thewired.droid.core.protocol.signin.SignInStart
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,6 +29,17 @@ class SignInCoordinatorTest {
     private val accounts = MemoryAccountRepository()
     private val pending = MemoryPendingStore()
     private val savedCredentials = mutableListOf<Pair<AccountKey, String>>()
+
+    /** An account on the sample server, already signed in, with limits unlike a fresh detection's. */
+    private val signedInAccount =
+        StoredAccount(
+            key = SignInDoubles.signedIn.account,
+            handle = SignInDoubles.signedIn.author.handle,
+            displayName = "Alice",
+            avatarUrl = null,
+            capabilities = SignInDoubles.capabilities,
+            limits = SignInDoubles.limits.copy(maxCharacters = 5_000),
+        )
 
     private fun coordinator(vararg adapters: ScriptedAdapter = arrayOf(adapter)) =
         SignInCoordinator(
@@ -108,6 +121,52 @@ class SignInCoordinatorTest {
                 BeginResult.Failed(SessionError.Unsupported(null)),
                 coordinator().begin(SignInDoubles.server),
             )
+        }
+
+    @Test
+    fun `begin asks for standard access`() =
+        runTest {
+            val result = coordinator().begin(SignInDoubles.server)
+            assertEquals(BeginResult.OpenBrowser("https://example.social/authorize"), result)
+            assertEquals(listOf(SignInAccess.Standard), flow.accesses)
+        }
+
+    @Test
+    fun `beginAdmin asks the account's server for admin access and saves the pending sign in`() =
+        runTest {
+            val result = coordinator().beginAdmin(signedInAccount)
+            assertEquals(BeginResult.OpenBrowser("https://example.social/authorize"), result)
+            assertEquals(listOf(SignInDoubles.server to "app://oauth"), flow.startedWith)
+            assertEquals(listOf(SignInAccess.Admin), flow.accesses)
+            assertEquals(SignInDoubles.pending.copy(limits = signedInAccount.limits), pending.current)
+        }
+
+    @Test
+    fun `beginAdmin fails when the account's protocol has no adapter`() =
+        runTest {
+            val gone = signedInAccount.copy(key = signedInAccount.key.copy(protocol = ProtocolId("gone")))
+            assertEquals(BeginResult.Failed(SessionError.Unsupported(null)), coordinator().beginAdmin(gone))
+            assertEquals(null, pending.current)
+        }
+
+    @Test
+    fun `beginAdmin reports the failure when starting fails and saves nothing`() =
+        runTest {
+            flow.started = SignInDoubles.failure
+            val result = coordinator().beginAdmin(signedInAccount)
+            assertEquals(BeginResult.Failed(SessionError.Unauthorized), result)
+            assertEquals(null, pending.current)
+        }
+
+    @Test
+    fun `complete stores the admin access the flow returned`() =
+        runTest {
+            pending.current = SignInDoubles.pending
+            flow.finished = Outcome.Success(SignInDoubles.signedIn.copy(adminAccess = AdminAccess.Granted))
+            val result = coordinator().complete("app://oauth?code=c")
+            val stored = accounts.accounts.first().single()
+            assertEquals(CompleteResult.Done(stored), result)
+            assertEquals(AdminAccess.Granted, stored.adminAccess)
         }
 
     @Test

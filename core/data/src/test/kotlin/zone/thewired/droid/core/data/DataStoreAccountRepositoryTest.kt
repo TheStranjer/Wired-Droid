@@ -18,6 +18,7 @@ import zone.thewired.droid.core.data.TestDoubles.account
 import zone.thewired.droid.core.datastore.DataStoreAppSettingsRepository
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.protocol.signin.AdminAccess
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -275,6 +276,30 @@ class DataStoreAccountRepositoryTest {
                     .single()
                     .serverCheckedBy,
             )
+        }
+
+    @Test
+    fun `admin access survives a round trip through a new repository`() =
+        runTest {
+            val accounts = openStore("accounts")
+            val repository = openRepository(accounts)
+            repository.add(alice.copy(adminAccess = AdminAccess.Granted), "token-a")
+            repository.add(bob.copy(adminAccess = AdminAccess.NotGranted), "token-b")
+            val loaded = openRepository(accounts).accounts.first()
+            assertEquals(listOf(AdminAccess.Granted, AdminAccess.NotGranted), loaded.map { it.adminAccess })
+        }
+
+    @Test
+    fun `admin access that is missing or unknown reads as unknown`() =
+        runTest {
+            val accounts = openStore("accounts")
+            val missing = storedJson(key = alice.key.storageKey, handle = "@user1@example.social")
+            val unknown =
+                storedJson(key = bob.key.storageKey, handle = "@user2@example.social")
+                    .replace(""""extra":true""", """"adminAccess":"Superuser"""")
+            accounts.store("[$missing,$unknown]")
+            val loaded = openRepository(accounts).accounts.first()
+            assertEquals(listOf(AdminAccess.Unknown, AdminAccess.Unknown), loaded.map { it.adminAccess })
         }
 
     @Test

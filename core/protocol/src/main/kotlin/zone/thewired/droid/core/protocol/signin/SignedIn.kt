@@ -20,4 +20,6 @@ public data class SignedIn(
      * like [token]. Null when the protocol has none. Needed to revoke [token] later.
      */
     val clientCredentials: String? = null,
+    /** Whether [token] may use the server's admin API. */
+    val adminAccess: AdminAccess = AdminAccess.Unknown,
 )

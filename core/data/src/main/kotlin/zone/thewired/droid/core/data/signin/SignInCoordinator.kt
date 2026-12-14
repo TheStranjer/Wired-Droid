@@ -5,10 +5,14 @@ import kotlinx.coroutines.withContext
 import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.model.ServerAddress
+import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Detection
 import zone.thewired.droid.core.protocol.ProtocolRegistry
+import zone.thewired.droid.core.protocol.ServerLimits
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
+import zone.thewired.droid.core.protocol.signin.SignInAccess
+import zone.thewired.droid.core.protocol.signin.SignInStart
 import zone.thewired.droid.core.protocol.signin.SignedIn
 
 /**
@@ -45,9 +49,32 @@ public class SignInCoordinator(
     private suspend fun start(supported: Detection.Supported): BeginResult {
         val adapter =
             registry.adapter(supported.protocol) ?: return BeginResult.Failed(SessionError.Unsupported(null))
-        return when (val outcome = adapter.signIn.start(supported.server, redirectUri)) {
+        val outcome =
+            adapter.signIn.start(server = supported.server, redirectUri = redirectUri, access = SignInAccess.Standard)
+        return openBrowser(outcome = outcome, capabilities = supported.capabilities, limits = supported.limits)
+    }
+
+    /**
+     * Starts an admin sign-in for [account], already signed in: the same browser flow as [begin], asking also for
+     * the admin scopes. [complete] then replaces the account's token and records what was granted.
+     */
+    public suspend fun beginAdmin(account: StoredAccount): BeginResult {
+        val adapter =
+            registry.adapter(account.key.protocol) ?: return BeginResult.Failed(SessionError.Unsupported(null))
+        val outcome =
+            adapter.signIn.start(server = account.key.server, redirectUri = redirectUri, access = SignInAccess.Admin)
+        return openBrowser(outcome = outcome, capabilities = account.capabilities, limits = account.limits)
+    }
+
+    /** Stores the sign-in [outcome] started, with [capabilities] and [limits], and says where to send the user. */
+    private suspend fun openBrowser(
+        outcome: Outcome<SignInStart>,
+        capabilities: Capabilities,
+        limits: ServerLimits,
+    ): BeginResult =
+        when (outcome) {
             is Outcome.Success -> {
-                pending.save(PendingSignIn(outcome.value.state, supported.capabilities, supported.limits))
+                pending.save(PendingSignIn(outcome.value.state, capabilities, limits))
                 BeginResult.OpenBrowser(outcome.value.authorizeUrl)
             }
 
@@ -55,7 +82,6 @@ public class SignInCoordinator(
                 BeginResult.Failed(outcome.error)
             }
         }
-    }
 
     /**
      * Finishes the stored sign-in with [callbackUri], the address the browser returned to. A signed-in
@@ -100,5 +126,6 @@ public class SignInCoordinator(
             avatarUrl = author.avatarUrl,
             capabilities = pending.capabilities,
             limits = pending.limits,
+            adminAccess = adminAccess,
         )
 }
