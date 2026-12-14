@@ -44,6 +44,7 @@ import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.ui.post.PostAction
 import zone.thewired.droid.core.ui.post.PostFeed
 import zone.thewired.droid.core.ui.post.PostNavigationEvent
+import zone.thewired.droid.feature.timeline.impressions.ImpressionReporter
 
 /** The name this view model writes its log lines under. */
 private const val LOG_TAG = "TimelineViewModel"
@@ -165,6 +166,16 @@ public class TimelineViewModel
                 debug = ::debug,
             )
 
+        /** Measures what a learning reader is shown; `TimelineViewModelImpressions.kt` drives it. */
+        internal val impressions =
+            ImpressionReporter(
+                state = stateFlow,
+                session = sessionLookup,
+                clock = sources.clock,
+                scope = viewModelScope,
+                debug = ::debug,
+            )
+
         /** Each item asks the screen to load the list again, as [showNew] does. */
         public val refreshRequests: Flow<Unit> = refreshChannel.receiveAsFlow()
 
@@ -202,6 +213,7 @@ public class TimelineViewModel
                 stateFlow.loadAbilities(session = sessionLookup, consent = knownConsent, debug = ::debug)
             }
             consent.start()
+            impressions.start()
             viewModelScope.launch { shownKind.collect { if (it == TimelineKind.Connected) interests.offer() } }
             accountKey?.let { key ->
                 viewModelScope.launch { signals.signals.collect { onSignal(it, key) } }
@@ -251,6 +263,7 @@ public class TimelineViewModel
             post: Post,
             action: PostAction,
         ) {
+            impressions.onAction(post = post, action = action)
             feed.onPostAction(post = post, action = action)
         }
 

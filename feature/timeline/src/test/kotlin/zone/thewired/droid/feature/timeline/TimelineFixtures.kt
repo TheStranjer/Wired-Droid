@@ -19,6 +19,8 @@ import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.testing.SampleData
+import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 /** Posts and times for the timeline tests. */
@@ -56,6 +58,20 @@ internal object TimelineFixtures {
             choice: DefaultTimeline,
         ) {
             this.choice = choice
+        }
+    }
+
+    /** A clock that stands still until the test moves it. */
+    class FakeClock : Clock {
+        /** What the clock says. */
+        private var time = Instant.fromEpochSeconds(0)
+
+        /** The moment the test has moved to. */
+        override fun now(): Instant = time
+
+        /** Moves the clock on by [duration]. */
+        fun advance(duration: Duration) {
+            time += duration
         }
     }
 

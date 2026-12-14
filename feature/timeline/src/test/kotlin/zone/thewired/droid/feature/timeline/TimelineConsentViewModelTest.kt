@@ -40,6 +40,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 
 /** How the timeline asks how far to opt in to Connected, and keeps to the answer. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -115,6 +116,7 @@ class TimelineConsentViewModelTest {
                     markers = TimelineFixtures.markerSync(sessions, hubScope, diagnostics.log),
                     connected = repository,
                     defaults = TimelineFixtures.FakeDefaultTimelines(),
+                    clock = Clock.System,
                 ),
             store = PostStore(sessions = sessions, scope = hubScope, log = diagnostics.log),
             signals = RefreshSignals(diagnostics.log),

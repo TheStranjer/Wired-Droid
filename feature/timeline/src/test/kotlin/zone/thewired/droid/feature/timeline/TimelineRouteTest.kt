@@ -68,6 +68,7 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 
 @RunWith(AndroidJUnit4::class)
@@ -139,6 +140,7 @@ class TimelineRouteTest {
                         markers = markers,
                         connected = ConnectedPreferencesRepository(sessions = { session }, log = compose.log),
                         defaults = defaults,
+                        clock = Clock.System,
                     ),
                 store = PostStore(sessions = SessionProvider { session }, scope = hubScope, log = compose.log),
                 signals = signals,
