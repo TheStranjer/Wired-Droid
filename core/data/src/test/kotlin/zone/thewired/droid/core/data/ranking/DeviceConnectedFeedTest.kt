@@ -12,7 +12,6 @@ import org.junit.runner.RunWith
 import zone.thewired.droid.core.database.learning.DeviceImpressionEntity
 import zone.thewired.droid.core.database.learning.DeviceLearningDatabase
 import zone.thewired.droid.core.database.learning.encodeFeatures
-import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.ConnectedReason
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.session.CandidateBatch
@@ -320,21 +319,6 @@ class DeviceConnectedFeedTest {
         var now: Instant = Instant.fromEpochSeconds(1_700_000_000)
 
         override fun now(): Instant = now
-    }
-
-    /** Models held in memory. */
-    private class MemoryModels : PersonalModelStore {
-        /** The model kept for each account. */
-        val saved: MutableMap<AccountKey, PersonalModel> = mutableMapOf()
-
-        override suspend fun model(account: AccountKey): PersonalModel? = saved[account]
-
-        override suspend fun save(
-            account: AccountKey,
-            model: PersonalModel,
-        ) {
-            saved[account] = model
-        }
     }
 
     /** What the tests expect over and over. */
