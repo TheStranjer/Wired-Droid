@@ -10,15 +10,18 @@ import zone.thewired.droid.core.protocol.session.ConnectedPreferences
 import zone.thewired.droid.core.protocol.session.ConnectedPreferencesChange
 import zone.thewired.droid.core.protocol.session.ConnectedWeights
 import zone.thewired.droid.core.protocol.session.DiscoveryApi
+import zone.thewired.droid.core.protocol.session.Impression
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.protocol.session.map
 import zone.thewired.droid.protocol.activitypub.api.ApiClient
 import zone.thewired.droid.protocol.activitypub.api.entity.ConnectedPreferencesEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.ConnectedWeightsEntity
+import zone.thewired.droid.protocol.activitypub.api.entity.ImpressionsAcceptedEntity
 import zone.thewired.droid.protocol.activitypub.api.entity.TagEntity
 import zone.thewired.droid.protocol.activitypub.mapping.toConnectedPreferences
 import zone.thewired.droid.protocol.activitypub.mapping.toConnectedWeights
+import zone.thewired.droid.protocol.activitypub.mapping.toImpressionsJson
 import zone.thewired.droid.protocol.activitypub.mapping.toJson
 
 /** The path of the Connected timeline's endpoints. */
@@ -35,6 +38,28 @@ private val NO_CONNECTED = Outcome.Failure(SessionError.Unsupported(capability =
 
 /** The failure of a trending call on a server without trends. */
 private val NO_TRENDS = Outcome.Failure(SessionError.Unsupported(capability = Capability.TrendingPosts))
+
+/** The most impressions the server takes in one request. */
+private const val MAX_IMPRESSIONS_PER_REQUEST = 200
+
+/**
+ * Posts [impressions] through [api] in requests the server will take and adds up what it accepted,
+ * stopping at the first request that fails.
+ */
+private suspend fun postImpressions(
+    api: ApiClient,
+    impressions: List<Impression>,
+): Outcome<Int> {
+    var accepted = 0
+    for (chunk in impressions.chunked(MAX_IMPRESSIONS_PER_REQUEST)) {
+        val path = "$CONNECTED_PATH/impressions"
+        when (val answer = api.postJson<ImpressionsAcceptedEntity>(path = path, body = chunk.toImpressionsJson())) {
+            is Outcome.Success -> accepted += answer.value.body.accepted
+            is Outcome.Failure -> return answer
+        }
+    }
+    return Outcome.Success(accepted)
+}
 
 /** Tuning the Connected timeline and the tags that seed it, through the Mastodon client API. */
 internal class ActivityPubDiscovery(
@@ -73,6 +98,11 @@ internal class ActivityPubDiscovery(
         return api
             .putJson<ConnectedPreferencesEntity>(path = "$CONNECTED_PATH/preferences", body = change.toJson())
             .map { it.body.toConnectedPreferences() }
+    }
+
+    override suspend fun reportImpressions(impressions: List<Impression>): Outcome<Int> {
+        if (!capabilities.has(Capability.ConnectedTimeline)) return NO_CONNECTED
+        return postImpressions(api = api, impressions = impressions)
     }
 
     override suspend fun trendingTags(): Outcome<List<String>> {

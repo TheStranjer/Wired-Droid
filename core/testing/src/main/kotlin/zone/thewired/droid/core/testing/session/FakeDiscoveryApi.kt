@@ -4,6 +4,7 @@ import zone.thewired.droid.core.protocol.session.ConnectedPreferences
 import zone.thewired.droid.core.protocol.session.ConnectedPreferencesChange
 import zone.thewired.droid.core.protocol.session.ConnectedWeights
 import zone.thewired.droid.core.protocol.session.DiscoveryApi
+import zone.thewired.droid.core.protocol.session.Impression
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.testing.session.FakeDefaults.UNSUPPORTED
 
@@ -27,6 +28,9 @@ public class FakeDiscoveryApi : DiscoveryApi {
     /** The answer to [saveConnectedPreferences]. */
     public var saveConnectedPreferences: suspend (ConnectedPreferencesChange) -> Outcome<ConnectedPreferences> =
         { UNSUPPORTED }
+
+    /** The answer to [reportImpressions]. */
+    public var reportImpressions: suspend (List<Impression>) -> Outcome<Int> = { UNSUPPORTED }
 
     /** The answer to [trendingTags]. */
     public var trendingTags: suspend () -> Outcome<List<String>> = { UNSUPPORTED }
@@ -60,6 +64,11 @@ public class FakeDiscoveryApi : DiscoveryApi {
     override suspend fun saveConnectedPreferences(change: ConnectedPreferencesChange): Outcome<ConnectedPreferences> {
         calls += "saveConnectedPreferences"
         return saveConnectedPreferences.invoke(change)
+    }
+
+    override suspend fun reportImpressions(impressions: List<Impression>): Outcome<Int> {
+        calls += "reportImpressions ${impressions.size}"
+        return reportImpressions.invoke(impressions)
     }
 
     override suspend fun trendingTags(): Outcome<List<String>> {

@@ -28,9 +28,13 @@ internal object MockServer {
     /** A server that answers by encoded path and records every request it gets. */
     class MockApi(
         private val answers: Map<String, MockAnswer>,
+        inTurn: List<MockAnswer> = emptyList(),
     ) {
         /** Every request received, oldest first. */
         val requests = mutableListOf<HttpRequestData>()
+
+        /** The answers still to give, one per request whatever its path, before [answers] apply. */
+        private val queued = ArrayDeque(inTurn)
 
         /** The account the session under test belongs to. */
         val account = AccountKey(ActivityPub.ID, ServerAddress("example.social"), "1")
@@ -47,7 +51,9 @@ internal object MockServer {
         private fun MockRequestHandleScope.answer(request: HttpRequestData): HttpResponseData {
             requests += request
             val found =
-                answers[request.url.encodedPath] ?: MockAnswer(body = "", status = HttpStatusCode.NotImplemented)
+                queued.removeFirstOrNull()
+                    ?: answers[request.url.encodedPath]
+                    ?: MockAnswer(body = "", status = HttpStatusCode.NotImplemented)
             val headers = found.link?.let { headersOf(HttpHeaders.Link, it) } ?: headersOf()
             return respond(content = found.body, status = found.status, headers = headers)
         }

@@ -33,12 +33,7 @@ internal class SystemPushNotifier(
                 PackageManager.PERMISSION_GRANTED
         if (!isAllowed) return
         val manager = NotificationManagerCompat.from(context)
-        manager.createNotificationChannel(
-            NotificationChannelCompat
-                .Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_DEFAULT)
-                .setName(context.getString(R.string.push_channel_name))
-                .build(),
-        )
+        createChannel(manager)
         // Two accounts' servers may hand out the same id, so the account is part of it.
         val id = "${target.account} ${notice.notificationId ?: notice.hashCode()}".hashCode()
         val notification =
@@ -51,6 +46,16 @@ internal class SystemPushNotifier(
                 .setContentIntent(opening(target = target, requestCode = id))
                 .build()
         manager.notify(id, notification)
+    }
+
+    /** Declares the channel push notices go to; the system leaves an existing channel's settings as they are. */
+    private fun createChannel(manager: NotificationManagerCompat) {
+        manager.createNotificationChannel(
+            NotificationChannelCompat
+                .Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_DEFAULT)
+                .setName(context.getString(R.string.push_channel_name))
+                .build(),
+        )
     }
 
     /**
