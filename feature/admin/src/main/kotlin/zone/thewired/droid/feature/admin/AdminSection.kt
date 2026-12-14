@@ -36,4 +36,7 @@ public enum class AdminSection(
 
     /** What moderators did. */
     ModerationLog(R.string.admin_section_moderation_log, Capability.AdminModerationLog),
+
+    /** How the server's Connected ranking is doing. */
+    Connected(R.string.admin_section_connected, Capability.AdminConnected),
 }

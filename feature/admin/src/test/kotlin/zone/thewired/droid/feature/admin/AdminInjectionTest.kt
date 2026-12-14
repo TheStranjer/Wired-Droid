@@ -29,6 +29,7 @@ import zone.thewired.droid.feature.admin.announcements.AnnouncementEditorViewMod
 import zone.thewired.droid.feature.admin.announcements.AnnouncementsUiState
 import zone.thewired.droid.feature.admin.announcements.AnnouncementsViewModel
 import zone.thewired.droid.feature.admin.config.ConfigViewModel
+import zone.thewired.droid.feature.admin.connected.ConnectedStatusViewModel
 import zone.thewired.droid.feature.admin.emoji.AdminFileReader
 import zone.thewired.droid.feature.admin.emoji.EmojiPackViewModel
 import zone.thewired.droid.feature.admin.emoji.EmojiPacksUiState
@@ -172,6 +173,13 @@ class AdminInjectionTest {
     fun `hilt provides what the stats view model needs`() {
         val account = SampleData.accountKey().storageKey
         val viewModel = StatsViewModel(account = account, sessions = sessions, clock = clock, log = log)
+        assertTrue(viewModel.state.value.isLoading)
+    }
+
+    @Test
+    fun `hilt provides what the connected status view model needs`() {
+        val account = SampleData.accountKey().storageKey
+        val viewModel = ConnectedStatusViewModel(account = account, sessions = sessions, log = log)
         assertTrue(viewModel.state.value.isLoading)
     }
 

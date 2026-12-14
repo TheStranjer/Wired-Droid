@@ -7,7 +7,7 @@ import zone.thewired.droid.feature.admin.R
 /** The connected tab: Wired-only, how the instance ranks and finds posts. */
 internal val CONNECTED_TAB: ConfigTab =
     ConfigTab(
-        title = R.string.admin_config_tab_connected,
+        title = R.string.admin_section_connected,
         rows =
             listOf(
                 ConfigRow(field = ConnectedConfigField.Mode, label = R.string.admin_config_connected_mode),
