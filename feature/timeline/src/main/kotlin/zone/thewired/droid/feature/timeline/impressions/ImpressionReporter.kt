@@ -29,10 +29,11 @@ private val UPLOAD_INTERVAL = 1.minutes
  * Whether what the reader is shown is measured, to remember on the phone what they saw: only on the Connected
  * timeline, for a reader who chose to have one.
  */
-internal fun TimelineUiState.isSeenKept(): Boolean {
-    val consent = connectedPreferences?.consent
-    return kind == TimelineKind.Connected && consent != null && consent != ConnectedConsent.Off
-}
+internal fun TimelineUiState.isSeenKept(): Boolean =
+    kind == TimelineKind.Connected && connectedPreferences?.consent.keepsSeen()
+
+/** Whether this choice has the phone remember what was seen: any choice to have a Connected timeline. */
+internal fun ConnectedConsent?.keepsSeen(): Boolean = this != null && this != ConnectedConsent.Off
 
 /**
  * Whether what is measured is also sent or kept for learning: only on the Connected timeline, for a reader who

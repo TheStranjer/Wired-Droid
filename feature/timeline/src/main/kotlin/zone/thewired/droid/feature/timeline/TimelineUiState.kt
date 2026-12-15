@@ -31,7 +31,19 @@ public data class TimelineUiState(
     val connectedPreferences: ConnectedPreferences? = null,
     /** Whether the reader put off the consent question. */
     val isConsentPostponed: Boolean = false,
+    /**
+     * The posts of Connected seen before the list was last refreshed, by id; the others are marked new. Empty when
+     * none is to be marked.
+     */
+    val seenBefore: Set<String> = emptySet(),
 )
+
+/**
+ * Whether the post [postId] is to be marked new: on Connected, not among the posts seen before. Where nothing was
+ * seen before, nothing is marked, so an all-new timeline is not covered in labels.
+ */
+internal fun TimelineUiState.isNew(postId: String): Boolean =
+    kind == TimelineKind.Connected && seenBefore.isNotEmpty() && postId !in seenBefore
 
 /** Whether the reader is to be asked now how far to opt in: on Connected, not chosen yet and not put off. */
 internal fun TimelineUiState.isConsentAsked(): Boolean =
