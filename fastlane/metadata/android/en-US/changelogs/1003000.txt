@@ -1,0 +1,7 @@
+- Connected: posts you haven't seen in the past week get a "new" label
+- Connected refreshes put posts you've already seen after unseen ones; this is kept only on your phone
+- Choose which languages Connected keeps, in Settings
+- Sign-in no longer asks for admin access; staff can grant it from the admin panel
+- Admin: the Connected status page links to its settings
+- Server features are rechecked after each update
+- Fixed the Connected timeline sometimes loading twice
