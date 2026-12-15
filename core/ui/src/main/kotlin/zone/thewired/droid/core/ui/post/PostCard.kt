@@ -52,7 +52,8 @@ private val DIVIDER_THICKNESS = 1.dp
  * data-saving settings. [filterContext] is where the card is shown; a post one
  * of the reader's filters matches there is hidden or collapsed; null shows every
  * post in full. Without [areActionsShown] the card is a preview: no action
- * buttons, no reactions, and tapping it does nothing.
+ * buttons, no reactions, and tapping it does nothing. Where [isNew], the header says
+ * the reader has not seen the post before.
  */
 @Composable
 public fun PostCard(
@@ -64,6 +65,7 @@ public fun PostCard(
     isMediaShown: Boolean = true,
     filterContext: FilterContext? = null,
     areActionsShown: Boolean = true,
+    isNew: Boolean = false,
 ) {
     val filter = filterContext?.let { post.filterIn(it) }
     var isShownAnyway by rememberSaveable(post.id) { mutableStateOf(false) }
@@ -77,6 +79,7 @@ public fun PostCard(
                 areAvatarsShown = areAvatarsShown,
                 isMediaShown = isMediaShown,
                 areActionsShown = areActionsShown,
+                isNew = isNew,
             )
         }
 
@@ -96,6 +99,7 @@ private fun PostCardContent(
     areAvatarsShown: Boolean = true,
     isMediaShown: Boolean = true,
     areActionsShown: Boolean = true,
+    isNew: Boolean = false,
 ) {
     var isRevealed by rememberSaveable(post.id) { mutableStateOf(false) }
     val hasWarning = post.spoilerText.isNotBlank()
@@ -110,7 +114,13 @@ private fun PostCardContent(
                 BoostLine(booster = boost.by, onClick = { onAction(PostAction.OpenAuthor(boost.by)) })
             }
             if (post.replyToId != null) ReplyLine(target = post.replyTo)
-            PostHeader(post = post, now = now, areAvatarsShown = areAvatarsShown, onAction = onAction)
+            PostHeader(
+                post = post,
+                now = now,
+                areAvatarsShown = areAvatarsShown,
+                onAction = onAction,
+                isNew = isNew,
+            )
             post.authorListen?.let { ListenLine(listen = it, now = now, onAction = onAction) }
             if (hasWarning) {
                 ContentWarning(

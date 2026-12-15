@@ -7,6 +7,8 @@
     <string name="post_boosted_by">%1$s boosted</string>
     <string name="post_open_profile">open profile</string>
     <string name="post_edited">edited</string>
+    <string name="post_new">new</string>
+    <string name="post_new_description">New since you last looked</string>
     <string name="post_replying_to">replying to %1$s</string>
     <string name="post_reason_followed">you follow them</string>
     <string name="post_reason_affinity">you often talk with them</string>

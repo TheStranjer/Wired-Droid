@@ -31,7 +31,7 @@ private const val CLOSING_KEY = "wired:list:closing"
  * retry button. Tapping its bottom-bar tab again scrolls it to the top and refreshes it.
  * [filterContext] is passed to every card. A caller that reports a failed refresh itself turns
  * [isRefreshBannerShown] off, so the reader is not told twice. [emptyText] is what an empty list says
- * instead of "nothing here yet".
+ * instead of "nothing here yet". The cards of the posts [isNew] picks are labelled as new.
  */
 @Composable
 public fun PostList(
@@ -48,6 +48,7 @@ public fun PostList(
     contentPadding: PaddingValues = PaddingValues(),
     isRefreshBannerShown: Boolean = true,
     emptyText: String? = null,
+    isNew: (Post) -> Boolean = { false },
 ) {
     RefreshBannerReveal(items = posts, listState = listState)
     TabReselectEffect(listState = listState, onReselect = posts::refresh)
@@ -65,6 +66,7 @@ public fun PostList(
                     areAvatarsShown = areAvatarsShown,
                     isMediaShown = isMediaShown,
                     filterContext = filterContext,
+                    isNew = isNew(post),
                 )
             }
         }

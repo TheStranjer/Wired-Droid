@@ -11,6 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -96,6 +98,7 @@ internal fun ReplyLine(
 /**
  * The author's avatar (when [areAvatarsShown]), name and handle, and the age
  * of [post]. Tapping the avatar, the name or the handle sends [PostAction.OpenAuthor].
+ * Where [isNew], a `new` label follows the age.
  */
 @Composable
 internal fun PostHeader(
@@ -104,6 +107,7 @@ internal fun PostHeader(
     areAvatarsShown: Boolean,
     onAction: (PostAction) -> Unit,
     modifier: Modifier = Modifier,
+    isNew: Boolean = false,
 ) {
     val author = post.author
     Row(
@@ -147,16 +151,20 @@ internal fun PostHeader(
                 style = MaterialTheme.typography.labelMedium,
             )
         }
-        PostTime(post = post, now = now)
+        PostTime(post = post, now = now, isNew = isNew)
     }
 }
 
-/** The age of [post] and, when it was edited, the dim `edited` marker beside it. */
+/**
+ * The age of [post] and, when it was edited, the dim `edited` marker beside it. Where [isNew], the `new` label
+ * comes after the age.
+ */
 @Composable
 private fun PostTime(
     post: Post,
     now: Instant,
     modifier: Modifier = Modifier,
+    isNew: Boolean = false,
 ) {
     Row(
         modifier = modifier,
@@ -170,5 +178,18 @@ private fun PostTime(
             )
         }
         RelativeTime(then = post.createdAt, now = now)
+        if (isNew) NewLabel()
     }
+}
+
+/** The `new` label of a post the reader has not seen before. */
+@Composable
+private fun NewLabel(modifier: Modifier = Modifier) {
+    val description = stringResource(R.string.post_new_description)
+    Text(
+        text = stringResource(R.string.post_new),
+        modifier = modifier.semantics { contentDescription = description },
+        color = WiredTheme.colors.accent,
+        style = MaterialTheme.typography.labelSmall,
+    )
 }

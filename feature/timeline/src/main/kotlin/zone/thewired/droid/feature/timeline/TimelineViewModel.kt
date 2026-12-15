@@ -88,7 +88,7 @@ public class TimelineViewModel
         internal val accountKey: AccountKey? = AccountKey.parse(account)
 
         /** What the screen shows besides the posts; every change goes through [update]. */
-        private val stateFlow = MutableStateFlow(TimelineUiState(kind = initialKind))
+        internal val stateFlow = MutableStateFlow(TimelineUiState(kind = initialKind))
 
         /** What the screen shows besides the posts. */
         public val state: StateFlow<TimelineUiState> = stateFlow.asStateFlow()
@@ -307,6 +307,7 @@ public class TimelineViewModel
         ): Flow<PagingData<Post>> {
             val key = accountKey
             debug("first page wanted: a new pager for $shown")
+            if (shown != TimelineKind.Connected) stateFlow.update { it.copy(seenBefore = emptySet()) }
             if (isOnDevice && key != null) {
                 debug("connected timeline ranked on the device")
                 return sessionPager { cursor -> loadDevice(key, cursor) }.flow
@@ -348,6 +349,7 @@ public class TimelineViewModel
             }
             val outcome = session.timelines.timeline(shown, cursor).also { debug(it.describe()) }
             if (outcome is Outcome.Success) feed.reconcile(outcome.value.items)
+            if (shown == TimelineKind.Connected) markNew(cursor = cursor, outcome = outcome)
             if (cursor != null && outcome.isSnapshotExpired()) {
                 debug("paging snapshot expired, loading from the top")
                 refreshChannel.trySend(Unit)

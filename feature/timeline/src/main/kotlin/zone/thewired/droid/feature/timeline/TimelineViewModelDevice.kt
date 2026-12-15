@@ -47,6 +47,7 @@ internal suspend fun TimelineViewModel.loadDevice(
     val outcome = sources.device.load(session = session, account = key, cursor = cursor)
     debug(outcome.describe())
     if (outcome is Outcome.Success) feed.reconcile(outcome.value.items)
+    markNew(cursor = cursor, outcome = outcome)
     return outcome
 }
 
