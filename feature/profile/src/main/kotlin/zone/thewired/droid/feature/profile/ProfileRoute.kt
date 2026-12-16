@@ -65,6 +65,7 @@ public fun ProfileRoute(
                 },
                 onSelectFilter = viewModel::selectFilter,
                 onLinkClick = viewModel::onLinkClick,
+                onOpenImage = navigation.onOpenImage,
                 onModerate = navigation.onModerate?.let { open -> { open(accountId) } },
             ),
         snackbar = snackbar,

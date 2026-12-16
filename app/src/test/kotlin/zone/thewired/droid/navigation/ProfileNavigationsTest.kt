@@ -51,6 +51,12 @@ class ProfileNavigationsTest {
     }
 
     @Test
+    fun `opening an image pushes the image view`() {
+        navigation.onOpenImage("https://x.test/a.png", "Lain")
+        assertEquals(listOf(home, ImageView(url = "https://x.test/a.png", description = "Lain")), backStack)
+    }
+
+    @Test
     fun `moderate opens the account's admin page`() {
         assertNotNull(navigation.onModerate).invoke("9")
         assertEquals(listOf(home, AdminUserPage(account = "account", userId = "9")), backStack)

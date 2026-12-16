@@ -5,6 +5,7 @@ import zone.thewired.droid.navigation.AdminUserPage
 import zone.thewired.droid.navigation.Compose
 import zone.thewired.droid.navigation.EditProfile
 import zone.thewired.droid.navigation.FollowList
+import zone.thewired.droid.navigation.ImageView
 import zone.thewired.droid.navigation.ListenHistory
 import zone.thewired.droid.navigation.Navigator
 
@@ -24,5 +25,6 @@ internal fun profileNavigation(
         onMention = { handle -> navigator.open(Compose(account = account, mention = handle)) },
         onOpenListens = { accountId -> navigator.open(ListenHistory(account = account, accountId = accountId)) },
         onOpenFollowList = { id, kind -> navigator.open(FollowList(account = account, accountId = id, kind = kind)) },
+        onOpenImage = { url, description -> navigator.open(ImageView(url = url, description = description)) },
         onModerate = { accountId -> navigator.open(AdminUserPage(account = account, userId = accountId)) },
     )
