@@ -20,6 +20,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,10 +35,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import zone.thewired.droid.core.designsystem.component.PromptHeader
 import zone.thewired.droid.core.designsystem.component.WiredModalBottomSheet
 import zone.thewired.droid.core.designsystem.overlay.OverlayPresence
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
+import zone.thewired.droid.core.emoji.EmojiCatalog
+import zone.thewired.droid.core.emoji.EmojiGroup
+import zone.thewired.droid.core.emoji.UnicodeEmoji
 import zone.thewired.droid.core.ui.R
 import zone.thewired.droid.core.ui.account.LocalCustomEmojis
 
@@ -45,8 +53,11 @@ private val SHEET_PADDING = 16.dp
 
 /**
  * A bottom sheet to pick one emoji: a search field, the account's custom emoji (from [LocalCustomEmojis])
- * grouped by category, and common Unicode emoji. [isCustomAllowed] false hides custom emoji, for servers
- * that only react with Unicode. [onPick] gets the choice; [onDismiss] closes without one.
+ * grouped by category, and every Unicode emoji the phone can draw. [isCustomAllowed] false hides custom emoji,
+ * for servers that only react with Unicode. [onPick] gets the choice; [onDismiss] closes without one.
+ *
+ * [canDraw] says whether the phone can draw an emoji (tests pass `{ true }`). [loadDispatcher] is where the
+ * catalog is read and filtered, off the main thread; tests pass a test dispatcher.
  */
 @Composable
 public fun EmojiPickerSheet(
@@ -54,27 +65,47 @@ public fun EmojiPickerSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     isCustomAllowed: Boolean = true,
+    canDraw: (String) -> Boolean = ::hasGlyph,
+    loadDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
     OverlayPresence()
     WiredModalBottomSheet(onDismissRequest = onDismiss, modifier = modifier) {
-        EmojiPickerContent(isCustomAllowed = isCustomAllowed, onPick = onPick)
+        EmojiPickerContent(
+            isCustomAllowed = isCustomAllowed,
+            onPick = onPick,
+            canDraw = canDraw,
+            loadDispatcher = loadDispatcher,
+        )
     }
 }
 
 /**
  * What the sheet holds: the title, the search field and the grid of the emoji from [LocalCustomEmojis]
- * and the standard ones, or a line saying none match.
+ * and the Unicode ones that [canDraw] accepts, read on [loadDispatcher], or a line saying none match.
  */
 @Composable
 internal fun EmojiPickerContent(
     isCustomAllowed: Boolean,
     onPick: (EmojiChoice) -> Unit,
+    canDraw: (String) -> Boolean,
+    loadDispatcher: CoroutineDispatcher,
     modifier: Modifier = Modifier,
 ) {
     val emojis = LocalCustomEmojis.current
     val query = rememberTextFieldState()
     val text = query.text.toString()
-    val sections = remember(emojis, text, isCustomAllowed) { pickerSections(emojis, text, isCustomAllowed) }
+    val unicode by produceState<List<UnicodeEmoji>?>(initialValue = null, canDraw, loadDispatcher) {
+        value = withContext(loadDispatcher) { EmojiCatalog.shared.all.filter { canDraw(it.emoji) } }
+    }
+    val sections =
+        remember(emojis, unicode, text, isCustomAllowed) {
+            pickerSections(
+                emojis = emojis,
+                unicode = unicode.orEmpty(),
+                query = text,
+                isCustomAllowed = isCustomAllowed,
+            )
+        }
     val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     val cellSize = CELL_SIZE * scale
     Column(modifier = modifier.padding(horizontal = SHEET_PADDING)) {
@@ -86,17 +117,17 @@ internal fun EmojiPickerContent(
             label = { Text(text = stringResource(R.string.emoji_picker_search)) },
             colors = pickerFieldColors(),
         )
-        if (sections.isEmpty()) {
+        if (sections.isNotEmpty()) {
+            LazyVerticalGrid(columns = GridCells.Adaptive(cellSize), modifier = Modifier.fillMaxWidth()) {
+                pickerItems(sections = sections, cellSize = cellSize, onPick = onPick)
+            }
+        } else if (unicode != null) {
             Text(
                 text = stringResource(R.string.emoji_picker_none),
                 modifier = Modifier.padding(vertical = SHEET_PADDING),
                 color = WiredTheme.colors.dim,
                 style = MaterialTheme.typography.bodyMedium,
             )
-        } else {
-            LazyVerticalGrid(columns = GridCells.Adaptive(cellSize), modifier = Modifier.fillMaxWidth()) {
-                pickerItems(sections = sections, cellSize = cellSize, onPick = onPick)
-            }
         }
     }
 }
@@ -131,22 +162,36 @@ private fun LazyGridScope.pickerItems(
 ) {
     sections.forEach { section ->
         item(span = { GridItemSpan(maxLineSpan) }) {
-            SectionHeading(title = section.heading())
+            SectionHeading(title = section.heading.title())
         }
         items(section.choices) { choice -> EmojiCell(choice = choice, cellSize = cellSize, onPick = onPick) }
     }
 }
 
-/** The heading of this section: its title, or the custom or standard heading when it has none. */
+/** The heading of each standard group. */
+private val GROUP_TITLES: Map<EmojiGroup, Int> =
+    mapOf(
+        EmojiGroup.SmileysEmotion to R.string.emoji_group_smileys,
+        EmojiGroup.PeopleBody to R.string.emoji_group_people,
+        EmojiGroup.AnimalsNature to R.string.emoji_group_nature,
+        EmojiGroup.FoodDrink to R.string.emoji_group_food,
+        EmojiGroup.TravelPlaces to R.string.emoji_group_travel,
+        EmojiGroup.Activities to R.string.emoji_group_activities,
+        EmojiGroup.Objects to R.string.emoji_group_objects,
+        EmojiGroup.Symbols to R.string.emoji_group_symbols,
+        EmojiGroup.Flags to R.string.emoji_group_flags,
+    )
+
+/** The words this heading is drawn with. */
 @Composable
 @ReadOnlyComposable
-private fun PickerSection.heading(): String =
-    title
-        ?: if (choices.all { it.url == null }) {
-            stringResource(R.string.emoji_picker_standard)
-        } else {
-            stringResource(R.string.emoji_picker_custom)
-        }
+private fun PickerHeading.title(): String =
+    // No subject: an exhaustive `when (this)` adds a throw on its closing brace, a line that never runs.
+    when {
+        this is PickerHeading.Custom -> category ?: stringResource(R.string.emoji_picker_custom)
+        this is PickerHeading.Standard -> stringResource(GROUP_TITLES.getValue(group))
+        else -> stringResource(R.string.emoji_picker_matches)
+    }
 
 /** A group's heading, announced as a heading. */
 @Composable
@@ -181,7 +226,7 @@ private fun EmojiCell(
         if (url == null) {
             Text(
                 text = choice.emoji,
-                modifier = Modifier.semantics { contentDescription = choice.emoji },
+                modifier = Modifier.semantics { contentDescription = choice.name ?: choice.emoji },
                 fontSize = UNICODE_FONT_SIZE,
             )
         } else {

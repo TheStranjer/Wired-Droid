@@ -1,5 +1,7 @@
 package zone.thewired.droid.core.ui.emoji
 
+import zone.thewired.droid.core.emoji.EmojiGroup
+import zone.thewired.droid.core.emoji.UnicodeEmoji
 import zone.thewired.droid.core.model.CustomEmoji
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -9,79 +11,110 @@ class PickerSectionTest {
     private val emojis =
         listOf(
             CustomEmoji(shortcode = "wiredcat", url = "https://x.test/wiredcat.png", category = "cats"),
-            CustomEmoji(shortcode = "blobfox", url = "https://x.test/blobfox.png", category = "foxes"),
             CustomEmoji(shortcode = "plain", url = "https://x.test/plain.png"),
             CustomEmoji(shortcode = "tabby", url = "https://x.test/tabby.png", category = "cats"),
             CustomEmoji(shortcode = "secret", url = "https://x.test/secret.png", isVisibleInPicker = false),
             CustomEmoji(shortcode = "blank", url = "https://x.test/blank.png", category = " "),
         )
 
-    private val standard = STANDARD_EMOJI.map { EmojiChoice(emoji = it, url = null) }
+    private val tones = listOf("👋🏻", "👋🏿")
+
+    private val unicode =
+        listOf(
+            unicodeEmoji("😀", "grinning face", EmojiGroup.SmileysEmotion),
+            unicodeEmoji(emoji = "👋", name = "waving hand", group = EmojiGroup.PeopleBody, skinTones = tones),
+            unicodeEmoji("🛞", "wheel", EmojiGroup.TravelPlaces),
+            unicodeEmoji("☸️", "wheel of dharma", EmojiGroup.Symbols),
+        )
+
+    private val standardHeadings =
+        listOf(
+            EmojiGroup.SmileysEmotion,
+            EmojiGroup.PeopleBody,
+            EmojiGroup.TravelPlaces,
+            EmojiGroup.Symbols,
+        ).map { PickerHeading.Standard(it) }
+
+    private fun unicodeEmoji(
+        emoji: String,
+        name: String,
+        group: EmojiGroup,
+        skinTones: List<String> = emptyList(),
+    ) = UnicodeEmoji(
+        emoji = emoji,
+        name = name,
+        group = group,
+        keywords = emptyList(),
+        shortcodes = emptyList(),
+        skinTones = skinTones,
+    )
+
+    private fun sections(
+        query: String,
+        isCustomAllowed: Boolean = true,
+    ) = pickerSections(emojis = emojis, unicode = unicode, query = query, isCustomAllowed = isCustomAllowed)
 
     @Test
-    fun `groups custom emoji by category in first-seen order`() {
-        val sections = pickerSections(emojis = emojis, query = "", isCustomAllowed = true)
+    fun `a blank query gives the custom groups then every standard group in order`() {
+        val sections = sections("  ")
 
-        assertEquals(listOf<String?>("cats", "foxes", null, null), sections.map { it.title })
         assertEquals(
-            listOf("wiredcat", "tabby"),
-            sections.first().choices.map { it.emoji },
+            listOf(PickerHeading.Custom("cats"), PickerHeading.Custom(null)) + standardHeadings,
+            sections.map { it.heading },
+        )
+        assertEquals(listOf("wiredcat", "tabby"), sections[0].choices.map { it.emoji })
+        assertEquals(listOf("plain", "blank"), sections[1].choices.map { it.emoji })
+    }
+
+    @Test
+    fun `a query finds custom emoji by shortcode and by category`() {
+        val wiredcat = EmojiChoice("wiredcat", "https://x.test/wiredcat.png")
+        val tabby = EmojiChoice("tabby", "https://x.test/tabby.png")
+
+        assertEquals(
+            listOf(PickerSection(PickerHeading.Custom("cats"), listOf(wiredcat))),
+            sections(" WIRED "),
+        )
+        assertEquals(
+            listOf(PickerSection(PickerHeading.Custom("cats"), listOf(wiredcat, tabby))),
+            sections("CATS"),
         )
     }
 
     @Test
-    fun `files emoji without a category under custom`() {
-        val sections = pickerSections(emojis = emojis, query = "", isCustomAllowed = true)
+    fun `a query finds unicode emoji best first`() {
+        val sections = sections("wheel")
 
-        val custom = sections[2]
-        assertEquals(null, custom.title)
+        assertEquals(listOf<PickerHeading>(PickerHeading.Matches), sections.map { it.heading })
+        assertEquals(listOf("🛞", "☸️"), sections.single().choices.map { it.emoji })
+    }
+
+    @Test
+    fun `unicode choices carry name and skin tones`() {
+        val people = sections("").single { it.heading == PickerHeading.Standard(EmojiGroup.PeopleBody) }
+
         assertEquals(
-            listOf(EmojiChoice("plain", "https://x.test/plain.png"), EmojiChoice("blank", "https://x.test/blank.png")),
-            custom.choices,
+            listOf(EmojiChoice(emoji = "👋", url = null, name = "waving hand", skinTones = tones)),
+            people.choices,
         )
     }
 
     @Test
     fun `leaves out emoji the server keeps out of the picker`() {
-        val shortcodes = pickerSections(emojis, "", true).flatMap { it.choices }.map { it.emoji }
+        val shortcodes = sections("").flatMap { it.choices }.map { it.emoji }
 
         assertTrue("secret" !in shortcodes)
     }
 
     @Test
-    fun `puts the standard emoji last`() {
-        val sections = pickerSections(emojis = emojis, query = "  ", isCustomAllowed = true)
+    fun `leaves out custom emoji where they are not allowed`() {
+        val sections = sections("", isCustomAllowed = false)
 
-        assertEquals(PickerSection(title = null, choices = standard), sections.last())
+        assertEquals(standardHeadings, sections.map { it.heading })
     }
 
     @Test
-    fun `filters custom emoji by shortcode and drops the standard ones`() {
-        val sections = pickerSections(emojis = emojis, query = " WIRED ", isCustomAllowed = true)
-
-        assertEquals(
-            listOf(
-                PickerSection(title = "cats", choices = listOf(EmojiChoice("wiredcat", "https://x.test/wiredcat.png"))),
-            ),
-            sections,
-        )
-    }
-
-    @Test
-    fun `returns nothing when no emoji match`() {
-        assertEquals(emptyList(), pickerSections(emojis = emojis, query = "zzz", isCustomAllowed = true))
-    }
-
-    @Test
-    fun `returns only the standard section when custom emoji are not allowed`() {
-        val sections = pickerSections(emojis = emojis, query = "", isCustomAllowed = false)
-
-        assertEquals(listOf(PickerSection(title = null, choices = standard)), sections)
-    }
-
-    @Test
-    fun `offers about fifty distinct standard emoji`() {
-        assertEquals(48, STANDARD_EMOJI.size)
-        assertEquals(STANDARD_EMOJI.size, STANDARD_EMOJI.toSet().size)
+    fun `a query that finds nothing gives no sections`() {
+        assertEquals(emptyList(), sections("zzzzqqq"))
     }
 }

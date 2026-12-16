@@ -64,12 +64,13 @@ class PostActionsReactTest {
 
     @Test
     fun `sends the picked emoji as a reaction and closes the picker`() {
-        show(reactions)
+        show(Capabilities(setOf(Capability.EmojiReactions, Capability.CustomEmojiReactions)))
         compose.onNodeWithContentDescription("react").performClick()
 
-        compose.onNodeWithText("👍").performClick()
+        compose.onNodeWithContentDescription(":wiredcat:").performClick()
 
-        assertEquals(listOf<PostAction>(PostAction.ToggleReaction(emoji = "👍", url = null)), actions)
+        val reaction = PostAction.ToggleReaction(emoji = "wiredcat", url = "https://x.test/wiredcat.png")
+        assertEquals(listOf<PostAction>(reaction), actions)
         compose.onNodeWithText("> pick an emoji").assertDoesNotExist()
     }
 
