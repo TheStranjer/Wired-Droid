@@ -1,0 +1,6 @@
+- The emoji picker now has every standard emoji, with search, category tabs and skin tones
+- Recently used emoji now come first in the picker, for each account
+- Reactions can use other servers' custom emoji, where your server lists them
+- The reactions list shows each custom emoji's full shortcode and server
+- Tap a profile's avatar to see it full screen
+- Connected no longer brings back or marks as new posts you already acted on
