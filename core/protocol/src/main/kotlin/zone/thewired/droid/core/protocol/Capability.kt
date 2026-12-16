@@ -106,4 +106,10 @@ public enum class Capability {
 
     /** A timeline of the posts trending on the server, read in pages. */
     TrendingPosts,
+
+    /**
+     * A list of the custom emoji of other instances the server knows, which reactions may use as
+     * `shortcode@domain`.
+     */
+    RemoteEmojis,
 }

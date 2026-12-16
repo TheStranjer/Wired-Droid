@@ -12,4 +12,13 @@ public data class CustomEmoji(
     val category: String? = null,
     /** Whether the server wants it offered in pickers. */
     val isVisibleInPicker: Boolean = true,
+    /**
+     * The instance a remote emoji comes from, which a reaction names as `shortcode@domain`; null for the account's
+     * own server's.
+     */
+    val domain: String? = null,
 )
+
+/** The name a reaction sends for this emoji: the shortcode, with `@domain` for a remote one. */
+public val CustomEmoji.reactionName: String
+    get() = domain?.let { "$shortcode@$it" } ?: shortcode

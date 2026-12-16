@@ -130,6 +130,13 @@ class CapabilityMapTest {
     }
 
     @Test
+    fun `a Wired server that advertises remote emoji lists them`() {
+        val features = setOf("wired:remote_emojis")
+        assertTrue(has(family = BackendFamily.Wired, capability = Capability.RemoteEmojis, features = features))
+        assertFalse(has(BackendFamily.Wired, Capability.RemoteEmojis))
+    }
+
+    @Test
     fun `a Wired server that advertises the Connected settings has the Connected admin`() {
         val features = setOf("wired:connected_settings")
         assertTrue(has(family = BackendFamily.Wired, capability = Capability.AdminConnected, features = features))

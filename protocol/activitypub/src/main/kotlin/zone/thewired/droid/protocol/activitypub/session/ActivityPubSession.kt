@@ -28,7 +28,7 @@ internal class ActivityPubSession(
     override val profiles = ActivityPubProfiles(api = api, account = account)
     override val notifications = ActivityPubNotifications(api = api, account = account, capabilities = capabilities)
     override val search = ActivityPubSearch(api = api, account = account)
-    override val emojis = ActivityPubEmojis(api = api)
+    override val emojis = ActivityPubEmojis(api = api, capabilities = capabilities)
     override val publishing = ActivityPubPublishing(api = api, account = account, capabilities = capabilities)
     override val interactions = ActivityPubInteractions(api = api, account = account, capabilities = capabilities)
     override val scrobbles = ActivityPubScrobbles(api = api, account = account, capabilities = capabilities)
