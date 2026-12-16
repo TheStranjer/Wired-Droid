@@ -99,7 +99,7 @@ private fun ProfileLoaded(
     val profile = state.profile
     val followable = state.relationship.takeUnless { state.isSelf }
     Column(modifier = modifier.fillMaxWidth()) {
-        ProfileBanner(profile = profile)
+        ProfileBanner(profile = profile, onOpenImage = actions.onOpenImage)
         Column(
             modifier = Modifier.padding(horizontal = HEADER_PADDING),
             verticalArrangement = Arrangement.spacedBy(HEADER_GAP),

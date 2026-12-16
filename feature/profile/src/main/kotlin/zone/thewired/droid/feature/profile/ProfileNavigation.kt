@@ -16,6 +16,8 @@ public data class ProfileNavigation(
     val onOpenListens: (accountId: String) -> Unit,
     /** Opens the followers or the follows of the account with this id. */
     val onOpenFollowList: (accountId: String, kind: FollowListKind) -> Unit,
+    /** Opens the image at this URL full screen, described as given, such as the account's avatar. */
+    val onOpenImage: (url: String, description: String) -> Unit = { _, _ -> },
     /** Opens the admin page of the account with this id, for staff; null when the app offers none. */
     val onModerate: ((accountId: String) -> Unit)? = null,
 )
