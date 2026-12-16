@@ -20,6 +20,7 @@ import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.StoredAccount
 import zone.thewired.droid.core.data.TestDoubles
 import zone.thewired.droid.core.data.connected.ConnectedPreferencesRepository
+import zone.thewired.droid.core.data.ranking.RankingDoubles.MemoryModels
 import zone.thewired.droid.core.database.learning.DeviceImpressionEntity
 import zone.thewired.droid.core.database.learning.DeviceLearningDatabase
 import zone.thewired.droid.core.database.learning.encodeFeatures

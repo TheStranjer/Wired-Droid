@@ -11,6 +11,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import zone.thewired.droid.core.data.connected.READ_DWELL
 import zone.thewired.droid.core.data.connected.SeenPosts
+import zone.thewired.droid.core.data.ranking.RankingDoubles.MemoryModels
 import zone.thewired.droid.core.database.WiredDatabase
 import zone.thewired.droid.core.database.learning.DeviceImpressionEntity
 import zone.thewired.droid.core.database.learning.DeviceLearningDatabase

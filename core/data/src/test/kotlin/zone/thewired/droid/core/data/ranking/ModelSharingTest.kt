@@ -3,6 +3,7 @@ package zone.thewired.droid.core.data.ranking
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
+import zone.thewired.droid.core.data.ranking.RankingDoubles.MemoryModels
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.session.Outcome

@@ -151,6 +151,7 @@ class ArchitectureTest {
 
         val PURE_MODULES =
             listOf(
+                "core/emoji",
                 "core/logging",
                 "core/model",
                 "core/nowplaying",
