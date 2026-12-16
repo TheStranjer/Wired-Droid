@@ -2,8 +2,10 @@ package zone.thewired.droid.feature.thread
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -43,6 +46,9 @@ private val SCREEN_PADDING = 12.dp
 
 /** The space above and below an emoji heading. */
 private val HEADING_PADDING = 8.dp
+
+/** The gap between a custom emoji's image, its shortcode and its count. */
+private val SHORTCODE_GAP = 6.dp
 
 /** The key of the row below the accounts. */
 private const val FOOTER_KEY = "footer"
@@ -166,7 +172,7 @@ private fun ReactionHeading(
     }
 }
 
-/** A Unicode emoji as text, a custom emoji as its image, then the count. */
+/** A Unicode emoji as text then the count; a custom emoji as its image, its full shortcode, then the count. */
 @Composable
 private fun ReactionHeadingLabel(
     reaction: Reaction,
@@ -185,13 +191,29 @@ private fun ReactionHeadingLabel(
             remember(key1 = reaction.emoji, key2 = url) {
                 EmojiSet(listOf(CustomEmoji(shortcode = reaction.emoji, url = url)))
             }
-        EmojiText(
-            text = ":${reaction.emoji}: ${reaction.count}",
-            emojis = emojis,
+        Row(
             modifier = modifier,
-            style = MaterialTheme.typography.labelLarge,
-            color = WiredTheme.colors.accent,
-        )
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(SHORTCODE_GAP),
+        ) {
+            EmojiText(
+                text = ":${reaction.emoji}:",
+                emojis = emojis,
+                style = MaterialTheme.typography.labelLarge,
+                color = WiredTheme.colors.accent,
+            )
+            Text(
+                text = reaction.shownShortcode().orEmpty(),
+                modifier = Modifier.weight(weight = 1f, fill = false),
+                color = WiredTheme.colors.dim,
+                style = MaterialTheme.typography.labelMedium,
+            )
+            Text(
+                text = reaction.count.toString(),
+                color = WiredTheme.colors.accent,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
     }
 }
 
