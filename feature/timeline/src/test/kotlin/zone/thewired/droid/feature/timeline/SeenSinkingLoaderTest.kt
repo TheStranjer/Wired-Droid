@@ -85,6 +85,27 @@ class SeenSinkingLoaderTest {
         }
 
     @Test
+    fun `a post the reader acted on is left out even when never seen`() =
+        runTest {
+            seen.clear()
+            val acted = SampleData.post("a").copy(isFavourited = true)
+            pages[null] = Outcome.Success(Page(listOf(acted, SampleData.post("b")), next = null, previous = null))
+
+            assertEquals(listOf("b") to null, load(loader()))
+        }
+
+    @Test
+    fun `an acted-on post is left out of a later page too`() =
+        runTest {
+            val acted = SampleData.post("4").copy(isFavourited = true)
+            pages[second] = Outcome.Success(Page(listOf(acted, SampleData.post("6")), next = null, previous = null))
+            val loader = loader()
+
+            assertEquals(listOf("1", "3") to second, load(loader))
+            assertEquals(listOf("6", "2") to null, load(loader, second))
+        }
+
+    @Test
     fun `a page that is all seen is empty and leads on`() =
         runTest {
             pages[null] = page("2", "5", next = second)

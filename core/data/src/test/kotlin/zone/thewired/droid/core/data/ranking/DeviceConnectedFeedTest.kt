@@ -96,6 +96,20 @@ class DeviceConnectedFeedTest {
         }
 
     @Test
+    fun `a post the reader acted on is left out and not recorded as served`() =
+        runTest {
+            offer(batch(listOf(candidate("p1"), candidate("p2"))))
+            session.timelines.posts = { ids ->
+                Outcome.Success(ids.map { SampleData.post(it).copy(isBookmarked = it == "p1") })
+            }
+
+            val page = load(feed())
+
+            assertEquals(listOf("p2"), page.items.map { it.id })
+            assertEquals(listOf("p2"), rows().map { it.postId })
+        }
+
+    @Test
     fun `a refresh ranks the batch with the reader's model`() =
         runTest {
             models.saved[key] = followedModel()
