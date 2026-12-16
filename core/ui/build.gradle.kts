@@ -10,6 +10,7 @@ android {
 dependencies {
     api(projects.core.data)
     implementation(projects.core.designsystem)
+    implementation(projects.core.emoji)
     api(projects.core.model)
     api(projects.core.protocol)
     api(projects.core.richtext)

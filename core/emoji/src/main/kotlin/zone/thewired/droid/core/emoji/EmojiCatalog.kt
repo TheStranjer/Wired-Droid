@@ -24,9 +24,13 @@ public class EmojiCatalog internal constructor(
             )
         }
 
-        /** The bundled text file [name], next to this class. */
+        /** Where the data files are. Absolute, because a minified build moves this class and not the files. */
+        private const val DATA_DIRECTORY = "/zone/thewired/droid/core/emoji/"
+
+        /** The bundled text file [name], in [DATA_DIRECTORY]. */
         private fun readResource(name: String): String {
-            val file = checkNotNull(EmojiCatalog::class.java.getResourceAsStream(name)) { "missing emoji data $name" }
+            val stream = EmojiCatalog::class.java.getResourceAsStream(DATA_DIRECTORY + name)
+            val file = checkNotNull(stream) { "missing emoji data $name" }
             return file.use { it.readBytes().decodeToString() }
         }
     }

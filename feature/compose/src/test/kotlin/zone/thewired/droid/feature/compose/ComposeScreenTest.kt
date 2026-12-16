@@ -293,10 +293,10 @@ class ComposeScreenTest {
         show()
         compose.onNodeWithContentDescription("emoji").performClick()
         compose.onNodeWithText("> pick an emoji").assertIsDisplayed()
-        compose.onNodeWithText("👍").performClick()
+        compose.onNodeWithContentDescription(":wiredcat:").performClick()
         compose.onNodeWithText("> pick an emoji").assertDoesNotExist()
         assertEquals(
-            "👍 ",
+            ":wiredcat: ",
             actions.fields.text.text
                 .toString(),
         )

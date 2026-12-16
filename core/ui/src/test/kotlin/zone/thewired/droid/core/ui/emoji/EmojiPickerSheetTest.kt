@@ -14,6 +14,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -25,6 +27,7 @@ import zone.thewired.droid.core.ui.account.LocalCustomEmojis
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w360dp-h1000dp")
@@ -34,17 +37,29 @@ class EmojiPickerSheetTest {
 
     private val picked = mutableListOf<EmojiChoice>()
 
+    private val loadDispatcher = UnconfinedTestDispatcher()
+
     private val emojis =
         listOf(
             CustomEmoji(shortcode = "wiredcat", url = "https://x.test/wiredcat.png", category = "cats"),
             CustomEmoji(shortcode = "blobfox", url = "https://x.test/blobfox.png", category = "foxes"),
         )
 
-    private fun show(isCustomAllowed: Boolean = true) {
+    private fun show(
+        isCustomAllowed: Boolean = true,
+        custom: List<CustomEmoji> = emojis,
+        canDraw: (String) -> Boolean = { true },
+    ) {
         compose.setContent {
             WiredTheme {
-                CompositionLocalProvider(LocalCustomEmojis provides emojis) {
-                    EmojiPickerSheet(onPick = { picked += it }, onDismiss = {}, isCustomAllowed = isCustomAllowed)
+                CompositionLocalProvider(LocalCustomEmojis provides custom) {
+                    EmojiPickerSheet(
+                        onPick = { picked += it },
+                        onDismiss = {},
+                        isCustomAllowed = isCustomAllowed,
+                        canDraw = canDraw,
+                        loadDispatcher = loadDispatcher,
+                    )
                 }
             }
         }
@@ -58,10 +73,19 @@ class EmojiPickerSheetTest {
                     LocalCustomEmojis provides emojis,
                     LocalDensity provides Density(density = LocalDensity.current.density, fontScale = fontScale),
                 ) {
-                    EmojiPickerContent(isCustomAllowed = true, onPick = {})
+                    EmojiPickerContent(
+                        isCustomAllowed = true,
+                        onPick = {},
+                        canDraw = { true },
+                        loadDispatcher = loadDispatcher,
+                    )
                 }
             }
         }
+    }
+
+    private fun search(query: String) {
+        compose.onNode(hasSetTextAction()).performTextInput(query)
     }
 
     @Test
@@ -72,6 +96,13 @@ class EmojiPickerSheetTest {
         compose.onNodeWithText("search emoji").assertIsDisplayed()
         compose.onNodeWithText("cats").assertIsDisplayed()
         compose.onNodeWithText("foxes").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the standard groups are headed`() {
+        show()
+
+        compose.onNodeWithText("smileys & emotion").assertIsDisplayed()
     }
 
     @Test
@@ -87,29 +118,50 @@ class EmojiPickerSheetTest {
     fun `tapping a Unicode emoji picks it without an image`() {
         show()
 
-        compose.onNodeWithText("standard").assertExists()
-        compose.onNodeWithText("👍").performClick()
+        compose.onNodeWithContentDescription("grinning face").performClick()
 
-        assertEquals(listOf(EmojiChoice("👍", null)), picked)
+        assertEquals(listOf(EmojiChoice(emoji = "😀", url = null, name = "grinning face")), picked)
+    }
+
+    @Test
+    fun `searching wheel finds the wheel`() {
+        show()
+
+        search("wheel")
+
+        compose.onNodeWithText("matches").assertIsDisplayed()
+        compose.onNodeWithContentDescription("wheel").assertIsDisplayed().performClick()
+        assertEquals(
+            listOf(EmojiChoice(emoji = "🛞", url = null, name = "wheel", skinTones = emptyList())),
+            picked,
+        )
+    }
+
+    @Test
+    fun `an emoji the phone cannot draw is left out`() {
+        show(canDraw = { it != "😀" })
+
+        compose.onNodeWithContentDescription("grinning face").assertDoesNotExist()
+        compose.onNodeWithContentDescription("grinning face with big eyes").assertExists()
     }
 
     @Test
     fun `typing narrows the custom emoji and hides the standard ones`() {
         show()
 
-        compose.onNode(hasSetTextAction()).performTextInput("wired")
+        search("wired")
 
         compose.onNodeWithContentDescription(":wiredcat:").assertExists()
         compose.onNodeWithContentDescription(":blobfox:").assertDoesNotExist()
-        compose.onNodeWithText("standard").assertDoesNotExist()
-        compose.onNodeWithText("👍").assertDoesNotExist()
+        compose.onNodeWithText("smileys & emotion").assertDoesNotExist()
+        compose.onNodeWithContentDescription("grinning face").assertDoesNotExist()
     }
 
     @Test
-    fun `says so when nothing matches`() {
+    fun `nothing matching says so`() {
         show()
 
-        compose.onNode(hasSetTextAction()).performTextInput("zzz")
+        search("zzzzqqq")
 
         compose.onNodeWithText("no emoji match").assertIsDisplayed()
     }
@@ -120,28 +172,31 @@ class EmojiPickerSheetTest {
 
         compose.onNodeWithContentDescription(":wiredcat:").assertDoesNotExist()
         compose.onNodeWithText("cats").assertDoesNotExist()
-        compose.onNodeWithText("👍").assertExists()
+        compose.onNodeWithContentDescription("grinning face").assertExists()
     }
 
     @Test
     fun `cells keep 48dp at the normal font size`() {
         show()
 
-        compose.onNodeWithContentDescription("👍").assertHeightIsEqualTo(48.dp)
+        compose.onNodeWithContentDescription("grinning face").assertHeightIsEqualTo(48.dp)
     }
 
     @Test
     fun `cells grow with the font size`() {
         showContentAtFontScale(2f)
 
-        compose.onNodeWithContentDescription("👍").assertHeightIsAtLeast(96.dp).assertWidthIsAtLeast(96.dp)
+        compose
+            .onNodeWithContentDescription("grinning face")
+            .assertHeightIsAtLeast(96.dp)
+            .assertWidthIsAtLeast(96.dp)
     }
 
     @Test
     fun `cells never shrink below 48dp`() {
         showContentAtFontScale(0.85f)
 
-        compose.onNodeWithContentDescription("👍").assertHeightIsEqualTo(48.dp)
+        compose.onNodeWithContentDescription("grinning face").assertHeightIsEqualTo(48.dp)
     }
 
     @Test
@@ -155,15 +210,7 @@ class EmojiPickerSheetTest {
 
     @Test
     fun `files custom emoji without a category under custom`() {
-        compose.setContent {
-            WiredTheme {
-                CompositionLocalProvider(
-                    LocalCustomEmojis provides listOf(CustomEmoji(shortcode = "plain", url = "https://x.test/p.png")),
-                ) {
-                    EmojiPickerSheet(onPick = {}, onDismiss = {})
-                }
-            }
-        }
+        show(custom = listOf(CustomEmoji(shortcode = "plain", url = "https://x.test/p.png")))
 
         compose.onNodeWithText("custom").assertIsDisplayed()
     }
