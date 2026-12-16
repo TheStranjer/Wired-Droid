@@ -28,6 +28,7 @@ internal fun AccountLocalsProvider(
         LocalCustomEmojis provides
             EmojiShelf(
                 custom = state.customEmojis,
+                remote = state.remoteEmojis,
                 recent = state.recentEmojis.map { EmojiChoice(emoji = it.emoji, url = it.url) },
                 onUsed = onEmojiUse,
             ),

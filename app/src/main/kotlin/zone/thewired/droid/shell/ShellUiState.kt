@@ -21,6 +21,8 @@ data class ShellUiState(
     val customEmojis: List<CustomEmoji> = emptyList(),
     /** The active account's recent emoji, newest first. */
     val recentEmojis: List<RecentEmoji> = emptyList(),
+    /** The custom emoji of other instances the active account's server knows, for reactions. */
+    val remoteEmojis: List<CustomEmoji> = emptyList(),
     /** How many notifications the active account has not read. */
     val unreadNotifications: Int = 0,
     /** An account whose server refused its credentials, the active one first; null when none must sign in again. */

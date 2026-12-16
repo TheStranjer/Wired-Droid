@@ -3,10 +3,12 @@ package zone.thewired.droid.core.ui.post
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -32,6 +34,15 @@ class PostActionsReactTest {
 
     private val actions = mutableListOf<PostAction>()
     private val reactions = Capabilities(setOf(Capability.EmojiReactions))
+    private val remoteCat =
+        CustomEmoji(shortcode = "blobcat", url = "https://misskey.test/blobcat.png", domain = "misskey.test")
+
+    /** Opens the picker and searches for the remote emoji, which otherwise sits below every standard one. */
+    private fun searchRemote() {
+        compose.onNodeWithContentDescription("react").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("blobcat")
+        compose.waitForIdle()
+    }
 
     private fun show(capabilities: Capabilities) {
         compose.setContent {
@@ -41,6 +52,7 @@ class PostActionsReactTest {
                     LocalCustomEmojis provides
                         EmojiShelf(
                             custom = listOf(CustomEmoji(shortcode = "wiredcat", url = "https://x.test/wiredcat.png")),
+                            remote = listOf(remoteCat),
                         ),
                 ) {
                     PostActions(post = PostFixtures.post(), onAction = { actions += it })
@@ -103,5 +115,26 @@ class PostActionsReactTest {
         compose.onNodeWithContentDescription("react").performClick()
 
         compose.onNodeWithContentDescription(":wiredcat:").assertExists()
+    }
+
+    @Test
+    fun `sends another instance's emoji as shortcode@domain`() {
+        show(Capabilities(setOf(Capability.EmojiReactions, Capability.CustomEmojiReactions)))
+        searchRemote()
+
+        compose.onNodeWithText("from misskey.test").assertIsDisplayed()
+        compose.onNodeWithContentDescription(":blobcat@misskey.test:").performClick()
+
+        val reaction = PostAction.ToggleReaction(emoji = "blobcat@misskey.test", url = remoteCat.url)
+        assertEquals(listOf<PostAction>(reaction), actions)
+    }
+
+    @Test
+    fun `offers no remote emoji without custom reactions`() {
+        show(reactions)
+        searchRemote()
+
+        compose.onNodeWithText("from misskey.test").assertDoesNotExist()
+        compose.onNodeWithContentDescription(":blobcat@misskey.test:").assertDoesNotExist()
     }
 }

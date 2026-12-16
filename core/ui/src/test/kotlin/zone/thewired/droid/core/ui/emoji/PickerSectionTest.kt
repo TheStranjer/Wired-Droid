@@ -41,6 +41,15 @@ class PickerSectionTest {
             EmojiChoice("🔥", null),
         )
 
+    private val remote =
+        listOf(
+            remoteEmoji("blobcat", "misskey.test"),
+            remoteEmoji("foxtan", "pleroma.test"),
+            remoteEmoji("blobfox", "misskey.test"),
+            remoteEmoji("hidden", "misskey.test").copy(isVisibleInPicker = false),
+            CustomEmoji(shortcode = "nowhere", url = "https://x.test/nowhere.png"),
+        )
+
     private fun unicodeEmoji(
         emoji: String,
         name: String,
@@ -55,17 +64,94 @@ class PickerSectionTest {
         skinTones = skinTones,
     )
 
+    private fun remoteEmoji(
+        shortcode: String,
+        domain: String,
+    ) = CustomEmoji(shortcode = shortcode, url = "https://$domain/$shortcode.png", domain = domain)
+
+    private fun remoteSection(
+        domain: String,
+        vararg shortcodes: String,
+    ) = PickerSection(
+        PickerHeading.Remote(domain),
+        shortcodes.map { EmojiChoice("$it@$domain", "https://$domain/$it.png") },
+    )
+
     private fun sections(
         query: String,
         isCustomAllowed: Boolean = true,
         recent: List<EmojiChoice> = emptyList(),
+        isRemoteAllowed: Boolean = false,
     ) = pickerSections(
         emojis = emojis,
+        remote = remote,
         recent = recent,
         unicode = unicode,
         query = query,
         isCustomAllowed = isCustomAllowed,
+        isRemoteAllowed = isRemoteAllowed,
     )
+
+    @Test
+    fun `remote emoji come last, one section per domain, as shortcode@domain`() {
+        val sections = sections("", isRemoteAllowed = true)
+
+        assertEquals(
+            listOf(PickerHeading.Custom("cats"), PickerHeading.Custom(null)) + standardHeadings,
+            sections.dropLast(2).map { it.heading },
+        )
+        assertEquals(
+            listOf(
+                remoteSection("misskey.test", "blobcat", "blobfox"),
+                remoteSection("pleroma.test", "foxtan"),
+            ),
+            sections.takeLast(2),
+        )
+    }
+
+    @Test
+    fun `remote emoji are found by shortcode or by domain`() {
+        assertEquals(
+            listOf(remoteSection("misskey.test", "blobcat", "blobfox")),
+            sections(" BLOB ", isRemoteAllowed = true),
+        )
+        assertEquals(
+            listOf(remoteSection("pleroma.test", "foxtan")),
+            sections("Pleroma", isRemoteAllowed = true),
+        )
+    }
+
+    @Test
+    fun `offers no remote emoji unless they are passed and allowed`() {
+        val sections =
+            pickerSections(
+                emojis = emojis,
+                recent = emptyList(),
+                unicode = unicode,
+                query = "",
+                isCustomAllowed = true,
+            )
+
+        assertEquals(sections(""), sections)
+    }
+
+    @Test
+    fun `no remote sections where remote is not allowed`() {
+        assertEquals(emptyList(), sections("blob"))
+        assertEquals(emptyList(), sections("blob", isCustomAllowed = false, isRemoteAllowed = true))
+    }
+
+    @Test
+    fun `recent remote emoji are left out where remote is not allowed`() {
+        val fire = EmojiChoice("🔥", null)
+        val used = listOf(EmojiChoice("blobcat@misskey.test", "https://misskey.test/blobcat.png"), fire)
+
+        assertEquals(PickerSection(PickerHeading.Recent, listOf(fire)), sections("", recent = used).first())
+        assertEquals(
+            PickerSection(PickerHeading.Recent, used),
+            sections("", recent = used, isRemoteAllowed = true).first(),
+        )
+    }
 
     @Test
     fun `recent emoji come first while the query is blank`() {

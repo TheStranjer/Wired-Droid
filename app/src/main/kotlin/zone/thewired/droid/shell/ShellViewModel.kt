@@ -98,10 +98,24 @@ class ShellViewModel
                 .flatMapLatest { key -> key?.let { recents.observe(it) } ?: flowOf(emptyList()) }
                 .onStart { emit(emptyList()) }
 
-        /** The active account's custom emoji, staff role and recent emoji, as one flow: `combine` takes five. */
+        /** The remote emoji the active account's server knows, loaded once per account; empty until then. */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        private val remoteEmojis: Flow<List<CustomEmoji>> =
+            accounts.activeAccount
+                .map { it?.key }
+                .distinctUntilChanged()
+                .mapLatest { key -> key?.let { loaders.emojis.loadRemote(it) }.orEmpty() }
+                .onStart { emit(emptyList()) }
+
+        /** The active account's custom, remote and recent emoji and its staff role, as one flow. */
         private val accountExtras: Flow<AccountExtras> =
-            combine(emojis, staffRole, recentEmojis) { loaded, role, recent ->
-                AccountExtras(emojis = loaded, role = role, recent = recent)
+            combine(
+                flow = emojis,
+                flow2 = staffRole,
+                flow3 = recentEmojis,
+                flow4 = remoteEmojis,
+            ) { loaded, role, recent, remote ->
+                AccountExtras(emojis = loaded, role = role, recent = recent, remote = remote)
             }
 
         /** The active account's unread notifications; 0 without an account. */
@@ -125,16 +139,17 @@ class ShellViewModel
                 flow3 = settings.settings,
                 flow4 = accountExtras,
                 flow5 = unreadCounts,
-                transform = { (list, signedOut), active, current, (loaded, role, recent), (unseen, byAccount) ->
+                transform = { (list, signedOut), active, current, extras, (unseen, byAccount) ->
                     // A role still held for the account switched away from never counts for the new one.
-                    val (roleOwner, ownedRole) = role
+                    val (roleOwner, ownedRole) = extras.role
                     ShellUiState(
                         themeName = themeNamed(current.themeId),
                         accounts = list,
                         active = active,
                         isLoading = false,
-                        customEmojis = loaded,
-                        recentEmojis = recent,
+                        customEmojis = extras.emojis,
+                        recentEmojis = extras.recent,
+                        remoteEmojis = extras.remote,
                         unreadNotifications = unseen,
                         signedOut = signedOut,
                         unreadByAccount = byAccount,

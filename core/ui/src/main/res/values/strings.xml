@@ -123,6 +123,7 @@
     <string name="emoji_picker_none">no emoji match</string>
     <string name="emoji_picker_matches">matches</string>
     <string name="emoji_picker_recent">recently used</string>
+    <string name="emoji_picker_remote">from %1$s</string>
     <string name="emoji_picker_skin_tones">skin tones</string>
     <string name="emoji_picker_choose_tone">choose a skin tone</string>
     <string name="emoji_group_smileys">smileys &amp; emotion</string>

@@ -95,6 +95,12 @@ class ComposeScreenTest {
     /** The custom emoji the screen offers. */
     private val emojis = listOf(CustomEmoji(shortcode = "wiredcat", url = "https://x.test/wiredcat.png"))
 
+    /** A custom emoji of another instance, which the composer must never offer. */
+    private val remoteEmojis =
+        listOf(
+            CustomEmoji(shortcode = "blobcat", url = "https://misskey.test/blobcat.png", domain = "misskey.test"),
+        )
+
     private fun show(
         state: ComposeUiState = ComposeUiState(),
         message: String? = null,
@@ -106,7 +112,8 @@ class ComposeScreenTest {
             val snackbar = remember { SnackbarHostState() }
             message?.let { LaunchedEffect(it) { snackbar.showSnackbar(it) } }
             WiredTheme(ThemeName.Wired) {
-                CompositionLocalProvider(LocalCustomEmojis provides EmojiShelf(custom = emojis)) {
+                val shelf = EmojiShelf(custom = emojis, remote = remoteEmojis)
+                CompositionLocalProvider(LocalCustomEmojis provides shelf) {
                     Box(Modifier.background(WiredTheme.colors.background)) {
                         ComposeScreen(state = shown.value, now = now, actions = actions, snackbar = snackbar)
                     }
@@ -330,6 +337,16 @@ class ComposeScreenTest {
             actions.fields.text.text
                 .toString(),
         )
+    }
+
+    @Test
+    fun `the composer's picker offers no remote emoji`() {
+        show()
+        compose.onNodeWithContentDescription("emoji").performClick()
+        compose.onNode(hasSetTextAction() and hasText("search emoji")).performTextInput("blobcat")
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription(":wiredcat:").assertDoesNotExist()
+        compose.onNodeWithContentDescription(":blobcat@misskey.test:").assertDoesNotExist()
     }
 
     @Test

@@ -17,8 +17,11 @@ import zone.thewired.droid.core.data.emoji.RecentEmoji
 import zone.thewired.droid.core.datastore.AppSettings
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.CustomEmoji
+import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.Outcome
+import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.SessionError
 import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.core.testing.FakeAccountSession
@@ -80,6 +83,9 @@ class ShellViewModelEmojiTest {
         sessionsByAccount[key] = session
     }
 
+    /** The session lookups that loading [keys] makes: one for the server's custom emoji, one for the remote ones. */
+    private fun lookups(vararg keys: AccountKey): List<AccountKey> = keys.flatMap { listOf(it, it) }
+
     /** Starts collecting the view model's state, as a screen would, and lets the first values arrive. */
     private fun TestScope.subscribe(viewModel: ShellViewModel) {
         backgroundScope.launch { viewModel.state.collect {} }
@@ -93,7 +99,7 @@ class ShellViewModelEmojiTest {
             val viewModel = viewModel()
             subscribe(viewModel)
             assertEquals(listOf(wiredCat, blobCat), viewModel.state.value.customEmojis)
-            assertEquals(listOf(alice.key), asked)
+            assertEquals(lookups(alice.key), asked)
         }
 
     @Test
@@ -107,7 +113,7 @@ class ShellViewModelEmojiTest {
             accounts.activeAccount.value = bob
             runCurrent()
             assertEquals(listOf(blobCat), viewModel.state.value.customEmojis)
-            assertEquals(listOf(alice.key, bob.key), asked)
+            assertEquals(lookups(alice.key, bob.key), asked)
         }
 
     @Test
@@ -118,7 +124,7 @@ class ShellViewModelEmojiTest {
             subscribe(viewModel)
             settings.current.value = AppSettings(themeId = "lain")
             runCurrent()
-            assertEquals(listOf(alice.key), asked)
+            assertEquals(lookups(alice.key), asked)
         }
 
     @Test
@@ -143,7 +149,7 @@ class ShellViewModelEmojiTest {
                 viewModel.state.value.customEmojis
                     .isEmpty(),
             )
-            assertEquals(listOf(alice.key), asked)
+            assertEquals(lookups(alice.key), asked)
         }
 
     @Test
@@ -158,7 +164,26 @@ class ShellViewModelEmojiTest {
                 viewModel.state.value.customEmojis
                     .isEmpty(),
             )
-            assertEquals(listOf(alice.key), asked)
+            assertEquals(lookups(alice.key), asked)
+        }
+
+    @Test
+    fun `the state carries the remote emoji of the active account`() =
+        runTest(dispatcher) {
+            val remote =
+                CustomEmoji(shortcode = "blobcat", url = "https://misskey.test/blobcat.png", domain = "misskey.test")
+            val session =
+                FakeAccountSession(account = alice.key, capabilities = Capabilities(setOf(Capability.RemoteEmojis)))
+            session.emojis.remoteEmojis = {
+                Outcome.Success(Page(items = listOf(remote), next = null, previous = null))
+            }
+            sessionsByAccount[alice.key] = session
+            val viewModel = viewModel()
+            subscribe(viewModel)
+            assertEquals(listOf(remote), viewModel.state.value.remoteEmojis)
+            accounts.activeAccount.value = null
+            runCurrent()
+            assertEquals(emptyList(), viewModel.state.value.remoteEmojis)
         }
 
     @Test

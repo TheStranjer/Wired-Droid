@@ -52,8 +52,9 @@ private val SHEET_PADDING = 16.dp
  * A bottom sheet to pick one emoji: a search field, the emoji picked lately, the account's custom emoji (both from
  * [LocalCustomEmojis]) grouped by category, and every Unicode emoji the phone can draw. While the search is blank, a
  * row of tabs jumps between the groups; a long press on an emoji with skin tones offers them. [isCustomAllowed] false
- * hides custom emoji, for servers that only react with Unicode. [onPick] gets the choice, which is also remembered as
- * a recent pick; [onDismiss] closes without one.
+ * hides custom emoji, for servers that only react with Unicode. [isRemoteAllowed] adds other instances' custom emoji,
+ * grouped by domain after the standard ones, for reactions only. [onPick] gets the choice, which is also remembered
+ * as a recent pick; [onDismiss] closes without one.
  *
  * [canDraw] says whether the phone can draw an emoji (tests pass `{ true }`). [loadDispatcher] is where the
  * catalog is read and filtered, off the main thread; tests pass a test dispatcher.
@@ -64,6 +65,7 @@ public fun EmojiPickerSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     isCustomAllowed: Boolean = true,
+    isRemoteAllowed: Boolean = false,
     canDraw: (String) -> Boolean = ::hasGlyph,
     loadDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
@@ -71,6 +73,7 @@ public fun EmojiPickerSheet(
     WiredModalBottomSheet(onDismissRequest = onDismiss, modifier = modifier) {
         EmojiPickerContent(
             isCustomAllowed = isCustomAllowed,
+            isRemoteAllowed = isRemoteAllowed,
             onPick = onPick,
             canDraw = canDraw,
             loadDispatcher = loadDispatcher,
@@ -89,6 +92,7 @@ internal fun EmojiPickerContent(
     canDraw: (String) -> Boolean,
     loadDispatcher: CoroutineDispatcher,
     modifier: Modifier = Modifier,
+    isRemoteAllowed: Boolean = false,
 ) {
     val shelf = LocalCustomEmojis.current
     val pick: (EmojiChoice) -> Unit = { choice ->
@@ -101,14 +105,16 @@ internal fun EmojiPickerContent(
         value = withContext(loadDispatcher) { EmojiCatalog.shared.all.filter { canDraw(it.emoji) } }
     }
     val sections =
-        remember(shelf.custom, shelf.recent, unicode, text, isCustomAllowed) {
+        remember(shelf.custom, shelf.remote, shelf.recent, unicode, text, isCustomAllowed, isRemoteAllowed) {
             SectionList(
                 pickerSections(
                     emojis = shelf.custom,
+                    remote = shelf.remote,
                     recent = shelf.recent,
                     unicode = unicode.orEmpty(),
                     query = text,
                     isCustomAllowed = isCustomAllowed,
+                    isRemoteAllowed = isRemoteAllowed,
                 ),
             )
         }
@@ -235,5 +241,6 @@ private fun PickerHeading.title(): String =
         this is PickerHeading.Custom -> category ?: stringResource(R.string.emoji_picker_custom)
         this is PickerHeading.Standard -> stringResource(GROUP_TITLES.getValue(group))
         this is PickerHeading.Recent -> stringResource(R.string.emoji_picker_recent)
+        this is PickerHeading.Remote -> stringResource(R.string.emoji_picker_remote, domain)
         else -> stringResource(R.string.emoji_picker_matches)
     }
