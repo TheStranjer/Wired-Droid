@@ -39,6 +39,7 @@ import zone.thewired.droid.navigation.entries.followListEntry
 import zone.thewired.droid.navigation.entries.followRequestsEntry
 import zone.thewired.droid.navigation.entries.hashtagEntry
 import zone.thewired.droid.navigation.entries.homeEntry
+import zone.thewired.droid.navigation.entries.imageViewEntry
 import zone.thewired.droid.navigation.entries.listMembersEntry
 import zone.thewired.droid.navigation.entries.listenHistoryEntry
 import zone.thewired.droid.navigation.entries.listsEntry
@@ -342,6 +343,7 @@ private fun EntryProviderScope<NavKey>.shellEntries(
     )
     autoScrobbleSettingsEntry(dependencies.autoScrobbleSettingsViewModelFactory)
     mediaEntry(navigator, dependencies.mediaViewModelFactory, accountHandle)
+    imageViewEntry(navigator, accountHandle)
 }
 
 /**

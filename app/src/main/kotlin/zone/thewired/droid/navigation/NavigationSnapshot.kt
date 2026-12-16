@@ -26,5 +26,6 @@ fun NavigationSnapshot.isInTheMiddle(): Boolean {
     return !isAtHomeRoot || isDialogOpen || hasUnsentText || isSendInFlight
 }
 
-/** Whether the selected tab shows the full-screen media viewer, where a pinch zooms the picture. */
-fun NavigationSnapshot.isShowingMedia(): Boolean = stacks[selectedTab]?.lastOrNull() is Media
+/** Whether the selected tab shows the full-screen media viewer or a single image, where a pinch zooms the picture. */
+fun NavigationSnapshot.isShowingMedia(): Boolean =
+    stacks[selectedTab]?.lastOrNull().let { it is Media || it is ImageView }
