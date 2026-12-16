@@ -1,0 +1,17 @@
+package zone.thewired.droid.core.ui.account
+
+import zone.thewired.droid.core.model.CustomEmoji
+import zone.thewired.droid.core.ui.emoji.EmojiChoice
+
+/**
+ * The emoji the active account can pick from, beyond the standard ones: the server's [custom] emoji, the [recent]
+ * picks (newest first), and [onUsed], which remembers a pick.
+ */
+public data class EmojiShelf(
+    /** The server's custom emoji. */
+    public val custom: List<CustomEmoji> = emptyList(),
+    /** The emoji picked lately, newest first. */
+    public val recent: List<EmojiChoice> = emptyList(),
+    /** Remembers that this emoji was picked. */
+    public val onUsed: (EmojiChoice) -> Unit = {},
+)

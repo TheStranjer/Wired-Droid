@@ -35,6 +35,12 @@ class PickerSectionTest {
             EmojiGroup.Symbols,
         ).map { PickerHeading.Standard(it) }
 
+    private val recent =
+        listOf(
+            EmojiChoice("wheel", "https://x.test/wheel.png"),
+            EmojiChoice("🔥", null),
+        )
+
     private fun unicodeEmoji(
         emoji: String,
         name: String,
@@ -52,7 +58,43 @@ class PickerSectionTest {
     private fun sections(
         query: String,
         isCustomAllowed: Boolean = true,
-    ) = pickerSections(emojis = emojis, unicode = unicode, query = query, isCustomAllowed = isCustomAllowed)
+        recent: List<EmojiChoice> = emptyList(),
+    ) = pickerSections(
+        emojis = emojis,
+        recent = recent,
+        unicode = unicode,
+        query = query,
+        isCustomAllowed = isCustomAllowed,
+    )
+
+    @Test
+    fun `recent emoji come first while the query is blank`() {
+        val sections = sections(" ", recent = recent)
+
+        assertEquals(PickerSection(PickerHeading.Recent, recent), sections.first())
+        assertEquals(
+            listOf(PickerHeading.Custom("cats"), PickerHeading.Custom(null)) + standardHeadings,
+            sections.drop(1).map { it.heading },
+        )
+    }
+
+    @Test
+    fun `recent emoji are left out while searching`() {
+        val sections = sections("wheel", recent = recent)
+
+        assertEquals(listOf<PickerHeading>(PickerHeading.Matches), sections.map { it.heading })
+    }
+
+    @Test
+    fun `recent custom emoji are left out where custom is not allowed`() {
+        val sections = sections("", isCustomAllowed = false, recent = recent)
+
+        assertEquals(PickerSection(PickerHeading.Recent, listOf(EmojiChoice("🔥", null))), sections.first())
+        assertEquals(
+            standardHeadings,
+            sections("", isCustomAllowed = false, recent = recent.take(1)).map { it.heading },
+        )
+    }
 
     @Test
     fun `a blank query gives the custom groups then every standard group in order`() {

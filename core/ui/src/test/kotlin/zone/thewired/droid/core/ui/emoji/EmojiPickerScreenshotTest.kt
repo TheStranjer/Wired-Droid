@@ -30,6 +30,7 @@ import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.CustomEmoji
+import zone.thewired.droid.core.ui.account.EmojiShelf
 import zone.thewired.droid.core.ui.account.LocalCustomEmojis
 import kotlin.test.Test
 
@@ -53,7 +54,7 @@ class EmojiPickerScreenshotTest {
     @Composable
     private fun Picker() {
         Box(Modifier.background(WiredTheme.colors.barBackground).height(480.dp)) {
-            CompositionLocalProvider(LocalCustomEmojis provides emojis) {
+            CompositionLocalProvider(LocalCustomEmojis provides EmojiShelf(custom = emojis)) {
                 EmojiPickerContent(
                     isCustomAllowed = true,
                     onPick = {},

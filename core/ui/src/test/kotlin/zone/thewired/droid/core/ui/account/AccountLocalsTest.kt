@@ -9,6 +9,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.protocol.Capabilities
+import zone.thewired.droid.core.ui.emoji.EmojiChoice
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -22,14 +23,18 @@ class AccountLocalsTest {
     @Test
     fun `default to no capabilities and no emoji outside any provider`() {
         var capabilities: Capabilities? = null
-        var isEmojiEmpty = false
+        var shelf: EmojiShelf? = null
         compose.setContent {
             capabilities = LocalAccountCapabilities.current
-            isEmojiEmpty = LocalCustomEmojis.current.isEmpty()
+            shelf = LocalCustomEmojis.current
             Text("probe")
         }
         compose.onNodeWithText("probe").assertIsDisplayed()
         assertEquals(Capabilities.NONE, capabilities)
-        assertTrue(isEmojiEmpty)
+        val empty = checkNotNull(shelf)
+        assertTrue(empty.custom.isEmpty())
+        assertTrue(empty.recent.isEmpty())
+        // Outside the app there is nowhere to remember a pick, so it is dropped quietly.
+        empty.onUsed(EmojiChoice("🔥", null))
     }
 }

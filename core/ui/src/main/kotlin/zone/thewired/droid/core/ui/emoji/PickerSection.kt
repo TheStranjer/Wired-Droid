@@ -21,6 +21,9 @@ internal sealed interface PickerHeading {
 
     /** The Unicode emoji a search found, best first. */
     data object Matches : PickerHeading
+
+    /** The emoji picked lately. */
+    data object Recent : PickerHeading
 }
 
 /** One headed group of the picker. */
@@ -32,20 +35,33 @@ internal data class PickerSection(
 )
 
 /**
- * The groups the picker draws. Custom [emojis] come first (when [isCustomAllowed]): those the server offers, whose
- * shortcode or category contains the trimmed [query], one section per category in first-seen order. Then, with a
- * blank query, every one of [unicode] under its standard group; with a query, one section of the Unicode emoji it
- * finds, best first.
+ * The groups the picker draws. With a blank query, the [recent] picks come first, without the custom ones unless
+ * [isCustomAllowed]. Then the custom [emojis] (when [isCustomAllowed]): those the server offers, whose shortcode or
+ * category contains the trimmed [query], one section per category in first-seen order. Then, with a blank query,
+ * every one of [unicode] under its standard group; with a query, one section of the Unicode emoji it finds, best
+ * first.
  */
 internal fun pickerSections(
     emojis: List<CustomEmoji>,
+    recent: List<EmojiChoice>,
     unicode: List<UnicodeEmoji>,
     query: String,
     isCustomAllowed: Boolean,
 ): List<PickerSection> {
     val needle = query.trim()
+    val used =
+        if (needle.isEmpty()) recentSections(recent = recent, isCustomAllowed = isCustomAllowed) else emptyList()
     val custom = if (isCustomAllowed) customSections(emojis = emojis, needle = needle) else emptyList()
-    return custom + unicodeSections(unicode = unicode, needle = needle)
+    return used + custom + unicodeSections(unicode = unicode, needle = needle)
+}
+
+/** The section of the [recent] picks, custom ones only when [isCustomAllowed]; none when nothing is left. */
+private fun recentSections(
+    recent: List<EmojiChoice>,
+    isCustomAllowed: Boolean,
+): List<PickerSection> {
+    val shown = recent.filter { isCustomAllowed || it.url == null }
+    return if (shown.isEmpty()) emptyList() else listOf(PickerSection(PickerHeading.Recent, shown))
 }
 
 /** The custom [emojis] shown in the picker whose shortcode or category contains [needle], by category. */

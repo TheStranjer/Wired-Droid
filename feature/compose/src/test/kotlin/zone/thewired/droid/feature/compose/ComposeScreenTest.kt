@@ -50,6 +50,7 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.CustomEmoji
 import zone.thewired.droid.core.model.Handle
 import zone.thewired.droid.core.model.Visibility
+import zone.thewired.droid.core.ui.account.EmojiShelf
 import zone.thewired.droid.core.ui.account.LocalCustomEmojis
 import zone.thewired.droid.feature.compose.ComposeTestDoubles.now
 import zone.thewired.droid.feature.compose.ComposeTestDoubles.target
@@ -105,7 +106,7 @@ class ComposeScreenTest {
             val snackbar = remember { SnackbarHostState() }
             message?.let { LaunchedEffect(it) { snackbar.showSnackbar(it) } }
             WiredTheme(ThemeName.Wired) {
-                CompositionLocalProvider(LocalCustomEmojis provides emojis) {
+                CompositionLocalProvider(LocalCustomEmojis provides EmojiShelf(custom = emojis)) {
                     Box(Modifier.background(WiredTheme.colors.background)) {
                         ComposeScreen(state = shown.value, now = now, actions = actions, snackbar = snackbar)
                     }

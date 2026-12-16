@@ -12,17 +12,21 @@ import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.TestDoubles.account
 import zone.thewired.droid.TestDoubles.shellState
 import zone.thewired.droid.core.composetesting.WiredComposeRule
+import zone.thewired.droid.core.data.emoji.RecentEmoji
 import zone.thewired.droid.core.model.CustomEmoji
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
 import zone.thewired.droid.core.protocol.admin.StaffPermission
 import zone.thewired.droid.core.protocol.admin.StaffRole
 import zone.thewired.droid.core.protocol.has
+import zone.thewired.droid.core.ui.account.EmojiShelf
 import zone.thewired.droid.core.ui.account.LocalAccountCapabilities
 import zone.thewired.droid.core.ui.account.LocalActiveAccountId
 import zone.thewired.droid.core.ui.account.LocalCustomEmojis
+import zone.thewired.droid.core.ui.emoji.EmojiChoice
 import zone.thewired.droid.shell.ShellUiState
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 @RunWith(AndroidJUnit4::class)
 @Config(application = Application::class)
@@ -36,9 +40,9 @@ class AccountLocalsProviderTest {
     /** Shows what a post card would read from the locals under [state]. */
     private fun probe(state: ShellUiState) {
         compose.setContent {
-            AccountLocalsProvider(state = state) {
+            AccountLocalsProvider(state = state, onEmojiUse = {}) {
                 val hasQuotes = LocalAccountCapabilities.current.has(Capability.QuotePosting)
-                val shortcodes = LocalCustomEmojis.current.joinToString { it.shortcode }
+                val shortcodes = LocalCustomEmojis.current.custom.joinToString { it.shortcode }
                 Text("quotes=$hasQuotes emoji=[$shortcodes]")
             }
         }
@@ -47,7 +51,7 @@ class AccountLocalsProviderTest {
     /** Shows whose posts a card would take for its own under [state]. */
     private fun probeId(state: ShellUiState) {
         compose.setContent {
-            AccountLocalsProvider(state = state) {
+            AccountLocalsProvider(state = state, onEmojiUse = {}) {
                 Text("id=${LocalActiveAccountId.current ?: "none"}")
             }
         }
@@ -56,7 +60,7 @@ class AccountLocalsProviderTest {
     /** Shows which admin capabilities a screen would see under [state]. */
     private fun probeAdmin(state: ShellUiState) {
         compose.setContent {
-            AccountLocalsProvider(state = state) {
+            AccountLocalsProvider(state = state, onEmojiUse = {}) {
                 val hasReports = LocalAccountCapabilities.current.has(Capability.AdminReports)
                 val hasConfig = LocalAccountCapabilities.current.has(Capability.AdminConfig)
                 Text("reports=$hasReports config=$hasConfig")
@@ -99,6 +103,24 @@ class AccountLocalsProviderTest {
         val active = account("1").copy(capabilities = Capabilities(setOf(Capability.QuotePosting)))
         probe(shellState(listOf(active)).copy(customEmojis = listOf(wiredCat)))
         compose.onNodeWithText("quotes=true emoji=[wiredcat]").assertIsDisplayed()
+    }
+
+    @Test
+    fun `provides the recent emoji and remembers a pick`() {
+        val used = mutableListOf<EmojiChoice>()
+        var shelf: EmojiShelf? = null
+        val state = shellState(listOf(account("1"))).copy(recentEmojis = listOf(RecentEmoji("🔥")))
+        compose.setContent {
+            AccountLocalsProvider(state = state, onEmojiUse = { used += it }) {
+                shelf = LocalCustomEmojis.current
+                Text("probe")
+            }
+        }
+        compose.onNodeWithText("probe").assertIsDisplayed()
+        val provided = checkNotNull(shelf)
+        assertEquals(listOf(EmojiChoice("🔥", null)), provided.recent)
+        provided.onUsed(EmojiChoice("👍", null))
+        assertEquals(listOf(EmojiChoice("👍", null)), used)
     }
 
     @Test
