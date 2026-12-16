@@ -28,6 +28,7 @@ import zone.thewired.droid.core.protocol.session.ConnectedWeights
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.feature.settings.connected.ConnectedDoubles.MemoryModels
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
