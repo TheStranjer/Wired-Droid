@@ -10,4 +10,5 @@ internal fun EmojiEntity.toCustomEmoji(): CustomEmoji =
         url = url,
         category = category?.takeIf { it.isNotBlank() },
         isVisibleInPicker = isVisibleInPicker,
+        domain = domain?.takeIf { it.isNotBlank() },
     )

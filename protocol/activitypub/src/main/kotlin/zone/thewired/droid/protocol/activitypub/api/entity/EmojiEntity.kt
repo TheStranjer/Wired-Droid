@@ -16,4 +16,6 @@ internal data class EmojiEntity(
     val category: String? = null,
     /** Whether the server wants it offered in pickers; true when the server leaves it out. */
     @SerialName("visible_in_picker") val isVisibleInPicker: Boolean = true,
+    /** The instance a remote emoji comes from; absent for local ones. */
+    val domain: String? = null,
 )

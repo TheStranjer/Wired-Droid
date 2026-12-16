@@ -1,0 +1,20 @@
+[
+  {
+    "shortcode": "blobcat",
+    "url": "https://misskey.test/emoji/blobcat.png",
+    "static_url": "https://misskey.test/emoji/blobcat.png",
+    "visible_in_picker": true,
+    "category": null,
+    "tags": [],
+    "domain": "misskey.test"
+  },
+  {
+    "shortcode": "foxtan",
+    "url": "https://pleroma.test/emoji/foxtan.png",
+    "static_url": "https://pleroma.test/emoji/foxtan.png",
+    "visible_in_picker": true,
+    "category": null,
+    "tags": [],
+    "domain": "pleroma.test"
+  }
+]

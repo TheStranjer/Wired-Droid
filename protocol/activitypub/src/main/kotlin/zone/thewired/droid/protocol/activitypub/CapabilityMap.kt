@@ -24,6 +24,7 @@ internal object CapabilityMap {
             "wired:connected_timeline" to Capability.ConnectedTimeline,
             "wired:peer_crawl" to Capability.AdminPeerCrawl,
             "wired:trends" to Capability.TrendingPosts,
+            "wired:remote_emojis" to Capability.RemoteEmojis,
             "wired:connected_settings" to Capability.AdminConnected,
         )
 

@@ -24,6 +24,19 @@ class EmojiMappingTest {
     }
 
     @Test
+    fun `a remote emoji keeps its domain`() {
+        val entity = EmojiEntity(shortcode = "a", url = "u", domain = "other.example")
+
+        assertEquals("other.example", entity.toCustomEmoji().domain)
+    }
+
+    @Test
+    fun `a blank domain counts as local`() {
+        assertEquals(null, EmojiEntity(shortcode = "a", url = "u", domain = " ").toCustomEmoji().domain)
+        assertEquals(null, EmojiEntity(shortcode = "a", url = "u").toCustomEmoji().domain)
+    }
+
+    @Test
     fun `an emoji is offered in pickers unless the server says otherwise`() {
         assertEquals(true, EmojiEntity(shortcode = "a", url = "u").toCustomEmoji().isVisibleInPicker)
     }
