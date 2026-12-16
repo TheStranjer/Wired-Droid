@@ -92,6 +92,11 @@ class NavigationSnapshotTest {
     }
 
     @Test
+    fun `shows media when a single image tops the selected tab`() {
+        assertEquals(true, atHome.pushed(ImageView("https://x.test/a.png", "Lain")).isShowingMedia())
+    }
+
+    @Test
     fun `shows no media at the Home root`() {
         assertEquals(false, atHome.isShowingMedia())
     }

@@ -43,6 +43,7 @@ import zone.thewired.droid.navigation.Chat
 import zone.thewired.droid.navigation.Compose
 import zone.thewired.droid.navigation.EditProfile
 import zone.thewired.droid.navigation.Home
+import zone.thewired.droid.navigation.ImageView
 import zone.thewired.droid.navigation.Media
 import zone.thewired.droid.navigation.Navigator
 import zone.thewired.droid.navigation.Scrobble
@@ -256,6 +257,7 @@ class ShellScaffoldTest {
             EditProfile(account = storageKey),
             Chat(account = storageKey, chatId = "7"),
             Media(account = storageKey, postId = "9", index = 0),
+            ImageView(url = "https://x.test/a.png", description = "Lain"),
         ).forEach { key ->
             compose.runOnIdle { currentKey.value = key }
             compose.onNodeWithText("content").assertIsDisplayed()

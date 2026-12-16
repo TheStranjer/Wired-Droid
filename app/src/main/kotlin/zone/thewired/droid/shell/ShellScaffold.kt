@@ -49,6 +49,7 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.navigation.Chat
 import zone.thewired.droid.navigation.Compose
 import zone.thewired.droid.navigation.EditProfile
+import zone.thewired.droid.navigation.ImageView
 import zone.thewired.droid.navigation.Media
 import zone.thewired.droid.navigation.Navigator
 import zone.thewired.droid.navigation.Scrobble
@@ -85,6 +86,7 @@ private fun NavKey.showsShellBars(): Boolean =
         this !is EditProfile &&
         this !is Chat &&
         this !is Media &&
+        this !is ImageView &&
         this !is Scrobble
 
 /**
@@ -93,8 +95,8 @@ private fun NavKey.showsShellBars(): Boolean =
  * screen and on every screen pushed on it, except on the screens of the account
  * menu, which belong to no tab. [currentKey] is the screen shown: the
  * bars are absent without an active account and on the full-screen screens:
- * [SignIn], [SignInAgain], [Compose], [EditProfile], [Chat], [Media] and
- * [Scrobble]. With the bars, a banner above [content] names an account that must sign in again.
+ * [SignIn], [SignInAgain], [Compose], [EditProfile], [Chat], [Media],
+ * [ImageView] and [Scrobble]. With the bars, a banner above [content] names an account that must sign in again.
  * [notices] shows short confirmations above the bottom bar.
  */
 @Composable

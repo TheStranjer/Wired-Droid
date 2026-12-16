@@ -179,6 +179,15 @@ data class Media(
     val index: Int,
 ) : NavKey
 
+/** One image shown full screen by its URL, such as an account's avatar. */
+@Serializable
+data class ImageView(
+    /** The image's URL. */
+    val url: String,
+    /** What the image shows, read out and shown under it. */
+    val description: String,
+) : NavKey
+
 /** The posts with one hashtag, read as an account. */
 @Serializable
 data class Hashtag(
