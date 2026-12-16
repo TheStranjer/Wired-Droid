@@ -19,6 +19,8 @@ import kotlinx.coroutines.launch
 import zone.thewired.droid.core.data.AccountAuthState
 import zone.thewired.droid.core.data.AccountRepository
 import zone.thewired.droid.core.data.StoredAccount
+import zone.thewired.droid.core.data.emoji.RecentEmoji
+import zone.thewired.droid.core.data.emoji.RecentEmojis
 import zone.thewired.droid.core.data.notifications.UnreadNotifications
 import zone.thewired.droid.core.data.refresh.RefreshSignal
 import zone.thewired.droid.core.data.refresh.RefreshSignals
@@ -31,6 +33,7 @@ import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.CustomEmoji
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.protocol.admin.StaffRole
+import zone.thewired.droid.core.ui.emoji.EmojiChoice
 import zone.thewired.droid.navigation.NavigationTracker
 import javax.inject.Inject
 
@@ -52,6 +55,9 @@ class ShellViewModel
     ) : ViewModel() {
         /** Where the reader is; kept here so it outlives a rotation, as the screens' own view models do. */
         val navigationTracker: NavigationTracker = NavigationTracker()
+
+        /** The recent emoji of each account. */
+        private val recents: RecentEmojis = loaders.recentEmojis
 
         /** The accounts, with the one that must sign in again (the active one first), or null. */
         private val accountsAndSignedOut: Flow<Pair<List<StoredAccount>, StoredAccount?>> =
@@ -83,9 +89,20 @@ class ShellViewModel
                 .mapLatest { account -> account?.let { it.key to loaders.staffRoles.load(it) } ?: NO_ROLE }
                 .onStart { emit(NO_ROLE) }
 
-        /** The active account's custom emoji and staff role, as one flow, since `combine` takes five at most. */
-        private val accountExtras: Flow<Pair<List<CustomEmoji>, Pair<AccountKey?, StaffRole>>> =
-            combine(emojis, staffRole) { loaded, role -> loaded to role }
+        /** The active account's recent emoji; empty without an account. */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        private val recentEmojis: Flow<List<RecentEmoji>> =
+            accounts.activeAccount
+                .map { it?.key }
+                .distinctUntilChanged()
+                .flatMapLatest { key -> key?.let { recents.observe(it) } ?: flowOf(emptyList()) }
+                .onStart { emit(emptyList()) }
+
+        /** The active account's custom emoji, staff role and recent emoji, as one flow: `combine` takes five. */
+        private val accountExtras: Flow<AccountExtras> =
+            combine(emojis, staffRole, recentEmojis) { loaded, role, recent ->
+                AccountExtras(emojis = loaded, role = role, recent = recent)
+            }
 
         /** The active account's unread notifications; 0 without an account. */
         @OptIn(ExperimentalCoroutinesApi::class)
@@ -108,7 +125,7 @@ class ShellViewModel
                 flow3 = settings.settings,
                 flow4 = accountExtras,
                 flow5 = unreadCounts,
-                transform = { (list, signedOut), active, current, (loaded, role), (unseen, byAccount) ->
+                transform = { (list, signedOut), active, current, (loaded, role, recent), (unseen, byAccount) ->
                     // A role still held for the account switched away from never counts for the new one.
                     val (roleOwner, ownedRole) = role
                     ShellUiState(
@@ -117,6 +134,7 @@ class ShellViewModel
                         active = active,
                         isLoading = false,
                         customEmojis = loaded,
+                        recentEmojis = recent,
                         unreadNotifications = unseen,
                         signedOut = signedOut,
                         unreadByAccount = byAccount,
@@ -154,6 +172,12 @@ class ShellViewModel
             val current = state.value
             val others = current.accounts.map { it.key }.filterNot { it == current.active?.key }
             viewModelScope.launch { unread.refreshEach(others) }
+        }
+
+        /** Remembers that the active account picked [choice]. */
+        fun useEmoji(choice: EmojiChoice) {
+            val active = state.value.active ?: return
+            viewModelScope.launch { recents.use(active.key, RecentEmoji(emoji = choice.emoji, url = choice.url)) }
         }
 
         /** Signs [key] out: its push subscription and token are ended on the server, then the account is forgotten. */

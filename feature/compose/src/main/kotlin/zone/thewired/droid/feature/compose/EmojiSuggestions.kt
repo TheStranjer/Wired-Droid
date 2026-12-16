@@ -42,7 +42,7 @@ internal fun EmojiSuggestions(
 ) {
     val selection = text.selection
     val query = if (selection.collapsed) shortcodeQuery(text.text, selection.start) else null
-    val suggestions = query?.let { suggestEmoji(LocalCustomEmojis.current, it.fragment) }.orEmpty()
+    val suggestions = query?.let { suggestEmoji(LocalCustomEmojis.current.custom, it.fragment) }.orEmpty()
     if (query != null && suggestions.isNotEmpty()) {
         LazyRow(
             modifier = modifier.fillMaxWidth(),

@@ -49,10 +49,11 @@ import zone.thewired.droid.core.ui.account.LocalCustomEmojis
 private val SHEET_PADDING = 16.dp
 
 /**
- * A bottom sheet to pick one emoji: a search field, the account's custom emoji (from [LocalCustomEmojis])
- * grouped by category, and every Unicode emoji the phone can draw. While the search is blank, a row of tabs jumps
- * between the groups; a long press on an emoji with skin tones offers them. [isCustomAllowed] false hides custom
- * emoji, for servers that only react with Unicode. [onPick] gets the choice; [onDismiss] closes without one.
+ * A bottom sheet to pick one emoji: a search field, the emoji picked lately, the account's custom emoji (both from
+ * [LocalCustomEmojis]) grouped by category, and every Unicode emoji the phone can draw. While the search is blank, a
+ * row of tabs jumps between the groups; a long press on an emoji with skin tones offers them. [isCustomAllowed] false
+ * hides custom emoji, for servers that only react with Unicode. [onPick] gets the choice, which is also remembered as
+ * a recent pick; [onDismiss] closes without one.
  *
  * [canDraw] says whether the phone can draw an emoji (tests pass `{ true }`). [loadDispatcher] is where the
  * catalog is read and filtered, off the main thread; tests pass a test dispatcher.
@@ -89,17 +90,22 @@ internal fun EmojiPickerContent(
     loadDispatcher: CoroutineDispatcher,
     modifier: Modifier = Modifier,
 ) {
-    val emojis = LocalCustomEmojis.current
+    val shelf = LocalCustomEmojis.current
+    val pick: (EmojiChoice) -> Unit = { choice ->
+        shelf.onUsed(choice)
+        onPick(choice)
+    }
     val query = rememberTextFieldState()
     val text = query.text.toString()
     val unicode by produceState<List<UnicodeEmoji>?>(initialValue = null, canDraw, loadDispatcher) {
         value = withContext(loadDispatcher) { EmojiCatalog.shared.all.filter { canDraw(it.emoji) } }
     }
     val sections =
-        remember(emojis, unicode, text, isCustomAllowed) {
+        remember(shelf.custom, shelf.recent, unicode, text, isCustomAllowed) {
             SectionList(
                 pickerSections(
-                    emojis = emojis,
+                    emojis = shelf.custom,
+                    recent = shelf.recent,
                     unicode = unicode.orEmpty(),
                     query = text,
                     isCustomAllowed = isCustomAllowed,
@@ -115,7 +121,7 @@ internal fun EmojiPickerContent(
             label = { Text(text = stringResource(R.string.emoji_picker_search)) },
             colors = pickerFieldColors(),
         )
-        PickerResults(sections = sections, query = text, isLoaded = unicode != null, onPick = onPick)
+        PickerResults(sections = sections, query = text, isLoaded = unicode != null, onPick = pick)
     }
 }
 
@@ -228,5 +234,6 @@ private fun PickerHeading.title(): String =
     when {
         this is PickerHeading.Custom -> category ?: stringResource(R.string.emoji_picker_custom)
         this is PickerHeading.Standard -> stringResource(GROUP_TITLES.getValue(group))
+        this is PickerHeading.Recent -> stringResource(R.string.emoji_picker_recent)
         else -> stringResource(R.string.emoji_picker_matches)
     }

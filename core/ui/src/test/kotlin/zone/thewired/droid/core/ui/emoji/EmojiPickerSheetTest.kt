@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.longClick
@@ -36,9 +37,11 @@ import org.robolectric.annotation.GraphicsMode
 import zone.thewired.droid.core.composetesting.WiredComposeRule
 import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.CustomEmoji
+import zone.thewired.droid.core.ui.account.EmojiShelf
 import zone.thewired.droid.core.ui.account.LocalCustomEmojis
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -62,10 +65,11 @@ class EmojiPickerSheetTest {
         isCustomAllowed: Boolean = true,
         custom: List<CustomEmoji> = emojis,
         canDraw: (String) -> Boolean = { true },
+        shelf: EmojiShelf = EmojiShelf(custom = custom),
     ) {
         compose.setContent {
             WiredTheme {
-                CompositionLocalProvider(LocalCustomEmojis provides custom) {
+                CompositionLocalProvider(LocalCustomEmojis provides shelf) {
                     EmojiPickerSheet(
                         onPick = { picked += it },
                         onDismiss = {},
@@ -83,7 +87,7 @@ class EmojiPickerSheetTest {
         compose.setContent {
             WiredTheme {
                 CompositionLocalProvider(
-                    LocalCustomEmojis provides emojis,
+                    LocalCustomEmojis provides EmojiShelf(custom = emojis),
                     LocalDensity provides Density(density = LocalDensity.current.density, fontScale = fontScale),
                 ) {
                     EmojiPickerContent(
@@ -319,6 +323,27 @@ class EmojiPickerSheetTest {
         compose
             .onNodeWithContentDescription("wheel")
             .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnLongClick))
+    }
+
+    @Test
+    fun `picking an emoji remembers it`() {
+        val used = mutableListOf<EmojiChoice>()
+        show(shelf = EmojiShelf(onUsed = { used += it }))
+
+        compose.onNodeWithContentDescription("grinning face").performClick()
+
+        val choice = EmojiChoice(emoji = "😀", url = null, name = "grinning face")
+        assertEquals(listOf(choice), used)
+        assertEquals(listOf(choice), picked)
+    }
+
+    @Test
+    fun `recently used emoji are shown first under their heading`() {
+        show(shelf = EmojiShelf(recent = listOf(EmojiChoice("🔥", null))))
+
+        val recent = compose.onNodeWithText("recently used").assertIsDisplayed()
+        val smileys = compose.onNodeWithText("smileys & emotion").assertIsDisplayed()
+        assertTrue(recent.getUnclippedBoundsInRoot().top < smileys.getUnclippedBoundsInRoot().top)
     }
 
     @Test

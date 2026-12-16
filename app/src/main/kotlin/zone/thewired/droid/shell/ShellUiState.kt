@@ -1,6 +1,7 @@
 package zone.thewired.droid.shell
 
 import zone.thewired.droid.core.data.StoredAccount
+import zone.thewired.droid.core.data.emoji.RecentEmoji
 import zone.thewired.droid.core.designsystem.theme.ThemeName
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.CustomEmoji
@@ -18,6 +19,8 @@ data class ShellUiState(
     val isLoading: Boolean,
     /** The active account's custom emoji; empty until loaded. */
     val customEmojis: List<CustomEmoji> = emptyList(),
+    /** The active account's recent emoji, newest first. */
+    val recentEmojis: List<RecentEmoji> = emptyList(),
     /** How many notifications the active account has not read. */
     val unreadNotifications: Int = 0,
     /** An account whose server refused its credentials, the active one first; null when none must sign in again. */

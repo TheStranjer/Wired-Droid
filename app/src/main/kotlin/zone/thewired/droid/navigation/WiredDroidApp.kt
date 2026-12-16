@@ -22,6 +22,7 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
 import zone.thewired.droid.core.push.PushTarget
+import zone.thewired.droid.core.ui.emoji.EmojiChoice
 import zone.thewired.droid.navigation.entries.accountsEntry
 import zone.thewired.droid.navigation.entries.adminEntries
 import zone.thewired.droid.navigation.entries.autoScrobbleSettingsEntry
@@ -80,6 +81,7 @@ import zone.thewired.droid.signin.CustomTabsBrowserLauncher
  * [pushTarget] is a tapped push notification, opened as its account, which becomes active first;
  * [onPushTargetOpen] is told when it has been opened or dropped.
  * [onRefreshUnread] is called each time the account switcher opens.
+ * [onEmojiUse] is told each emoji picked in an emoji picker.
  * [onWritingChange] is told whether the composer or the scrobble form is shown, so pop-ups can wait.
  * [navigationTracker] is kept told where the reader is and what they have going on.
  * [placeSync] hears where the reader is from it and its question about a place read elsewhere is shown here;
@@ -92,6 +94,7 @@ fun WiredDroidApp(
     onSignOut: (AccountKey) -> Unit,
     modifier: Modifier = Modifier,
     onRefreshUnread: () -> Unit = {},
+    onEmojiUse: (EmojiChoice) -> Unit = {},
     sharedLink: String? = null,
     onSharedLinkOpen: () -> Unit = {},
     onPostPublish: (account: String, post: Post) -> Unit = { _, _ -> },
@@ -135,6 +138,7 @@ fun WiredDroidApp(
                     onSwitchAccount = onSwitchAccount,
                     onSignOut = onSignOut,
                     onRefreshUnread = onRefreshUnread,
+                    onEmojiUsed = onEmojiUse,
                 ),
             dependencies =
                 EntryDependencies(
@@ -191,7 +195,7 @@ private fun AccountNavigation(
 ) {
     val start: NavKey = state.active?.let { Home(it.key.storageKey) } ?: SignIn
     key(start) {
-        AccountLocalsProvider(state = state) {
+        AccountLocalsProvider(state = state, onEmojiUse = actions.onEmojiUsed) {
             ShellNavigation(
                 state = state,
                 start = start,

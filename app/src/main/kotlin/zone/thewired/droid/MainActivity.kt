@@ -73,6 +73,7 @@ class MainActivity : ComponentActivity() {
                         onSwitchAccount = viewModel::switchTo,
                         onSignOut = viewModel::signOut,
                         onRefreshUnread = viewModel::refreshUnread,
+                        onEmojiUse = viewModel::useEmoji,
                         sharedLink = link,
                         onSharedLinkOpen = { sharedLink.value = null },
                         onPostPublish = viewModel::onPostPublished,

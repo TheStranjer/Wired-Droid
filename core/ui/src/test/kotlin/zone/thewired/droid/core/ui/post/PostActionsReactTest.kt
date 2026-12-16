@@ -17,6 +17,7 @@ import zone.thewired.droid.core.designsystem.theme.WiredTheme
 import zone.thewired.droid.core.model.CustomEmoji
 import zone.thewired.droid.core.protocol.Capabilities
 import zone.thewired.droid.core.protocol.Capability
+import zone.thewired.droid.core.ui.account.EmojiShelf
 import zone.thewired.droid.core.ui.account.LocalAccountCapabilities
 import zone.thewired.droid.core.ui.account.LocalCustomEmojis
 import kotlin.test.Test
@@ -38,7 +39,9 @@ class PostActionsReactTest {
                 CompositionLocalProvider(
                     LocalAccountCapabilities provides capabilities,
                     LocalCustomEmojis provides
-                        listOf(CustomEmoji(shortcode = "wiredcat", url = "https://x.test/wiredcat.png")),
+                        EmojiShelf(
+                            custom = listOf(CustomEmoji(shortcode = "wiredcat", url = "https://x.test/wiredcat.png")),
+                        ),
                 ) {
                     PostActions(post = PostFixtures.post(), onAction = { actions += it })
                 }
