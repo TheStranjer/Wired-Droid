@@ -10,6 +10,7 @@ import zone.thewired.droid.core.logging.LogLevel
 import zone.thewired.droid.core.logging.LogSink
 import zone.thewired.droid.core.model.AccountKey
 import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.model.hasViewerInteracted
 import zone.thewired.droid.core.protocol.session.AccountSession
 import zone.thewired.droid.core.protocol.session.CandidateBatch
 import zone.thewired.droid.core.protocol.session.Cursor
@@ -154,7 +155,10 @@ public class DeviceConnectedFeed
             return serve(session = session, account = account, batch = batch, offset = position.second)
         }
 
-        /** The page of [batch] that starts at [offset], with its posts fetched through [session]. */
+        /**
+         * The page of [batch] that starts at [offset], with its posts fetched through [session]. Posts the reader
+         * acted on, as the server reports, are neither shown nor recorded, so a page may be short or empty.
+         */
         private suspend fun serve(
             session: AccountSession,
             account: AccountKey,
@@ -169,8 +173,10 @@ public class DeviceConnectedFeed
                 }
 
                 is Outcome.Success -> {
-                    val posts = record(account = account, batch = batch, posts = outcome.value)
-                    debug("device page served: offset $offset, ${posts.size} posts")
+                    val unread = outcome.value.filterNot { it.hasViewerInteracted() }
+                    val posts = record(account = account, batch = batch, posts = unread)
+                    val actedOn = outcome.value.size - unread.size
+                    debug("device page served: offset $offset, ${posts.size} posts, $actedOn acted on left out")
                     val end = offset + PAGE_SIZE
                     val next = if (end < batch.candidates.size) cursorAt(token = batch.token, offset = end) else null
                     Outcome.Success(Page(items = posts, next = next, previous = null))
