@@ -1,5 +1,7 @@
 package zone.thewired.droid.feature.timeline
 
+import zone.thewired.droid.core.model.Post
+import zone.thewired.droid.core.model.hasViewerInteracted
 import zone.thewired.droid.core.protocol.session.ConnectedPreferences
 import zone.thewired.droid.core.protocol.session.TimelineKind
 import zone.thewired.droid.core.protocol.session.TimelineList
@@ -36,14 +38,21 @@ public data class TimelineUiState(
      * none is to be marked.
      */
     val seenBefore: Set<String> = emptySet(),
+    /** The posts the reader acted on in this timeline since it was opened, by id; never marked new. */
+    val interacted: Set<String> = emptySet(),
 )
 
 /**
- * Whether the post [postId] is to be marked new: on Connected, not among the posts seen before. Where nothing was
- * seen before, nothing is marked, so an all-new timeline is not covered in labels.
+ * Whether [post] is to be marked new: on Connected, not among the posts seen before, and not acted on by the reader,
+ * whether since the timeline was opened or as the server reports it (favourited, boosted, bookmarked, reacted to or
+ * voted in). Where nothing was seen before, nothing is marked, so an all-new timeline is not covered in labels.
  */
-internal fun TimelineUiState.isNew(postId: String): Boolean =
-    kind == TimelineKind.Connected && seenBefore.isNotEmpty() && postId !in seenBefore
+internal fun TimelineUiState.isNew(post: Post): Boolean =
+    kind == TimelineKind.Connected &&
+        seenBefore.isNotEmpty() &&
+        post.id !in seenBefore &&
+        post.id !in interacted &&
+        !post.hasViewerInteracted()
 
 /** Whether the reader is to be asked now how far to opt in: on Connected, not chosen yet and not put off. */
 internal fun TimelineUiState.isConsentAsked(): Boolean =

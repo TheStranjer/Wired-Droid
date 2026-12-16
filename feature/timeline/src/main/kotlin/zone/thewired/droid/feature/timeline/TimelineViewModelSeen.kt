@@ -1,8 +1,11 @@
 package zone.thewired.droid.feature.timeline
 
+import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import zone.thewired.droid.core.data.connected.READ_DWELL
 import zone.thewired.droid.core.data.connected.SEEN_WINDOW
 import zone.thewired.droid.core.data.paging.sessionPager
 import zone.thewired.droid.core.model.AccountKey
@@ -12,6 +15,8 @@ import zone.thewired.droid.core.protocol.session.Cursor
 import zone.thewired.droid.core.protocol.session.Outcome
 import zone.thewired.droid.core.protocol.session.Page
 import zone.thewired.droid.core.protocol.session.TimelineKind
+import zone.thewired.droid.core.ui.post.PostAction
+import zone.thewired.droid.feature.timeline.impressions.isSeenKept
 import zone.thewired.droid.feature.timeline.impressions.keepsSeen
 import kotlin.time.Duration.Companion.days
 
@@ -56,7 +61,7 @@ internal suspend fun TimelineViewModel.markNew(
             emptySet()
         }
     stateFlow.update { it.copy(seenBefore = seenBefore) }
-    val marked = outcome.value.items.count { state.value.isNew(it.id) }
+    val marked = outcome.value.items.count { state.value.isNew(it) }
     debug("new marker: ${seenBefore.size} seen before, $marked posts marked")
 }
 
@@ -71,4 +76,36 @@ private suspend fun TimelineViewModel.connectedConsent(key: AccountKey): Connect
         val _ = sources.connected.refresh(key)
     }
     return sources.connected.cached(key)?.consent
+}
+
+/** The actions on a post with no arguments that show the reader read it, whichever way they toggle. */
+private val READ_ACTIONS: Set<PostAction> =
+    setOf(
+        PostAction.Reply,
+        PostAction.Quote,
+        PostAction.ToggleBoost,
+        PostAction.ToggleFavourite,
+        PostAction.ToggleBookmark,
+    )
+
+/** Whether this action shows that the reader read the post it acts on. */
+private fun PostAction.isRead(): Boolean =
+    this in READ_ACTIONS || this is PostAction.ToggleReaction || this is PostAction.Vote
+
+/**
+ * Remembers that the reader read [post] when [action] acts on it in Connected: the post loses its new mark at once,
+ * and the phone records it as read, so the next refresh treats it as read too. Call it before the action is carried
+ * out.
+ */
+internal fun TimelineViewModel.noteInteraction(
+    post: Post,
+    action: PostAction,
+) {
+    val key = accountKey ?: return
+    if (!action.isRead() || !state.value.isSeenKept()) return
+    stateFlow.update { it.copy(interacted = it.interacted + post.id) }
+    debug("interaction noted: post counted as read")
+    viewModelScope.launch {
+        sources.seen.record(account = key, seen = listOf(post.id to READ_DWELL.inWholeMilliseconds))
+    }
 }
