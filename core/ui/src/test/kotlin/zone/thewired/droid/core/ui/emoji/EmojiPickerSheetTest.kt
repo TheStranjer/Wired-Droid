@@ -2,15 +2,28 @@ package zone.thewired.droid.core.ui.emoji
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -206,6 +219,106 @@ class EmojiPickerSheetTest {
         compose
             .onNodeWithContentDescription(":wiredcat:", useUnmergedTree = true)
             .assertHeightIsAtLeast(64.dp)
+    }
+
+    private fun tab(title: String): SemanticsNodeInteraction {
+        compose.onNodeWithTag(PICKER_TABS_TAG).performScrollToNode(hasContentDescription(title))
+        return compose.onNodeWithContentDescription(title)
+    }
+
+    private fun longPressWavingHand() {
+        tab("people & body").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("waving hand").performTouchInput { longClick() }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun `the flags tab jumps to the flags`() {
+        show()
+
+        tab("flags").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("flags").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the tab of the section in view is selected`() {
+        show()
+
+        compose.onNodeWithContentDescription("cats").assertIsSelected()
+        compose.onNodeWithContentDescription("foxes").assertIsNotSelected()
+
+        tab("smileys & emotion").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithContentDescription("smileys & emotion").assertIsSelected()
+        compose.onNodeWithContentDescription("cats").assertIsNotSelected()
+    }
+
+    @Test
+    fun `tabs hide while searching`() {
+        show()
+
+        search("wheel")
+
+        compose.onNodeWithTag(PICKER_TABS_TAG).assertDoesNotExist()
+        compose.onNodeWithContentDescription("flags").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a single section has no tabs`() {
+        show(isCustomAllowed = false, canDraw = { it == "😀" })
+
+        compose.onNodeWithContentDescription("grinning face").assertExists()
+        compose.onNodeWithTag(PICKER_TABS_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a long press offers the skin tones`() {
+        show()
+
+        longPressWavingHand()
+
+        compose.onNodeWithText("skin tones").assertIsDisplayed()
+        assertEquals(emptyList<EmojiChoice>(), picked)
+        val cells = compose.onNodeWithTag(SKIN_TONE_ROW_TAG).onChildren()
+        cells.assertCountEquals(6)
+        cells[2].performClick()
+        assertEquals(listOf(EmojiChoice(emoji = "👋🏼", url = null, name = "waving hand")), picked)
+    }
+
+    @Test
+    fun `a tap on an emoji with skin tones picks the plain one`() {
+        show()
+        search("waving hand")
+
+        compose.onNodeWithContentDescription("waving hand").performClick()
+
+        assertEquals(listOf("👋"), picked.map { it.emoji })
+        compose.onNodeWithText("skin tones").assertDoesNotExist()
+    }
+
+    @Test
+    fun `typing closes the skin tones`() {
+        show()
+        longPressWavingHand()
+
+        search("wheel")
+
+        compose.onNodeWithText("skin tones").assertDoesNotExist()
+    }
+
+    @Test
+    fun `an emoji without skin tones has no long press`() {
+        show()
+
+        search("wheel")
+
+        compose
+            .onNodeWithContentDescription("wheel")
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnLongClick))
     }
 
     @Test
