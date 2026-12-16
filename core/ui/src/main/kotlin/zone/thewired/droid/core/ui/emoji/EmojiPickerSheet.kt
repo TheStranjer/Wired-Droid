@@ -1,16 +1,14 @@
 package zone.thewired.droid.core.ui.emoji
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.MaterialTheme
@@ -20,23 +18,22 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import zone.thewired.droid.core.designsystem.component.PromptHeader
 import zone.thewired.droid.core.designsystem.component.WiredModalBottomSheet
@@ -53,8 +50,9 @@ private val SHEET_PADDING = 16.dp
 
 /**
  * A bottom sheet to pick one emoji: a search field, the account's custom emoji (from [LocalCustomEmojis])
- * grouped by category, and every Unicode emoji the phone can draw. [isCustomAllowed] false hides custom emoji,
- * for servers that only react with Unicode. [onPick] gets the choice; [onDismiss] closes without one.
+ * grouped by category, and every Unicode emoji the phone can draw. While the search is blank, a row of tabs jumps
+ * between the groups; a long press on an emoji with skin tones offers them. [isCustomAllowed] false hides custom
+ * emoji, for servers that only react with Unicode. [onPick] gets the choice; [onDismiss] closes without one.
  *
  * [canDraw] says whether the phone can draw an emoji (tests pass `{ true }`). [loadDispatcher] is where the
  * catalog is read and filtered, off the main thread; tests pass a test dispatcher.
@@ -80,8 +78,8 @@ public fun EmojiPickerSheet(
 }
 
 /**
- * What the sheet holds: the title, the search field and the grid of the emoji from [LocalCustomEmojis]
- * and the Unicode ones that [canDraw] accepts, read on [loadDispatcher], or a line saying none match.
+ * What the sheet holds: the title, the search field and, under it, the emoji from [LocalCustomEmojis]
+ * and the Unicode ones that [canDraw] accepts, read on [loadDispatcher].
  */
 @Composable
 internal fun EmojiPickerContent(
@@ -99,15 +97,15 @@ internal fun EmojiPickerContent(
     }
     val sections =
         remember(emojis, unicode, text, isCustomAllowed) {
-            pickerSections(
-                emojis = emojis,
-                unicode = unicode.orEmpty(),
-                query = text,
-                isCustomAllowed = isCustomAllowed,
+            SectionList(
+                pickerSections(
+                    emojis = emojis,
+                    unicode = unicode.orEmpty(),
+                    query = text,
+                    isCustomAllowed = isCustomAllowed,
+                ),
             )
         }
-    val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-    val cellSize = CELL_SIZE * scale
     Column(modifier = modifier.padding(horizontal = SHEET_PADDING)) {
         PromptHeader(title = stringResource(R.string.emoji_picker_title))
         OutlinedTextField(
@@ -117,11 +115,57 @@ internal fun EmojiPickerContent(
             label = { Text(text = stringResource(R.string.emoji_picker_search)) },
             colors = pickerFieldColors(),
         )
-        if (sections.isNotEmpty()) {
-            LazyVerticalGrid(columns = GridCells.Adaptive(cellSize), modifier = Modifier.fillMaxWidth()) {
-                pickerItems(sections = sections, cellSize = cellSize, onPick = onPick)
+        PickerResults(sections = sections, query = text, isLoaded = unicode != null, onPick = onPick)
+    }
+}
+
+/**
+ * What is under the search field: the tabs while [query] is blank, the skin tones of the emoji last long-pressed,
+ * and the grid of [sections], or, once [isLoaded], a line saying none match.
+ */
+@Composable
+private fun PickerResults(
+    sections: SectionList,
+    query: String,
+    isLoaded: Boolean,
+    onPick: (EmojiChoice) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val gridState = rememberLazyGridState()
+    val starts = remember(sections) { sectionStarts(sections.items) }
+    val titles = TabTitles(sections.items.map { it.heading.title() })
+    val selected by remember(starts) {
+        derivedStateOf { sectionAt(starts = starts, firstVisible = gridState.firstVisibleItemIndex) }
+    }
+    val scope = rememberCoroutineScope()
+    var toneOf by remember { mutableStateOf<EmojiChoice?>(null) }
+    SideEffect(key1 = query) { toneOf = null }
+    val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val cellSize = CELL_SIZE * scale
+    Column(modifier = modifier) {
+        if (query.isBlank() && sections.items.size > 1) {
+            PickerTabs(
+                sections = sections,
+                titles = titles,
+                selected = selected,
+                onSelect = { index -> scope.launch { gridState.scrollToItem(starts[index]) } },
+            )
+        }
+        toneOf?.let { SkinToneRow(choice = it, cellSize = cellSize, onPick = onPick) }
+        if (sections.items.isNotEmpty()) {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(cellSize),
+                modifier = Modifier.fillMaxWidth(),
+                state = gridState,
+            ) {
+                pickerItems(
+                    sections = sections.items,
+                    cellSize = cellSize,
+                    onPick = onPick,
+                    onLongPress = { toneOf = it },
+                )
             }
-        } else if (unicode != null) {
+        } else if (isLoaded) {
             Text(
                 text = stringResource(R.string.emoji_picker_none),
                 modifier = Modifier.padding(vertical = SHEET_PADDING),
@@ -145,26 +189,20 @@ private fun pickerFieldColors(): TextFieldColors =
         cursorColor = WiredTheme.colors.accent,
     )
 
-/** The width of one cell at the normal font size, and the least a touch target may be. */
-private val CELL_SIZE = 48.dp
-
-/** The size of a custom emoji's image inside its cell. */
-private val CUSTOM_IMAGE_SIZE = 32.dp
-
-/** The size of a Unicode emoji inside its cell. */
-private val UNICODE_FONT_SIZE = 28.sp
-
 /** Adds each of [sections] to the grid: a full-width heading, then its emoji as cells of [cellSize]. */
 private fun LazyGridScope.pickerItems(
     sections: List<PickerSection>,
     cellSize: Dp,
     onPick: (EmojiChoice) -> Unit,
+    onLongPress: (EmojiChoice) -> Unit,
 ) {
     sections.forEach { section ->
         item(span = { GridItemSpan(maxLineSpan) }) {
             SectionHeading(title = section.heading.title())
         }
-        items(section.choices) { choice -> EmojiCell(choice = choice, cellSize = cellSize, onPick = onPick) }
+        items(section.choices) { choice ->
+            EmojiCell(choice = choice, cellSize = cellSize, onPick = onPick, onLongPress = onLongPress)
+        }
     }
 }
 
@@ -192,49 +230,3 @@ private fun PickerHeading.title(): String =
         this is PickerHeading.Standard -> stringResource(GROUP_TITLES.getValue(group))
         else -> stringResource(R.string.emoji_picker_matches)
     }
-
-/** A group's heading, announced as a heading. */
-@Composable
-private fun SectionHeading(
-    title: String,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = title,
-        modifier = modifier.padding(vertical = 8.dp).semantics { heading() },
-        color = WiredTheme.colors.dim,
-        style = MaterialTheme.typography.labelLarge,
-    )
-}
-
-/**
- * One button, 48dp at the normal font size and larger as the font grows, that sends [choice] to [onPick]:
- * a custom emoji as its image, a Unicode emoji as text.
- */
-@Composable
-private fun EmojiCell(
-    choice: EmojiChoice,
-    cellSize: Dp,
-    onPick: (EmojiChoice) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier.size(cellSize).clickable(role = Role.Button) { onPick(choice) },
-        contentAlignment = Alignment.Center,
-    ) {
-        val url = choice.url
-        if (url == null) {
-            Text(
-                text = choice.emoji,
-                modifier = Modifier.semantics { contentDescription = choice.name ?: choice.emoji },
-                fontSize = UNICODE_FONT_SIZE,
-            )
-        } else {
-            AsyncImage(
-                model = url,
-                contentDescription = ":${choice.emoji}:",
-                modifier = Modifier.size(CUSTOM_IMAGE_SIZE * (cellSize / CELL_SIZE)),
-            )
-        }
-    }
-}

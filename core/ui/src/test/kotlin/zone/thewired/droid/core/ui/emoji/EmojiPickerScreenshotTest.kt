@@ -11,8 +11,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -84,6 +88,18 @@ class EmojiPickerScreenshotTest {
         }
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/EmojiPicker_large_font.png")
+    }
+
+    @Test
+    fun `draws the skin tones of a long-pressed emoji`() {
+        compose.setContent {
+            WiredTheme(ThemeName.Wired) { Picker() }
+        }
+        compose.onNodeWithContentDescription("people & body").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("waving hand").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/EmojiPicker_skin_tones.png")
     }
 
     @Test
