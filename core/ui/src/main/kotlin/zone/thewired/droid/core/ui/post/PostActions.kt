@@ -173,6 +173,7 @@ private fun ReactButton(
             },
             onDismiss = { isPickerOpen = false },
             isCustomAllowed = isCustomAllowed,
+            isRemoteAllowed = isCustomAllowed,
         )
     }
 }

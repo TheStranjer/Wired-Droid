@@ -13,4 +13,6 @@ internal data class AccountExtras(
     val role: Pair<AccountKey?, StaffRole>,
     /** The recent emoji, newest first. */
     val recent: List<RecentEmoji>,
+    /** The custom emoji of other instances the server knows. */
+    val remote: List<CustomEmoji>,
 )

@@ -52,14 +52,16 @@ class EmojiPickerScreenshotTest {
 
     // The picker with the phone's own glyph check, on the bar colour the sheet has.
     @Composable
-    private fun Picker() {
+    private fun Picker(remote: CustomEmoji? = null) {
+        val shelf = EmojiShelf(custom = emojis, remote = listOfNotNull(remote))
         Box(Modifier.background(WiredTheme.colors.barBackground).height(480.dp)) {
-            CompositionLocalProvider(LocalCustomEmojis provides EmojiShelf(custom = emojis)) {
+            CompositionLocalProvider(LocalCustomEmojis provides shelf) {
                 EmojiPickerContent(
                     isCustomAllowed = true,
                     onPick = {},
                     canDraw = ::hasGlyph,
                     loadDispatcher = loadDispatcher,
+                    isRemoteAllowed = true,
                 )
             }
         }
@@ -111,5 +113,17 @@ class EmojiPickerScreenshotTest {
         compose.onNode(hasSetTextAction()).performTextInput("wheel")
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/EmojiPicker_search.png")
+    }
+
+    @Test
+    fun `draws another instance's emoji under its domain`() {
+        val remote =
+            CustomEmoji(shortcode = "blobcat", url = "https://misskey.test/blobcat.png", domain = "misskey.test")
+        compose.setContent {
+            WiredTheme(ThemeName.Wired) { Picker(remote = remote) }
+        }
+        compose.onNode(hasSetTextAction()).performTextInput("blob")
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/EmojiPicker_remote.png")
     }
 }

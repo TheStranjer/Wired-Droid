@@ -124,6 +124,21 @@ class AccountLocalsProviderTest {
     }
 
     @Test
+    fun `provides the remote emoji`() {
+        var shelf: EmojiShelf? = null
+        val remote = wiredCat.copy(domain = "misskey.test")
+        val state = shellState(listOf(account("1"))).copy(remoteEmojis = listOf(remote))
+        compose.setContent {
+            AccountLocalsProvider(state = state, onEmojiUse = {}) {
+                shelf = LocalCustomEmojis.current
+                Text("probe")
+            }
+        }
+        compose.onNodeWithText("probe").assertIsDisplayed()
+        assertEquals(state.remoteEmojis, checkNotNull(shelf).remote)
+    }
+
+    @Test
     fun `hands over no capabilities and no emoji without an active account`() {
         probe(shellState(accounts = emptyList()))
         compose.onNodeWithText("quotes=false emoji=[]").assertIsDisplayed()
