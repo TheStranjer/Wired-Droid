@@ -9,6 +9,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -16,6 +17,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import zone.thewired.droid.core.data.SessionProvider
 import zone.thewired.droid.core.data.connected.ConnectedPreferencesRepository
+import zone.thewired.droid.core.data.connected.READ_DWELL
 import zone.thewired.droid.core.data.interactions.PostStore
 import zone.thewired.droid.core.data.refresh.RefreshSignals
 import zone.thewired.droid.core.data.streaming.StreamHub
@@ -35,10 +37,13 @@ import zone.thewired.droid.core.ranking.FeatureSchema
 import zone.thewired.droid.core.testing.FailureDiagnostics
 import zone.thewired.droid.core.testing.FakeAccountSession
 import zone.thewired.droid.core.testing.SampleData
+import zone.thewired.droid.core.ui.post.PostAction
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -156,7 +161,64 @@ class TimelineViewModelNewPostsTest {
 
     /** The ids of the posts 1, 2 and 3 that [viewModel] marks new. */
     private fun marked(viewModel: TimelineViewModel): List<String> =
-        listOf("1", "2", "3").filter { viewModel.state.value.isNew(it) }
+        listOf("1", "2", "3").filter { viewModel.state.value.isNew(SampleData.post(it)) }
+
+    @Test
+    fun `a post the reader favourited is not marked new`() =
+        runTest(dispatcher) {
+            haveSeen("1")
+            val viewModel = settled()
+            val _ = viewModel.posts.asSnapshot()
+
+            val favourited = SampleData.post("2").copy(isFavourited = true)
+            assertFalse(viewModel.state.value.isNew(favourited))
+            assertTrue(viewModel.state.value.isNew(SampleData.post("2")))
+        }
+
+    @Test
+    fun `replying on Connected unmarks the post and records it as read`() =
+        runTest(dispatcher) {
+            haveSeen("1")
+            val viewModel = settled()
+            val _ = viewModel.posts.asSnapshot()
+            val post = SampleData.post("2")
+
+            viewModel.onPostAction(post, PostAction.Reply)
+            advanceUntilIdle()
+
+            assertFalse(viewModel.state.value.isNew(post))
+            assertTrue(post.id in viewModel.state.value.interacted)
+            val row = seen.rows.single { it.postId == post.id }
+            assertTrue(row.dwellMillis >= READ_DWELL.inWholeMilliseconds)
+        }
+
+    @Test
+    fun `opening a thread records nothing`() =
+        runTest(dispatcher) {
+            val viewModel = settled()
+            val _ = viewModel.posts.asSnapshot()
+
+            viewModel.onPostAction(SampleData.post("2"), PostAction.OpenThread)
+            advanceUntilIdle()
+
+            assertEquals(emptySet(), viewModel.state.value.interacted)
+            assertEquals(emptyList(), seen.rows)
+        }
+
+    @Test
+    fun `an action on Home records nothing`() =
+        runTest(dispatcher) {
+            val viewModel = settled()
+            viewModel.selectKind(TimelineKind.Home)
+            runCurrent()
+            val _ = viewModel.posts.asSnapshot()
+
+            viewModel.onPostAction(SampleData.post("2"), PostAction.Reply)
+            advanceUntilIdle()
+
+            assertEquals(emptySet(), viewModel.state.value.interacted)
+            assertEquals(emptyList(), seen.rows)
+        }
 
     @Test
     fun `posts not seen before are marked new whatever keeps them seen`() =

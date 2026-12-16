@@ -80,7 +80,7 @@ internal fun TimelineScreen(
                 // The line about the saved posts says the refresh failed, and offers the retry.
                 isRefreshBannerShown = !posts.isShowingSaved,
                 emptyText = state.kind.emptyText(),
-                isNew = { state.isNew(it.id) },
+                isNew = { state.isNew(it) },
             )
         }
         if (state.newCount > 0) {

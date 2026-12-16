@@ -97,7 +97,6 @@ class TimelineScreenTest {
         discovery: TimelineKind? = null,
         interests: InterestPickerState? = null,
         connectedPreferences: ConnectedPreferences? = null,
-        seenBefore: Set<String> = emptySet(),
     ) {
         val states = loadStates(refresh)
         val data = PagingData.from(posts, states, mediatorLoadStates = mediatorRefresh?.let { loadStates(it) })
@@ -117,7 +116,6 @@ class TimelineScreenTest {
                                 discovery = discovery,
                                 interests = interests,
                                 connectedPreferences = connectedPreferences,
-                                seenBefore = seenBefore,
                             ),
                         posts = items,
                         now = TimelineFixtures.now,
@@ -273,18 +271,6 @@ class TimelineScreenTest {
         val chose = ConnectedPreferences(consent = ConnectedConsent.Connected)
         show(kind = TimelineKind.Connected, connectedPreferences = chose)
         compose.onNodeWithText("> how connected works for you").assertDoesNotExist()
-    }
-
-    @Test
-    fun `labels a post on Connected that was not seen before`() {
-        show(kind = TimelineKind.Connected, seenBefore = setOf("1"))
-        compose.onNodeWithContentDescription("New since you last looked").assertIsDisplayed()
-    }
-
-    @Test
-    fun `labels no post on Home`() {
-        show(kind = TimelineKind.Home, seenBefore = setOf("1"))
-        compose.onNodeWithContentDescription("New since you last looked").assertDoesNotExist()
     }
 
     @Test

@@ -52,13 +52,15 @@ internal suspend fun TimelineViewModel.loadDevice(
 }
 
 /**
- * Keeps on the phone that the reader engaged with [post] by [action], where the phone ranks the timeline. Call it
- * before the action is carried out, while [post] still says how it was.
+ * First notes that the reader read [post], for every Connected reader who keeps seen posts; then, where the phone
+ * ranks the timeline, keeps on the phone that the reader engaged with it by [action]. Call it before the action is
+ * carried out, while [post] still says how it was.
  */
 internal fun TimelineViewModel.noteEngagement(
     post: Post,
     action: PostAction,
 ) {
+    noteInteraction(post = post, action = action)
     val key = accountKey ?: return
     if (!state.value.isDeviceRanked() || !action.engages(post)) return
     viewModelScope.launch { sources.device.markEngaged(account = key, postId = post.id) }
