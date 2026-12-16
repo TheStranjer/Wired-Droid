@@ -156,6 +156,7 @@ class EngagementScreenTest {
         kind = EngagementKind.Reactions
         show(EngagementUiState.Loaded(groups = groups, hasMore = false))
         compose.onNodeWithContentDescription("foxtan, 1").assertIsDisplayed().assert(headingMatcher)
+        compose.onRoot().captureRoboImage()
     }
 
     @Test
